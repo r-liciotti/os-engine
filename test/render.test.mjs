@@ -263,6 +263,35 @@ test('interruzione', { skip: process.platform === 'win32' && 'su Windows non ci 
   }
 });
 
+test('interruzione durante il caricamento della pagina', { skip: process.platform === 'win32' && 'su Windows non ci sono i segnali' }, async () => {
+  const dir = temporanea('interruzione-caricamento');
+  try {
+    const pub = path.join(dir, 'public');
+    fs.mkdirSync(pub);
+    const uscita = path.join(dir, 'video.mp4');
+    // MaiPronta non arriva mai a window.__pronto: il render resta nell'attesa della pagina (fino a 60 s)
+    const figlio = spawn(process.execPath, [RIGA_DI_COMANDO, SCENE, 'MaiPronta', uscita, '--public-dir', pub, '--avanzamento', 'json'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let err = '';
+    figlio.stderr.on('data', (d) => { err += d; });
+    const uscito = new Promise((r) => figlio.on('exit', (codice, segnale) => r({ codice, segnale })));
+    assert.ok(await attendi(() => processiAttivi(profiloDi(figlio.pid)).length > 0, 30000, 100), 'Chrome della riga di comando non avviato');
+    await new Promise((r) => setTimeout(r, 1000)); // schede aperte, pagina in caricamento
+    const segnale = Date.now();
+    figlio.kill('SIGINT');
+    const { codice } = await uscito;
+    const secondi = (Date.now() - segnale) / 1000;
+    assert.ok(secondi < 10, `uscita ${secondi.toFixed(1)} s dopo SIGINT`);
+    assert.notEqual(codice, 0);
+    assert.match(err, /interrott/i);
+    assert.ok(await attendi(() => processiAttivi(profiloDi(figlio.pid)).length === 0, 5000), 'Chrome ancora vivo');
+    assert.deepEqual(fs.readdirSync(dir), ['public'], 'restano file in uscita');
+  } finally {
+    cancella(dir);
+  }
+});
+
 test('kill brusco: il render successivo chiude il Chrome rimasto', async () => {
   const dir = temporanea('kill');
   try {

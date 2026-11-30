@@ -40,12 +40,16 @@ const Video60: React.FC = () => (
   </AbsoluteFill>
 );
 
+// Pagina che non diventa mai pronta: calculateMetadata non risolve (per interrompere un render durante il caricamento).
+const MAI = () => new Promise<{}>(() => {});
+
 const Radice: React.FC = () => (
   <>
     <Composition id="Accenti" component={Accenti} durationInFrames={3} fps={30} width={200} height={100} />
     <Composition id="ImmagineMancante" component={ImmagineMancante} durationInFrames={3} fps={30} width={200} height={100} />
     <Composition id="Errore" component={Errore} durationInFrames={5} fps={30} width={200} height={100} />
     <Composition id="Video60" component={Video60} durationInFrames={120} fps={60} width={200} height={100} />
+    <Composition id="MaiPronta" component={Errore} durationInFrames={5} fps={30} width={200} height={100} calculateMetadata={MAI} />
     <Composition id="ConAudio" component={Quadro} durationInFrames={60} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
     <Composition id="SenzaAudio" component={Quadro} durationInFrames={60} fps={30} width={320} height={180} defaultProps={{ audio: false }} />
   </>

@@ -161,11 +161,17 @@ async function apriScheda(porta, controllo, richiesta) {
 }
 
 // Carica la pagina nella scheda e attende window.__pronto (o window.__errore).
-async function carica(conn, html, richiesta) {
+// Durante il caricamento la valutazione può fallire (pagina in navigazione) e si riprova; un render interrotto
+// (controllo.errore) invece si ferma subito.
+async function carica(conn, html, richiesta, controllo) {
   await conn.cdp('Page.navigate', { url: pathToFileURL(html).href });
   const fine = Date.now() + ATTESA_PAGINA_MS;
   for (;;) {
-    const stato = await conn.valuta('window.__errore ? "errore" : window.__pronto === true ? "pronta" : ""').catch(() => '');
+    if (controllo.errore) throw controllo.errore;
+    const stato = await conn.valuta('window.__errore ? "errore" : window.__pronto === true ? "pronta" : ""').catch((e) => {
+      if (controllo.errore) throw controllo.errore;
+      return '';
+    });
     if (stato === 'pronta') return;
     if (stato === 'errore') throw new Error(await conn.valuta('window.__errore'));
     if (Date.now() > fine) throw new Error(`Pagina non pronta dopo ${ATTESA_PAGINA_MS / 1000} s: ${richiesta.composizione}`);
@@ -273,13 +279,13 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
     // La prima scheda legge le dimensioni; poi ogni scheda imposta le dimensioni e carica la pagina
     // (la prima la ricarica, così la scena si monta già alla dimensione giusta).
     const schede = await Promise.all(Array.from({ length: p.schede }, (_, i) => apriScheda(chrome[i % chrome.length].porta, controllo, richiesta)));
-    await carica(schede[0], html, richiesta);
+    await carica(schede[0], html, richiesta, controllo);
     const info = await schede[0].valuta('window.__info');
     fermo();
     await Promise.all(
       schede.map(async (s) => {
         await s.cdp('Emulation.setDeviceMetricsOverride', { width: info.width, height: info.height, deviceScaleFactor: p.scala, mobile: false });
-        await carica(s, html, richiesta);
+        await carica(s, html, richiesta, controllo);
       }),
     );
     fermo();
