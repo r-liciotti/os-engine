@@ -7,7 +7,7 @@ import path from 'node:path';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { decodificaPng } from '../render/png-media.mjs';
 import { ffmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
-import { confrontaCartelle, soglia } from './ssim.mjs';
+import { confrontaCartelle, esclusione, fotogrammiConfrontabili, piattaforma, soglia } from './ssim.mjs';
 import { apriComposizione, attendi, processiAttivi } from './aiuto.mjs';
 
 const SHOTCRAFT = path.resolve('test/scene/shotcraft/radice.tsx');
@@ -44,10 +44,24 @@ async function fedelta(t, scena, fotogrammi, caso) {
         fs.copyFileSync(path.join(RIFERIMENTI, scena, nome), path.join(rif, nome));
       }
       const r = await confrontaCartelle(cartella, rif);
-      const riga = `SSIM ${scena} (${process.platform}-${process.arch}): minimo ${r.minimo.toFixed(5)} (${r.fotogrammaMinimo}), medio ${r.medio.toFixed(5)}; ${fotogrammi.length} fotogrammi in ${secondi.toFixed(1)} s`;
-      t.diagnostic(riga);
-      console.log(riga);
-      return () => assert.ok(r.minimo >= soglia(caso), `${riga} < soglia ${soglia(caso)}`);
+      const nome = (f) => `f${String(f).padStart(5, '0')}.png`;
+      const riga = `SSIM ${scena} (${piattaforma()}): minimo ${r.minimo.toFixed(5)} (${r.fotogrammaMinimo}), medio ${r.medio.toFixed(5)}; ${fotogrammi.length} fotogrammi in ${secondi.toFixed(1)} s`;
+      const righe = [riga, `SSIM ${scena} per fotogramma: ${fotogrammi.map((f) => `${f}:${r.valori[nome(f)].toFixed(5)}`).join(' ')}`];
+      // Fotogrammi esclusi su questa piattaforma (vedi ESCLUSIONI in ssim.mjs): la soglia vale sugli altri.
+      const confrontabili = fotogrammiConfrontabili(scena, fotogrammi);
+      let minimo = r.minimo;
+      let testo = riga;
+      if (confrontabili.length < fotogrammi.length) {
+        const fMin = confrontabili.reduce((a, b) => (r.valori[nome(b)] < r.valori[nome(a)] ? b : a));
+        minimo = r.valori[nome(fMin)];
+        testo = `SSIM ${scena} (${piattaforma()}) senza f${esclusione(scena).daFotogramma}+ (${esclusione(scena).motivo}): minimo ${minimo.toFixed(5)} (${nome(fMin)})`;
+        righe.push(testo);
+      }
+      for (const x of righe) {
+        t.diagnostic(x);
+        console.log(x);
+      }
+      return () => assert.ok(minimo >= soglia(caso), `${testo} < soglia ${soglia(caso)}`);
     } finally {
       cancella(rif);
     }
@@ -308,7 +322,7 @@ test('tempi dei video completi', { skip: PESANTI }, async (t) => {
   try {
     for (const scena of ['paper', 'icone', 'drone']) {
       const r = await renderVideo({ ingresso: SHOTCRAFT, composizione: scena, uscita: path.join(dir, `${scena}.mp4`), publicDir: pub });
-      const riga = `TEMPO ${scena} (${process.platform}-${process.arch}, ${os.cpus().length} CPU): ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s`;
+      const riga = `TEMPO ${scena} (${piattaforma()}, ${os.cpus().length} CPU): ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s`;
       t.diagnostic(riga);
       console.log(riga);
     }

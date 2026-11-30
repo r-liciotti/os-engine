@@ -233,6 +233,13 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
     },
   };
   registra(render);
+  // Tempi per fase e, per fotogramma, somme sulle schede (ms) di disegno, screenshot e media dei campioni (come il prototipo).
+  const misure = { fasi: {}, disegnoMs: 0, screenshotMs: 0, mediaMs: 0 };
+  let tFase = Date.now();
+  const fase = (nome) => {
+    misure.fasi[nome] = (Date.now() - tFase) / 1000;
+    tFase = Date.now();
+  };
   const chrome = [];
   let dir = null;
   try {
@@ -251,6 +258,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
     }
     const { html } = await compila({ ingresso: p.ingresso, publicDir, cartella: path.join(dir, 'pagina') });
     fermo();
+    fase('compilazione');
 
     for (let i = 0; i < p.processi; i++) chrome.push(avviaChrome());
     const avviati = await Promise.allSettled(chrome);
@@ -259,6 +267,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
     const fallito = avviati.find((a) => a.status === 'rejected');
     if (fallito) throw fallito.reason;
     fermo();
+    fase('avvio Chrome');
 
     const richiesta = { composizione: p.composizione, props: p.props };
     // La prima scheda legge le dimensioni; poi ogni scheda imposta le dimensioni e carica la pagina
@@ -274,6 +283,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
       }),
     );
     fermo();
+    fase('apertura schede');
 
     // Uno screenshot (PNG) della composizione intera; con il mosso più screenshot mediati.
     const scatta = async (s) => {
@@ -288,19 +298,28 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
       s.valuta(`window.__vai(${f}, ${ATTESE_RAF}, ${campione}${campioni ? `, ${campioni}` : ''})`).catch((e) => {
         throw controllo.errore ?? new Error(`Fotogramma ${f} di "${p.composizione}": ${e.message}`);
       });
+    const misura = async (chiave, fn) => {
+      const a = performance.now();
+      try {
+        return await fn();
+      } finally {
+        misure[chiave] += performance.now() - a;
+      }
+    };
     const fotogramma = async (s, f, suCampione) => {
-      const campioni = await vai(s, f, 0);
-      let buf = await scatta(s);
+      const campioni = await misura('disegnoMs', () => vai(s, f, 0));
+      let buf = await misura('screenshotMs', () => scatta(s));
       suCampione();
       if (campioni > 1) {
         const media = creaMedia();
-        media.aggiungi(buf);
+        await misura('mediaMs', () => media.aggiungi(buf));
         for (let i = 1; i < campioni; i++) {
-          await vai(s, f, i, campioni);
-          media.aggiungi(await scatta(s));
+          await misura('disegnoMs', () => vai(s, f, i, campioni));
+          const b = await misura('screenshotMs', () => scatta(s));
+          await misura('mediaMs', () => media.aggiungi(b));
           suCampione();
         }
-        buf = media.png();
+        buf = await misura('mediaMs', () => media.png());
       }
       return buf;
     };
@@ -332,7 +351,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
       return [...viste.values()].sort((a, b) => a.daFotogramma - b.daFotogramma || a.src.localeCompare(b.src));
     };
 
-    return await lavoro({ info, scala: p.scala, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, composizione: p.composizione });
+    return await lavoro({ info, scala: p.scala, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure, composizione: p.composizione });
   } catch (e) {
     throw controllo.errore ?? e;
   } finally {
@@ -451,7 +470,7 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
   };
   return conRender(
     parametri,
-    async ({ info, scala, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo }) => {
+    async ({ info, scala, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure }) => {
       const larghezza = Math.round(info.width * scala);
       const altezza = Math.round(info.height * scala);
       if (larghezza % 2 || altezza % 2) {
@@ -510,6 +529,7 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
         scriviInOrdine();
         avanz.fatto();
       });
+      fase('fotogrammi');
       const tracce = await tracceAudio();
       controllo.fineFotogrammi = true;
       ff.stdin.end();
@@ -538,8 +558,9 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
       } else {
         await rinomina(parziale, uscita);
       }
+      fase('chiusura FFmpeg e audio');
       riuscito = true;
-      return { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000 };
+      return { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure };
     },
     cancellaParziali,
   );
@@ -667,7 +688,16 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
     } else {
       const r = await renderVideo({ ...comuni, uscita: a.uscita });
       if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, uscita: path.resolve(a.uscita), ...r })}\n`);
-      else process.stderr.write(`${a.composizione}: ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s → ${path.resolve(a.uscita)}\n`);
+      else {
+        const m = r.misure;
+        const perFotogramma = (ms) => (ms / r.fotogrammi).toFixed(0);
+        process.stderr.write(
+          `${a.composizione}: ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s → ${path.resolve(a.uscita)}\n` +
+            `  fasi (s): ${Object.entries(m.fasi).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ')}\n` +
+            `  per fotogramma, somma sulle schede (ms): disegno ${perFotogramma(m.disegnoMs)} · screenshot ${perFotogramma(m.screenshotMs)}` +
+            `${m.mediaMs ? ` · media campioni ${perFotogramma(m.mediaMs)}` : ''}\n`,
+        );
+      }
     }
     return 0;
   } catch (e) {

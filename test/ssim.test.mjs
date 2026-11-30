@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { confrontaCartelle, soglia, trovaFfmpeg } from './ssim.mjs';
+import { confrontaCartelle, esclusione, fotogrammiConfrontabili, piattaforma, soglia, trovaFfmpeg } from './ssim.mjs';
 
 const RADICE = path.resolve(import.meta.dirname, '..');
 const paper = path.join(RADICE, 'test', 'riferimenti', 'paper');
@@ -27,9 +27,41 @@ test('cartelle con nomi diversi: errore che elenca i mancanti', { skip: salta },
   }
 });
 
-test('soglia: valori per caso e errore su caso sconosciuto', () => {
-  assert.equal(soglia('shotcraft'), 0.999);
-  assert.equal(soglia('mosso'), 0.996);
-  assert.equal(soglia('elite'), 0.995);
-  assert.throws(() => soglia('inesistente'));
+// Tabella attesa per piattaforma-architettura (null = non ancora misurata: soglia() dà errore).
+const ATTESE = {
+  'darwin-x64': { shotcraft: 0.999, mosso: 0.996, elite: 0.995 },
+  'darwin-arm64': { shotcraft: 0.99239, mosso: 0.98936, elite: null },
+  'win32-x64': { shotcraft: 0.98928, mosso: 0.98939, elite: null },
+};
+
+test('soglia: valori per piattaforma ed errori', { skip: !ATTESE[piattaforma()] && `nessuna soglia per ${piattaforma()}` }, () => {
+  for (const [caso, valore] of Object.entries(ATTESE[piattaforma()])) {
+    if (valore === null) assert.throws(() => soglia(caso), new RegExp(`"${caso}" non ancora misurata su ${piattaforma()}`));
+    else {
+      assert.equal(soglia(caso), valore);
+      assert.ok(valore >= 0.97, `${caso}: ${valore} sotto il pavimento 0,97`);
+    }
+  }
+  assert.throws(() => soglia('inesistente'), /Caso di soglia sconosciuto/);
+});
+
+test('soglia: piattaforma senza misure → errore', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const codice =
+    "Object.defineProperty(process, 'arch', { value: 'mips' });" +
+    "const { soglia } = await import('./test/ssim.mjs'); try { soglia('shotcraft'); console.log('nessun errore'); } catch (e) { console.log(e.message); }";
+  const out = execFileSync(process.execPath, ['--input-type=module', '-e', codice], { cwd: RADICE, encoding: 'utf8' });
+  assert.match(out, /Soglie SSIM non misurate per la piattaforma \w+-mips/);
+});
+
+test('esclusioni: solo icone su Windows, da f120', () => {
+  const tutti = [0, 119, 120, 169];
+  if (piattaforma() === 'win32-x64') {
+    assert.equal(esclusione('icone').daFotogramma, 120);
+    assert.deepEqual(fotogrammiConfrontabili('icone', tutti), [0, 119]);
+  } else {
+    assert.equal(esclusione('icone'), null);
+    assert.deepEqual(fotogrammiConfrontabili('icone', tutti), tutti);
+  }
+  for (const scena of ['paper', 'drone']) assert.deepEqual(fotogrammiConfrontabili(scena, tutti), tutti);
 });

@@ -81,19 +81,53 @@ export async function confrontaCartelle(nostra, riferimento) {
     medio: valori.reduce((s, v) => s + v, 0) / valori.length,
     minimo: valori[iMin],
     fotogrammaMinimo: a[iMin],
+    valori: Object.fromEntries(a.map((nome, i) => [nome, valori[i]])), // SSIM di ogni fotogramma, per nome del file
   };
 }
 
-// Soglie SSIM minime per tipo di caso, per piattaforma.
-// win32: valori NON ancora misurati, per ora uguali a quelli darwin; si misurano nel Task 6
-// (minimo assoluto accettabile: 0.97).
+// Soglie SSIM minime per caso, per piattaforma-architettura (vedi test/riferimenti/LEGGIMI.md).
+// - darwin-x64: valori del piano. È la macchina su cui Remotion ha prodotto i riferimenti.
+// - darwin-arm64 (macos-latest) e win32-x64 (windows-latest): minimo misurato nell'esecuzione pesante della CI
+//   meno 0,005, arrotondato per difetto a 5 decimali, mai sotto 0,97 (sotto è un difetto da correggere, non una soglia).
+// - elite: i riferimenti stanno nel progetto dei videocorsi, qui non si misura; fuori da darwin-x64 si misura nel Task 8
+//   e finché manca soglia('elite') dà errore invece di usare in silenzio il valore del Mac.
+const NON_MISURATA = null;
 const SOGLIE = {
-  darwin: { shotcraft: 0.999, mosso: 0.996, elite: 0.995 },
-  win32: { shotcraft: 0.999, mosso: 0.996, elite: 0.995 },
+  'darwin-x64': { shotcraft: 0.999, mosso: 0.996, elite: 0.995 },
+  // run 46411756602: paper 0,99938, icone 0,99739, drone f0-f9 0,99436
+  'darwin-arm64': { shotcraft: 0.99239, mosso: 0.98936, elite: NON_MISURATA },
+  // run 46411756602: paper 0,99428, drone f0-f9 0,99439; icone solo f0-f119 (vedi ESCLUSIONI): PROVVISORIO, da misurare
+  'win32-x64': { shotcraft: 0.98928, mosso: 0.98939, elite: NON_MISURATA },
 };
 
+// Fotogrammi dei riferimenti esclusi dal confronto, per piattaforma e scena.
+// win32-x64, icone: da f120 compaiono il marchio (Avenir Next) e il titolo a 132 px (-apple-system / SF Pro Display),
+// font che esistono solo sul Mac dove sono stati fatti i riferimenti; su Windows Chrome usa Arial e le lettere sono
+// diverse (SSIM fino a 0,967). Il motore non c'entra: si confrontano solo f0-f119.
+const ESCLUSIONI = {
+  'win32-x64': {
+    icone: { daFotogramma: 120, motivo: 'testo in font di sistema Mac (Avenir Next, SF Pro Display) sostituiti da Arial su Windows' },
+  },
+};
+
+export const piattaforma = () => `${process.platform}-${process.arch}`;
+
 export function soglia(caso) {
-  const tabella = SOGLIE[process.platform] ?? SOGLIE.darwin;
+  const p = piattaforma();
+  const tabella = SOGLIE[p];
+  if (!tabella) throw new Error(`Soglie SSIM non misurate per la piattaforma ${p} (misurate: ${Object.keys(SOGLIE).join(', ')})`);
   if (!(caso in tabella)) throw new Error(`Caso di soglia sconosciuto: ${caso}`);
+  if (tabella[caso] === NON_MISURATA) throw new Error(`Soglia SSIM "${caso}" non ancora misurata su ${p}: si misura con i riferimenti del corso (Task 8)`);
   return tabella[caso];
+}
+
+// Esclusione dei fotogrammi di una scena sulla piattaforma corrente: { daFotogramma, motivo } oppure null.
+export function esclusione(scena) {
+  return ESCLUSIONI[piattaforma()]?.[scena] ?? null;
+}
+
+// Dei fotogrammi dati, quelli da confrontare con i riferimenti sulla piattaforma corrente.
+export function fotogrammiConfrontabili(scena, fotogrammi) {
+  const e = esclusione(scena);
+  return e ? fotogrammi.filter((f) => f < e.daFotogramma) : fotogrammi;
 }
