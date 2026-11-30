@@ -1,0 +1,27 @@
+{
+  "name": "os-engine",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "exports": {
+    "./strumenti-test": "./test/ssim.mjs"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "tsc": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@puppeteer/browsers": "3.3.0",
+    "esbuild": "0.28.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "typescript": "6.0.3"
+  }
+}
