@@ -1,0 +1,113 @@
+// Compila FFmpeg LGPL per macOS dai sorgenti ufficiali: libvpx (statica) e FFmpeg con VideoToolbox.
+// Sui Mac Intel compila prima nasm (assembler, licenza BSD-2), che serve solo durante la compilazione.
+// Non usa Homebrew: dal settembre 2026 non supporta più i Mac Intel.
+// Versioni, URL, SHA-256 e opzioni di configure sono in render/versioni-strumenti.json.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { cartellaStrumenti, esegui, scaricaVerificato, versioniStrumenti } from './strumenti.mjs';
+
+const TAR = '/usr/bin/tar';
+const MAKE = '/usr/bin/make';
+
+function controllaXcode() {
+  try {
+    execFileSync('/usr/bin/xcrun', ['--find', 'clang'], { stdio: 'ignore' });
+  } catch {
+    throw new Error('Per compilare FFmpeg servono gli strumenti da riga di comando di Xcode: esegui xcode-select --install');
+  }
+}
+
+// Scarica, verifica e scompatta un archivio di sorgenti; restituisce la cartella dei sorgenti.
+async function sorgenti(nome, dati, lavoro) {
+  console.log(`[strumenti] ${nome} ${dati.versione}: scarico ${dati.url}`);
+  const archivio = await scaricaVerificato(dati.url, dati.sha256, path.join(lavoro, path.basename(new URL(dati.url).pathname)));
+  const dest = path.join(lavoro, `${nome}-sorgenti`);
+  fs.mkdirSync(dest);
+  execFileSync(TAR, ['-xf', archivio, '-C', dest, '--strip-components', '1']);
+  return dest;
+}
+
+// Librerie dinamiche collegate a un eseguibile che non fanno parte di macOS (devono essere zero).
+function librerieEstranee(file) {
+  const righe = execFileSync('/usr/bin/otool', ['-L', file], { encoding: 'utf8' }).split('\n').slice(1);
+  return righe
+    .map((r) => r.trim().split(' (')[0])
+    .filter((l) => l && !l.startsWith('/usr/lib/') && !l.startsWith('/System/Library/'));
+}
+
+// Compila e installa ffmpeg e ffprobe in <cartella>/ffmpeg/bin. Restituisce la cartella di FFmpeg.
+export async function costruisciFfmpegMac({ cartella = cartellaStrumenti() } = {}) {
+  if (process.platform !== 'darwin') throw new Error('costruisciFfmpegMac funziona solo su macOS');
+  const arch = { x64: 'x86_64', arm64: 'arm64' }[process.arch];
+  if (!arch) throw new Error(`Architettura non supportata: ${process.arch}`);
+  controllaXcode();
+  const v = versioniStrumenti().ffmpegMac;
+  const processi = String(os.availableParallelism());
+
+  // Compilazione in una cartella temporanea senza spazi: i Makefile di FFmpeg e libvpx non li gestiscono.
+  const lavoro = fs.mkdtempSync(path.join(os.tmpdir(), 'os-engine-compilazione-'));
+  const prefissoVpx = path.join(lavoro, 'libvpx');
+  // Solo la nostra libvpx per pkg-config: niente librerie di altre installazioni (es. /usr/local).
+  const env = { ...process.env, PKG_CONFIG_LIBDIR: path.join(prefissoVpx, 'lib', 'pkgconfig'), PKG_CONFIG_PATH: '' };
+
+  try {
+    // 1. nasm (solo Mac Intel): in <cartella>/nasm/bin, poi in testa al PATH per libvpx e FFmpeg.
+    if (arch === 'x86_64') {
+      const src = await sorgenti('nasm', v.nasm, lavoro);
+      await esegui(path.join(src, 'configure'), [], { cwd: src, env });
+      await esegui(MAKE, ['-j', processi, 'nasm'], { cwd: src, env });
+      const binNasm = path.join(cartella, 'nasm', 'bin');
+      fs.rmSync(path.join(cartella, 'nasm'), { recursive: true, force: true });
+      fs.mkdirSync(binNasm, { recursive: true });
+      fs.copyFileSync(path.join(src, 'nasm'), path.join(binNasm, 'nasm'));
+      fs.chmodSync(path.join(binNasm, 'nasm'), 0o755);
+      fs.copyFileSync(path.join(src, 'LICENSE'), path.join(cartella, 'nasm', 'LICENSE'));
+      env.PATH = `${binNasm}${path.delimiter}${env.PATH}`;
+    }
+
+    // 2. libvpx statica (decodifica VP9 con canale alfa).
+    {
+      const src = await sorgenti('libvpx', v.libvpx, lavoro);
+      // Il target esplicito evita il rilevamento automatico, che non conosce le versioni di macOS più recenti.
+      const opzioni = [`--prefix=${prefissoVpx}`, `--target=${arch}-darwin23-gcc`, ...v.libvpx.opzioni];
+      if (arch === 'x86_64') opzioni.push('--as=nasm');
+      await esegui(path.join(src, 'configure'), opzioni, { cwd: src, env });
+      await esegui(MAKE, ['-j', processi], { cwd: src, env });
+      await esegui(MAKE, ['install'], { cwd: src, env });
+    }
+
+    // 3. FFmpeg LGPL.
+    const src = await sorgenti('ffmpeg', v.ffmpeg, lavoro);
+    const prefissoFf = path.join(lavoro, 'ffmpeg');
+    const opzioni = [
+      `--prefix=${prefissoFf}`,
+      ...v.ffmpeg.opzioni,
+      `--extra-cflags=-I${path.join(prefissoVpx, 'include')}`,
+      `--extra-ldflags=-L${path.join(prefissoVpx, 'lib')}`,
+    ];
+    await esegui(path.join(src, 'configure'), opzioni, { cwd: src, env });
+    await esegui(MAKE, ['-j', processi], { cwd: src, env });
+    await esegui(MAKE, ['install'], { cwd: src, env });
+
+    for (const nome of ['ffmpeg', 'ffprobe']) {
+      const estranee = librerieEstranee(path.join(prefissoFf, 'bin', nome));
+      if (estranee.length) throw new Error(`${nome} è collegato a librerie esterne a macOS: ${estranee.join(', ')}`);
+    }
+
+    // 4. Solo gli eseguibili e le licenze nella cartella degli strumenti.
+    const destinazione = path.join(cartella, 'ffmpeg');
+    fs.rmSync(destinazione, { recursive: true, force: true });
+    fs.mkdirSync(path.join(destinazione, 'bin'), { recursive: true });
+    for (const nome of ['ffmpeg', 'ffprobe']) {
+      fs.copyFileSync(path.join(prefissoFf, 'bin', nome), path.join(destinazione, 'bin', nome));
+      fs.chmodSync(path.join(destinazione, 'bin', nome), 0o755);
+    }
+    for (const f of ['LICENSE.md', 'COPYING.LGPLv2.1']) fs.copyFileSync(path.join(src, f), path.join(destinazione, f));
+    for (const f of ['LICENSE', 'PATENTS']) fs.copyFileSync(path.join(lavoro, 'libvpx-sorgenti', f), path.join(destinazione, `${f}-libvpx`));
+    return destinazione;
+  } finally {
+    fs.rmSync(lavoro, { recursive: true, force: true });
+  }
+}

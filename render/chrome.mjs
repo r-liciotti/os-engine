@@ -1,0 +1,217 @@
+// Chrome del motore (chrome-headless-shell scaricato da npx os-engine-strumenti): avvio, chiusura e pulizia degli orfani.
+// Ogni Chrome ha un profilo temporaneo <os.tmpdir()>/os-engine/profili/<pid del render>-<n>/ con dentro chrome.pid:
+// se il render muore senza chiudere Chrome, il render successivo lo trova con pulisciOrfani().
+import { Browser, computeExecutablePath } from '@puppeteer/browsers';
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { cartellaStrumenti, COMANDO_STRUMENTI, versioniStrumenti } from './strumenti.mjs';
+
+// Stessi flag del prototipo (prova-motore/render-veloce.mjs), più quelli che evitano richieste al primo avvio.
+const FLAG = [
+  '--window-size=1920,1080',
+  '--hide-scrollbars',
+  '--allow-file-access-from-files',
+  '--force-color-profile=srgb',
+  '--run-all-compositor-stages-before-draw',
+  '--disable-background-timer-throttling',
+  '--disable-renderer-backgrounding',
+  '--disable-backgrounding-occluded-windows',
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--use-mock-keychain',
+];
+
+const ATTESA_AVVIO_MS = 30000;
+const ATTESA_CHIUSURA_MS = 5000;
+
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export function percorsoChrome() {
+  if (process.env.OS_ENGINE_CHROME) return process.env.OS_ENGINE_CHROME;
+  const percorso = computeExecutablePath({
+    browser: Browser.CHROMEHEADLESSSHELL,
+    buildId: versioniStrumenti().chrome.buildId,
+    cacheDir: path.join(cartellaStrumenti(), 'chrome'),
+  });
+  if (!fs.existsSync(percorso)) throw new Error(`Chrome non trovato in ${percorso}: ${COMANDO_STRUMENTI}`);
+  return percorso;
+}
+
+const cartellaProfili = () => path.join(os.tmpdir(), 'os-engine', 'profili');
+
+// Vero se il processo esiste (EPERM: esiste ma è di un altro utente).
+function vivo(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+}
+
+// Riga di comando di un processo, '' se non esiste. Serve a non terminare un processo estraneo
+// che ha ricevuto lo stesso pid di un Chrome ormai chiuso.
+function rigaDiComando(pid) {
+  try {
+    if (process.platform === 'win32') {
+      const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      return execFileSync(
+        powershell,
+        ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`],
+        { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
+      );
+    }
+    return execFileSync('/bin/ps', ['-ww', '-o', 'command=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return '';
+  }
+}
+
+// Termina Chrome e i suoi processi figli e attende che il processo principale sia uscito.
+async function termina(pid) {
+  if (process.platform === 'win32') {
+    const taskkill = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe');
+    try {
+      execFileSync(taskkill, ['/pid', String(pid), '/t', '/f'], { stdio: 'ignore', windowsHide: true });
+    } catch {} // già uscito
+  } else {
+    try {
+      process.kill(pid, 'SIGTERM');
+    } catch {}
+  }
+  const fine = Date.now() + ATTESA_CHIUSURA_MS;
+  while (vivo(pid) && Date.now() < fine) await pausa(50);
+  if (vivo(pid)) {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {}
+    while (vivo(pid)) await pausa(50);
+  }
+}
+
+// Su Windows i file del profilo possono restare bloccati per un attimo dopo la chiusura di Chrome.
+// Se non ci riesce lascia la cartella: senza chrome.pid vivo, la cancellerà il prossimo pulisciOrfani.
+function cancellaProfilo(profilo) {
+  try {
+    fs.rmSync(profilo, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+let contatore = 0;
+function nuovoProfilo() {
+  fs.mkdirSync(cartellaProfili(), { recursive: true });
+  for (;;) {
+    const profilo = path.join(cartellaProfili(), `${process.pid}-${++contatore}`);
+    try {
+      fs.mkdirSync(profilo);
+      return profilo;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e; // resto di un processo morto con lo stesso pid: si prova il numero dopo
+    }
+  }
+}
+
+// Porta scritta da Chrome in <profilo>/DevToolsActivePort (prima riga) quando è pronto a ricevere connessioni.
+function leggiPorta(profilo) {
+  try {
+    const [porta, percorsoWs] = fs.readFileSync(path.join(profilo, 'DevToolsActivePort'), 'utf8').split('\n');
+    const n = Number(porta);
+    return Number.isInteger(n) && n > 0 && percorsoWs ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+const chromeAperti = new Set();
+// Se il processo del render esce normalmente senza chiudere Chrome, lo si termina qui (solo codice sincrono).
+process.on('exit', () => {
+  for (const pid of chromeAperti) {
+    try {
+      process.kill(pid);
+    } catch {}
+  }
+});
+
+export async function avviaChrome({ flagAggiuntivi = [] } = {}) {
+  const chrome = percorsoChrome();
+  const profilo = nuovoProfilo();
+  const log = fs.openSync(path.join(profilo, 'chrome.log'), 'w');
+  let proc;
+  try {
+    proc = spawn(chrome, [`--user-data-dir=${profilo}`, '--remote-debugging-port=0', ...FLAG, ...flagAggiuntivi, 'about:blank'], {
+      stdio: ['ignore', 'ignore', log],
+      windowsHide: true,
+    });
+  } finally {
+    fs.closeSync(log);
+  }
+  const uscita = new Promise((r) => proc.once('exit', r));
+  let erroreAvvio = null;
+  proc.once('error', (e) => { erroreAvvio = e; });
+  if (proc.pid) {
+    fs.writeFileSync(path.join(profilo, 'chrome.pid'), String(proc.pid));
+    chromeAperti.add(proc.pid);
+  }
+
+  let chiusura = null;
+  const chiudi = () => {
+    chiusura ??= (async () => {
+      if (proc.pid && proc.exitCode === null && proc.signalCode === null) {
+        await termina(proc.pid);
+        await uscita;
+      }
+      chromeAperti.delete(proc.pid);
+      cancellaProfilo(profilo);
+    })();
+    return chiusura;
+  };
+
+  const fine = Date.now() + ATTESA_AVVIO_MS;
+  let porta = leggiPorta(profilo);
+  while (!porta) {
+    const uscito = erroreAvvio || proc.exitCode !== null || proc.signalCode !== null;
+    if (uscito || Date.now() > fine) {
+      let dettagli = '';
+      try {
+        dettagli = fs.readFileSync(path.join(profilo, 'chrome.log'), 'utf8').slice(-2000);
+      } catch {}
+      await chiudi();
+      const motivo = erroreAvvio ? erroreAvvio.message : uscito ? `uscito con ${proc.signalCode ?? `codice ${proc.exitCode}`}` : `nessuna porta dopo ${ATTESA_AVVIO_MS / 1000} s`;
+      throw new Error(`Chrome non si è avviato (${motivo}): ${chrome}\n${dettagli}`);
+    }
+    await pausa(50);
+    porta = leggiPorta(profilo);
+  }
+  return { porta, profilo, chiudi };
+}
+
+// Chiude i Chrome rimasti da render terminati senza chiuderli (pid del render non più vivo) e ne cancella il profilo.
+// Non tocca i profili dei render ancora vivi, anche se appartengono ad altri processi.
+// Restituisce quanti profili orfani ha chiuso.
+export async function pulisciOrfani() {
+  let nomi;
+  try {
+    nomi = fs.readdirSync(cartellaProfili());
+  } catch {
+    return 0;
+  }
+  let chiusi = 0;
+  for (const nome of nomi) {
+    const m = /^(\d+)-\d+$/.exec(nome);
+    if (!m || vivo(Number(m[1]))) continue;
+    const profilo = path.join(cartellaProfili(), nome);
+    let pidChrome = null;
+    try {
+      pidChrome = Number(fs.readFileSync(path.join(profilo, 'chrome.pid'), 'utf8')) || null;
+    } catch {}
+    const attivo = Boolean(pidChrome && vivo(pidChrome) && rigaDiComando(pidChrome).includes(profilo));
+    if (attivo) await termina(pidChrome);
+    if (cancellaProfilo(profilo) || attivo) chiusi++;
+  }
+  return chiusi;
+}

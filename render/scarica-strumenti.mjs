@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+// Prepara gli strumenti esterni del motore in cartellaStrumenti():
+// - Chrome (chrome-headless-shell) con @puppeteer/browsers, su Mac e Windows;
+// - FFmpeg LGPL: su Windows lo zip già pronto di BtbN/FFmpeg-Builds, su Mac compilato dai sorgenti.
+// Uso: npx os-engine-strumenti   (oppure npm run strumenti nel repository).
+// Rieseguirlo non rifà nulla se le versioni in render/versioni-strumenti.json non sono cambiate.
+import { Browser, detectBrowserPlatform, install } from '@puppeteer/browsers';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { costruisciFfmpegMac } from './costruisci-ffmpeg-mac.mjs';
+import { verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { cartellaStrumenti, eseguibile, scaricaVerificato, versioniStrumenti } from './strumenti.mjs';
+
+const VERSIONE_INSTALLATA = 'versione-os-engine.json';
+
+async function preparaChrome(cartella) {
+  const { buildId } = versioniStrumenti().chrome;
+  const platform = detectBrowserPlatform();
+  if (!platform) throw new Error(`Sistema non supportato da Chrome for Testing: ${process.platform} ${process.arch}`);
+  console.log(`[strumenti] Chrome headless shell ${buildId} (${platform})`);
+  const installato = await install({
+    browser: Browser.CHROMEHEADLESSSHELL,
+    buildId,
+    platform,
+    cacheDir: path.join(cartella, 'chrome'),
+  });
+  console.log(`[strumenti] Chrome: ${installato.executablePath}`);
+}
+
+// Su Windows lo zip contiene <nome>/bin/{ffmpeg,ffprobe,ffplay}.exe, LICENSE.txt e doc/.
+async function scaricaFfmpegWindows(cartella) {
+  const v = versioniStrumenti().ffmpegWindows;
+  const lavoro = path.join(cartella, 'scaricati');
+  fs.rmSync(lavoro, { recursive: true, force: true });
+  try {
+    console.log(`[strumenti] FFmpeg LGPL ${v.versione}: scarico ${v.url}`);
+    const zip = await scaricaVerificato(v.url, v.sha256, path.join(lavoro, path.basename(new URL(v.url).pathname)));
+    const estratto = path.join(lavoro, 'estratto');
+    fs.mkdirSync(estratto);
+    // tar.exe di Windows (bsdtar, presente da Windows 10 1803) scompatta gli zip; non quello di Git Bash.
+    const tar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+    execFileSync(tar, ['-xf', zip, '-C', estratto], { stdio: 'inherit', windowsHide: true });
+    const [radice] = fs.readdirSync(estratto);
+    const destinazione = path.join(cartella, 'ffmpeg');
+    fs.rmSync(destinazione, { recursive: true, force: true });
+    fs.renameSync(path.join(estratto, radice), destinazione);
+    fs.rmSync(path.join(destinazione, 'bin', 'ffplay.exe'), { force: true }); // non serve al motore
+  } finally {
+    fs.rmSync(lavoro, { recursive: true, force: true });
+  }
+}
+
+async function preparaFfmpeg(cartella) {
+  const v = versioniStrumenti();
+  const attesa = JSON.stringify(process.platform === 'win32' ? v.ffmpegWindows : { arch: process.arch, ...v.ffmpegMac });
+  const fileVersione = path.join(cartella, 'ffmpeg', VERSIONE_INSTALLATA);
+  const pronto =
+    fs.existsSync(fileVersione) &&
+    fs.readFileSync(fileVersione, 'utf8') === attesa &&
+    ['ffmpeg', 'ffprobe'].every((n) => fs.existsSync(path.join(cartella, 'ffmpeg', 'bin', eseguibile(n))));
+  if (pronto) {
+    console.log(`[strumenti] FFmpeg già pronto in ${path.join(cartella, 'ffmpeg')}`);
+    return;
+  }
+  if (process.platform === 'win32') await scaricaFfmpegWindows(cartella);
+  else if (process.platform === 'darwin') await costruisciFfmpegMac({ cartella });
+  else throw new Error(`Sistema non supportato: ${process.platform}`);
+  fs.writeFileSync(fileVersione, attesa);
+  console.log(`[strumenti] FFmpeg: ${path.join(cartella, 'ffmpeg', 'bin')}`);
+}
+
+const cartella = cartellaStrumenti();
+fs.mkdirSync(cartella, { recursive: true });
+console.log(`[strumenti] cartella: ${cartella}`);
+try {
+  await preparaChrome(cartella);
+  await preparaFfmpeg(cartella);
+  // Controllo finale con lo stesso codice del render: OS_ENGINE_FFMPEG non deve deviare su un altro FFmpeg qui.
+  delete process.env.OS_ENGINE_FFMPEG;
+  delete process.env.OS_ENGINE_FFPROBE;
+  verificaLicenzaFfmpeg();
+  console.log('[strumenti] pronto.');
+} catch (e) {
+  console.error(`[strumenti] ERRORE: ${e.message}`);
+  process.exit(1);
+}

@@ -2,25 +2,17 @@
 // FFmpeg serve SOLO ai test (non fa parte del motore): vedi trovaFfmpeg per l'ordine di scelta.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { cartellaStrumenti, eseguibile } from '../render/strumenti.mjs';
 
 const PARALLELISMO = 8;
 // Entrambe le immagini vengono composte su bianco: così un PNG trasparente (riferimento o nostro) si confronta alla pari.
 const SU_BIANCO = (i, o) => `[${i}]format=rgba,split[${o}x][${o}y];[${o}y]drawbox=t=fill:c=white[${o}w];[${o}w][${o}x]overlay[${o}]`;
 const FILTRO = `${SU_BIANCO(0, 'n')};${SU_BIANCO(1, 'r')};[n][r]ssim`;
 
-function cartellaStrumenti() {
-  if (process.env.OS_ENGINE_STRUMENTI) return process.env.OS_ENGINE_STRUMENTI;
-  if (process.platform === 'win32') {
-    return path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'os-engine');
-  }
-  return path.join(os.homedir(), 'Library', 'Caches', 'os-engine');
-}
-
-function funziona(eseguibile) {
+function funziona(comando) {
   return new Promise((risolvi) => {
-    const p = spawn(eseguibile, ['-version'], { stdio: 'ignore' });
+    const p = spawn(comando, ['-version'], { stdio: 'ignore' });
     p.on('error', () => risolvi(false));
     p.on('close', (codice) => risolvi(codice === 0));
   });
@@ -31,7 +23,7 @@ function funziona(eseguibile) {
 export async function trovaFfmpeg() {
   const candidati = [];
   if (process.env.OS_ENGINE_FFMPEG_TEST) candidati.push(process.env.OS_ENGINE_FFMPEG_TEST);
-  const scaricato = path.join(cartellaStrumenti(), 'ffmpeg', 'bin', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
+  const scaricato = path.join(cartellaStrumenti(), 'ffmpeg', 'bin', eseguibile('ffmpeg'));
   if (fs.existsSync(scaricato)) candidati.push(scaricato);
   candidati.push('ffmpeg');
   for (const c of candidati) if (await funziona(c)) return c;

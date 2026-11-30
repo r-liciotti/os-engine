@@ -1,0 +1,49 @@
+{
+  "chrome": {
+    "browser": "chrome-headless-shell",
+    "buildId": "149.0.7790.0"
+  },
+  "ffmpegWindows": {
+    "versione": "n9.0.2-39-g7adfbe40dc",
+    "rilascio": "BtbN/FFmpeg-Builds autobuild-2026-10-31-12-59",
+    "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n9.0.2-39-g7adfbe40dc-win64-lgpl-9.0.zip",
+    "sha256": "9d37c564e0d01c18cde184a079fa6ef04d7d2783ada41da81d04165cc8f1a650"
+  },
+  "ffmpegMac": {
+    "ffmpeg": {
+      "versione": "9.0.3",
+      "url": "https://ffmpeg.org/releases/ffmpeg-9.0.3.tar.xz",
+      "sha256": "ca9648b3add91f598ae8fecdddc18d8e58adc210efff22fd14a3ed39664aa7da",
+      "opzioni": [
+        "--disable-gpl",
+        "--disable-nonfree",
+        "--disable-autodetect",
+        "--enable-zlib",
+        "--enable-videotoolbox",
+        "--enable-libvpx",
+        "--disable-doc",
+        "--disable-ffplay",
+        "--pkg-config-flags=--static"
+      ]
+    },
+    "libvpx": {
+      "versione": "1.17.0",
+      "url": "https://github.com/webmproject/libvpx/archive/refs/tags/v1.17.0.tar.gz",
+      "sha256": "1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a",
+      "opzioni": [
+        "--disable-examples",
+        "--disable-tools",
+        "--disable-docs",
+        "--disable-unit-tests",
+        "--enable-pic",
+        "--disable-shared",
+        "--enable-static"
+      ]
+    },
+    "nasm": {
+      "versione": "3.02",
+      "url": "https://www.nasm.us/pub/nasm/releasebuilds/3.02/nasm-3.02.tar.xz",
+      "sha256": "87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d"
+    }
+  }
+}

@@ -11,6 +11,14 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
+# Un nuovo push sullo stesso ramo annulla l'esecuzione precedente ancora in corso.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: test (${{ matrix.os }})
@@ -22,8 +30,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      OS_ENGINE_STRUMENTI: ${{ github.workspace }}/../os-engine-strumenti
     steps:
       - uses: actions/checkout@v4
 
@@ -32,15 +38,36 @@ jobs:
           node-version: 24
           cache: npm
 
-      # Attiva dal Task 3: finche' render/versioni-strumenti.json non esiste
-      # hashFiles restituisce stringa vuota e la cache resta innocua.
-      - name: Cache strumenti
-        uses: actions/cache@v4
+      # Il contesto runner non è disponibile in jobs.<id>.env: la cartella si imposta qui per i passi successivi.
+      - name: Cartella strumenti
+        run: echo "OS_ENGINE_STRUMENTI=${{ runner.temp }}/os-engine-strumenti" >> "$GITHUB_ENV"
+
+      # Ripristino e salvataggio separati: la compilazione di FFmpeg su Mac (lunga) resta in cache
+      # anche quando poi un test fallisce.
+      - name: Ripristina strumenti
+        id: cache-strumenti
+        uses: actions/cache/restore@v4
         with:
-          path: ${{ env.OS_ENGINE_STRUMENTI }}
+          path: ${{ runner.temp }}/os-engine-strumenti
           key: strumenti-${{ runner.os }}-${{ hashFiles('render/versioni-strumenti.json') }}
 
       - run: npm ci
+
+      - name: Strumenti (Chrome, FFmpeg LGPL)
+        run: npm run strumenti
+
+      - name: Salva strumenti
+        if: steps.cache-strumenti.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/os-engine-strumenti
+          key: strumenti-${{ runner.os }}-${{ hashFiles('render/versioni-strumenti.json') }}
+
+      # h264_mf (encoder H.264 del motore su Windows) richiede Media Foundation, che su Windows Server è una funzionalità a parte.
+      - name: Media Foundation (stato)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Get-WindowsFeature Server-Media-Foundation | Format-List Name, InstallState
 
       - run: npm run tsc
 

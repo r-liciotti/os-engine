@@ -1,0 +1,33 @@
+# Licenze di terze parti
+
+os-engine non contiene né ridistribuisce i programmi esterni che usa: Chrome e FFmpeg vengono scaricati (o, per FFmpeg su Mac, compilati) sul computer dell'utente da `npx os-engine-strumenti`, dalle fonti ufficiali e con la verifica dello SHA-256 annotato in `render/versioni-strumenti.json`. Finiscono nella cartella degli strumenti (`OS_ENGINE_STRUMENTI`, altrimenti `~/Library/Caches/os-engine` su Mac e `%LOCALAPPDATA%\os-engine` su Windows), mai nel repository né in `node_modules`.
+
+## Programmi esterni
+
+| Componente | Versione | Licenza | Dove si usa | Sorgente |
+|---|---|---|---|---|
+| Chrome for Testing, `chrome-headless-shell` | 149.0.7790.0 | Chromium: BSD-3-Clause, più le licenze dei componenti di terze parti elencate in `LICENSE.headless_shell` accanto all'eseguibile | Mac (x64, arm64), Windows x64 | <https://googlechromelabs.github.io/chrome-for-testing/>, <https://source.chromium.org/chromium> |
+| FFmpeg (Mac) | 9.0.3 | **LGPL-2.1-or-later** (compilato con `--disable-gpl --disable-nonfree`, senza `--enable-version3`) | Mac, eseguibili separati `ffmpeg` e `ffprobe` | <https://ffmpeg.org/releases/ffmpeg-9.0.3.tar.xz> |
+| libvpx (Mac, collegata staticamente in FFmpeg) | 1.17.0 | BSD-3-Clause, più la concessione di brevetti di Google (`PATENTS`) | Mac, dentro FFmpeg (decoder `libvpx-vp9`) | <https://github.com/webmproject/libvpx/tree/v1.17.0> |
+| nasm | 3.02 | BSD-2-Clause | Solo Mac Intel, **solo durante la compilazione** di libvpx e FFmpeg: non è collegato né usato dal motore | <https://www.nasm.us/pub/nasm/releasebuilds/3.02/> |
+| FFmpeg (Windows), build `-lgpl` di BtbN/FFmpeg-Builds | n9.0.2-39-g7adfbe40dc (rilascio `autobuild-2026-10-31-12-59`) | **LGPL-3.0-or-later** (compilato con `--enable-version3`, senza `--enable-gpl` né `--enable-nonfree`) | Windows x64, eseguibili separati `ffmpeg.exe` e `ffprobe.exe` | FFmpeg al commit `7adfbe40dc` (ramo 9.0), script di compilazione <https://github.com/BtbN/FFmpeg-Builds> |
+
+Note:
+
+- I testi delle licenze di FFmpeg restano accanto agli eseguibili: su Mac `LICENSE.md`, `COPYING.LGPLv2.1`, `LICENSE-libvpx` e `PATENTS-libvpx` in `<cartella strumenti>/ffmpeg/`; su Windows `LICENSE.txt` dello zip in `<cartella strumenti>/ffmpeg/`.
+- La build Windows di BtbN include staticamente altre librerie libere compatibili con la LGPL (tra le altre libaom, dav1d, libvpx, libopus, libwebp, libmp3lame, opencore-amr, openh264, freetype, harfbuzz, libass, libxml2, zlib): l'elenco completo è nella riga `configuration` di `ffmpeg -buildconf`. Il motore usa di questa build solo encoder e filtri nativi di FFmpeg, `h264_mf` (Media Foundation di Windows) e `libvpx-vp9`.
+- H.264: FFmpeg è senza x264. Il video lo codifica l'encoder del sistema operativo (`h264_videotoolbox` su Mac, `h264_mf` su Windows). La copertura dei brevetti H.264 tramite la licenza del sistema operativo va confermata da un legale prima della vendita (decisione D1 del piano).
+- Chrome for Testing è un binario di Google: il file `ABOUT` accanto all'eseguibile rimanda ai Termini di servizio di Google Chrome. Va confermato da un legale prima della vendita che l'uso nel prodotto sia compatibile.
+- `os-engine` controlla a ogni processo (`verificaLicenzaFfmpeg`) che l'FFmpeg usato non sia compilato con `--enable-gpl` o `--enable-nonfree` e rifiuta di usarlo altrimenti.
+
+## Pacchetti npm
+
+Dipendenze (installate con os-engine):
+
+| Pacchetto | Versione | Licenza |
+|---|---|---|
+| `@puppeteer/browsers` | 3.3.0 | Apache-2.0 |
+| `esbuild` (con `@esbuild/<sistema>`) | 0.28.1 | MIT |
+| dipendenze indirette di `@puppeteer/browsers`: `yargs`, `modern-tar`, `cliui`, `y18n`, `yargs-parser`, `escalade`, `get-caller-file`, `string-width`, `strip-ansi`, `ansi-regex`, `ansi-styles`, `wrap-ansi`, `emoji-regex`, `get-east-asian-width` | (da `package-lock.json`) | MIT o ISC |
+
+Solo per lo sviluppo e i test (non distribuite): `react` e `react-dom` 19.2.7 (MIT), `typescript` 6.0.3 (Apache-2.0), `@types/node` e `@types/react` (MIT).
