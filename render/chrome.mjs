@@ -6,7 +6,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cartellaStrumenti, COMANDO_STRUMENTI, versioniStrumenti } from './strumenti.mjs';
+import { cartellaStrumenti, STRUMENTO_MANCANTE, versioniStrumenti } from './strumenti.mjs';
 
 // Stessi flag del prototipo (prova-motore/render-veloce.mjs), più quelli che evitano richieste al primo avvio.
 const FLAG = [
@@ -35,7 +35,7 @@ export function percorsoChrome() {
     buildId: versioniStrumenti().chrome.buildId,
     cacheDir: path.join(cartellaStrumenti(), 'chrome'),
   });
-  if (!fs.existsSync(percorso)) throw new Error(`Chrome non trovato in ${percorso}: ${COMANDO_STRUMENTI}`);
+  if (!fs.existsSync(percorso)) throw new Error(`Chrome non trovato in ${percorso}: ${STRUMENTO_MANCANTE}`);
   return percorso;
 }
 

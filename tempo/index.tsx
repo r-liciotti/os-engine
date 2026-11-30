@@ -1,5 +1,5 @@
-// PROVA (usa e getta) — Motore del tempo Overside.
-// Stessa forma delle poche funzioni che le demo di video-shotcraft usano
+// Motore del tempo di os-engine: l'API di Remotion che le scene usano.
+// Stessa forma delle funzioni che le demo di video-shotcraft e le scene dei videocorsi usano
 // (fotogramma corrente, interpolazione, curve, molla, contenitore a tutto schermo),
 // scritte da zero con formule standard: nessun codice copiato da Remotion.
 // Le scene importano 'remotion' e il bundler le reindirizza qui.

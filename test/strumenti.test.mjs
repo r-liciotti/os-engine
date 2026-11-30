@@ -301,7 +301,7 @@ test('cartella strumenti mancante: errore con il comando da eseguire', () => {
     const out = execFileSync(process.execPath, ['--input-type=module', '-e', codice], { encoding: 'utf8', env });
     const righe = out.trim().split('\n');
     assert.equal(righe.length, 2);
-    for (const r of righe) assert.match(r, /esegui: npx os-engine-strumenti/);
+    for (const r of righe) assert.match(r, /esegui: npx os-engine-strumenti nello stesso utente\/terminale .*OS_ENGINE_STRUMENTI/);
   } finally {
     fs.rmSync(vuota, { recursive: true, force: true });
   }

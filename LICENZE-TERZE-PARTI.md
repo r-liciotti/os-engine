@@ -1,6 +1,6 @@
 # Licenze di terze parti
 
-os-engine non contiene né ridistribuisce i programmi esterni che usa: Chrome e FFmpeg vengono scaricati (o, per FFmpeg su Mac, compilati) sul computer dell'utente da `npx os-engine-strumenti`, dalle fonti ufficiali e con la verifica dello SHA-256 annotato in `render/versioni-strumenti.json`. Finiscono nella cartella degli strumenti (`OS_ENGINE_STRUMENTI`, altrimenti `~/Library/Caches/os-engine` su Mac e `%LOCALAPPDATA%\os-engine` su Windows), mai nel repository né in `node_modules`.
+os-engine non contiene né ridistribuisce i programmi esterni che usa: Chrome e FFmpeg vengono scaricati (o, per FFmpeg su Mac, compilati) sul computer dell'utente da `npx os-engine-strumenti`, dalle fonti ufficiali. FFmpeg (zip di Windows e sorgenti di Mac), libvpx, LAME e nasm si verificano con lo SHA-256 annotato in `render/versioni-strumenti.json`; Chrome si scarica in HTTPS dallo spazio di Chrome for Testing di Google con `@puppeteer/browsers`, senza un hash fissato (né `versioni-strumenti.json` né `@puppeteer/browsers` ne verificano uno). Finiscono nella cartella degli strumenti (`OS_ENGINE_STRUMENTI`, altrimenti `~/Library/Caches/os-engine` su Mac e `%LOCALAPPDATA%\os-engine` su Windows), mai nel repository né in `node_modules`.
 
 ## Programmi esterni
 
@@ -30,5 +30,7 @@ Dipendenze (installate con os-engine):
 | `@puppeteer/browsers` | 3.3.0 | Apache-2.0 |
 | `esbuild` (con `@esbuild/<sistema>`) | 0.28.1 | MIT |
 | dipendenze indirette di `@puppeteer/browsers`: `yargs`, `modern-tar`, `cliui`, `y18n`, `yargs-parser`, `escalade`, `get-caller-file`, `string-width`, `strip-ansi`, `ansi-regex`, `ansi-styles`, `wrap-ansi`, `emoji-regex`, `get-east-asian-width` | (da `package-lock.json`) | MIT o ISC |
+
+Materiale di test (nel repository, non installato con il pacchetto): le scene di `test/scene/shotcraft/` sono tre demo di video-shotcraft, licenza Apache-2.0 (testo in `test/scene/shotcraft/LICENSE`), usate solo dai test di fedeltà.
 
 Solo per lo sviluppo e i test (non distribuite): `react` e `react-dom` 19.2.7 (MIT), `typescript` 6.0.3 (Apache-2.0), `@types/node`, `@types/react` e `@types/react-dom` (MIT), `@fontsource/inter` 5.3.0 (font Inter: OFL-1.1; usato solo dalla scena di prova `test/scene/Prova.tsx` per verificare i font locali senza rete).

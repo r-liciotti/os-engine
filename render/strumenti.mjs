@@ -28,6 +28,10 @@ export function versioniStrumenti() {
 export const eseguibile = (nome) => (process.platform === 'win32' ? `${nome}.exe` : nome);
 
 export const COMANDO_STRUMENTI = 'esegui: npx os-engine-strumenti';
+// Strumento non trovato: spesso npx os-engine-strumenti è stato eseguito da un altro utente o da un'app che vede un'altra
+// %LOCALAPPDATA% (app MSIX come Claude desktop su Windows).
+export const STRUMENTO_MANCANTE =
+  `${COMANDO_STRUMENTI} nello stesso utente/terminale in cui esegui il render, oppure imposta OS_ENGINE_STRUMENTI sulla cartella in cui l'hai eseguito`;
 
 // Scarica `url` in `destinazione` e verifica lo SHA-256 atteso; se non corrisponde cancella il file e lancia un errore.
 export async function scaricaVerificato(url, sha256, destinazione) {

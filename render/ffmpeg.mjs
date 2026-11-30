@@ -3,7 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cartellaStrumenti, COMANDO_STRUMENTI, eseguibile } from './strumenti.mjs';
+import { cartellaStrumenti, COMANDO_STRUMENTI, eseguibile, STRUMENTO_MANCANTE } from './strumenti.mjs';
 
 export function percorsoFfmpeg() {
   return process.env.OS_ENGINE_FFMPEG || path.join(cartellaStrumenti(), 'ffmpeg', 'bin', eseguibile('ffmpeg'));
@@ -18,7 +18,7 @@ const verificati = new Set();
 // Errore se l'eseguibile è compilato con --enable-gpl o --enable-nonfree. Una volta per processo e per eseguibile.
 function verificaLicenza(exe) {
   if (verificati.has(exe)) return;
-  if (path.isAbsolute(exe) && !fs.existsSync(exe)) throw new Error(`${path.basename(exe)} non trovato in ${exe}: ${COMANDO_STRUMENTI}`);
+  if (path.isAbsolute(exe) && !fs.existsSync(exe)) throw new Error(`${path.basename(exe)} non trovato in ${exe}: ${STRUMENTO_MANCANTE}`);
   const r = spawnSync(exe, ['-hide_banner', '-buildconf'], { encoding: 'utf8', windowsHide: true });
   if (r.error) throw new Error(`${exe} non eseguibile (${r.error.code ?? r.error.message}): ${COMANDO_STRUMENTI}`);
   const conf = `${r.stdout}${r.stderr}`;

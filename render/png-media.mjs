@@ -1,4 +1,4 @@
-// PROVA — media di più PNG della stessa dimensione (campioni del mosso da otturatore).
+// Media di più PNG della stessa dimensione (campioni del mosso da otturatore).
 // Decodifica e codifica PNG con il solo zlib di Node: 8 bit per canale, RGB o RGBA, non interlacciati
 // (è il formato degli screenshot di Chrome). La media è fatta sui valori sRGB, esattamente come la somma
 // "plus-lighter" con opacità 1/N che il mosso farebbe dentro il browser.
