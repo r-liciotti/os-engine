@@ -24,17 +24,17 @@ function uscita(eseguibile, args) {
   return `${r.stdout}${r.stderr}`;
 }
 
-// Su Windows la versione si legge dalle proprietà del file .exe, senza avviare Chrome: il suo --version è previsto per i sistemi POSIX.
-function versioneChrome(chrome) {
-  if (process.platform !== 'win32') return uscita(chrome, ['--version']);
-  const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  return uscita(powershell, ['-NoProfile', '-NonInteractive', '-Command', `(Get-Item -LiteralPath '${chrome.replaceAll("'", "''")}').VersionInfo.ProductVersion`]);
-}
-
-test('Chrome nostro', () => {
+// Versione letta dal Chrome avviato (/json/version): una sola strada per Mac e Windows (su Windows il ProductVersion del file .exe è vuoto).
+test('Chrome nostro', async () => {
   const chrome = percorsoChrome();
   assert.ok(!chrome.includes('.remotion'), chrome);
-  assert.match(versioneChrome(chrome), /149\.0\.7790\.0/);
+  const c = await avviaChrome();
+  try {
+    const v = await (await fetch(`http://127.0.0.1:${c.porta}/json/version`)).json();
+    assert.match(v.Browser, /149\.0\.7790\.0/);
+  } finally {
+    await c.chiudi();
+  }
 });
 
 test('porta libera', async () => {
