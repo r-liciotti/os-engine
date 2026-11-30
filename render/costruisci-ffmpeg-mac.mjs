@@ -1,4 +1,4 @@
-// Compila FFmpeg LGPL per macOS dai sorgenti ufficiali: libvpx (statica) e FFmpeg con VideoToolbox.
+// Compila FFmpeg LGPL per macOS dai sorgenti ufficiali: libvpx e LAME (statiche) e FFmpeg con VideoToolbox.
 // Sui Mac Intel compila prima nasm (assembler, licenza BSD-2), che serve solo durante la compilazione.
 // Non usa Homebrew: dal settembre 2026 non supporta più i Mac Intel.
 // Versioni, URL, SHA-256 e opzioni di configure sono in render/versioni-strumenti.json.
@@ -48,9 +48,10 @@ export async function costruisciFfmpegMac({ cartella = cartellaStrumenti() } = {
 
   // Compilazione in una cartella temporanea senza spazi: i Makefile di FFmpeg e libvpx non li gestiscono.
   const lavoro = fs.mkdtempSync(path.join(os.tmpdir(), 'os-engine-compilazione-'));
-  const prefissoVpx = path.join(lavoro, 'libvpx');
-  // Solo la nostra libvpx per pkg-config: niente librerie di altre installazioni (es. /usr/local).
-  const env = { ...process.env, PKG_CONFIG_LIBDIR: path.join(prefissoVpx, 'lib', 'pkgconfig'), PKG_CONFIG_PATH: '' };
+  // libvpx e LAME si installano qui; FFmpeg le prende solo da qui.
+  const prefissoLib = path.join(lavoro, 'librerie');
+  // Solo le nostre librerie per pkg-config: niente librerie di altre installazioni (es. /usr/local).
+  const env = { ...process.env, PKG_CONFIG_LIBDIR: path.join(prefissoLib, 'lib', 'pkgconfig'), PKG_CONFIG_PATH: '' };
 
   try {
     // 1. nasm (solo Mac Intel): in <cartella>/nasm/bin, poi in testa al PATH per libvpx e FFmpeg.
@@ -71,21 +72,29 @@ export async function costruisciFfmpegMac({ cartella = cartellaStrumenti() } = {
     {
       const src = await sorgenti('libvpx', v.libvpx, lavoro);
       // Il target esplicito evita il rilevamento automatico, che non conosce le versioni di macOS più recenti.
-      const opzioni = [`--prefix=${prefissoVpx}`, `--target=${arch}-darwin23-gcc`, ...v.libvpx.opzioni];
+      const opzioni = [`--prefix=${prefissoLib}`, `--target=${arch}-darwin23-gcc`, ...v.libvpx.opzioni];
       if (arch === 'x86_64') opzioni.push('--as=nasm');
       await esegui(path.join(src, 'configure'), opzioni, { cwd: src, env });
       await esegui(MAKE, ['-j', processi], { cwd: src, env });
       await esegui(MAKE, ['install'], { cwd: src, env });
     }
 
-    // 3. FFmpeg LGPL.
+    // 3. LAME statica (encoder MP3 libmp3lame). Senza nasm: il suo assembly è solo per x86 a 32 bit.
+    {
+      const src = await sorgenti('lame', v.lame, lavoro);
+      await esegui(path.join(src, 'configure'), [`--prefix=${prefissoLib}`, ...v.lame.opzioni], { cwd: src, env });
+      await esegui(MAKE, ['-j', processi], { cwd: src, env });
+      await esegui(MAKE, ['install'], { cwd: src, env });
+    }
+
+    // 4. FFmpeg LGPL.
     const src = await sorgenti('ffmpeg', v.ffmpeg, lavoro);
     const prefissoFf = path.join(lavoro, 'ffmpeg');
     const opzioni = [
       `--prefix=${prefissoFf}`,
       ...v.ffmpeg.opzioni,
-      `--extra-cflags=-I${path.join(prefissoVpx, 'include')}`,
-      `--extra-ldflags=-L${path.join(prefissoVpx, 'lib')}`,
+      `--extra-cflags=-I${path.join(prefissoLib, 'include')}`,
+      `--extra-ldflags=-L${path.join(prefissoLib, 'lib')}`,
     ];
     await esegui(path.join(src, 'configure'), opzioni, { cwd: src, env });
     await esegui(MAKE, ['-j', processi], { cwd: src, env });
@@ -96,7 +105,7 @@ export async function costruisciFfmpegMac({ cartella = cartellaStrumenti() } = {
       if (estranee.length) throw new Error(`${nome} è collegato a librerie esterne a macOS: ${estranee.join(', ')}`);
     }
 
-    // 4. Solo gli eseguibili e le licenze nella cartella degli strumenti.
+    // 5. Solo gli eseguibili e le licenze nella cartella degli strumenti.
     const destinazione = path.join(cartella, 'ffmpeg');
     fs.rmSync(destinazione, { recursive: true, force: true });
     fs.mkdirSync(path.join(destinazione, 'bin'), { recursive: true });
@@ -106,6 +115,7 @@ export async function costruisciFfmpegMac({ cartella = cartellaStrumenti() } = {
     }
     for (const f of ['LICENSE.md', 'COPYING.LGPLv2.1']) fs.copyFileSync(path.join(src, f), path.join(destinazione, f));
     for (const f of ['LICENSE', 'PATENTS']) fs.copyFileSync(path.join(lavoro, 'libvpx-sorgenti', f), path.join(destinazione, `${f}-libvpx`));
+    for (const f of ['COPYING', 'LICENSE']) fs.copyFileSync(path.join(lavoro, 'lame-sorgenti', f), path.join(destinazione, `${f}-lame`));
     return destinazione;
   } finally {
     fs.rmSync(lavoro, { recursive: true, force: true });

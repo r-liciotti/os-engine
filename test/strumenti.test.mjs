@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { avviaChrome, percorsoChrome, pulisciOrfani } from '../render/chrome.mjs';
-import { codificatoreH264, durataAudio, ffmpeg, percorsoFfmpeg } from '../render/ffmpeg.mjs';
+import { codificatoreH264, durataAudio, ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { confrontaCartelle } from './ssim.mjs';
 import { attendi, processiAttivi } from './aiuto.mjs';
 
@@ -113,6 +113,7 @@ test('FFmpeg LGPL', () => {
   const h264 = codificatoreH264()[1];
   assert.match(encoder, new RegExp(`\\s${h264}\\s`));
   assert.match(encoder, /\saac\s/);
+  assert.match(encoder, /\slibmp3lame\s/); // voce-heygen.mp3 della skill dei videocorsi
   assert.match(uscita(exe, ['-hide_banner', '-decoders']), /\slibvpx-vp9\s/);
 });
 
@@ -175,6 +176,20 @@ test('durata audio', () => {
     ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1.5', wav]);
     const d = durataAudio(wav);
     assert.ok(Math.abs(d - 1.5) <= 0.02, `durata ${d}`);
+  } finally {
+    fs.rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
+// Come la skill dei videocorsi prepara la voce da caricare su HeyGen.
+test('MP3 con libmp3lame', () => {
+  const cartella = tmp('mp3');
+  try {
+    const mp3 = path.join(cartella, 'voce.mp3');
+    ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1.5', '-c:a', 'libmp3lame', '-b:a', '128k', mp3]);
+    const info = execFileSync(percorsoFfprobe(), ['-v', 'error', '-show_entries', 'stream=codec_name,bit_rate', '-of', 'csv=p=0', mp3], { encoding: 'utf8' });
+    assert.match(info, /^mp3,128000/);
+    assert.ok(Math.abs(durataAudio(mp3) - 1.5) <= 0.1, `durata ${durataAudio(mp3)}`);
   } finally {
     fs.rmSync(cartella, { recursive: true, force: true });
   }

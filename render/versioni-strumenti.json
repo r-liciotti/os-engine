@@ -21,6 +21,7 @@
         "--enable-zlib",
         "--enable-videotoolbox",
         "--enable-libvpx",
+        "--enable-libmp3lame",
         "--disable-doc",
         "--disable-ffplay",
         "--pkg-config-flags=--static"
@@ -38,6 +39,18 @@
         "--enable-pic",
         "--disable-shared",
         "--enable-static"
+      ]
+    },
+    "lame": {
+      "versione": "4.0",
+      "url": "https://downloads.sourceforge.net/project/lame/lame/4.0/lame-4.0.tar.gz",
+      "sha256": "3df5124d5ad3a98312ffd7ba6a9b36230e4f8a3e66d3ce0f425e336c32d216eb",
+      "opzioni": [
+        "--disable-shared",
+        "--enable-static",
+        "--disable-frontend",
+        "--disable-decoder",
+        "--with-pic"
       ]
     },
     "nasm": {

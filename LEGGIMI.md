@@ -27,7 +27,7 @@ Non finiscono mai nel repository né in `node_modules`. Rieseguire il comando no
 - **Chrome**: `chrome-headless-shell` 149.0.7790.0 scaricato con `@puppeteer/browsers`, su Mac (Intel e Apple Silicon) e Windows x64.
 - **FFmpeg LGPL** (mai GPL, mai `nonfree`, senza x264; l'H.264 lo fa l'encoder del sistema: `h264_videotoolbox` a 10 Mbit/s su Mac, `h264_mf` a qualità costante 95 su Windows, dove `-b:v` non ha effetto):
   - **Windows**: zip `-lgpl` già pronto di [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds), verificato con lo SHA-256.
-  - **Mac**: compilato dai sorgenti ufficiali (`render/costruisci-ffmpeg-mac.mjs`): libvpx statica e FFmpeg con VideoToolbox; sui Mac Intel prima anche `nasm`. Servono gli strumenti da riga di comando di Xcode (`xcode-select --install`), non Homebrew. Su un Mac Intel richiede circa 10–20 minuti, una volta sola.
+  - **Mac**: compilato dai sorgenti ufficiali (`render/costruisci-ffmpeg-mac.mjs`): libvpx e LAME (encoder MP3) statiche e FFmpeg con VideoToolbox; sui Mac Intel prima anche `nasm`. Servono gli strumenti da riga di comando di Xcode (`xcode-select --install`), non Homebrew. Su un Mac Intel richiede circa 20–25 minuti, una volta sola.
 
 Versioni, URL, SHA-256 e opzioni di compilazione sono tutti in `render/versioni-strumenti.json`; la cache della CI dipende da quel file.
 
@@ -42,7 +42,7 @@ Si usa un rilascio di **fine mese** di BtbN (`autobuild-AAAA-MM-31-…` o l'ulti
 3. aggiorna `ffmpegWindows` (`versione`, `rilascio`, `url`, `sha256`) in `render/versioni-strumenti.json` e la riga di FFmpeg in `LICENZE-TERZE-PARTI.md`;
 4. esegui i test su Windows (la CI lo fa): il test `FFmpeg LGPL` verifica che `-buildconf` non contenga `--enable-gpl` né `--enable-nonfree`.
 
-### Aggiornare FFmpeg, libvpx o nasm per Mac
+### Aggiornare FFmpeg, libvpx, LAME o nasm per Mac
 
 Aggiorna `versione`, `url` e `sha256` in `ffmpegMac` di `render/versioni-strumenti.json` (lo SHA-256 si calcola con `shasum -a 256` sull'archivio scaricato), poi `npm run strumenti` e `npm test`.
 
