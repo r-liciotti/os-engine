@@ -1,5 +1,5 @@
 // Composizioni sintetiche per i test del render (render/render.mjs).
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { AbsoluteFill, Audio, Composition, Img, OffthreadVideo, registerRoot, staticFile, useCurrentFrame } from 'remotion';
 
 // Immagine e video di public/ con spazi e accenti nel nome: metà sinistra immagine (rossa), metà destra video (verde).
@@ -47,6 +47,31 @@ const Marchio: React.FC<{ audio: boolean }> = ({ audio }) => (
   </AbsoluteFill>
 );
 
+// Al fotogramma 3 un'immagine servita dal test con ritardo: __vai(3) resta in attesa, le altre schede vanno avanti.
+const ImmagineLenta: React.FC<{ url: string }> = ({ url }) => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ background: `rgb(${(f * 4) % 256}, 80, 160)` }}>
+      {f === 3 ? <Img src={url} style={{ width: 10, height: 10 }} /> : null}
+    </AbsoluteFill>
+  );
+};
+
+// Al fotogramma 1, subito dopo che __vai ha risposto, il thread principale della pagina resta occupato per 15 s:
+// lo screenshot di quel fotogramma non arriva entro il limite di attesa del test.
+const ScreenshotLento: React.FC = () => {
+  const f = useCurrentFrame();
+  useLayoutEffect(() => {
+    if (f !== 1) return;
+    // il requestAnimationFrame della scena gira prima di quello di __vai; il setTimeout dopo la risposta di __vai
+    requestAnimationFrame(() => setTimeout(() => {
+      const fine = Date.now() + 15000;
+      while (Date.now() < fine) {}
+    }, 0));
+  }, [f]);
+  return <AbsoluteFill style={{ background: '#fff' }} />;
+};
+
 // Pagina che non diventa mai pronta: calculateMetadata non risolve (per interrompere un render durante il caricamento).
 const MAI = () => new Promise<{}>(() => {});
 
@@ -59,6 +84,8 @@ const Radice: React.FC = () => (
     <Composition id="MaiPronta" component={Errore} durationInFrames={5} fps={30} width={200} height={100} calculateMetadata={MAI} />
     <Composition id="ConAudio" component={Quadro} durationInFrames={60} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
     <Composition id="SenzaAudio" component={Quadro} durationInFrames={60} fps={30} width={320} height={180} defaultProps={{ audio: false }} />
+    <Composition id="ImmagineLenta" component={ImmagineLenta} durationInFrames={60} fps={30} width={320} height={180} defaultProps={{ url: '' }} />
+    <Composition id="ScreenshotLento" component={ScreenshotLento} durationInFrames={3} fps={30} width={200} height={100} />
     <Composition id="Marchio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: false }} />
     <Composition id="MarchioAudio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
   </>

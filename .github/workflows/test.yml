@@ -71,7 +71,8 @@ jobs:
 
       - run: npm run tsc
 
+      # I test pesanti (render completi) girano un file alla volta: in parallelo si contendono la CPU del runner.
       - name: Test
         env:
           OS_ENGINE_PESANTI: ${{ inputs.pesanti && '1' || '' }}
-        run: npm test
+        run: npm run ${{ inputs.pesanti && 'test:pesanti' || 'test' }}

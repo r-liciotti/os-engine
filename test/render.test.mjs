@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { decodificaPng } from '../render/png-media.mjs';
 import { ffmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
@@ -16,6 +18,8 @@ const RIFERIMENTI = path.resolve('test/riferimenti');
 const RIGA_DI_COMANDO = path.resolve('render/render.mjs');
 const PESANTI = !process.env.OS_ENGINE_PESANTI;
 
+// PNG 1×1 rosso
+const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
 const temporanea = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-${nome}-`));
 const cancella = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 const pubVuota = () => temporanea('public');
@@ -165,6 +169,61 @@ test('percorso con spazi e accenti', async () => {
     }
   } finally {
     cancella(base);
+  }
+});
+
+test('attesa: screenshot senza risposta, errore con il fotogramma', async () => {
+  const cartella = temporanea('screenshot-lento');
+  const pub = pubVuota();
+  try {
+    await assert.rejects(
+      renderFotogrammi({ ingresso: SCENE, composizione: 'ScreenshotLento', fotogrammi: [1], cartella, publicDir: pub, schede: 1, attesaS: 5 }),
+      /Fotogramma 1 di "ScreenshotLento": Page\.captureScreenshot: nessuna risposta da Chrome in 5 s/,
+    );
+  } finally {
+    cancella(cartella);
+    cancella(pub);
+  }
+});
+
+test('attesa: valori non validi', async () => {
+  await assert.rejects(renderFotogrammi({ ingresso: SCENE, composizione: 'Errore', fotogrammi: [0], cartella: path.join(os.tmpdir(), 'os-engine-mai-scritta'), attesaS: 0 }), /attesaS deve essere un numero/);
+  const codice = `const { renderFotogrammi } = await import(${JSON.stringify(pathToFileURL(RIGA_DI_COMANDO).href)});\n` +
+    `try { await renderFotogrammi({ ingresso: 'x', composizione: 'y', fotogrammi: [0], cartella: 'z' }); } catch (e) { console.log(e.message); }`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', codice], { encoding: 'utf8', env: { ...process.env, OS_ENGINE_ATTESA_S: 'tanto' } });
+  assert.match(r.stdout, /OS_ENGINE_ATTESA_S deve essere un numero/);
+});
+
+// Una scheda ferma sul fotogramma 3 (immagine che arriva dopo 4 s): le altre si fermano al massimo
+// 2 × schede + 2 fotogrammi avanti invece di renderizzare (e tenere in memoria) tutto il resto del video.
+test('fotogrammi in attesa di scrittura limitati', async () => {
+  let rispostoA = Infinity;
+  const server = http.createServer((req, res) => {
+    setTimeout(() => {
+      rispostoA = Date.now();
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      res.end(PNG_1X1);
+    }, 4000);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const dir = temporanea('limite');
+  const pub = pubVuota();
+  try {
+    const avanzamenti = [];
+    const url = `http://127.0.0.1:${server.address().port}/lento.png`;
+    const r = await renderVideo({
+      ingresso: SCENE, composizione: 'ImmagineLenta', props: { url }, uscita: path.join(dir, 'v.mp4'), publicDir: pub, schede: 4,
+      suAvanzamento: (a) => avanzamenti.push([Date.now(), a.fatti]),
+    });
+    assert.equal(r.fotogrammi, 60);
+    const primaDellImmagine = Math.max(...avanzamenti.filter(([t]) => t < rispostoA).map(([, n]) => n));
+    // fotogrammi 0-2 scritti, 4-12 pronti in attesa del 3 (12 - 3 < 2 × 4 + 2)
+    assert.ok(primaDellImmagine <= 12, `${primaDellImmagine} fotogrammi pronti mentre il 3 era fermo (attesi al massimo 12)`);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+    cancella(dir);
+    cancella(pub);
   }
 });
 
@@ -397,7 +456,7 @@ test('riga di comando: --frame e --avanzamento json', async () => {
     const uscita = path.join(dir, 'fotogrammi');
     const pub = path.join(dir, 'public');
     fs.mkdirSync(pub);
-    const out = execFileSync(process.execPath, [RIGA_DI_COMANDO, SHOTCRAFT, 'paper', uscita, '--frame', '3,7', '--scala', '0.5', '--avanzamento', 'json', '--public-dir', pub], {
+    const out = execFileSync(process.execPath, [RIGA_DI_COMANDO, SHOTCRAFT, 'paper', uscita, '--frame', '3,7', '--scala', '0.5', '--avanzamento', 'json', '--public-dir', pub, '--attesa', '600'], {
       encoding: 'utf8',
     });
     const righe = out.trim().split('\n').map((r) => JSON.parse(r));

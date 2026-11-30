@@ -19,8 +19,10 @@ import { codificatoreH264, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, percorsoFfmpeg
 import { creaMedia } from './png-media.mjs';
 
 const ATTESE_RAF = 1; // requestAnimationFrame da attendere dopo il disegno (come il prototipo)
-const ATTESA_PAGINA_MS = 60000;
-const ATTESA_FOTOGRAMMA_MS = 120000;
+const ATTESA_PAGINA_MIN_MS = 60000;
+// Limite di ogni chiamata a Chrome (screenshot compreso): attesaS, altrimenti OS_ENGINE_ATTESA_S, altrimenti 300 s.
+// Con più render in parallelo (gli agenti lo fanno) uno screenshot può restare in coda a lungo: 120 s non bastavano.
+const ATTESA_PREDEFINITA_S = 300;
 const SCHEDE = 4;
 const PROCESSI = 1;
 
@@ -121,7 +123,7 @@ async function connetti(urlWs, controllo) {
     attese.clear();
   };
   ws.addEventListener('close', chiusa);
-  const cdp = (method, params = {}, ms = ATTESA_FOTOGRAMMA_MS) =>
+  const cdp = (method, params = {}, ms = controllo.attesaMs) =>
     new Promise((r, j) => {
       if (controllo.errore) return j(controllo.errore);
       if (ws.readyState !== WebSocket.OPEN) return j(new Error('connessione con Chrome chiusa'));
@@ -165,7 +167,8 @@ async function apriScheda(porta, controllo, richiesta) {
 // (controllo.errore) invece si ferma subito.
 async function carica(conn, html, richiesta, controllo) {
   await conn.cdp('Page.navigate', { url: pathToFileURL(html).href });
-  const fine = Date.now() + ATTESA_PAGINA_MS;
+  const attesaPagina = Math.max(ATTESA_PAGINA_MIN_MS, controllo.attesaMs);
+  const fine = Date.now() + attesaPagina;
   for (;;) {
     if (controllo.errore) throw controllo.errore;
     const stato = await conn.valuta('window.__errore ? "errore" : window.__pronto === true ? "pronta" : ""').catch((e) => {
@@ -174,7 +177,7 @@ async function carica(conn, html, richiesta, controllo) {
     });
     if (stato === 'pronta') return;
     if (stato === 'errore') throw new Error(await conn.valuta('window.__errore'));
-    if (Date.now() > fine) throw new Error(`Pagina non pronta dopo ${ATTESA_PAGINA_MS / 1000} s: ${richiesta.composizione}`);
+    if (Date.now() > fine) throw new Error(`Pagina non pronta dopo ${attesaPagina / 1000} s: ${richiesta.composizione}`);
     await pausa(50);
   }
 }
@@ -200,14 +203,26 @@ function controllaNumero(nome, v, intero) {
   }
 }
 
-function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala = 1, schede = SCHEDE, processi = PROCESSI }) {
+// attesaS esplicito, altrimenti OS_ENGINE_ATTESA_S, altrimenti ATTESA_PREDEFINITA_S.
+function attesaPredefinita() {
+  const env = process.env.OS_ENGINE_ATTESA_S;
+  if (env === undefined || env === '') return ATTESA_PREDEFINITA_S;
+  const n = Number(env);
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`OS_ENGINE_ATTESA_S deve essere un numero di secondi maggiore di zero (valore: ${JSON.stringify(env)})`);
+  return n;
+}
+
+function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala = 1, schede = SCHEDE, processi = PROCESSI, attesaS }) {
   if (!ingresso) throw new Error('ingresso mancante: il file delle scene che chiama registerRoot');
   if (!composizione || typeof composizione !== 'string') throw new Error('composizione mancante: l\'id di una <Composition>');
   if (props === null || typeof props !== 'object' || Array.isArray(props)) throw new Error('props deve essere un oggetto');
   controllaNumero('scala', scala, false);
   controllaNumero('schede', schede, true);
   controllaNumero('processi', processi, true);
+  attesaS ??= attesaPredefinita();
+  controllaNumero('attesaS', attesaS, false);
   return {
+    attesaMs: attesaS * 1000,
     ingresso: path.resolve(ingresso),
     composizione,
     props,
@@ -223,13 +238,16 @@ function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala 
 // nel finally, anche dopo un errore o un'interruzione; `aPulizia` viene chiamata lì (es. cancellare i parziali).
 async function conRender(parametri, lavoro, aPulizia = () => {}) {
   const p = parametriComuni(parametri);
-  const controllo = { errore: null, connessioni: [], figli: new Set() };
+  let segnalaInterruzione;
+  // interrotto: si risolve alla prima interruzione (errore o segnale), per svegliare chi aspetta.
+  const controllo = { errore: null, connessioni: [], figli: new Set(), attesaMs: p.attesaMs, interrotto: new Promise((r) => { segnalaInterruzione = r; }) };
   let segnalaFine;
   const render = {
     finito: new Promise((r) => { segnalaFine = r; }),
     interrompi(errore) {
       if (controllo.errore) return;
       controllo.errore = errore;
+      segnalaInterruzione();
       for (const figlio of controllo.figli) {
         try {
           figlio.kill('SIGKILL');
@@ -292,11 +310,13 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
     fase('apertura schede');
 
     // Uno screenshot (PNG) della composizione intera; con il mosso più screenshot mediati.
-    const scatta = async (s) => {
+    const scatta = async (s, f) => {
       const { data } = await s.cdp('Page.captureScreenshot', {
         format: 'png',
         optimizeForSpeed: true,
         clip: { x: 0, y: 0, width: info.width, height: info.height, scale: 1 },
+      }).catch((e) => {
+        throw controllo.errore ?? new Error(`Fotogramma ${f} di "${p.composizione}": ${e.message}`);
       });
       return Buffer.from(data, 'base64');
     };
@@ -314,14 +334,14 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
     };
     const fotogramma = async (s, f, suCampione) => {
       const campioni = await misura('disegnoMs', () => vai(s, f, 0));
-      let buf = await misura('screenshotMs', () => scatta(s));
+      let buf = await misura('screenshotMs', () => scatta(s, f));
       suCampione();
       if (campioni > 1) {
         const media = creaMedia();
         await misura('mediaMs', () => media.aggiungi(buf));
         for (let i = 1; i < campioni; i++) {
           await misura('disegnoMs', () => vai(s, f, i, campioni));
-          const b = await misura('screenshotMs', () => scatta(s));
+          const b = await misura('screenshotMs', () => scatta(s, f));
           await misura('mediaMs', () => media.aggiungi(b));
           suCampione();
         }
@@ -357,7 +377,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
       return [...viste.values()].sort((a, b) => a.daFotogramma - b.daFotogramma || a.src.localeCompare(b.src));
     };
 
-    return await lavoro({ info, scala: p.scala, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure, composizione: p.composizione });
+    return await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure, composizione: p.composizione });
   } catch (e) {
     throw controllo.errore ?? e;
   } finally {
@@ -477,7 +497,7 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
   };
   return conRender(
     parametri,
-    async ({ info, scala, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure }) => {
+    async ({ info, scala, schede, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure }) => {
       const larghezza = Math.round(info.width * scala);
       const altezza = Math.round(info.height * scala);
       if (larghezza % 2 || altezza % 2) {
@@ -514,20 +534,44 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
 
       const avanz = creaAvanzamento(info.durationInFrames, suAvanzamento);
       avanz.avvisa();
+      // Fotogrammi pronti in attesa di quelli prima (FFmpeg li vuole in ordine). Al massimo LIMITE fotogrammi avanti
+      // rispetto al prossimo da scrivere: se una scheda resta indietro su k (screenshot lento), le altre si fermano
+      // invece di accumulare PNG (diversi MB l'uno) per minuti. Nessun blocco possibile: i fotogrammi prima di f
+      // sono già tutti assegnati ad altre schede.
+      const LIMITE = 2 * schede + 2;
       const pronti = new Map();
       let daScrivere = 0;
+      let segnalaAvanzamento;
+      let avanzato = new Promise((r) => { segnalaAvanzamento = r; });
       const scriviInOrdine = () => {
+        const prima = daScrivere;
         while (pronti.has(daScrivere)) {
           ff.stdin.write(pronti.get(daScrivere));
           pronti.delete(daScrivere);
           daScrivere++;
         }
+        if (daScrivere !== prima) {
+          segnalaAvanzamento();
+          avanzato = new Promise((r) => { segnalaAvanzamento = r; });
+        }
       };
-      // Se FFmpeg è indietro (stdin pieno) le schede aspettano prima di prendere un altro fotogramma.
-      const attendiFfmpeg = () =>
-        ff.stdin.writableNeedDrain ? Promise.race([new Promise((r) => ff.stdin.once('drain', r)), chiuso]) : null;
+      const attendiPosto = async (f) => {
+        while (f - daScrivere >= LIMITE) {
+          fermo();
+          await Promise.race([avanzato, chiuso, controllo.interrotto]);
+        }
+      };
+      // Se FFmpeg è indietro (stdin pieno) le schede aspettano prima di prendere un altro fotogramma:
+      // un'unica attesa di 'drain' condivisa da tutte le schede (un ascoltatore solo, anche con molte schede).
+      let drenaggio = null;
+      const attendiFfmpeg = () => {
+        if (!ff.stdin.writableNeedDrain) return null;
+        drenaggio ??= Promise.race([new Promise((r) => ff.stdin.once('drain', r)), chiuso, controllo.interrotto]).finally(() => { drenaggio = null; });
+        return drenaggio;
+      };
 
       await perOgniFotogramma([...Array(info.durationInFrames).keys()], async (s, f) => {
+        await attendiPosto(f);
         await attendiFfmpeg();
         fermo();
         const buf = await fotogramma(s, f, avanz.campione);
@@ -576,13 +620,14 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
 // ---------- Riga di comando ----------
 const USO =
   'Uso: os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5] ' +
-  '[--frame a,b,c] [--schede N] [--processi N] [--avanzamento json]\n' +
-  '  con --frame, <uscita> è la cartella dei PNG fNNNNN.png';
+  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--avanzamento json]\n' +
+  '  con --frame, <uscita> è la cartella dei PNG fNNNNN.png\n' +
+  '  --attesa: limite di ogni chiamata a Chrome, screenshot compreso (predefinito OS_ENGINE_ATTESA_S, altrimenti 300)';
 
 function leggiArgomenti(argv) {
   const posizionali = [];
   const opzioni = {};
-  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--avanzamento']);
+  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--avanzamento']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') return { aiuto: true };
@@ -625,6 +670,7 @@ function leggiArgomenti(argv) {
     frame,
     schede: numero('schede'),
     processi: numero('processi'),
+    attesaS: numero('attesa'),
     json: opzioni.avanzamento === 'json',
   };
 }
@@ -685,7 +731,7 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
   let segnale = null;
   const gestoriRiga = Object.fromEntries(Object.keys(SEGNALI).map((s) => [s, () => { segnale ??= s; }]));
   for (const [s, g] of Object.entries(gestoriRiga)) process.on(s, g);
-  const comuni = { ingresso: a.ingresso, composizione: a.composizione, props: a.props, publicDir: a.publicDir, scala: a.scala, schede: a.schede, processi: a.processi, suAvanzamento: (x) => stampa(x) };
+  const comuni = { ingresso: a.ingresso, composizione: a.composizione, props: a.props, publicDir: a.publicDir, scala: a.scala, schede: a.schede, processi: a.processi, attesaS: a.attesaS, suAvanzamento: (x) => stampa(x) };
   for (const k of Object.keys(comuni)) if (comuni[k] === undefined) delete comuni[k];
   try {
     if (a.frame) {

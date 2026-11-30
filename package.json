@@ -23,6 +23,7 @@
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.mjs\" \"test/**/*.test.ts\"",
+    "test:pesanti": "node --test --test-concurrency=1 \"test/**/*.test.mjs\" \"test/**/*.test.ts\"",
     "tsc": "tsc --noEmit",
     "strumenti": "node render/scarica-strumenti.mjs"
   },
