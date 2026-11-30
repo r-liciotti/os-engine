@@ -137,15 +137,52 @@ function estraiFotogrammiVideo(publicDir) {
   return videoFrames;
 }
 
-// Estrae in una cartella temporanea e la rinomina alla fine: un'estrazione interrotta non lascia una cache a metà,
-// e due compilazioni contemporanee non si pestano i piedi. Si riusa la cache se è più recente del video.
+// Cache valida: cartella con almeno un'immagine e più recente del video. Restituisce quante immagini contiene (0 se non valida).
+function cacheValida(dest, video, estensione) {
+  const st = fs.statSync(dest, { throwIfNoEntry: false });
+  if (!st?.isDirectory() || st.mtimeMs < fs.statSync(video).mtimeMs) return 0;
+  return contaImmagini(dest, estensione);
+}
+
+const ATTESA_BLOCCO_MS = 60000;
+const BLOCCO_ABBANDONATO_MS = 30000;
+const dormi = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// Esegue `fn` tenendo il blocco <dest>.blocco (una cartella: mkdir è atomico su Mac e Windows).
+// Il blocco dura pochi millisecondi (controllo e sostituzione della cache): uno più vecchio di
+// BLOCCO_ABBANDONATO_MS è di un processo interrotto e si toglie.
+function conBlocco(dest, fn) {
+  const blocco = `${dest}.blocco`;
+  const fine = Date.now() + ATTESA_BLOCCO_MS;
+  for (;;) {
+    try {
+      fs.mkdirSync(blocco);
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      const st = fs.statSync(blocco, { throwIfNoEntry: false });
+      if (st && Date.now() - st.mtimeMs > BLOCCO_ABBANDONATO_MS) {
+        fs.rmSync(blocco, { recursive: true, force: true });
+        continue;
+      }
+      if (Date.now() > fine) throw new Error(`Cache dei fotogrammi bloccata da un'altra compilazione da oltre ${ATTESA_BLOCCO_MS / 1000} s: ${blocco}`);
+      dormi(20);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    fs.rmSync(blocco, { recursive: true, force: true });
+  }
+}
+
+// Estrae in una cartella temporanea e la mette al suo posto alla fine: un'estrazione interrotta non lascia una cache
+// a metà. Due compilazioni contemporanee possono estrarre entrambe, ma la sostituzione avviene sotto blocco e
+// solo se la cache è ancora vecchia o assente: una cache valida (che un altro render può star leggendo) non si cancella mai.
 function estrai(video, variante) {
   const dest = `${video}${variante.suffisso}`;
-  const statDest = fs.statSync(dest, { throwIfNoEntry: false });
-  if (statDest?.isDirectory() && statDest.mtimeMs >= fs.statSync(video).mtimeMs) {
-    const n = contaImmagini(dest, variante.estensione);
-    if (n > 0) return n;
-  }
+  const n = cacheValida(dest, video, variante.estensione);
+  if (n > 0) return n;
   const temporanea = `${dest}.parziale-${process.pid}-${Date.now()}`;
   fs.mkdirSync(temporanea);
   try {
@@ -155,14 +192,14 @@ function estrai(video, variante) {
       throw new Error(`Estrazione dei fotogrammi non riuscita: ${video}\n${e.stderr?.toString().trim() || e.message}`, { cause: e });
     }
     if (contaImmagini(temporanea, variante.estensione) === 0) throw new Error(`Nessun fotogramma estratto da ${video}`);
-    if (statDest) fs.rmSync(dest, { recursive: true, force: true }); // cache vecchia
-    try {
+    return conBlocco(dest, () => {
+      const giaPronta = cacheValida(dest, video, variante.estensione);
+      if (giaPronta > 0) return giaPronta; // un'altra compilazione l'ha appena rifatta: si usa la sua
+      fs.rmSync(dest, { recursive: true, force: true }); // cache vecchia o incompleta
       fs.renameSync(temporanea, dest);
-    } catch (e) {
-      if (!fs.existsSync(dest)) throw e; // un'altra compilazione ha finito prima: si usa la sua
-    }
+      return contaImmagini(dest, variante.estensione);
+    });
   } finally {
     fs.rmSync(temporanea, { recursive: true, force: true });
   }
-  return contaImmagini(dest, variante.estensione);
 }

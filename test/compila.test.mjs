@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { compila } from '../render/compila.mjs';
 import { ffmpeg } from '../render/ffmpeg.mjs';
 
@@ -42,6 +44,56 @@ test('chiavi dei video con barre normali', async () => {
     assert.ok(fs.existsSync(path.join(cartella, 'public', 'sotto', 'clip.mp4.frames', '00006.jpg')));
   } finally {
     pulisci(cartella, pub);
+  }
+});
+
+// Processo Node figlio che esegue compila e stampa la mappa dei video; restituisce { codice, uscita, errori }.
+function compilaInFiglio(publicDir, cartella) {
+  const url = pathToFileURL(path.join(RADICE, 'render', 'compila.mjs')).href;
+  const codice =
+    `const { compila } = await import(${JSON.stringify(url)});\n` +
+    `const fs = await import('node:fs');\n` +
+    `const { html } = await compila(${JSON.stringify({ ingresso: PROVA, publicDir, cartella })});\n` +
+    `process.stdout.write(/window\\.__VIDEO_FRAMES=(\\{.*?\\})<\\/script>/.exec(fs.readFileSync(html, 'utf8'))[1]);\n`;
+  return new Promise((risolvi) => {
+    const p = spawn(process.execPath, ['--input-type=module', '-e', codice], { windowsHide: true });
+    let uscita = '';
+    let errori = '';
+    p.stdout.on('data', (d) => (uscita += d));
+    p.stderr.on('data', (d) => (errori += d));
+    p.on('close', (c) => risolvi({ codice: c, uscita, errori }));
+  });
+}
+
+// Due render che partono insieme con una cache vecchia: entrambi riescono con tutti i fotogrammi
+// e nessuno cancella la cache appena rifatta dall'altro.
+test('due compilazioni con la cache vecchia', async () => {
+  const pub = tmp('public');
+  const cartelle = [tmp('pagina'), tmp('pagina')];
+  try {
+    const video = path.join(pub, 'clip.mp4');
+    // 60 fotogrammi (2 s a 30 fps): l'estrazione dura abbastanza perché le due compilazioni si sovrappongano
+    ffmpeg(['-f', 'lavfi', '-i', 'testsrc=s=320x240:r=30:d=2', '-c:v', 'mpeg4', video]);
+    const cache = `${video}.frames`;
+    fs.mkdirSync(cache);
+    fs.writeFileSync(path.join(cache, '00001.jpg'), 'vecchio');
+    fs.writeFileSync(path.join(cache, '00002.jpg'), 'vecchio');
+    const ieri = new Date(Date.now() - 86400000);
+    fs.utimesSync(cache, ieri, ieri); // più vecchia del video: va rifatta
+
+    const risultati = await Promise.all(cartelle.map((c) => compilaInFiglio(pub, c)));
+    for (const r of risultati) {
+      assert.equal(r.codice, 0, r.errori);
+      assert.deepEqual(JSON.parse(r.uscita), { 'public/clip.mp4': 60 });
+    }
+    const immagini = fs.readdirSync(cache).filter((n) => n.endsWith('.jpg'));
+    assert.equal(immagini.length, 60);
+    assert.notEqual(fs.readFileSync(path.join(cache, '00001.jpg'), 'utf8'), 'vecchio');
+    assert.ok(fs.statSync(cache).mtimeMs >= fs.statSync(video).mtimeMs, 'cache più vecchia del video');
+    // niente cartelle temporanee o blocchi rimasti accanto al video
+    assert.deepEqual(fs.readdirSync(pub).sort(), ['clip.mp4', 'clip.mp4.frames']);
+  } finally {
+    pulisci(...cartelle, pub);
   }
 });
 
