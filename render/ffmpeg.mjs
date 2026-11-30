@@ -58,7 +58,12 @@ export function codificatoreH264(fps) {
 // setparams scrive le etichette sui fotogrammi: FFmpeg 9 prende primarie e curva di trasferimento dell'encoder dai
 // fotogrammi (gli screenshot non le hanno) e con le sole opzioni -color_primaries/-color_trc restavano "unknown".
 export const FILTRO_BT709 = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv';
-export const ETICHETTE_BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+// Le etichette vanno nel contenitore (atomo colr) e, con h264_metadata, anche nel flusso H.264 (VUI): h264_mf su Windows
+// non le scrive nel flusso (misura CI: VUI "unknown" con il solo colr) e alcuni lettori guardano solo quello.
+export const ETICHETTE_BT709 = [
+  '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+  '-bsf:v', 'h264_metadata=video_full_range_flag=0:colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1',
+];
 
 // Come ffmpeg() di videocorso-alpha/_comune.mjs: argomenti aggiunti a `-hide_banner -v error -y`,
 // restituisce lo stdout (Buffer); se FFmpeg fallisce lancia l'errore di execFileSync con il suo stderr.

@@ -222,8 +222,12 @@ async function qualita(scena, quanti) {
 // Soglie dell'andata e ritorno H.264 (codifica come il render, decodifica, confronto con i PNG di riferimento).
 // Paper 0,998 (prima 0,999, con la conversione BT.601 predefinita): con BT.709 già la sola conversione
 // RGB → YUV 4:2:0 → RGB, senza encoder, scende da 0,99972 a 0,99915 (Mac Intel, ffv1 senza perdita): la crominanza
-// sottocampionata pesa di più con i coefficienti BT.709 sui toni caldi della carta. Medio Paper / Drone con l'encoder,
-// prima (BT.601, GOP 12) → dopo (BT.709, GOP 2 s): darwin-x64 0,99933 / 0,99175 → 0,99879 / 0,99167.
+// sottocampionata pesa di più con i coefficienti BT.709 sui toni caldi della carta (il GOP non conta: con BT.601 e
+// -g 60 Paper resta 0,99932). Medio Paper / Drone f0-f9 con l'encoder, prima (BT.601, GOP 12) → dopo (BT.709, GOP 2 s):
+// - darwin-x64 (Mac Intel, locale): 0,99933 / 0,99175 → 0,99879 / 0,99167;
+// - darwin-arm64 (macos-latest): run 46446720367 0,99940 / 0,99050 → run 46462792480 0,99910 / 0,99048;
+// - win32-x64 (windows-latest): run 46446720367 0,99921 / 0,99148 → run 46462792480 0,99893 / 0,99143.
+// Paper: minimo dei tre (0,99879) meno ~0,0008, arrotondato per difetto. Drone resta 0,99 (margine stretto su arm64).
 const SOGLIE_H264 = { paper: 0.998, drone: 0.99 };
 
 test('qualità H.264', async (t) => {

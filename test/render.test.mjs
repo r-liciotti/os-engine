@@ -307,12 +307,13 @@ function controllaVideoMarchio(t, uscita, nome) {
     ['bt709', 'bt709', 'bt709', 'tv'],
     `${nome}: etichette di colore`,
   );
-  // etichette dentro il flusso H.264 (VUI), lette senza il contenitore: solo informative (il contenitore ha colr)
+  // etichette anche dentro il flusso H.264 (VUI), lette senza il contenitore
   const grezzo = `${uscita}.h264`;
   try {
     ffmpeg(['-i', uscita, '-map', '0:v', '-c', 'copy', '-bsf:v', 'h264_mp4toannexb', '-f', 'h264', grezzo]);
     const vui = execFileSync(percorsoFfprobe(), ['-v', 'error', '-show_entries', 'stream=color_space,color_primaries,color_transfer', '-of', 'csv=p=0', grezzo]).toString().trim();
     t.diagnostic(`${nome}: VUI del flusso H.264 = ${vui}`);
+    assert.equal(vui, 'bt709,bt709,bt709', `${nome}: etichette di colore nel flusso H.264`);
   } finally {
     fs.rmSync(grezzo, { force: true });
   }
