@@ -223,6 +223,76 @@ test('senza audio', async () => {
   }
 });
 
+// Scatole MP4 di primo livello, in ordine (ftyp, moov, mdat, ...).
+function scatoleMp4(file) {
+  const buf = fs.readFileSync(file);
+  const tipi = [];
+  for (let i = 0; i + 8 <= buf.length;) {
+    let dimensione = buf.readUInt32BE(i);
+    tipi.push(buf.toString('latin1', i + 4, i + 8));
+    if (dimensione === 1) dimensione = Number(buf.readBigUInt64BE(i + 8));
+    else if (dimensione === 0) dimensione = buf.length - i;
+    if (dimensione < 8) break;
+    i += dimensione;
+  }
+  return tipi;
+}
+
+// Colori, etichette, fotogrammi chiave e indice di un video renderizzato; `nome` per i messaggi.
+function controllaVideoMarchio(t, uscita, nome) {
+  const info = JSON.parse(execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0',
+    '-show_entries', 'stream=color_space,color_primaries,color_transfer,color_range,nb_frames', '-of', 'json', uscita]).toString()).streams[0];
+  t.diagnostic(`${nome}: ${JSON.stringify(info)}`);
+  assert.deepEqual(
+    [info.color_space, info.color_primaries, info.color_transfer, info.color_range],
+    ['bt709', 'bt709', 'bt709', 'tv'],
+    `${nome}: etichette di colore`,
+  );
+  // etichette dentro il flusso H.264 (VUI), lette senza il contenitore: solo informative (il contenitore ha colr)
+  const grezzo = `${uscita}.h264`;
+  try {
+    ffmpeg(['-i', uscita, '-map', '0:v', '-c', 'copy', '-bsf:v', 'h264_mp4toannexb', '-f', 'h264', grezzo]);
+    const vui = execFileSync(percorsoFfprobe(), ['-v', 'error', '-show_entries', 'stream=color_space,color_primaries,color_transfer', '-of', 'csv=p=0', grezzo]).toString().trim();
+    t.diagnostic(`${nome}: VUI del flusso H.264 = ${vui}`);
+  } finally {
+    fs.rmSync(grezzo, { force: true });
+  }
+  // fotogrammi chiave: uno ogni 2 s (-g = 2 × fps); 150 fotogrammi a 30 fps → 0, 60, 120
+  const pacchetti = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=flags', '-of', 'csv=p=0', uscita]).toString();
+  const chiave = pacchetti.split(/\r?\n/).filter((r) => r.startsWith('K')).length;
+  t.diagnostic(`${nome}: ${chiave} fotogrammi chiave su 150`);
+  assert.ok(chiave >= 1 && chiave <= 3, `${nome}: ${chiave} fotogrammi chiave su 150 (attesi al massimo 3)`);
+  // indice (moov) prima dei dati (mdat): riproduzione progressiva sul web
+  const scatole = scatoleMp4(uscita);
+  assert.ok(scatole.indexOf('moov') >= 0 && scatole.indexOf('moov') < scatole.indexOf('mdat'), `${nome}: moov dopo mdat (${scatole.join(', ')})`);
+  // colori: decodificati con la matrice BT.709 (come un lettore) e con quella letta dalle etichette.
+  // Si escludono 8 px di bordo: 180 non è multiplo di 16 e l'encoder sporca le ultime righe (misura: blu −5 sulle righe 178-179).
+  for (const filtro of ['scale=in_color_matrix=bt709:in_range=tv,format=rgb24', 'format=rgb24']) {
+    const px = ffmpeg(['-i', uscita, '-frames:v', '1', '-vf', filtro, '-f', 'rawvideo', '-']);
+    assert.equal(px.length, 320 * 180 * 3, `${nome}: dimensione del fotogramma decodificato`);
+    let peggiore = 0;
+    for (let y = 8; y < 180 - 8; y++) {
+      for (let x = 8; x < 320 - 8; x++) {
+        const i = (y * 320 + x) * 3;
+        peggiore = Math.max(peggiore, Math.abs(px[i] - 227), Math.abs(px[i + 1] - 6), Math.abs(px[i + 2] - 19));
+      }
+    }
+    t.diagnostic(`${nome} (${filtro}): centro ${[...px.subarray((90 * 320 + 160) * 3, (90 * 320 + 160) * 3 + 3)]}, scarto massimo ${peggiore}`);
+    assert.ok(peggiore <= 3, `${nome} (${filtro}): colore lontano da #E30613 di ${peggiore} (centro ${[...px.subarray((90 * 320 + 160) * 3, (90 * 320 + 160) * 3 + 3)]})`);
+  }
+}
+
+test('colori BT.709, fotogrammi chiave e indice all\'inizio', async (t) => {
+  for (const composizione of ['Marchio', 'MarchioAudio']) {
+    const { dir, uscita } = await renderQuadro(composizione);
+    try {
+      controllaVideoMarchio(t, uscita, composizione);
+    } finally {
+      cancella(dir);
+    }
+  }
+});
+
 // Avvia la riga di comando su paper e risolve alla prima riga di avanzamento JSON (Chrome avviato, schede pronte).
 function avviaRigaDiComando(uscita, ...altri) {
   const figlio = spawn(process.execPath, [RIGA_DI_COMANDO, SHOTCRAFT, 'paper', uscita, '--avanzamento', 'json', '--schede', '1', ...altri], {

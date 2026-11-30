@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { avviaChrome, pulisciOrfani } from './chrome.mjs';
 import { compila } from './compila.mjs';
-import { codificatoreH264, ffmpeg, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { codificatoreH264, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { creaMedia } from './png-media.mjs';
 
 const ATTESE_RAF = 1; // requestAnimationFrame da attendere dopo il disegno (come il prototipo)
@@ -459,7 +459,8 @@ function filtroAudio(tracce, fps, durata) {
   return [...parti, mix, `[m]apad,atrim=end=${durata.toFixed(6)}[audio]`].join(';');
 }
 
-// Video MP4 (H.264 del sistema operativo, yuv420p) della composizione, con l'audio delle scene se ce n'è.
+// Video MP4 (H.264 del sistema operativo, yuv420p BT.709 con le etichette di colore, un fotogramma chiave ogni 2 s,
+// indice moov all'inizio per la riproduzione progressiva sul web) della composizione, con l'audio delle scene se ce n'è.
 // Scrive in <uscita senza estensione>.parziale<estensione> e rinomina solo a fine riuscita.
 export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
   if (!uscita) throw new Error('uscita mancante: il file video da scrivere');
@@ -488,7 +489,7 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
       const ff = spawn(
         percorsoFfmpeg(),
         ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'png', '-i', '-',
-          ...codificatoreH264(), '-pix_fmt', 'yuv420p', parziale],
+          '-vf', FILTRO_BT709, ...codificatoreH264(info.fps), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', parziale],
         { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
       );
       controllo.figli.add(ff);
@@ -553,7 +554,7 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
           ffmpeg([
             '-i', parziale, ...file.flatMap((f) => ['-i', f]),
             '-filter_complex', filtroAudio(tracce, info.fps, durata),
-            '-map', '0:v', '-map', '[audio]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', parzialeAudio,
+            '-map', '0:v', '-map', '[audio]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', parzialeAudio,
           ]);
         } catch (e) {
           throw new Error(`Mixaggio dell'audio non riuscito:\n${e.stderr?.toString().trim() || e.message}`, { cause: e });

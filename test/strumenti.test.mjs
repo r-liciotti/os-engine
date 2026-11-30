@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { avviaChrome, percorsoChrome, pulisciOrfani } from '../render/chrome.mjs';
-import { codificatoreH264, durataAudio, ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
+import { codificatoreH264, durataAudio, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { confrontaCartelle } from './ssim.mjs';
 import { attendi, processiAttivi } from './aiuto.mjs';
 
@@ -110,7 +110,7 @@ test('FFmpeg LGPL', () => {
   assert.doesNotMatch(conf, /--enable-gpl/);
   assert.doesNotMatch(conf, /--enable-nonfree/);
   const encoder = uscita(exe, ['-hide_banner', '-encoders']);
-  const h264 = codificatoreH264()[1];
+  const h264 = codificatoreH264(30)[1];
   assert.match(encoder, new RegExp(`\\s${h264}\\s`));
   assert.match(encoder, /\saac\s/);
   assert.match(encoder, /\slibmp3lame\s/); // voce-heygen.mp3 della skill dei videocorsi
@@ -141,8 +141,11 @@ test('FFmpeg GPL rifiutato', { skip: gpl ? false : 'nessun FFmpeg GPL su questo 
   assert.match(r.stderr, /GPL/);
 });
 
-// Su bianco prima di codificare, come fa il confronto SSIM con i PNG di riferimento.
-const SU_BIANCO = '[0]format=rgba,split[a][b];[a]drawbox=t=fill:c=white[w];[w][b]overlay,format=yuv420p';
+// Su bianco prima di codificare, come fa il confronto SSIM con i PNG di riferimento; poi la stessa conversione del render
+// (RGB → YUV BT.709). Il fondo bianco perde l'alfa (rgb24) prima di overlay: drawbox lascia l'alfa del PNG e con un
+// fondo trasparente overlay in RGB non sfuma la scena (Paper f54, in dissolvenza, usciva quasi opaco: SSIM 0,980).
+// overlay in RGB: la conversione in YUV la fa solo FILTRO_BT709. La decodifica legge le etichette BT.709 del file.
+const SU_BIANCO = `[0]format=rgba,split[a][b];[a]drawbox=t=fill:c=white,format=rgb24[w];[w][b]overlay=format=rgb,${FILTRO_BT709}`;
 
 async function qualita(scena, quanti) {
   const rif = path.join(RIFERIMENTI, scena);
@@ -152,7 +155,7 @@ async function qualita(scena, quanti) {
     const fotogrammi = path.join(cartella, 'fotogrammi');
     fs.mkdirSync(fotogrammi);
     ffmpeg(['-framerate', '30', '-start_number', '0', '-i', path.join(rif, 'f%05d.png'), '-frames:v', String(quanti),
-      '-filter_complex', SU_BIANCO, ...codificatoreH264(), '-pix_fmt', 'yuv420p', mp4]);
+      '-filter_complex', SU_BIANCO, ...codificatoreH264(30), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', mp4]);
     ffmpeg(['-i', mp4, '-start_number', '0', path.join(fotogrammi, 'f%05d.png')]);
     return await confrontaCartelle(fotogrammi, rif);
   } finally {
@@ -160,13 +163,20 @@ async function qualita(scena, quanti) {
   }
 }
 
+// Soglie dell'andata e ritorno H.264 (codifica come il render, decodifica, confronto con i PNG di riferimento).
+// Paper 0,998 (prima 0,999, con la conversione BT.601 predefinita): con BT.709 già la sola conversione
+// RGB → YUV 4:2:0 → RGB, senza encoder, scende da 0,99972 a 0,99915 (Mac Intel, ffv1 senza perdita): la crominanza
+// sottocampionata pesa di più con i coefficienti BT.709 sui toni caldi della carta. Medio Paper / Drone con l'encoder,
+// prima (BT.601, GOP 12) → dopo (BT.709, GOP 2 s): darwin-x64 0,99933 / 0,99175 → 0,99879 / 0,99167.
+const SOGLIE_H264 = { paper: 0.998, drone: 0.99 };
+
 test('qualità H.264', async (t) => {
   const paper = await qualita('paper', fs.readdirSync(path.join(RIFERIMENTI, 'paper')).filter((f) => f.endsWith('.png')).length);
   t.diagnostic(`Paper: SSIM medio ${paper.medio.toFixed(5)}, minimo ${paper.minimo.toFixed(5)} (${paper.fotogrammaMinimo})`);
-  assert.ok(paper.medio >= 0.999, `Paper: SSIM medio ${paper.medio} (minimo ${paper.minimo} su ${paper.fotogrammaMinimo})`);
   const drone = await qualita('drone', 10);
   t.diagnostic(`Drone f0-f9: SSIM medio ${drone.medio.toFixed(5)}, minimo ${drone.minimo.toFixed(5)} (${drone.fotogrammaMinimo})`);
-  assert.ok(drone.medio >= 0.99, `Drone: SSIM medio ${drone.medio} (minimo ${drone.minimo} su ${drone.fotogrammaMinimo})`);
+  assert.ok(paper.medio >= SOGLIE_H264.paper, `Paper: SSIM medio ${paper.medio} (minimo ${paper.minimo} su ${paper.fotogrammaMinimo})`);
+  assert.ok(drone.medio >= SOGLIE_H264.drone, `Drone: SSIM medio ${drone.medio} (minimo ${drone.minimo} su ${drone.fotogrammaMinimo})`);
 });
 
 test('durata audio', () => {
@@ -204,7 +214,12 @@ test('codificatoreH264 per sistema', () => {
     darwin: ['-c:v', 'h264_videotoolbox', '-b:v', '10M', '-allow_sw', '1'],
     win32: ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '95'],
   }[process.platform];
-  assert.deepEqual(codificatoreH264(), atteso);
+  // un fotogramma chiave ogni 2 secondi
+  assert.deepEqual(codificatoreH264(30), [...atteso, '-g', '60']);
+  assert.deepEqual(codificatoreH264(25), [...atteso, '-g', '50']);
+  assert.deepEqual(codificatoreH264(29.97), [...atteso, '-g', '60']);
+  assert.throws(() => codificatoreH264(), /fps non valido/);
+  assert.throws(() => codificatoreH264(0), /fps non valido/);
 });
 
 test('percorsi esterni: OS_ENGINE_FFMPEG e OS_ENGINE_CHROME', () => {

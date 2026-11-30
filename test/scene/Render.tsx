@@ -40,6 +40,13 @@ const Video60: React.FC = () => (
   </AbsoluteFill>
 );
 
+// Tinta unita del rosso di un marchio (#E30613), con o senza audio: colori, etichette e fotogrammi chiave del video.
+const Marchio: React.FC<{ audio: boolean }> = ({ audio }) => (
+  <AbsoluteFill style={{ background: '#E30613' }}>
+    {audio ? <Audio src={staticFile('tono.wav')} /> : null}
+  </AbsoluteFill>
+);
+
 // Pagina che non diventa mai pronta: calculateMetadata non risolve (per interrompere un render durante il caricamento).
 const MAI = () => new Promise<{}>(() => {});
 
@@ -52,6 +59,8 @@ const Radice: React.FC = () => (
     <Composition id="MaiPronta" component={Errore} durationInFrames={5} fps={30} width={200} height={100} calculateMetadata={MAI} />
     <Composition id="ConAudio" component={Quadro} durationInFrames={60} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
     <Composition id="SenzaAudio" component={Quadro} durationInFrames={60} fps={30} width={320} height={180} defaultProps={{ audio: false }} />
+    <Composition id="Marchio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: false }} />
+    <Composition id="MarchioAudio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
   </>
 );
 

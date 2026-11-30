@@ -37,15 +37,28 @@ export function verificaLicenzaFfmpeg() {
   verificaLicenza(percorsoFfmpeg());
 }
 
-// Argomenti dell'encoder H.264 del sistema operativo (FFmpeg LGPL non ha x264).
+// Argomenti dell'encoder H.264 del sistema operativo (FFmpeg LGPL non ha x264) per un video a `fps` fotogrammi al secondo.
 // h264_mf ignora -b:v con il controllo di velocità predefinito (stesso file a 10, 20, 30 e 50 Mbit/s):
 // si usa la modalità a qualità costante. Misura su windows-latest (Drone f0-f9 / Paper, SSIM medio):
 // quality 90 → 0,99096 / 0,99918; 95 → 0,99148 / 0,99921; 100 → 0,99187 / 0,99924.
-export function codificatoreH264() {
-  if (process.platform === 'darwin') return ['-c:v', 'h264_videotoolbox', '-b:v', '10M', '-allow_sw', '1'];
-  if (process.platform === 'win32') return ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '95'];
+// Un fotogramma chiave ogni 2 secondi (-g): senza, FFmpeg passa a VideoToolbox e a h264_mf il suo valore predefinito
+// di 12 fotogrammi (uno ogni 0,4 s a 30 fps) e sulle slide il file viene circa il doppio (misura: 10 s di un fotogramma
+// fermo a 10 Mbit/s, 2,55 MB con il predefinito, 1,25 MB con -g 60).
+export function codificatoreH264(fps) {
+  if (typeof fps !== 'number' || !Number.isFinite(fps) || fps <= 0) throw new Error(`codificatoreH264: fps non valido (${JSON.stringify(fps)})`);
+  const gop = ['-g', String(Math.max(1, Math.round(2 * fps)))];
+  if (process.platform === 'darwin') return ['-c:v', 'h264_videotoolbox', '-b:v', '10M', '-allow_sw', '1', ...gop];
+  if (process.platform === 'win32') return ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '95', ...gop];
   throw new Error(`Nessun encoder H.264 previsto per ${process.platform}`);
 }
+
+// Da RGB (gli screenshot PNG) a YUV 4:2:0 con la matrice BT.709 a gamma limitata, e le etichette che lo dichiarano nel
+// file. Senza, la conversione predefinita usa la matrice BT.601 e il file non dice quale: i lettori (Chrome, Safari,
+// QuickTime) per un video HD senza etichette assumono BT.709 e i colori si spostano (rosso #E30613 → 245,26,15).
+// setparams scrive le etichette sui fotogrammi: FFmpeg 9 prende primarie e curva di trasferimento dell'encoder dai
+// fotogrammi (gli screenshot non le hanno) e con le sole opzioni -color_primaries/-color_trc restavano "unknown".
+export const FILTRO_BT709 = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv';
+export const ETICHETTE_BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 
 // Come ffmpeg() di videocorso-alpha/_comune.mjs: argomenti aggiunti a `-hide_banner -v error -y`,
 // restituisce lo stdout (Buffer); se FFmpeg fallisce lancia l'errore di execFileSync con il suo stderr.
