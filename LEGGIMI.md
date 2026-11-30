@@ -2,7 +2,7 @@
 
 Motore autonomo di rendering video (tempo, render) per i videocorsi Overside. Sostituisce Remotion: i fotogrammi che produce vengono confrontati con riferimenti prodotti da Remotion tramite SSIM.
 
-Repository privata, licenza `UNLICENSED`.
+Repository pubblica, tutti i diritti riservati (`UNLICENSED`), senza alcun materiale dei clienti.
 
 ## Installazione
 

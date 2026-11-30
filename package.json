@@ -11,7 +11,7 @@
     "./strumenti-test": "./test/ssim.mjs"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.mjs\"",
+    "test": "node --test \"test/**/*.test.mjs\" \"test/**/*.test.ts\"",
     "tsc": "tsc --noEmit"
   },
   "dependencies": {
