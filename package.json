@@ -14,6 +14,7 @@
     "./ffmpeg": "./render/ffmpeg.mjs",
     "./compila": "./render/compila.mjs",
     "./render": "./render/render.mjs",
+    "./anteprima": "./render/anteprima.mjs",
     "./strumenti-test": "./test/ssim.mjs"
   },
   "bin": {

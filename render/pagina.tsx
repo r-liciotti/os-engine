@@ -4,6 +4,7 @@
 // - window.__info = { durationInFrames, fps, width, height } (dopo calculateMetadata);
 // - window.__vai(f, attese, campione, campioni) disegna il fotogramma f (stesso comportamento del prototipo),
 //   ma rifiuta se la scena ha lanciato un errore o se un'immagine non si carica (messaggio con il src);
+// - window.__anteprima = true (lo imposta il server dell'anteprima): niente campioni, il mosso resta a strati;
 // - window.__pronto = true; se qualcosa va storto window.__errore contiene il messaggio.
 // Il file d'ingresso delle scene (registerRoot) è importato prima di questo file da compila.mjs.
 import React from 'react';
@@ -22,6 +23,7 @@ declare global {
     __mbCampioni?: number;
     __pronto?: boolean;
     __errore?: string;
+    __anteprima?: boolean;
   }
 }
 
@@ -55,7 +57,7 @@ async function avvia() {
   const disegna = (frame: number, campione = 0, campioni?: number) =>
     flushSync(() =>
       root.render(
-        <FrameProvider frame={frame} config={config} campione={{ indice: campione, totale: campioni }}>
+        <FrameProvider frame={frame} config={config} campione={window.__anteprima ? null : { indice: campione, totale: campioni }}>
           <Scena {...props} />
         </FrameProvider>,
       ),

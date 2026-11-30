@@ -15,7 +15,10 @@ import { ffmpeg, percorsoFfprobe } from './ffmpeg.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPO = path.join(RADICE, 'tempo', 'index.tsx');
-const PAGINA = path.join(RADICE, 'render', 'pagina.tsx');
+const PAGINE = {
+  render: path.join(RADICE, 'render', 'pagina.tsx'),
+  lettore: path.join(RADICE, 'render', 'lettore.tsx'), // anteprima: la pagina di render dentro il lettore
+};
 
 const ESTENSIONI_VIDEO = new Set(['.mp4', '.m4v', '.mov', '.webm', '.mkv']);
 
@@ -61,7 +64,9 @@ function sondaVideo(video) {
   return { alfa, codec: String(flusso.codec_name ?? '').toLowerCase() };
 }
 
-export async function compila({ ingresso, publicDir, cartella }) {
+// `pagina`: 'render' (default, la pagina del render) oppure 'lettore' (anteprima con comandi di riproduzione).
+export async function compila({ ingresso, publicDir, cartella, pagina = 'render' }) {
+  if (!PAGINE[pagina]) throw new Error(`Pagina sconosciuta: ${pagina} (valide: ${Object.keys(PAGINE).join(', ')})`);
   ingresso = path.resolve(ingresso);
   publicDir = path.resolve(publicDir);
   cartella = path.resolve(cartella);
@@ -72,7 +77,7 @@ export async function compila({ ingresso, publicDir, cartella }) {
   // Il collegamento prima del bundle: se la cartella di uscita non va bene ci si ferma subito.
   collegaPublic(publicDir, path.join(cartella, 'public'));
   const videoFrames = estraiFotogrammiVideo(publicDir);
-  const css = await impacchetta(ingresso, cartella);
+  const css = await impacchetta(ingresso, cartella, PAGINE[pagina]);
 
   const mappa = JSON.stringify(videoFrames).replace(/</g, '\\u003c');
   const html = path.join(cartella, 'index.html');
@@ -100,7 +105,7 @@ function cartellaPacchetto(nome, ingresso) {
   return null;
 }
 
-async function impacchetta(ingresso, cartella) {
+async function impacchetta(ingresso, cartella, pagina) {
   const alias = { remotion: TEMPO, '@remotion/motion-blur': TEMPO };
   for (const nome of ['react', 'react-dom']) {
     const dir = cartellaPacchetto(nome, ingresso);
@@ -111,7 +116,7 @@ async function impacchetta(ingresso, cartella) {
   await build({
     // prima l'ingresso (registerRoot), poi la pagina che legge le composizioni
     stdin: {
-      contents: `import ${JSON.stringify(ingresso)};\nimport ${JSON.stringify(PAGINA)};\n`,
+      contents: `import ${JSON.stringify(ingresso)};\nimport ${JSON.stringify(pagina)};\n`,
       resolveDir: path.dirname(ingresso),
       sourcefile: 'ingresso-os-engine.js',
       loader: 'js',
