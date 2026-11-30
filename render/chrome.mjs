@@ -53,17 +53,25 @@ function vivo(pid) {
 
 // Riga di comando di un processo, '' se non esiste. Serve a non terminare un processo estraneo
 // che ha ricevuto lo stesso pid di un Chrome ormai chiuso.
-function rigaDiComando(pid) {
+export function rigaDiComando(pid) {
   try {
     if (process.platform === 'win32') {
       const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
       return execFileSync(
         powershell,
-        ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`],
+        // Windows PowerShell 5.1 scrive nella codepage OEM: senza UTF-8 un percorso con accenti (utente "Niccolò")
+        // arriva storpiato e il profilo non si riconosce più nella riga di comando.
+        ['-NoProfile', '-NonInteractive', '-Command', `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; (Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`],
         { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
       );
     }
-    return execFileSync('/bin/ps', ['-ww', '-o', 'command=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    // Senza una locale UTF-8 (LANG non impostata, come capita ai processi avviati da un'app) ps scrive gli accenti
+    // come "M-C\240" e il profilo non si riconosce più.
+    return execFileSync('/bin/ps', ['-ww', '-o', 'command=', '-p', String(pid)], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: { ...process.env, LC_ALL: 'en_US.UTF-8' },
+    });
   } catch {
     return '';
   }

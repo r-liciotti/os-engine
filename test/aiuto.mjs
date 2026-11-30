@@ -14,12 +14,13 @@ export function processiAttivi(testo) {
     const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const cercato = testo.replaceAll("'", "''");
     const script =
+      '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; ' + // PowerShell 5.1 scrive nella codepage OEM
       `Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.Contains('${cercato}') } | ` +
       `ForEach-Object { "$($_.ProcessId)\`t$($_.CommandLine)" }`;
     const out = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true });
     return righe(out);
   }
-  const out = execFileSync('/bin/ps', ['-axww', '-o', 'pid=', '-o', 'command='], { encoding: 'utf8' });
+  const out = execFileSync('/bin/ps', ['-axww', '-o', 'pid=', '-o', 'command='], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'en_US.UTF-8' } }); // accenti non codificati
   return out
     .split('\n')
     .map((r) => r.trim().match(/^(\d+)\s+(.*)$/))

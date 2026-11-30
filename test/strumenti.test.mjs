@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { avviaChrome, percorsoChrome, pulisciOrfani } from '../render/chrome.mjs';
+import { avviaChrome, percorsoChrome, pulisciOrfani, rigaDiComando } from '../render/chrome.mjs';
+import { rinomina, rinominaSync } from '../render/strumenti.mjs';
 import { codificatoreH264, durataAudio, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { confrontaCartelle } from './ssim.mjs';
 import { attendi, processiAttivi } from './aiuto.mjs';
@@ -101,6 +102,61 @@ test('pulizia degli orfani', async () => {
     if (morto.figlio.exitCode === null && morto.figlio.signalCode === null) morto.figlio.kill('SIGKILL');
   }
   assert.ok(!fs.existsSync(profiloVivo), 'chiudi() non ha cancellato il profilo');
+});
+
+// Cartella temporanea con accenti (come il profilo di un utente "Niccolò"): la riga di comando di Chrome letta dal
+// sistema deve contenere il profilo così com'è (su Windows PowerShell 5.1 scriveva nella codepage OEM).
+test('profilo Chrome in un percorso con accenti', async () => {
+  const base = tmp('profilo à è ò');
+  const prima = { TMPDIR: process.env.TMPDIR, TEMP: process.env.TEMP, TMP: process.env.TMP };
+  for (const k of Object.keys(prima)) process.env[k] = base;
+  let c = null;
+  try {
+    assert.equal(os.tmpdir(), base);
+    c = await avviaChrome();
+    assert.ok(c.profilo.startsWith(base), c.profilo);
+    const pid = Number(fs.readFileSync(path.join(c.profilo, 'chrome.pid'), 'utf8'));
+    assert.ok(rigaDiComando(pid).includes(c.profilo), `riga di comando senza il profilo:\n${rigaDiComando(pid)}`);
+    assert.ok(processiAttivi(c.profilo).length > 0, 'processiAttivi non trova il Chrome del profilo con accenti');
+  } finally {
+    for (const [k, v] of Object.entries(prima)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    await c?.chiudi();
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+// Rinomina con nuovi tentativi: la cartella di destinazione resta in sola lettura per 300 ms (EACCES), poi si sblocca.
+// Su Windows i permessi POSIX delle cartelle non bloccano la rinomina: il test vale su Mac.
+test('rinomina e rinominaSync: nuovi tentativi se la destinazione è bloccata', { skip: process.platform === 'win32' && 'chmod non blocca le cartelle su Windows' }, async () => {
+  const base = tmp('rinomina');
+  try {
+    const bloccata = path.join(base, 'bloccata');
+    fs.mkdirSync(bloccata);
+    for (const [nome, fn] of [['rinomina', rinomina], ['rinominaSync', rinominaSync]]) {
+      const da = path.join(base, `${nome}.txt`);
+      fs.writeFileSync(da, nome);
+      fs.chmodSync(bloccata, 0o555);
+      // sblocco da un altro processo: rinominaSync blocca il thread di questo
+      const sblocca = spawn(process.execPath, ['-e', `setTimeout(() => require('fs').chmodSync(${JSON.stringify(bloccata)}, 0o755), 300)`]);
+      const uscito = new Promise((r) => sblocca.on('exit', r));
+      await fn(da, path.join(bloccata, `${nome}.txt`));
+      await uscito;
+      assert.equal(fs.readFileSync(path.join(bloccata, `${nome}.txt`), 'utf8'), nome);
+    }
+    // altri errori subito, senza tentativi
+    const inizio = Date.now();
+    assert.throws(() => rinominaSync(path.join(base, 'non-esiste'), path.join(base, 'x')), { code: 'ENOENT' });
+    await assert.rejects(rinomina(path.join(base, 'non-esiste'), path.join(base, 'x')), { code: 'ENOENT' });
+    assert.ok(Date.now() - inizio < 100, 'ENOENT ritentato');
+  } finally {
+    try {
+      fs.chmodSync(path.join(base, 'bloccata'), 0o755);
+    } catch {}
+    fs.rmSync(base, { recursive: true, force: true });
+  }
 });
 
 test('FFmpeg LGPL', () => {

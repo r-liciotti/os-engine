@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { costruisciFfmpegMac } from './costruisci-ffmpeg-mac.mjs';
 import { verificaLicenzaFfmpeg } from './ffmpeg.mjs';
-import { cartellaStrumenti, eseguibile, scaricaVerificato, versioniStrumenti } from './strumenti.mjs';
+import { cartellaStrumenti, eseguibile, rinomina, scaricaVerificato, versioniStrumenti } from './strumenti.mjs';
 
 const VERSIONE_INSTALLATA = 'versione-os-engine.json';
 
@@ -43,8 +43,9 @@ async function scaricaFfmpegWindows(cartella) {
     execFileSync(tar, ['-xf', zip, '-C', estratto], { stdio: 'inherit', windowsHide: true });
     const [radice] = fs.readdirSync(estratto);
     const destinazione = path.join(cartella, 'ffmpeg');
-    fs.rmSync(destinazione, { recursive: true, force: true });
-    fs.renameSync(path.join(estratto, radice), destinazione);
+    fs.rmSync(destinazione, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    // Defender controlla gli .exe appena estratti: la cartella può restare bloccata per un attimo
+    await rinomina(path.join(estratto, radice), destinazione);
     fs.rmSync(path.join(destinazione, 'bin', 'ffplay.exe'), { force: true }); // non serve al motore
   } finally {
     fs.rmSync(lavoro, { recursive: true, force: true });

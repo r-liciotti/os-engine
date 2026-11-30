@@ -17,6 +17,7 @@ import { avviaChrome, pulisciOrfani } from './chrome.mjs';
 import { compila } from './compila.mjs';
 import { codificatoreH264, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { creaMedia } from './png-media.mjs';
+import { rinomina } from './strumenti.mjs';
 
 const ATTESE_RAF = 1; // requestAnimationFrame da attendere dopo il disegno (come il prototipo)
 const ATTESA_PAGINA_MIN_MS = 60000;
@@ -179,20 +180,6 @@ async function carica(conn, html, richiesta, controllo) {
     if (stato === 'errore') throw new Error(await conn.valuta('window.__errore'));
     if (Date.now() > fine) throw new Error(`Pagina non pronta dopo ${attesaPagina / 1000} s: ${richiesta.composizione}`);
     await pausa(50);
-  }
-}
-
-// Rinomina con qualche nuovo tentativo: su Windows un file appena chiuso da FFmpeg può restare bloccato per un attimo
-// (antivirus, indicizzazione).
-async function rinomina(da, a) {
-  for (let tentativo = 0; ; tentativo++) {
-    try {
-      fs.renameSync(da, a);
-      return;
-    } catch (e) {
-      if (tentativo >= 20 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
-      await pausa(100);
-    }
   }
 }
 
@@ -605,7 +592,10 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
         }
         fermo();
         await rinomina(parzialeAudio, uscita);
-        fs.rmSync(parziale, { force: true });
+        // il video è già al suo posto: se il parziale senza audio resta bloccato (Windows) non è un errore del render
+        try {
+          fs.rmSync(parziale, { force: true, maxRetries: 10, retryDelay: 100 });
+        } catch {}
       } else {
         await rinomina(parziale, uscita);
       }

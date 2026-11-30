@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { ffmpeg, percorsoFfprobe } from './ffmpeg.mjs';
+import { rinominaSync } from './strumenti.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPO = path.join(RADICE, 'tempo', 'index.tsx');
@@ -233,11 +234,11 @@ function estrai(video, variante) {
     return conBlocco(dest, () => {
       const giaPronta = cacheValida(dest, video, variante.estensione);
       if (giaPronta > 0) return giaPronta; // un'altra compilazione l'ha appena rifatta: si usa la sua
-      fs.rmSync(dest, { recursive: true, force: true }); // cache vecchia o incompleta
-      fs.renameSync(temporanea, dest);
+      fs.rmSync(dest, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); // cache vecchia o incompleta
+      rinominaSync(temporanea, dest); // su Windows (antivirus, OneDrive) la cartella appena scritta può restare bloccata
       return contaImmagini(dest, variante.estensione);
     });
   } finally {
-    fs.rmSync(temporanea, { recursive: true, force: true });
+    fs.rmSync(temporanea, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }

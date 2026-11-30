@@ -51,6 +51,37 @@ export async function scaricaVerificato(url, sha256, destinazione) {
   return destinazione;
 }
 
+// Rinomina con qualche nuovo tentativo: su Windows un file o una cartella appena scritti possono restare bloccati per un
+// attimo (antivirus che controlla un .exe appena estratto, indicizzazione, OneDrive). Altri errori subito.
+const BLOCCATO = ['EPERM', 'EBUSY', 'EACCES'];
+const TENTATIVI = 20;
+const PAUSA_MS = 100;
+
+export async function rinomina(da, a) {
+  for (let tentativo = 0; ; tentativo++) {
+    try {
+      fs.renameSync(da, a);
+      return;
+    } catch (e) {
+      if (tentativo >= TENTATIVI || !BLOCCATO.includes(e.code)) throw e;
+      await new Promise((r) => setTimeout(r, PAUSA_MS));
+    }
+  }
+}
+
+// Come rinomina, per il codice sincrono (la pausa blocca il thread, come dormi in compila.mjs).
+export function rinominaSync(da, a) {
+  for (let tentativo = 0; ; tentativo++) {
+    try {
+      fs.renameSync(da, a);
+      return;
+    } catch (e) {
+      if (tentativo >= TENTATIVI || !BLOCCATO.includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, PAUSA_MS);
+    }
+  }
+}
+
 // Esegue un programma senza shell, con l'uscita visibile; errore se termina con codice diverso da 0.
 export function esegui(comando, args, opzioni = {}) {
   return new Promise((risolvi, rifiuta) => {
