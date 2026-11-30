@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { avviaAnteprima } from '../render/anteprima.mjs';
 import { avviaChrome } from '../render/chrome.mjs';
 import { attendi } from './aiuto.mjs';
@@ -23,7 +25,12 @@ const richiesta = (url, percorso) =>
 test('anteprima risponde', async () => {
   const pub = fs.mkdtempSync(path.join(os.tmpdir(), 'os-engine-anteprima-pub-'));
   fs.writeFileSync(path.join(pub, 'a.txt'), 'x');
+  const cartelleTemp = () => new Set(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('os-engine-anteprima-') && !n.endsWith('-pub-')));
+  const prima = cartelleTemp();
   const anteprima = await avviaAnteprima({ ingresso: PROVA, composizione: 'Font', publicDir: pub });
+  const mie = [...cartelleTemp()].filter((n) => !prima.has(n));
+  assert.equal(mie.length, 1);
+  const porta = new URL(anteprima.url).port;
   let chrome = null;
   let ws = null;
   try {
@@ -38,6 +45,15 @@ test('anteprima risponde', async () => {
       const s = await richiesta(anteprima.url, p);
       assert.ok(s === 403 || s === 404, `${p} → ${s}`);
     }
+
+    // un client che si ferma a metà di una risposta con Range non fa cadere il server
+    await new Promise((ok) => {
+      const rq = http.get({ host: '127.0.0.1', port: porta, path: '/bundle.js', headers: { range: 'bytes=0-' } }, (r) => {
+        r.once('data', () => { r.destroy(); ok(); });
+      });
+      rq.on('error', () => {});
+    });
+    assert.equal((await fetch(new URL('bundle.js', anteprima.url))).status, 200);
 
     chrome = await avviaChrome({});
     const scheda = await (await fetch(`http://127.0.0.1:${chrome.porta}/json/new?about:blank`, { method: 'PUT' })).json();
@@ -70,6 +86,27 @@ test('anteprima risponde', async () => {
     try { ws?.close(); } catch {}
     await chrome?.chiudi();
     await anteprima.chiudi();
-    fs.rmSync(pub, { recursive: true, force: true });
+    try {
+      assert.ok(fs.existsSync(path.join(pub, 'a.txt')), 'chiudi() non deve toccare publicDir');
+      assert.ok(!fs.existsSync(path.join(os.tmpdir(), mie[0])), 'cartella temporanea rimasta');
+      await assert.rejects(new Promise((ok, no) => { const c = net.connect(Number(porta), '127.0.0.1', () => { c.destroy(); ok(); }); c.on('error', no); }));
+    } finally {
+      fs.rmSync(pub, { recursive: true, force: true });
+    }
+  }
+});
+
+test('anteprima: props con "$" arrivano intatte in window.__RENDER', async () => {
+  const props = { testo: "US$$ 5 $& $' $` $1" };
+  const anteprima = await avviaAnteprima({ ingresso: PROVA, composizione: 'Font', props });
+  try {
+    const html = await (await fetch(anteprima.url)).text();
+    const script = /<script>(window\.__RENDER=.*?)<\/script>/.exec(html)?.[1];
+    assert.ok(script, 'script __RENDER non trovato');
+    const finestra = {};
+    vm.runInNewContext(script, { window: finestra });
+    assert.equal(JSON.stringify(finestra.__RENDER), JSON.stringify({ composizione: 'Font', props }));
+  } finally {
+    await anteprima.chiudi();
   }
 });

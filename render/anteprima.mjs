@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { pipeline } from 'node:stream';
 import { compila } from './compila.mjs';
 
 const TIPI = {
@@ -47,10 +48,10 @@ function servi(req, res, file, estensione, corpo) {
       return res.end();
     }
     res.writeHead(206, { ...testa, 'Content-Range': `bytes ${inizio}-${fine}/${st.size}`, 'Content-Length': fine - inizio + 1 });
-    return fs.createReadStream(file, { start: inizio, end: fine }).pipe(res);
+    return pipeline(fs.createReadStream(file, { start: inizio, end: fine }), res, () => {}); // chiude il file anche se il client si ferma o la lettura fallisce
   }
   res.writeHead(200, { ...testa, 'Content-Length': st.size });
-  fs.createReadStream(file).pipe(res);
+  pipeline(fs.createReadStream(file), res, () => {});
 }
 
 export async function avviaAnteprima({ ingresso, composizione, publicDir, props = {}, porta = 0 }) {
@@ -72,7 +73,7 @@ export async function avviaAnteprima({ ingresso, composizione, publicDir, props 
     fs.mkdirSync(pub, { recursive: true });
     const { html } = await compila({ ingresso, publicDir: pub, cartella, pagina: 'lettore' });
     const iniezione = `<script>window.__RENDER=${JSON.stringify({ composizione, props }).replace(/</g, '\\u003c')};window.__anteprima=true</script>`;
-    const pagina = fs.readFileSync(html, 'utf8').replace('<head>', `<head>${iniezione}`);
+    const pagina = fs.readFileSync(html, 'utf8').replace('<head>', () => `<head>${iniezione}`) // funzione: i "$" delle props non sono schemi di sostituzione;
     server = http.createServer((req, res) => {
       try {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
