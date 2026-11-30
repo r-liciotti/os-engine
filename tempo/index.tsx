@@ -5,10 +5,12 @@
 // Le scene importano 'remotion' e il bundler le reindirizza qui.
 import React, { createContext, useContext } from 'react';
 import { interpolate } from './calcoli.ts';
+import { InizioCtx } from './inizio.ts';
 
 export * from './calcoli.ts';
 export { Composition, registerRoot, leggiComposizioni } from './composizioni.tsx';
 export type { Composizione, Metadati, PropsComposition } from './composizioni.tsx';
+export { Audio } from './audio.tsx';
 
 // ---------- Fotogramma e configurazione ----------
 type Config = { fps: number; width: number; height: number; durationInFrames: number };
@@ -32,8 +34,9 @@ export const useVideoConfig = () => useContext(ConfigCtx);
 // Per default i figli stanno in un contenitore a tutto schermo; layout="none" non aggiunge contenitori.
 export const Sequence: React.FC<{ from?: number; durationInFrames?: number; layout?: 'absolute-fill' | 'none'; name?: string; style?: React.CSSProperties; children: React.ReactNode }> = ({ from = 0, durationInFrames = Infinity, layout = 'absolute-fill', style, children }) => {
   const f = useCurrentFrame();
+  const inizio = useContext(InizioCtx);
   if (f < from || f >= from + durationInFrames) return null;
-  const dentro = <FrameCtx.Provider value={f - from}>{children}</FrameCtx.Provider>;
+  const dentro = <InizioCtx.Provider value={inizio + from}><FrameCtx.Provider value={f - from}>{children}</FrameCtx.Provider></InizioCtx.Provider>;
   return layout === 'none' ? dentro : <AbsoluteFill style={style}>{dentro}</AbsoluteFill>;
 };
 
@@ -109,11 +112,14 @@ export const VIDEO_FRAMES: Record<string, number> = (globalThis as any).__VIDEO_
 export const OffthreadVideo: React.FC<{
   src: string; startFrom?: number; trimBefore?: number; playbackRate?: number; style?: React.CSSProperties;
   muted?: boolean; volume?: number | ((f: number) => number); className?: string;
-}> = ({ src, startFrom = 0, trimBefore, playbackRate = 1, style, className }) => {
+  // video con canale alfa: usa i PNG di <src>.frames-alfa/ (estratti da compila solo per i video che lo hanno)
+  transparent?: boolean;
+}> = ({ src, startFrom = 0, trimBefore, playbackRate = 1, style, className, transparent = false }) => {
   const f = useCurrentFrame();
   const totale = VIDEO_FRAMES[src] ?? Infinity;
   const indice = Math.min(totale - 1, Math.max(0, Math.floor((trimBefore ?? startFrom) + f * playbackRate)));
-  return <img className={className} style={style} src={`${src}.frames/${String(indice + 1).padStart(5, '0')}.jpg`} />;
+  const n = String(indice + 1).padStart(5, '0');
+  return <img className={className} style={style} src={transparent ? `${src}.frames-alfa/${n}.png` : `${src}.frames/${n}.jpg`} />;
 };
 export const Video = OffthreadVideo;
 

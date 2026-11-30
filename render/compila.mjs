@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ffmpeg } from './ffmpeg.mjs';
+import { execFileSync } from 'node:child_process';
+import { ffmpeg, percorsoFfprobe } from './ffmpeg.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPO = path.join(RADICE, 'tempo', 'index.tsx');
@@ -21,7 +22,7 @@ const ESTENSIONI_VIDEO = new Set(['.mp4', '.m4v', '.mov', '.webm', '.mkv']);
 // Modi di estrarre i fotogrammi di un video: ognuno scrive <file><suffisso>/00001.<estensione>, ...
 // a 30 fotogrammi al secondo (come il prototipo: OffthreadVideo conta i fotogrammi del video a 30 fps).
 // Il primo dà il numero di fotogrammi in window.__VIDEO_FRAMES.
-// Qui si aggiungerà la variante PNG con alfa (<file>.frames-alfa/) per i video con canale alfa (Task 5).
+// La seconda variante estrae PNG con alfa in <file>.frames-alfa/ solo per i video che hanno il canale alfa.
 const VARIANTI = [
   {
     suffisso: '.frames',
@@ -29,7 +30,36 @@ const VARIANTI = [
     serve: () => true,
     argomenti: (video) => ['-i', video, '-vf', 'fps=30', '-q:v', '2'],
   },
+  {
+    suffisso: '.frames-alfa',
+    estensione: 'png',
+    serve: (video) => sondaVideo(video).alfa,
+    // VP9 in WebM: il decodificatore nativo di FFmpeg scarta l'alfa, serve libvpx-vp9 prima di -i.
+    argomenti: (video) => [
+      ...(sondaVideo(video).codec === 'vp9' ? ['-c:v', 'libvpx-vp9'] : []),
+      '-i', video, '-vf', 'fps=30', '-pix_fmt', 'rgba',
+    ],
+  },
 ];
+
+// Il video ha un canale alfa? pix_fmt yuva*/rgba-simili, oppure (VP9 in WebM, che dichiara yuv420p) il tag alpha_mode=1.
+function sondaVideo(video) {
+  let flusso;
+  try {
+    const out = execFileSync(
+      percorsoFfprobe(),
+      ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,pix_fmt:stream_tags', '-of', 'json', video],
+      { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
+    );
+    flusso = JSON.parse(out.toString()).streams?.[0];
+  } catch (e) {
+    throw new Error(`Lettura del video non riuscita (ffprobe): ${video}\n${e.stderr?.toString().trim() || e.message}`, { cause: e });
+  }
+  if (!flusso) return { alfa: false, codec: '' };
+  const tag = Object.entries(flusso.tags ?? {}).find(([k]) => k.toLowerCase() === 'alpha_mode')?.[1];
+  const alfa = /^yuva|^rgba|^bgra|^argb|^abgr|^gbrap|^ya/i.test(flusso.pix_fmt ?? '') || String(tag).trim() === '1';
+  return { alfa, codec: String(flusso.codec_name ?? '').toLowerCase() };
+}
 
 export async function compila({ ingresso, publicDir, cartella }) {
   ingresso = path.resolve(ingresso);
