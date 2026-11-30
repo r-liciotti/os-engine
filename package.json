@@ -8,6 +8,7 @@
     "node": ">=23.6"
   },
   "exports": {
+    ".": "./tempo/index.tsx",
     "./strumenti-test": "./test/ssim.mjs"
   },
   "scripts": {
