@@ -1,0 +1,50 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      pesanti:
+        description: "Esegui anche i test pesanti (render completi, Drone)"
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      OS_ENGINE_STRUMENTI: ${{ github.workspace }}/../os-engine-strumenti
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # Attiva dal Task 3: finche' render/versioni-strumenti.json non esiste
+      # hashFiles restituisce stringa vuota e la cache resta innocua.
+      - name: Cache strumenti
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.OS_ENGINE_STRUMENTI }}
+          key: strumenti-${{ runner.os }}-${{ hashFiles('render/versioni-strumenti.json') }}
+
+      - run: npm ci
+
+      - run: npm run tsc
+
+      - name: Test
+        env:
+          OS_ENGINE_PESANTI: ${{ inputs.pesanti && '1' || '' }}
+        run: npm test
