@@ -2,7 +2,8 @@
 // Il render inietta window.__RENDER = { composizione, props } prima del caricamento
 // (Page.addScriptToEvaluateOnNewDocument). Quando la pagina è pronta:
 // - window.__info = { durationInFrames, fps, width, height } (dopo calculateMetadata);
-// - window.__vai(f, attese, campione, campioni) disegna il fotogramma f (stesso comportamento del prototipo);
+// - window.__vai(f, attese, campione, campioni) disegna il fotogramma f (stesso comportamento del prototipo),
+//   ma rifiuta se la scena ha lanciato un errore o se un'immagine non si carica (messaggio con il src);
 // - window.__pronto = true; se qualcosa va storto window.__errore contiene il messaggio.
 // Il file d'ingresso delle scene (registerRoot) è importato prima di questo file da compila.mjs.
 import React from 'react';
@@ -60,18 +61,33 @@ async function avvia() {
       ),
     );
 
+  const controllaErrore = () => {
+    if (window.__errore) throw new Error(window.__errore);
+  };
+
   window.__info = config;
   // Disegna il fotogramma f. Con il mosso da otturatore disegna solo il campione indicato (0 = primo)
   // e restituisce quanti campioni servono per quel fotogramma (1 se la scena non ha mosso in quel punto).
   // "campioni" è il numero totale deciso dal render dopo il primo passaggio.
+  // Se la scena ha lanciato un errore (window.__errore) o un'immagine non si carica, rifiuta con il messaggio
+  // (l'errore resta: le chiamate successive rifiutano allo stesso modo).
   window.__vai = async (f: number, attese = 2, campione = 0, campioni?: number) => {
+    controllaErrore();
     window.__mbCampioni = 1;
     disegna(f, campione, campioni);
+    controllaErrore();
     await document.fonts.ready;
     // immagini: aspetta caricamento e decodifica prima dello screenshot
-    await Promise.all([...document.images].map((i) =>
-      i.complete ? i.decode().catch(() => {}) : new Promise((r) => { i.onload = i.onerror = r; })));
+    const rotte: string[] = [];
+    await Promise.all([...document.images].map(async (i) => {
+      const src = i.getAttribute('src');
+      if (!src) return;
+      if (!i.complete) await new Promise((r) => { i.onload = i.onerror = r; });
+      await i.decode().catch(() => { if (!i.naturalWidth) rotte.push(src); });
+    }));
+    if (rotte.length) throw new Error(`Immagine non caricata: ${[...new Set(rotte)].join(', ')}`);
     for (let i = 0; i < attese; i++) await new Promise((r) => requestAnimationFrame(r));
+    controllaErrore();
     return window.__mbCampioni ?? 1;
   };
   disegna(0);

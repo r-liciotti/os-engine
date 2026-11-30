@@ -13,9 +13,11 @@
     "./chrome": "./render/chrome.mjs",
     "./ffmpeg": "./render/ffmpeg.mjs",
     "./compila": "./render/compila.mjs",
+    "./render": "./render/render.mjs",
     "./strumenti-test": "./test/ssim.mjs"
   },
   "bin": {
+    "os-engine-render": "render/render.mjs",
     "os-engine-strumenti": "render/scarica-strumenti.mjs"
   },
   "scripts": {

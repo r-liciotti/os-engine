@@ -107,7 +107,8 @@ export const Img: React.FC<React.ImgHTMLAttributes<HTMLImageElement>> = (props) 
 
 // Video nella scena: prima del render FFmpeg estrae i fotogrammi di ogni MP4 in <file>.frames/
 // (a 30 fps, 00001.jpg, 00002.jpg, ...). Qui si mostra il fotogramma corrispondente all'istante
-// corrente; oltre la fine resta fermo sull'ultimo. Audio ignorato (lo gestirà il mixaggio).
+// corrente (startFrom/trimBefore e fotogramma della composizione, convertiti in secondi con l'fps della
+// composizione); oltre la fine resta fermo sull'ultimo. Audio ignorato (lo gestirà il mixaggio).
 export const VIDEO_FRAMES: Record<string, number> = (globalThis as any).__VIDEO_FRAMES ?? {};
 export const OffthreadVideo: React.FC<{
   src: string; startFrom?: number; trimBefore?: number; playbackRate?: number; style?: React.CSSProperties;
@@ -116,8 +117,12 @@ export const OffthreadVideo: React.FC<{
   transparent?: boolean;
 }> = ({ src, startFrom = 0, trimBefore, playbackRate = 1, style, className, transparent = false }) => {
   const f = useCurrentFrame();
-  const totale = VIDEO_FRAMES[src] ?? Infinity;
-  const indice = Math.min(totale - 1, Math.max(0, Math.floor((trimBefore ?? startFrom) + f * playbackRate)));
+  const { fps } = useVideoConfig();
+  // chiavi in NFC (compila.mjs): un nome con accenti può arrivare in NFD (es. letto dal disco su macOS)
+  const totale = VIDEO_FRAMES[src.normalize('NFC')] ?? Infinity;
+  // istante nel video in fotogrammi della composizione, poi convertito ai fotogrammi estratti a 30 fps
+  const istante = (trimBefore ?? startFrom) + f * playbackRate;
+  const indice = Math.min(totale - 1, Math.max(0, Math.floor(fps === 30 ? istante : (istante * 30) / fps)));
   const n = String(indice + 1).padStart(5, '0');
   return <img className={className} style={style} src={transparent ? `${src}.frames-alfa/${n}.png` : `${src}.frames/${n}.jpg`} />;
 };

@@ -1,0 +1,690 @@
+#!/usr/bin/env node
+// Render di una composizione: libreria (renderVideo, renderFotogrammi) e riga di comando (os-engine-render).
+// Generalizza il prototipo prova-motore/render-veloce.mjs:
+// - compila la pagina (compila.mjs) in una cartella temporanea del render;
+// - N Chrome (processi) × M schede in tutto: ogni scheda prende il prossimo fotogramma libero da una coda comune;
+// - mosso da otturatore: uno screenshot per campione, la media si fa qui (png-media.mjs);
+// - video: gli screenshot PNG vanno, in ordine, a FFmpeg (image2pipe) che scrive <uscita senza estensione>.parziale<est>;
+//   a fine render le tracce di window.__audio (raccolte da tutte le schede) si mixano nel file, che solo allora
+//   prende il nome definitivo;
+// - interruzione (SIGINT/SIGTERM) o errore: Chrome chiuso, FFmpeg fermato, parziali e cartella temporanea cancellati.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { avviaChrome, pulisciOrfani } from './chrome.mjs';
+import { compila } from './compila.mjs';
+import { codificatoreH264, ffmpeg, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { creaMedia } from './png-media.mjs';
+
+const ATTESE_RAF = 1; // requestAnimationFrame da attendere dopo il disegno (come il prototipo)
+const ATTESA_PAGINA_MS = 60000;
+const ATTESA_FOTOGRAMMA_MS = 120000;
+const SCHEDE = 4;
+const PROCESSI = 1;
+
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+// Scadenza che non tiene in vita il processo (per le attese con limite di tempo nella pulizia).
+const scadenza = (ms) => new Promise((r) => setTimeout(r, ms).unref());
+
+// ---------- Cartelle temporanee dei render: <tmp>/os-engine/render/<pid>-<n> ----------
+const cartellaRender = () => path.join(os.tmpdir(), 'os-engine', 'render');
+let contatore = 0;
+
+function vivo(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+}
+
+function cancellaCartella(dir) {
+  try {
+    fs.unlinkSync(path.join(dir, 'pagina', 'public')); // prima il collegamento: la cartella collegata non si tocca
+  } catch {}
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch {}
+}
+
+// Cartelle lasciate da render terminati senza pulizia (kill brusco): pid non più vivo.
+function pulisciCartelleOrfane() {
+  let nomi = [];
+  try {
+    nomi = fs.readdirSync(cartellaRender());
+  } catch {}
+  for (const nome of nomi) {
+    const m = /^(\d+)-\d+$/.exec(nome);
+    if (m && !vivo(Number(m[1]))) cancellaCartella(path.join(cartellaRender(), nome));
+  }
+}
+
+function nuovaCartella() {
+  fs.mkdirSync(cartellaRender(), { recursive: true });
+  for (;;) {
+    const dir = path.join(cartellaRender(), `${process.pid}-${++contatore}`);
+    try {
+      fs.mkdirSync(dir);
+      return dir;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+    }
+  }
+}
+
+// ---------- Interruzione: SIGINT/SIGTERM fermano tutti i render in corso ----------
+const attivi = new Set();
+const SEGNALI = { SIGINT: 130, SIGTERM: 143 };
+
+async function suSegnale(segnale) {
+  // Se il programma che usa la libreria ha un suo gestore del segnale decide lui; altrimenti si esce come farebbe Node.
+  const altriGestori = process.listenerCount(segnale) > 1;
+  const render = [...attivi];
+  for (const r of render) r.interrompi(new Error(`Render interrotto (${segnale})`));
+  // la pulizia vera (Chrome, FFmpeg, parziali) la fa il finally di ogni render
+  await Promise.race([Promise.allSettled(render.map((r) => r.finito)), scadenza(15000)]);
+  if (!altriGestori) process.exit(SEGNALI[segnale]);
+}
+const gestori = Object.fromEntries(Object.keys(SEGNALI).map((s) => [s, () => { suSegnale(s); }]));
+
+function registra(render) {
+  if (attivi.size === 0) for (const [s, g] of Object.entries(gestori)) process.on(s, g);
+  attivi.add(render);
+}
+
+function deregistra(render) {
+  attivi.delete(render);
+  if (attivi.size === 0) for (const [s, g] of Object.entries(gestori)) process.off(s, g);
+}
+
+// ---------- DevTools ----------
+async function connetti(urlWs, controllo) {
+  const ws = new WebSocket(urlWs);
+  await new Promise((r, j) => {
+    ws.addEventListener('open', r, { once: true });
+    ws.addEventListener('error', () => j(new Error(`DevTools non raggiungibile: ${urlWs}`)), { once: true });
+  });
+  let id = 0;
+  const attese = new Map();
+  ws.addEventListener('message', (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && attese.has(m.id)) {
+      attese.get(m.id)(m);
+      attese.delete(m.id);
+    }
+  });
+  const chiusa = () => {
+    for (const fn of attese.values()) fn({ error: { message: controllo.errore?.message ?? 'connessione con Chrome chiusa' } });
+    attese.clear();
+  };
+  ws.addEventListener('close', chiusa);
+  const cdp = (method, params = {}, ms = ATTESA_FOTOGRAMMA_MS) =>
+    new Promise((r, j) => {
+      if (controllo.errore) return j(controllo.errore);
+      if (ws.readyState !== WebSocket.OPEN) return j(new Error('connessione con Chrome chiusa'));
+      const n = ++id;
+      const timer = setTimeout(() => {
+        attese.delete(n);
+        j(new Error(`${method}: nessuna risposta da Chrome in ${ms / 1000} s`));
+      }, ms);
+      attese.set(n, (m) => {
+        clearTimeout(timer);
+        if (controllo.errore) j(controllo.errore);
+        else if (m.error) j(new Error(`${method}: ${m.error.message}`));
+        else r(m.result);
+      });
+      ws.send(JSON.stringify({ id: n, method, params }));
+    });
+  const valuta = async (expr, ms) => {
+    const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, ms);
+    if (r.exceptionDetails) {
+      const d = r.exceptionDetails;
+      throw new Error(d.exception?.description ?? d.exception?.value ?? d.text);
+    }
+    return r.result.value;
+  };
+  return { ws, cdp, valuta, chiudi: () => { try { ws.close(); } catch {} } };
+}
+
+// Nuova scheda con window.__RENDER = richiesta iniettato prima di ogni caricamento della pagina.
+async function apriScheda(porta, controllo, richiesta) {
+  const risposta = await fetch(`http://127.0.0.1:${porta}/json/new?about:blank`, { method: 'PUT' });
+  const scheda = await risposta.json();
+  const conn = await connetti(scheda.webSocketDebuggerUrl, controllo);
+  controllo.connessioni.push(conn);
+  await conn.cdp('Page.enable');
+  await conn.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__RENDER = ${JSON.stringify(richiesta).replace(/</g, '\\u003c')};` });
+  return conn;
+}
+
+// Carica la pagina nella scheda e attende window.__pronto (o window.__errore).
+async function carica(conn, html, richiesta) {
+  await conn.cdp('Page.navigate', { url: pathToFileURL(html).href });
+  const fine = Date.now() + ATTESA_PAGINA_MS;
+  for (;;) {
+    const stato = await conn.valuta('window.__errore ? "errore" : window.__pronto === true ? "pronta" : ""').catch(() => '');
+    if (stato === 'pronta') return;
+    if (stato === 'errore') throw new Error(await conn.valuta('window.__errore'));
+    if (Date.now() > fine) throw new Error(`Pagina non pronta dopo ${ATTESA_PAGINA_MS / 1000} s: ${richiesta.composizione}`);
+    await pausa(50);
+  }
+}
+
+// Rinomina con qualche nuovo tentativo: su Windows un file appena chiuso da FFmpeg può restare bloccato per un attimo
+// (antivirus, indicizzazione).
+async function rinomina(da, a) {
+  for (let tentativo = 0; ; tentativo++) {
+    try {
+      fs.renameSync(da, a);
+      return;
+    } catch (e) {
+      if (tentativo >= 20 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      await pausa(100);
+    }
+  }
+}
+
+// ---------- Parametri ----------
+function controllaNumero(nome, v, intero) {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || (intero && !Number.isInteger(v))) {
+    throw new Error(`${nome} deve essere un numero ${intero ? 'intero ' : ''}maggiore di zero (valore: ${JSON.stringify(v)})`);
+  }
+}
+
+function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala = 1, schede = SCHEDE, processi = PROCESSI }) {
+  if (!ingresso) throw new Error('ingresso mancante: il file delle scene che chiama registerRoot');
+  if (!composizione || typeof composizione !== 'string') throw new Error('composizione mancante: l\'id di una <Composition>');
+  if (props === null || typeof props !== 'object' || Array.isArray(props)) throw new Error('props deve essere un oggetto');
+  controllaNumero('scala', scala, false);
+  controllaNumero('schede', schede, true);
+  controllaNumero('processi', processi, true);
+  return {
+    ingresso: path.resolve(ingresso),
+    composizione,
+    props,
+    publicDir: publicDir ? path.resolve(publicDir) : null,
+    scala,
+    schede,
+    processi: Math.min(processi, schede),
+  };
+}
+
+// ---------- Nucleo comune ----------
+// Prepara il render (compilazione, Chrome, schede), poi esegue `lavoro(ctx)`. Tutto ciò che è stato aperto si chiude
+// nel finally, anche dopo un errore o un'interruzione; `aPulizia` viene chiamata lì (es. cancellare i parziali).
+async function conRender(parametri, lavoro, aPulizia = () => {}) {
+  const p = parametriComuni(parametri);
+  const controllo = { errore: null, connessioni: [], figli: new Set() };
+  let segnalaFine;
+  const render = {
+    finito: new Promise((r) => { segnalaFine = r; }),
+    interrompi(errore) {
+      if (controllo.errore) return;
+      controllo.errore = errore;
+      for (const figlio of controllo.figli) {
+        try {
+          figlio.kill('SIGKILL');
+        } catch {}
+      }
+      for (const c of controllo.connessioni) c.chiudi();
+    },
+  };
+  registra(render);
+  const chrome = [];
+  let dir = null;
+  try {
+    await pulisciOrfani();
+    pulisciCartelleOrfane();
+    dir = nuovaCartella();
+    const fermo = () => {
+      if (controllo.errore) throw controllo.errore;
+    };
+
+    let publicDir = p.publicDir;
+    if (!publicDir) {
+      const vicino = path.join(process.cwd(), 'public');
+      publicDir = fs.statSync(vicino, { throwIfNoEntry: false })?.isDirectory() ? vicino : path.join(dir, 'public-vuota');
+      fs.mkdirSync(publicDir, { recursive: true });
+    }
+    const { html } = await compila({ ingresso: p.ingresso, publicDir, cartella: path.join(dir, 'pagina') });
+    fermo();
+
+    for (let i = 0; i < p.processi; i++) chrome.push(avviaChrome());
+    const avviati = await Promise.allSettled(chrome);
+    chrome.length = 0;
+    for (const a of avviati) if (a.status === 'fulfilled') chrome.push(a.value);
+    const fallito = avviati.find((a) => a.status === 'rejected');
+    if (fallito) throw fallito.reason;
+    fermo();
+
+    const richiesta = { composizione: p.composizione, props: p.props };
+    // La prima scheda legge le dimensioni; poi ogni scheda imposta le dimensioni e carica la pagina
+    // (la prima la ricarica, così la scena si monta già alla dimensione giusta).
+    const schede = await Promise.all(Array.from({ length: p.schede }, (_, i) => apriScheda(chrome[i % chrome.length].porta, controllo, richiesta)));
+    await carica(schede[0], html, richiesta);
+    const info = await schede[0].valuta('window.__info');
+    fermo();
+    await Promise.all(
+      schede.map(async (s) => {
+        await s.cdp('Emulation.setDeviceMetricsOverride', { width: info.width, height: info.height, deviceScaleFactor: p.scala, mobile: false });
+        await carica(s, html, richiesta);
+      }),
+    );
+    fermo();
+
+    // Uno screenshot (PNG) della composizione intera; con il mosso più screenshot mediati.
+    const scatta = async (s) => {
+      const { data } = await s.cdp('Page.captureScreenshot', {
+        format: 'png',
+        optimizeForSpeed: true,
+        clip: { x: 0, y: 0, width: info.width, height: info.height, scale: 1 },
+      });
+      return Buffer.from(data, 'base64');
+    };
+    const vai = (s, f, campione, campioni) =>
+      s.valuta(`window.__vai(${f}, ${ATTESE_RAF}, ${campione}${campioni ? `, ${campioni}` : ''})`).catch((e) => {
+        throw controllo.errore ?? new Error(`Fotogramma ${f} di "${p.composizione}": ${e.message}`);
+      });
+    const fotogramma = async (s, f, suCampione) => {
+      const campioni = await vai(s, f, 0);
+      let buf = await scatta(s);
+      suCampione();
+      if (campioni > 1) {
+        const media = creaMedia();
+        media.aggiungi(buf);
+        for (let i = 1; i < campioni; i++) {
+          await vai(s, f, i, campioni);
+          media.aggiungi(await scatta(s));
+          suCampione();
+        }
+        buf = media.png();
+      }
+      return buf;
+    };
+
+    // Ogni scheda prende il prossimo fotogramma libero finché ce ne sono.
+    const perOgniFotogramma = async (elenco, fn) => {
+      let prossimo = 0;
+      const lavora = async (s) => {
+        while (prossimo < elenco.length) {
+          fermo();
+          const indice = prossimo++;
+          await fn(s, elenco[indice], indice);
+        }
+      };
+      try {
+        await Promise.all(schede.map(lavora));
+      } catch (e) {
+        render.interrompi(controllo.errore ?? e); // ferma le altre schede
+        throw controllo.errore;
+      }
+    };
+
+    // Tracce audio registrate dalle scene in tutte le schede (window.__audio non si azzera mai), senza doppioni.
+    const tracceAudio = async () => {
+      const viste = new Map();
+      for (const s of schede) {
+        for (const t of (await s.valuta('window.__audio ?? []')) ?? []) viste.set(JSON.stringify([t.src, t.daFotogramma, t.startFrom]), t);
+      }
+      return [...viste.values()].sort((a, b) => a.daFotogramma - b.daFotogramma || a.src.localeCompare(b.src));
+    };
+
+    return await lavoro({ info, scala: p.scala, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, composizione: p.composizione });
+  } catch (e) {
+    throw controllo.errore ?? e;
+  } finally {
+    for (const c of controllo.connessioni) c.chiudi();
+    const uscite = [...controllo.figli].map((figlio) => {
+      if (figlio.exitCode !== null || figlio.signalCode !== null) return null;
+      const uscito = new Promise((r) => figlio.once('close', r));
+      try {
+        figlio.kill('SIGKILL');
+      } catch {}
+      return uscito;
+    });
+    // FFmpeg deve aver chiuso il parziale prima di cancellarlo (su Windows un file aperto non si cancella)
+    await Promise.race([Promise.allSettled(uscite), scadenza(5000)]);
+    await Promise.allSettled(chrome.map((c) => c.chiudi()));
+    try {
+      aPulizia();
+    } catch {}
+    if (dir) cancellaCartella(dir);
+    deregistra(render);
+    segnalaFine();
+  }
+}
+
+// ---------- Avanzamento ----------
+function creaAvanzamento(totale, suAvanzamento) {
+  const stato = { fatti: 0, campioni: 0, inizio: Date.now() };
+  const avvisa = () => {
+    if (!suAvanzamento) return;
+    const trascorso = (Date.now() - stato.inizio) / 1000;
+    const restante = stato.fatti > 0 ? (trascorso / stato.fatti) * (totale - stato.fatti) : null; // stima sulla media finora
+    suAvanzamento({
+      fatti: stato.fatti,
+      totale,
+      percentuale: +((stato.fatti / totale) * 100).toFixed(1),
+      trascorsoS: +trascorso.toFixed(1),
+      restanteS: restante == null ? null : +restante.toFixed(1),
+      campioni: stato.campioni,
+    });
+  };
+  return {
+    campione: () => { stato.campioni++; },
+    fatto: () => { stato.fatti++; avvisa(); },
+    avvisa,
+  };
+}
+
+const nomePng = (f) => `f${String(f).padStart(5, '0')}.png`;
+
+// PNG dei fotogrammi richiesti in `cartella` (fNNNNN.png), con la media dei campioni se c'è il mosso.
+// Restituisce i percorsi nell'ordine di `fotogrammi`.
+export async function renderFotogrammi({ fotogrammi, cartella, suAvanzamento, ...parametri }) {
+  if (!Array.isArray(fotogrammi) || fotogrammi.length === 0) throw new Error('fotogrammi deve essere un elenco non vuoto di numeri');
+  for (const f of fotogrammi) if (!Number.isInteger(f) || f < 0) throw new Error(`fotogramma non valido: ${JSON.stringify(f)}`);
+  if (!cartella) throw new Error('cartella mancante');
+  cartella = path.resolve(cartella);
+  const elenco = [...new Set(fotogrammi)];
+  return conRender(parametri, async ({ info, perOgniFotogramma, fotogramma }) => {
+    const fuori = elenco.filter((f) => f >= info.durationInFrames);
+    if (fuori.length) throw new Error(`Fotogrammi fuori dalla composizione (0-${info.durationInFrames - 1}): ${fuori.join(', ')}`);
+    fs.mkdirSync(cartella, { recursive: true });
+    const avanz = creaAvanzamento(elenco.length, suAvanzamento);
+    avanz.avvisa();
+    await perOgniFotogramma(elenco, async (s, f) => {
+      const buf = await fotogramma(s, f, avanz.campione);
+      fs.writeFileSync(path.join(cartella, nomePng(f)), buf);
+      avanz.fatto();
+    });
+    return fotogrammi.map((f) => path.join(cartella, nomePng(f)));
+  });
+}
+
+// Percorso del file di una traccia audio: 'public/<p>' è relativo a publicDir.
+function fileAudio(src, publicDir) {
+  const candidati = [];
+  if (src.startsWith('public/')) {
+    const relativo = src.slice('public/'.length);
+    candidati.push(path.join(publicDir, ...relativo.split('/')));
+    try {
+      candidati.push(path.join(publicDir, ...decodeURIComponent(relativo).split('/')));
+    } catch {}
+  } else if (path.isAbsolute(src)) candidati.push(src);
+  const trovato = candidati.find((c) => fs.statSync(c, { throwIfNoEntry: false })?.isFile());
+  if (!trovato) throw new Error(`File audio non trovato: ${src}${candidati.length ? ` (cercato in ${candidati[0]})` : ''}`);
+  return trovato;
+}
+
+// Filtro FFmpeg del mixaggio: ogni traccia parte a daFotogramma/fps secondi (adelay) dal punto startFrom/fps del
+// file (atrim); un daFotogramma negativo (Sequence con from negativo) taglia di più l'inizio del file.
+// amix senza normalizzazione (una traccia sola non si attenua); l'audio dura quanto il video (apad + atrim).
+function filtroAudio(tracce, fps, durata) {
+  const parti = tracce.map((t, i) => {
+    const ritardo = Math.max(0, t.daFotogramma) / fps;
+    const taglio = (t.startFrom + Math.max(0, -t.daFotogramma)) / fps;
+    return `[${i + 1}:a]atrim=start=${taglio.toFixed(6)},asetpts=PTS-STARTPTS,aresample=48000,adelay=${Math.round(ritardo * 48000)}S:all=1[a${i}]`;
+  });
+  const ingressi = tracce.map((_, i) => `[a${i}]`).join('');
+  const mix = tracce.length > 1 ? `${ingressi}amix=inputs=${tracce.length}:normalize=0:duration=longest[m]` : '[a0]anull[m]';
+  return [...parti, mix, `[m]apad,atrim=end=${durata.toFixed(6)}[audio]`].join(';');
+}
+
+// Video MP4 (H.264 del sistema operativo, yuv420p) della composizione, con l'audio delle scene se ce n'è.
+// Scrive in <uscita senza estensione>.parziale<estensione> e rinomina solo a fine riuscita.
+export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
+  if (!uscita) throw new Error('uscita mancante: il file video da scrivere');
+  uscita = path.resolve(uscita);
+  const est = path.extname(uscita) || '.mp4';
+  const radice = uscita.slice(0, uscita.length - path.extname(uscita).length);
+  const parziale = `${radice}.parziale${est}`;
+  const parzialeAudio = `${radice}.parziale-audio${est}`;
+  const inizio = Date.now();
+  let riuscito = false;
+  const cancellaParziali = () => {
+    if (riuscito) return;
+    for (const f of [parziale, parzialeAudio]) fs.rmSync(f, { force: true, maxRetries: 10, retryDelay: 100 });
+  };
+  return conRender(
+    parametri,
+    async ({ info, scala, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo }) => {
+      const larghezza = Math.round(info.width * scala);
+      const altezza = Math.round(info.height * scala);
+      if (larghezza % 2 || altezza % 2) {
+        throw new Error(`Dimensioni del video ${larghezza}×${altezza}: H.264 yuv420p richiede larghezza e altezza pari (cambia scala o dimensioni)`);
+      }
+      verificaLicenzaFfmpeg();
+      fs.mkdirSync(path.dirname(uscita), { recursive: true });
+
+      const ff = spawn(
+        percorsoFfmpeg(),
+        ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'png', '-i', '-',
+          ...codificatoreH264(), '-pix_fmt', 'yuv420p', parziale],
+        { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
+      );
+      controllo.figli.add(ff);
+      let stderr = '';
+      ff.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });
+      ff.stdin.on('error', () => {}); // EPIPE se FFmpeg esce prima: l'errore vero arriva da 'close'
+      const chiuso = new Promise((r) => {
+        ff.on('error', (e) => r({ errore: e }));
+        ff.on('close', (codice, segnale) => r({ codice, segnale }));
+      });
+      chiuso.then(({ codice, errore }) => {
+        if (errore || codice !== 0) {
+          const motivo = errore ? errore.message : `codice ${codice}`;
+          // durante i fotogrammi un'uscita di FFmpeg è sempre un errore: si fermano le schede
+          if (!controllo.fineFotogrammi) {
+            const e = new Error(`FFmpeg si è fermato durante il render (${motivo}):\n${stderr.trim()}`);
+            for (const c of controllo.connessioni) c.chiudi();
+            controllo.errore ??= e;
+          }
+        }
+      });
+
+      const avanz = creaAvanzamento(info.durationInFrames, suAvanzamento);
+      avanz.avvisa();
+      const pronti = new Map();
+      let daScrivere = 0;
+      const scriviInOrdine = () => {
+        while (pronti.has(daScrivere)) {
+          ff.stdin.write(pronti.get(daScrivere));
+          pronti.delete(daScrivere);
+          daScrivere++;
+        }
+      };
+      // Se FFmpeg è indietro (stdin pieno) le schede aspettano prima di prendere un altro fotogramma.
+      const attendiFfmpeg = () =>
+        ff.stdin.writableNeedDrain ? Promise.race([new Promise((r) => ff.stdin.once('drain', r)), chiuso]) : null;
+
+      await perOgniFotogramma([...Array(info.durationInFrames).keys()], async (s, f) => {
+        await attendiFfmpeg();
+        fermo();
+        const buf = await fotogramma(s, f, avanz.campione);
+        fermo();
+        pronti.set(f, buf);
+        scriviInOrdine();
+        avanz.fatto();
+      });
+      const tracce = await tracceAudio();
+      controllo.fineFotogrammi = true;
+      ff.stdin.end();
+      const fine = await chiuso;
+      controllo.figli.delete(ff);
+      fermo();
+      if (fine.errore || fine.codice !== 0) {
+        throw new Error(`FFmpeg non ha scritto il video (${fine.errore?.message ?? `codice ${fine.codice}`}):\n${stderr.trim()}`);
+      }
+
+      if (tracce.length) {
+        const durata = info.durationInFrames / info.fps;
+        const file = tracce.map((t) => fileAudio(t.src, publicDir));
+        try {
+          ffmpeg([
+            '-i', parziale, ...file.flatMap((f) => ['-i', f]),
+            '-filter_complex', filtroAudio(tracce, info.fps, durata),
+            '-map', '0:v', '-map', '[audio]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', parzialeAudio,
+          ]);
+        } catch (e) {
+          throw new Error(`Mixaggio dell'audio non riuscito:\n${e.stderr?.toString().trim() || e.message}`, { cause: e });
+        }
+        fermo();
+        await rinomina(parzialeAudio, uscita);
+        fs.rmSync(parziale, { force: true });
+      } else {
+        await rinomina(parziale, uscita);
+      }
+      riuscito = true;
+      return { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000 };
+    },
+    cancellaParziali,
+  );
+}
+
+// ---------- Riga di comando ----------
+const USO =
+  'Uso: os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5] ' +
+  '[--frame a,b,c] [--schede N] [--processi N] [--avanzamento json]\n' +
+  '  con --frame, <uscita> è la cartella dei PNG fNNNNN.png';
+
+function leggiArgomenti(argv) {
+  const posizionali = [];
+  const opzioni = {};
+  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--avanzamento']);
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '-h' || a === '--help') return { aiuto: true };
+    if (a.startsWith('--')) {
+      const [nome, valoreUguale] = a.split(/=(.*)/s, 2);
+      if (!conValore.has(nome)) throw new Error(`Opzione sconosciuta: ${nome}`);
+      const valore = valoreUguale ?? argv[++i];
+      if (valore === undefined) throw new Error(`Valore mancante per ${nome}`);
+      opzioni[nome.slice(2)] = valore;
+    } else posizionali.push(a);
+  }
+  if (posizionali.length !== 3) throw new Error(`Servono <ingresso> <composizione> <uscita> (ricevuti ${posizionali.length} argomenti)`);
+  const numero = (nome) => {
+    if (opzioni[nome] === undefined) return undefined;
+    const n = Number(opzioni[nome]);
+    if (!Number.isFinite(n)) throw new Error(`--${nome} deve essere un numero: ${opzioni[nome]}`);
+    return n;
+  };
+  let props;
+  if (opzioni.props !== undefined) {
+    try {
+      props = JSON.parse(opzioni.props);
+    } catch (e) {
+      throw new Error(`--props non è JSON valido: ${e.message}`);
+    }
+  }
+  if (opzioni.avanzamento !== undefined && opzioni.avanzamento !== 'json') throw new Error(`--avanzamento accetta solo "json": ${opzioni.avanzamento}`);
+  const frame = opzioni.frame?.split(',').map((v) => {
+    const n = Number(v.trim());
+    if (v.trim() === '' || !Number.isInteger(n) || n < 0) throw new Error(`--frame: fotogramma non valido "${v}"`);
+    return n;
+  });
+  return {
+    ingresso: posizionali[0],
+    composizione: posizionali[1],
+    uscita: posizionali[2],
+    props,
+    publicDir: opzioni['public-dir'],
+    scala: numero('scala'),
+    frame,
+    schede: numero('schede'),
+    processi: numero('processi'),
+    json: opzioni.avanzamento === 'json',
+  };
+}
+
+const durataTesto = (s) =>
+  s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m`
+    : s >= 60 ? `${Math.floor(s / 60)}m${String(Math.round(s % 60)).padStart(2, '0')}s`
+      : `${Math.round(s)}s`;
+
+// Stampa dell'avanzamento come nel prototipo: righe JSON su stdout (al massimo ogni 500 ms), oppure su stderr una barra
+// aggiornata (terminale, al massimo ogni 200 ms) o una riga ogni 5% (uscita non terminale).
+function stampante(scena, json) {
+  let ultimaStampa = 0;
+  let ultimoPasso = -1;
+  let ultimo = null;
+  const stampa = (a, fine = false) => {
+    ultimo = a;
+    const ora = Date.now();
+    if (json) {
+      if (!fine && a.fatti < a.totale && ora - ultimaStampa < 500) return;
+      ultimaStampa = ora;
+      process.stdout.write(`${JSON.stringify({ tipo: 'avanzamento', scena, ...a })}\n`);
+      return;
+    }
+    const testo =
+      `${scena}: ${a.percentuale.toFixed(1).padStart(5)}%  ${a.fatti}/${a.totale} fotogrammi  trascorso ${durataTesto(a.trascorsoS)}  ` +
+      `restante ${a.restanteS == null ? '—' : `~${durataTesto(a.restanteS)}`}${a.campioni > a.fatti ? `  (${a.campioni} screenshot col mosso)` : ''}`;
+    if (process.stderr.isTTY) {
+      if (!fine && a.fatti < a.totale && ora - ultimaStampa < 200) return;
+      ultimaStampa = ora;
+      const larghezza = 24;
+      const pieni = Math.round((a.fatti / a.totale) * larghezza);
+      process.stderr.write(`\r[${'█'.repeat(pieni)}${'░'.repeat(larghezza - pieni)}] ${testo}\x1b[K${a.fatti === a.totale ? '\n' : ''}`);
+    } else {
+      const passo = Math.floor(a.percentuale / 5);
+      if (passo === ultimoPasso) return;
+      ultimoPasso = passo;
+      process.stderr.write(`${testo}\n`);
+    }
+  };
+  return { stampa, ultimo: () => ultimo };
+}
+
+export async function rigaDiComando(argv = process.argv.slice(2)) {
+  let a;
+  try {
+    a = leggiArgomenti(argv);
+  } catch (e) {
+    process.stderr.write(`${e.message}\n${USO}\n`);
+    return 2;
+  }
+  if (a.aiuto) {
+    process.stdout.write(`${USO}\n`);
+    return 0;
+  }
+  const { stampa } = stampante(a.composizione, a.json);
+  // Un gestore nostro dei segnali: la libreria ferma e pulisce il render, poi qui si esce con 130/143.
+  let segnale = null;
+  const gestoriRiga = Object.fromEntries(Object.keys(SEGNALI).map((s) => [s, () => { segnale ??= s; }]));
+  for (const [s, g] of Object.entries(gestoriRiga)) process.on(s, g);
+  const comuni = { ingresso: a.ingresso, composizione: a.composizione, props: a.props, publicDir: a.publicDir, scala: a.scala, schede: a.schede, processi: a.processi, suAvanzamento: (x) => stampa(x) };
+  for (const k of Object.keys(comuni)) if (comuni[k] === undefined) delete comuni[k];
+  try {
+    if (a.frame) {
+      const file = await renderFotogrammi({ ...comuni, fotogrammi: a.frame, cartella: a.uscita });
+      if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, file })}\n`);
+      else process.stderr.write(`${file.length} fotogrammi in ${path.resolve(a.uscita)}\n`);
+    } else {
+      const r = await renderVideo({ ...comuni, uscita: a.uscita });
+      if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, uscita: path.resolve(a.uscita), ...r })}\n`);
+      else process.stderr.write(`${a.composizione}: ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s → ${path.resolve(a.uscita)}\n`);
+    }
+    return 0;
+  } catch (e) {
+    if (process.stderr.isTTY && !a.json) process.stderr.write('\n');
+    process.stderr.write(`Errore: ${e.message}\n`);
+    return segnale ? SEGNALI[segnale] : 1;
+  } finally {
+    for (const [s, g] of Object.entries(gestoriRiga)) process.off(s, g);
+  }
+}
+
+// Eseguito direttamente (node render/render.mjs ... oppure il bin os-engine-render): riga di comando.
+const principale = (() => {
+  try {
+    return Boolean(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+if (principale) process.exitCode = await rigaDiComando();

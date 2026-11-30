@@ -3,7 +3,7 @@
 // - bundle.css e i font (.woff2/.woff) importati dalle scene, accanto alla pagina (niente rete durante il render);
 // - public/: collegamento alla cartella delle risorse delle scene (junction su Windows: non servono permessi da amministratore);
 // - fotogrammi dei video di public/ estratti una volta da FFmpeg accanto a ogni file (<file>.frames/00001.jpg, ...)
-//   e il loro numero in window.__VIDEO_FRAMES, con chiavi sempre a barre normali ('public/sotto/clip.mp4');
+//   e il loro numero in window.__VIDEO_FRAMES, con chiavi sempre a barre normali e in NFC ('public/sotto/clip.mp4');
 // - index.html, da aprire in Chrome con pathToFileURL(html).
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -160,7 +160,8 @@ const contaImmagini = (dir, estensione) => fs.readdirSync(dir).filter((n) => n.e
 function estraiFotogrammiVideo(publicDir) {
   const videoFrames = {};
   for (const video of cercaVideo(publicDir).sort()) {
-    const chiave = `public/${path.relative(publicDir, video).split(path.sep).join('/')}`;
+    // NFC: macOS può restituire i nomi con accenti in NFD, mentre staticFile() nelle scene li scrive di solito in NFC
+    const chiave = `public/${path.relative(publicDir, video).split(path.sep).join('/')}`.normalize('NFC');
     const conteggi = VARIANTI.filter((v) => v.serve(video)).map((v) => estrai(video, v));
     videoFrames[chiave] = conteggi[0];
   }

@@ -1,0 +1,315 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { renderFotogrammi, renderVideo } from '../render/render.mjs';
+import { decodificaPng } from '../render/png-media.mjs';
+import { ffmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
+import { confrontaCartelle, soglia } from './ssim.mjs';
+import { apriComposizione, attendi, processiAttivi } from './aiuto.mjs';
+
+const SHOTCRAFT = path.resolve('test/scene/shotcraft/radice.tsx');
+const SCENE = path.resolve('test/scene/Render.tsx');
+const RIFERIMENTI = path.resolve('test/riferimenti');
+const RIGA_DI_COMANDO = path.resolve('render/render.mjs');
+const PESANTI = !process.env.OS_ENGINE_PESANTI;
+
+const temporanea = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-${nome}-`));
+const cancella = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+const pubVuota = () => temporanea('public');
+const intervallo = (n) => [...Array(n).keys()];
+const numeroRiferimenti = (scena) => fs.readdirSync(path.join(RIFERIMENTI, scena)).filter((f) => f.endsWith('.png')).length;
+
+function sonda(file) {
+  const out = execFileSync(percorsoFfprobe(), ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,duration,width,height', '-of', 'json', file]);
+  return JSON.parse(out.toString()).streams;
+}
+
+// Render di tutti (o alcuni) i fotogrammi di una scena shotcraft e confronto SSIM con i riferimenti Remotion.
+async function fedelta(t, scena, fotogrammi, caso) {
+  const cartella = temporanea(`fedelta-${scena}`);
+  const pub = pubVuota();
+  try {
+    const inizio = Date.now();
+    await renderFotogrammi({ ingresso: SHOTCRAFT, composizione: scena, fotogrammi, cartella, publicDir: pub });
+    const secondi = (Date.now() - inizio) / 1000;
+    const rif = temporanea(`rif-${scena}`);
+    try {
+      // solo i riferimenti dei fotogrammi resi (drone: f0-f9 sono tutti i riferimenti)
+      for (const f of fotogrammi) {
+        const nome = `f${String(f).padStart(5, '0')}.png`;
+        fs.copyFileSync(path.join(RIFERIMENTI, scena, nome), path.join(rif, nome));
+      }
+      const r = await confrontaCartelle(cartella, rif);
+      const riga = `SSIM ${scena} (${process.platform}): minimo ${r.minimo.toFixed(5)} (${r.fotogrammaMinimo}), medio ${r.medio.toFixed(5)}; ${fotogrammi.length} fotogrammi in ${secondi.toFixed(1)} s`;
+      t.diagnostic(riga);
+      console.log(riga);
+      assert.ok(r.minimo >= soglia(caso), `${riga} < soglia ${soglia(caso)}`);
+    } finally {
+      cancella(rif);
+    }
+  } finally {
+    cancella(cartella);
+    cancella(pub);
+  }
+}
+
+test('fedeltà paper e icone', async (t) => {
+  await fedelta(t, 'paper', intervallo(numeroRiferimenti('paper')), 'shotcraft');
+  await fedelta(t, 'icone', intervallo(numeroRiferimenti('icone')), 'shotcraft');
+});
+
+test('fedeltà drone col mosso', { skip: PESANTI }, async (t) => {
+  await fedelta(t, 'drone', intervallo(10), 'mosso');
+});
+
+test('scala 0.5', async () => {
+  const cartella = temporanea('scala');
+  const pub = pubVuota();
+  try {
+    const [png] = await renderFotogrammi({ ingresso: SHOTCRAFT, composizione: 'paper', fotogrammi: [20], cartella, publicDir: pub, scala: 0.5 });
+    assert.equal(png, path.join(cartella, 'f00020.png'));
+    const img = decodificaPng(fs.readFileSync(png));
+    assert.deepEqual([img.w, img.h], [960, 540]);
+  } finally {
+    cancella(cartella);
+    cancella(pub);
+  }
+});
+
+test('due render in parallelo', async () => {
+  const a = temporanea('parallelo-a');
+  const b = temporanea('parallelo-b');
+  const pub = pubVuota();
+  try {
+    const [pa, pb] = await Promise.all([
+      renderFotogrammi({ ingresso: SHOTCRAFT, composizione: 'paper', fotogrammi: [0, 10, 20, 30], cartella: a, publicDir: pub }),
+      renderFotogrammi({ ingresso: SHOTCRAFT, composizione: 'icone', fotogrammi: [0, 50, 100, 150], cartella: b, publicDir: pub }),
+    ]);
+    assert.equal(pa.length, 4);
+    assert.equal(pb.length, 4);
+    for (const f of [...pa, ...pb]) assert.ok(fs.statSync(f).size > 1000, f);
+  } finally {
+    cancella(a);
+    cancella(b);
+    cancella(pub);
+  }
+});
+
+test('immagine mancante', async () => {
+  const cartella = temporanea('mancante');
+  const pub = pubVuota();
+  try {
+    await assert.rejects(
+      renderFotogrammi({ ingresso: SCENE, composizione: 'ImmagineMancante', fotogrammi: [0], cartella, publicDir: pub }),
+      /non-esiste\.png/,
+    );
+  } finally {
+    cancella(cartella);
+    cancella(pub);
+  }
+});
+
+test('errore della scena durante il render', async () => {
+  const cartella = temporanea('errore');
+  const pub = pubVuota();
+  try {
+    await assert.rejects(
+      renderFotogrammi({ ingresso: SCENE, composizione: 'Errore', fotogrammi: [0, 1, 2, 3], cartella, publicDir: pub }),
+      /scena rotta al fotogramma 2/,
+    );
+  } finally {
+    cancella(cartella);
+    cancella(pub);
+  }
+});
+
+test('percorso con spazi e accenti', async () => {
+  const base = path.join(os.tmpdir(), 'prova motore à');
+  cancella(base);
+  const pub = path.join(base, 'public è');
+  const cartella = path.join(base, 'fotogrammi ù');
+  fs.mkdirSync(pub, { recursive: true });
+  try {
+    ffmpeg(['-f', 'lavfi', '-i', 'color=c=red:s=100x100', '-frames:v', '1', path.join(pub, 'immagine è.png')]);
+    ffmpeg(['-f', 'lavfi', '-i', 'color=c=lime:s=100x100:r=30:d=1', '-pix_fmt', 'yuv420p', path.join(pub, 'clip à.mp4')]);
+    const pngs = await renderFotogrammi({ ingresso: SCENE, composizione: 'Accenti', fotogrammi: [0, 1, 2], cartella, publicDir: pub });
+    assert.deepEqual(pngs.map((p) => path.basename(p)), ['f00000.png', 'f00001.png', 'f00002.png']);
+    for (const p of pngs) {
+      const img = decodificaPng(fs.readFileSync(p));
+      const px = (x, y) => [...img.px.subarray((y * img.w + x) * img.canali, (y * img.w + x) * img.canali + 3)];
+      const [r, g, b] = px(50, 50);
+      assert.ok(r > 230 && g < 25 && b < 25, `immagine: (50,50) doveva essere rossa: ${[r, g, b]}`);
+      const [r2, g2, b2] = px(150, 50);
+      assert.ok(g2 > 200 && r2 < 40 && b2 < 40, `video: (150,50) doveva essere verde: ${[r2, g2, b2]}`);
+    }
+  } finally {
+    cancella(base);
+  }
+});
+
+test('video in una composizione a 60 fps: tempo del video in secondi', async () => {
+  const pagina = await apriComposizione({ ingresso: SCENE, composizione: 'Video60' });
+  try {
+    // startFrom 6 e fotogramma 20 a 60 fps = 26/60 s = fotogramma 13 del video a 30 fps (file 00014.jpg)
+    const src = await pagina.valuta("window.__vai(20).catch(() => {}).then(() => document.querySelector('img').getAttribute('src'))");
+    assert.equal(src, 'public/qualunque.mp4.frames/00014.jpg');
+  } finally {
+    await pagina.chiudi();
+  }
+});
+
+async function renderQuadro(composizione) {
+  const dir = temporanea('audio');
+  const pub = path.join(dir, 'public');
+  fs.mkdirSync(pub);
+  ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', path.join(pub, 'tono.wav')]);
+  const uscita = path.join(dir, 'video.mp4');
+  const avanzamenti = [];
+  const r = await renderVideo({ ingresso: SCENE, composizione, uscita, publicDir: pub, suAvanzamento: (a) => avanzamenti.push(a) });
+  return { dir, uscita, r, avanzamenti };
+}
+
+test('audio nel montaggio', async () => {
+  const { dir, uscita, r, avanzamenti } = await renderQuadro('ConAudio');
+  try {
+    assert.equal(r.fotogrammi, 60);
+    assert.ok(r.secondi > 0);
+    const flussi = sonda(uscita);
+    assert.equal(flussi.length, 2, JSON.stringify(flussi));
+    const audio = flussi.find((s) => s.codec_type === 'audio');
+    assert.equal(audio.codec_name, 'aac');
+    assert.ok(Math.abs(Number(audio.duration) - 2) <= 0.05, `durata audio ${audio.duration}`);
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['public', 'video.mp4']); // niente parziali rimasti
+    const ultimo = avanzamenti.at(-1);
+    assert.equal(ultimo.fatti, 60);
+    assert.equal(ultimo.totale, 60);
+    assert.equal(ultimo.percentuale, 100);
+    for (const k of ['trascorsoS', 'restanteS', 'campioni']) assert.equal(typeof ultimo[k], 'number', k);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('senza audio', async () => {
+  const { dir, uscita } = await renderQuadro('SenzaAudio');
+  try {
+    const flussi = sonda(uscita);
+    assert.equal(flussi.length, 1, JSON.stringify(flussi));
+    assert.equal(flussi[0].codec_type, 'video');
+    assert.deepEqual([flussi[0].width, flussi[0].height], [320, 180]);
+  } finally {
+    cancella(dir);
+  }
+});
+
+// Avvia la riga di comando su paper e risolve alla prima riga di avanzamento JSON (Chrome avviato, schede pronte).
+function avviaRigaDiComando(uscita, ...altri) {
+  const figlio = spawn(process.execPath, [RIGA_DI_COMANDO, SHOTCRAFT, 'paper', uscita, '--avanzamento', 'json', '--schede', '1', ...altri], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let err = '';
+  figlio.stderr.on('data', (d) => { err += d; });
+  const uscito = new Promise((r) => figlio.on('exit', (codice, segnale) => r({ codice, segnale, err })));
+  const primaRiga = new Promise((risolvi, rifiuta) => {
+    let out = '';
+    figlio.stdout.on('data', (d) => {
+      out += d;
+      if (out.includes('\n')) risolvi(JSON.parse(out.split('\n')[0]));
+    });
+    uscito.then((u) => rifiuta(new Error(`riga di comando uscita prima dell'avanzamento: ${JSON.stringify(u)}`)));
+  });
+  return { figlio, primaRiga, uscito };
+}
+
+const profiloDi = (pid) => path.join(os.tmpdir(), 'os-engine', 'profili', `${pid}-`);
+
+test('interruzione', { skip: process.platform === 'win32' && 'su Windows non ci sono i segnali: vedi "kill brusco"' }, async () => {
+  const dir = temporanea('interruzione');
+  try {
+    const uscita = path.join(dir, 'paper.mp4');
+    const { figlio, primaRiga, uscito } = avviaRigaDiComando(uscita);
+    const riga = await primaRiga;
+    assert.equal(riga.tipo, 'avanzamento');
+    assert.ok(processiAttivi(profiloDi(figlio.pid)).length > 0, 'Chrome della riga di comando non trovato');
+    figlio.kill('SIGINT');
+    const { codice, segnale, err } = await uscito;
+    assert.ok(codice !== 0 || segnale, `codice d'uscita ${codice}`);
+    assert.match(err, /interrott/i);
+    assert.ok(await attendi(() => processiAttivi(profiloDi(figlio.pid)).length === 0, 5000), 'Chrome ancora vivo');
+    assert.deepEqual(fs.readdirSync(dir), [], 'restano file in uscita');
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('kill brusco: il render successivo chiude il Chrome rimasto', async () => {
+  const dir = temporanea('kill');
+  try {
+    const { figlio, primaRiga, uscito } = avviaRigaDiComando(path.join(dir, 'paper.mp4'));
+    await primaRiga;
+    figlio.kill('SIGKILL');
+    await uscito;
+    // Su Mac il Chrome sopravvive alla riga di comando; su Windows libuv lo mette in un job object e muore con lei,
+    // ma il profilo e la cartella temporanea del render restano.
+    if (process.platform === 'darwin') assert.ok(processiAttivi(profiloDi(figlio.pid)).length > 0, 'dopo il kill il Chrome doveva restare vivo');
+    const resti = (cartella) => {
+      try {
+        return fs.readdirSync(path.join(os.tmpdir(), 'os-engine', cartella)).filter((n) => n.startsWith(`${figlio.pid}-`));
+      } catch {
+        return [];
+      }
+    };
+    assert.ok(resti('render').length > 0, 'cartella temporanea della riga di comando non trovata');
+    const pub = path.join(dir, 'public');
+    fs.mkdirSync(pub);
+    await renderFotogrammi({ ingresso: SHOTCRAFT, composizione: 'paper', fotogrammi: [0], cartella: path.join(dir, 'f'), publicDir: pub });
+    assert.ok(await attendi(() => processiAttivi(profiloDi(figlio.pid)).length === 0, 5000), 'il Chrome rimasto non è stato chiuso');
+    assert.deepEqual(resti('profili'), [], 'profilo orfano non cancellato');
+    assert.deepEqual(resti('render'), [], 'cartella temporanea orfana non cancellata');
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('riga di comando: --frame e --avanzamento json', async () => {
+  const dir = temporanea('riga');
+  try {
+    const uscita = path.join(dir, 'fotogrammi');
+    const pub = path.join(dir, 'public');
+    fs.mkdirSync(pub);
+    const out = execFileSync(process.execPath, [RIGA_DI_COMANDO, SHOTCRAFT, 'paper', uscita, '--frame', '3,7', '--scala', '0.5', '--avanzamento', 'json', '--public-dir', pub], {
+      encoding: 'utf8',
+    });
+    const righe = out.trim().split('\n').map((r) => JSON.parse(r));
+    const ultima = righe.filter((r) => r.tipo === 'avanzamento').at(-1);
+    assert.deepEqual(
+      { tipo: ultima.tipo, scena: ultima.scena, fatti: ultima.fatti, totale: ultima.totale, percentuale: ultima.percentuale },
+      { tipo: 'avanzamento', scena: 'paper', fatti: 2, totale: 2, percentuale: 100 },
+    );
+    assert.deepEqual(fs.readdirSync(uscita).sort(), ['f00003.png', 'f00007.png']);
+    const img = decodificaPng(fs.readFileSync(path.join(uscita, 'f00003.png')));
+    assert.deepEqual([img.w, img.h], [960, 540]);
+  } finally {
+    cancella(dir);
+  }
+});
+
+// Tempi dei video completi (passo 5 del Task 6): solo nell'esecuzione pesante.
+test('tempi dei video completi', { skip: PESANTI }, async (t) => {
+  const dir = temporanea('tempi');
+  const pub = pubVuota();
+  try {
+    for (const scena of ['paper', 'icone', 'drone']) {
+      const r = await renderVideo({ ingresso: SHOTCRAFT, composizione: scena, uscita: path.join(dir, `${scena}.mp4`), publicDir: pub });
+      const riga = `TEMPO ${scena} (${process.platform}, ${os.cpus().length} CPU): ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s`;
+      t.diagnostic(riga);
+      console.log(riga);
+    }
+  } finally {
+    cancella(dir);
+    cancella(pub);
+  }
+});
