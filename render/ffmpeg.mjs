@@ -38,9 +38,12 @@ export function verificaLicenzaFfmpeg() {
 }
 
 // Argomenti dell'encoder H.264 del sistema operativo (FFmpeg LGPL non ha x264).
+// h264_mf ignora -b:v con il controllo di velocità predefinito (stesso file a 10, 20, 30 e 50 Mbit/s):
+// si usa la modalità a qualità costante. Misura su windows-latest (Drone f0-f9 / Paper, SSIM medio):
+// quality 90 → 0,99096 / 0,99918; 95 → 0,99148 / 0,99921; 100 → 0,99187 / 0,99924.
 export function codificatoreH264() {
   if (process.platform === 'darwin') return ['-c:v', 'h264_videotoolbox', '-b:v', '10M', '-allow_sw', '1'];
-  if (process.platform === 'win32') return ['-c:v', 'h264_mf', '-b:v', '10M'];
+  if (process.platform === 'win32') return ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '95'];
   throw new Error(`Nessun encoder H.264 previsto per ${process.platform}`);
 }
 

@@ -25,7 +25,7 @@ Nei progetti che usano os-engine come dipendenza, al posto di `npm run strumenti
 Non finiscono mai nel repository né in `node_modules`. Rieseguire il comando non rifà nulla finché le versioni non cambiano.
 
 - **Chrome**: `chrome-headless-shell` 149.0.7790.0 scaricato con `@puppeteer/browsers`, su Mac (Intel e Apple Silicon) e Windows x64.
-- **FFmpeg LGPL** (mai GPL, mai `nonfree`, senza x264; l'H.264 lo fa l'encoder del sistema: `h264_videotoolbox` su Mac, `h264_mf` su Windows):
+- **FFmpeg LGPL** (mai GPL, mai `nonfree`, senza x264; l'H.264 lo fa l'encoder del sistema: `h264_videotoolbox` a 10 Mbit/s su Mac, `h264_mf` a qualità costante 95 su Windows, dove `-b:v` non ha effetto):
   - **Windows**: zip `-lgpl` già pronto di [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds), verificato con lo SHA-256.
   - **Mac**: compilato dai sorgenti ufficiali (`render/costruisci-ffmpeg-mac.mjs`): libvpx statica e FFmpeg con VideoToolbox; sui Mac Intel prima anche `nasm`. Servono gli strumenti da riga di comando di Xcode (`xcode-select --install`), non Homebrew. Su un Mac Intel richiede circa 10–20 minuti, una volta sola.
 

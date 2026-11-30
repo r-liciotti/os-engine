@@ -185,9 +185,11 @@ test('ffmpeg(): errore con il messaggio di FFmpeg', () => {
 });
 
 test('codificatoreH264 per sistema', () => {
-  const atteso = { darwin: 'h264_videotoolbox', win32: 'h264_mf' }[process.platform];
-  assert.equal(codificatoreH264()[1], atteso);
-  assert.ok(codificatoreH264().includes('10M'));
+  const atteso = {
+    darwin: ['-c:v', 'h264_videotoolbox', '-b:v', '10M', '-allow_sw', '1'],
+    win32: ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '95'],
+  }[process.platform];
+  assert.deepEqual(codificatoreH264(), atteso);
 });
 
 test('percorsi esterni: OS_ENGINE_FFMPEG e OS_ENGINE_CHROME', () => {
