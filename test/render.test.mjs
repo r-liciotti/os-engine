@@ -28,6 +28,7 @@ function sonda(file) {
 }
 
 // Render di tutti (o alcuni) i fotogrammi di una scena shotcraft e confronto SSIM con i riferimenti Remotion.
+// Restituisce il controllo della soglia da eseguire dopo: così si misurano (e si stampano) tutte le scene anche se una fallisce.
 async function fedelta(t, scena, fotogrammi, caso) {
   const cartella = temporanea(`fedelta-${scena}`);
   const pub = pubVuota();
@@ -43,10 +44,10 @@ async function fedelta(t, scena, fotogrammi, caso) {
         fs.copyFileSync(path.join(RIFERIMENTI, scena, nome), path.join(rif, nome));
       }
       const r = await confrontaCartelle(cartella, rif);
-      const riga = `SSIM ${scena} (${process.platform}): minimo ${r.minimo.toFixed(5)} (${r.fotogrammaMinimo}), medio ${r.medio.toFixed(5)}; ${fotogrammi.length} fotogrammi in ${secondi.toFixed(1)} s`;
+      const riga = `SSIM ${scena} (${process.platform}-${process.arch}): minimo ${r.minimo.toFixed(5)} (${r.fotogrammaMinimo}), medio ${r.medio.toFixed(5)}; ${fotogrammi.length} fotogrammi in ${secondi.toFixed(1)} s`;
       t.diagnostic(riga);
       console.log(riga);
-      assert.ok(r.minimo >= soglia(caso), `${riga} < soglia ${soglia(caso)}`);
+      return () => assert.ok(r.minimo >= soglia(caso), `${riga} < soglia ${soglia(caso)}`);
     } finally {
       cancella(rif);
     }
@@ -57,12 +58,15 @@ async function fedelta(t, scena, fotogrammi, caso) {
 }
 
 test('fedeltà paper e icone', async (t) => {
-  await fedelta(t, 'paper', intervallo(numeroRiferimenti('paper')), 'shotcraft');
-  await fedelta(t, 'icone', intervallo(numeroRiferimenti('icone')), 'shotcraft');
+  const controlli = [
+    await fedelta(t, 'paper', intervallo(numeroRiferimenti('paper')), 'shotcraft'),
+    await fedelta(t, 'icone', intervallo(numeroRiferimenti('icone')), 'shotcraft'),
+  ];
+  for (const controlla of controlli) controlla();
 });
 
 test('fedeltà drone col mosso', { skip: PESANTI }, async (t) => {
-  await fedelta(t, 'drone', intervallo(10), 'mosso');
+  (await fedelta(t, 'drone', intervallo(10), 'mosso'))();
 });
 
 test('scala 0.5', async () => {
@@ -304,7 +308,7 @@ test('tempi dei video completi', { skip: PESANTI }, async (t) => {
   try {
     for (const scena of ['paper', 'icone', 'drone']) {
       const r = await renderVideo({ ingresso: SHOTCRAFT, composizione: scena, uscita: path.join(dir, `${scena}.mp4`), publicDir: pub });
-      const riga = `TEMPO ${scena} (${process.platform}, ${os.cpus().length} CPU): ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s`;
+      const riga = `TEMPO ${scena} (${process.platform}-${process.arch}, ${os.cpus().length} CPU): ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s`;
       t.diagnostic(riga);
       console.log(riga);
     }
