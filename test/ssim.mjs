@@ -96,17 +96,19 @@ const SOGLIE = {
   'darwin-x64': { shotcraft: 0.999, mosso: 0.996, elite: 0.995 },
   // run 46411756602: paper 0,99938, icone 0,99739, drone f0-f9 0,99436
   'darwin-arm64': { shotcraft: 0.99239, mosso: 0.98936, elite: NON_MISURATA },
-  // run 46411756602: paper 0,99428, drone f0-f9 0,99439; icone solo f0-f119 (vedi ESCLUSIONI): PROVVISORIO, da misurare
+  // run 46411756602: paper 0,99428, drone f0-f9 0,99439; run 46415244885: icone f0-f120 (vedi ESCLUSIONI) 0,99952.
+  // shotcraft = min(0,99428, 0,99952) − 0,005
   'win32-x64': { shotcraft: 0.98928, mosso: 0.98939, elite: NON_MISURATA },
 };
 
 // Fotogrammi dei riferimenti esclusi dal confronto, per piattaforma e scena.
-// win32-x64, icone: da f120 compaiono il marchio (Avenir Next) e il titolo a 132 px (-apple-system / SF Pro Display),
+// win32-x64, icone: da f121 compaiono il marchio (Avenir Next) e poi il titolo a 132 px (-apple-system / SF Pro Display),
 // font che esistono solo sul Mac dove sono stati fatti i riferimenti; su Windows Chrome usa Arial e le lettere sono
-// diverse (SSIM fino a 0,967). Il motore non c'entra: si confrontano solo f0-f119.
+// diverse (SSIM fino a 0,967). Il motore non c'entra: si confrontano solo f0-f120. Misura (run 46415244885):
+// f0-f120 tutti ≥ 0,99952 (f120 = 1,00000), da f121 0,99893 e poi giù fino a 0,96688 (f142).
 const ESCLUSIONI = {
   'win32-x64': {
-    icone: { daFotogramma: 120, motivo: 'testo in font di sistema Mac (Avenir Next, SF Pro Display) sostituiti da Arial su Windows' },
+    icone: { daFotogramma: 121, motivo: 'testo in font di sistema Mac (Avenir Next, SF Pro Display) sostituiti da Arial su Windows' },
   },
 };
 

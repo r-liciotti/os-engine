@@ -54,11 +54,11 @@ test('soglia: piattaforma senza misure → errore', async () => {
   assert.match(out, /Soglie SSIM non misurate per la piattaforma \w+-mips/);
 });
 
-test('esclusioni: solo icone su Windows, da f120', () => {
-  const tutti = [0, 119, 120, 169];
+test('esclusioni: solo icone su Windows, da f121', () => {
+  const tutti = [0, 120, 121, 169];
   if (piattaforma() === 'win32-x64') {
-    assert.equal(esclusione('icone').daFotogramma, 120);
-    assert.deepEqual(fotogrammiConfrontabili('icone', tutti), [0, 119]);
+    assert.equal(esclusione('icone').daFotogramma, 121);
+    assert.deepEqual(fotogrammiConfrontabili('icone', tutti), [0, 120]);
   } else {
     assert.equal(esclusione('icone'), null);
     assert.deepEqual(fotogrammiConfrontabili('icone', tutti), tutti);
