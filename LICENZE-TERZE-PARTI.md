@@ -30,4 +30,4 @@ Dipendenze (installate con os-engine):
 | `esbuild` (con `@esbuild/<sistema>`) | 0.28.1 | MIT |
 | dipendenze indirette di `@puppeteer/browsers`: `yargs`, `modern-tar`, `cliui`, `y18n`, `yargs-parser`, `escalade`, `get-caller-file`, `string-width`, `strip-ansi`, `ansi-regex`, `ansi-styles`, `wrap-ansi`, `emoji-regex`, `get-east-asian-width` | (da `package-lock.json`) | MIT o ISC |
 
-Solo per lo sviluppo e i test (non distribuite): `react` e `react-dom` 19.2.7 (MIT), `typescript` 6.0.3 (Apache-2.0), `@types/node` e `@types/react` (MIT).
+Solo per lo sviluppo e i test (non distribuite): `react` e `react-dom` 19.2.7 (MIT), `typescript` 6.0.3 (Apache-2.0), `@types/node`, `@types/react` e `@types/react-dom` (MIT), `@fontsource/inter` 5.3.0 (font Inter: OFL-1.1; usato solo dalla scena di prova `test/scene/Prova.tsx` per verificare i font locali senza rete).

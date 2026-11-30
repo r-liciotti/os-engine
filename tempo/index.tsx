@@ -7,6 +7,8 @@ import React, { createContext, useContext } from 'react';
 import { interpolate } from './calcoli.ts';
 
 export * from './calcoli.ts';
+export { Composition, registerRoot, leggiComposizioni } from './composizioni.tsx';
+export type { Composizione, Metadati, PropsComposition } from './composizioni.tsx';
 
 // ---------- Fotogramma e configurazione ----------
 type Config = { fps: number; width: number; height: number; durationInFrames: number };

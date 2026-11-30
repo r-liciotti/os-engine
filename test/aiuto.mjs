@@ -1,6 +1,11 @@
 // Aiuti condivisi dai test (non fanno parte del motore).
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { avviaChrome } from '../render/chrome.mjs';
+import { compila } from '../render/compila.mjs';
 
 // Processi la cui riga di comando contiene `testo` (es. la cartella di un profilo Chrome).
 // Mac: `ps`; Windows: `Get-CimInstance Win32_Process` via PowerShell. Restituisce [{ pid, comando }].
@@ -43,4 +48,78 @@ export async function attendi(prova, ms = 10000, passo = 200) {
     v = await prova();
   }
   return v;
+}
+
+// Client DevTools minimo su una pagina (WebSocket globale di Node), come nel prototipo.
+async function connetti(urlWs) {
+  const ws = new WebSocket(urlWs);
+  await new Promise((r, j) => {
+    ws.addEventListener('open', r, { once: true });
+    ws.addEventListener('error', () => j(new Error(`DevTools non raggiungibile: ${urlWs}`)), { once: true });
+  });
+  let id = 0;
+  const attese = new Map();
+  ws.addEventListener('message', (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && attese.has(m.id)) {
+      attese.get(m.id)(m);
+      attese.delete(m.id);
+    }
+  });
+  const cdp = (method, params = {}) =>
+    new Promise((r, j) => {
+      const n = ++id;
+      attese.set(n, (m) => (m.error ? j(new Error(`${method}: ${m.error.message}`)) : r(m.result)));
+      ws.send(JSON.stringify({ id: n, method, params }));
+    });
+  return { ws, cdp };
+}
+
+// Compila `ingresso` in una cartella temporanea, apre la composizione in un Chrome nostro e porta la finestra
+// alle dimensioni di window.__info. `chiudi()` chiude Chrome e cancella la cartella (va chiamata in finally).
+export async function apriComposizione({ ingresso, composizione, props = {}, publicDir, flagChrome = [] }) {
+  const temporanea = fs.mkdtempSync(path.join(os.tmpdir(), 'os-engine-pagina-'));
+  const cartella = path.join(temporanea, 'pagina');
+  let chrome = null;
+  let ws = null;
+  const chiudi = async () => {
+    try {
+      ws?.close();
+    } catch {}
+    await chrome?.chiudi();
+    try {
+      fs.unlinkSync(path.join(cartella, 'public')); // prima il collegamento: la cartella collegata non si tocca
+    } catch {}
+    fs.rmSync(temporanea, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  };
+  try {
+    const pub = publicDir ?? path.join(temporanea, 'public-vuota');
+    fs.mkdirSync(pub, { recursive: true });
+    const { html } = await compila({ ingresso: path.resolve(ingresso), publicDir: pub, cartella });
+    chrome = await avviaChrome({ flagAggiuntivi: flagChrome });
+    const scheda = await (await fetch(`http://127.0.0.1:${chrome.porta}/json/new?about:blank`, { method: 'PUT' })).json();
+    const conn = await connetti(scheda.webSocketDebuggerUrl);
+    ws = conn.ws;
+    const { cdp } = conn;
+    const valuta = async (expr) => {
+      const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw new Error(`${expr}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
+      return r.result.value;
+    };
+    await cdp('Page.enable');
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__RENDER = ${JSON.stringify({ composizione, props })};` });
+    await cdp('Page.navigate', { url: pathToFileURL(html).href });
+    const stato = await attendi(() => valuta('window.__errore ? "errore" : window.__pronto === true ? "pronta" : ""').catch(() => ''), 30000, 50);
+    if (stato !== 'pronta') throw new Error(stato === 'errore' ? await valuta('window.__errore') : `pagina non pronta dopo 30 s: ${composizione}`);
+    const info = await valuta('window.__info');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: info.width, height: info.height, deviceScaleFactor: 1, mobile: false });
+    const screenshot = async () => {
+      const { data } = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: info.width, height: info.height, scale: 1 } });
+      return Buffer.from(data, 'base64');
+    };
+    return { valuta, screenshot, chiudi };
+  } catch (e) {
+    await chiudi();
+    throw e;
+  }
 }

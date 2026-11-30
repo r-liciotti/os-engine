@@ -1,0 +1,83 @@
+// Pagina aperta da Chrome durante il render: mostra la composizione richiesta al fotogramma richiesto.
+// Il render inietta window.__RENDER = { composizione, props } prima del caricamento
+// (Page.addScriptToEvaluateOnNewDocument). Quando la pagina è pronta:
+// - window.__info = { durationInFrames, fps, width, height } (dopo calculateMetadata);
+// - window.__vai(f, attese, campione, campioni) disegna il fotogramma f (stesso comportamento del prototipo);
+// - window.__pronto = true; se qualcosa va storto window.__errore contiene il messaggio.
+// Il file d'ingresso delle scene (registerRoot) è importato prima di questo file da compila.mjs.
+import React from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { elencoComposizioni } from '../tempo/composizioni.tsx';
+import { FrameProvider, leggiComposizioni } from '../tempo/index.tsx';
+
+type Info = { durationInFrames: number; fps: number; width: number; height: number };
+
+declare global {
+  interface Window {
+    __RENDER?: { composizione: string; props?: Record<string, unknown> };
+    __info?: Info;
+    __vai: (f: number, attese?: number, campione?: number, campioni?: number) => Promise<number>;
+    __mbCampioni?: number;
+    __pronto?: boolean;
+    __errore?: string;
+  }
+}
+
+const testoErrore = (e: unknown) =>
+  e instanceof Error ? (e.stack?.includes(e.message) ? e.stack : `${e.message}\n${e.stack ?? ''}`) : String(e);
+
+async function avvia() {
+  const richiesta = window.__RENDER;
+  if (!richiesta?.composizione) throw new Error('window.__RENDER.composizione mancante: la pagina va aperta dal render');
+  const id = richiesta.composizione;
+  const composizioni = await leggiComposizioni(richiesta.props ?? {}, id);
+  const voce = composizioni.get(id);
+  if (!voce) {
+    const tutte = elencoComposizioni();
+    throw new Error(`Composizione "${id}" non trovata. Composizioni disponibili: ${tutte.join(', ') || 'nessuna'}`);
+  }
+  const { component: Scena, props, durationInFrames, fps, width, height } = voce;
+  const config = { durationInFrames, fps, width, height };
+
+  // Dimensioni della pagina uguali a quelle della composizione (dipendono dalle props: index.html non le conosce).
+  for (const el of [document.documentElement, document.body]) {
+    el.style.width = `${width}px`;
+    el.style.height = `${height}px`;
+  }
+  const contenitore = document.getElementById('radice')!;
+  contenitore.style.width = `${width}px`;
+  contenitore.style.height = `${height}px`;
+
+  // Un errore della scena durante il disegno non arriva a chi chiama render(): lo si espone al render.
+  const root = createRoot(contenitore, { onUncaughtError: (e) => { window.__errore ??= testoErrore(e); } });
+  const disegna = (frame: number, campione = 0, campioni?: number) =>
+    flushSync(() =>
+      root.render(
+        <FrameProvider frame={frame} config={config} campione={{ indice: campione, totale: campioni }}>
+          <Scena {...props} />
+        </FrameProvider>,
+      ),
+    );
+
+  window.__info = config;
+  // Disegna il fotogramma f. Con il mosso da otturatore disegna solo il campione indicato (0 = primo)
+  // e restituisce quanti campioni servono per quel fotogramma (1 se la scena non ha mosso in quel punto).
+  // "campioni" è il numero totale deciso dal render dopo il primo passaggio.
+  window.__vai = async (f: number, attese = 2, campione = 0, campioni?: number) => {
+    window.__mbCampioni = 1;
+    disegna(f, campione, campioni);
+    await document.fonts.ready;
+    // immagini: aspetta caricamento e decodifica prima dello screenshot
+    await Promise.all([...document.images].map((i) =>
+      i.complete ? i.decode().catch(() => {}) : new Promise((r) => { i.onload = i.onerror = r; })));
+    for (let i = 0; i < attese; i++) await new Promise((r) => requestAnimationFrame(r));
+    return window.__mbCampioni ?? 1;
+  };
+  disegna(0);
+  window.__pronto = true;
+}
+
+avvia().catch((e: unknown) => {
+  window.__errore = testoErrore(e);
+});

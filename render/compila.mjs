@@ -1,0 +1,168 @@
+// Compila la pagina di render di un file d'ingresso delle scene (quello che chiama registerRoot) in `cartella`:
+// - bundle.js (esbuild): l'ingresso, poi render/pagina.tsx; `remotion` e `@remotion/motion-blur` puntano a tempo/index.tsx;
+// - bundle.css e i font (.woff2/.woff) importati dalle scene, accanto alla pagina (niente rete durante il render);
+// - public/: collegamento alla cartella delle risorse delle scene (junction su Windows: non servono permessi da amministratore);
+// - fotogrammi dei video di public/ estratti una volta da FFmpeg accanto a ogni file (<file>.frames/00001.jpg, ...)
+//   e il loro numero in window.__VIDEO_FRAMES, con chiavi sempre a barre normali ('public/sotto/clip.mp4');
+// - index.html, da aprire in Chrome con pathToFileURL(html).
+import { build } from 'esbuild';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ffmpeg } from './ffmpeg.mjs';
+
+const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TEMPO = path.join(RADICE, 'tempo', 'index.tsx');
+const PAGINA = path.join(RADICE, 'render', 'pagina.tsx');
+
+const ESTENSIONI_VIDEO = new Set(['.mp4', '.m4v', '.mov', '.webm', '.mkv']);
+
+// Modi di estrarre i fotogrammi di un video: ognuno scrive <file><suffisso>/00001.<estensione>, ...
+// a 30 fotogrammi al secondo (come il prototipo: OffthreadVideo conta i fotogrammi del video a 30 fps).
+// Il primo dà il numero di fotogrammi in window.__VIDEO_FRAMES.
+// Qui si aggiungerà la variante PNG con alfa (<file>.frames-alfa/) per i video con canale alfa (Task 5).
+const VARIANTI = [
+  {
+    suffisso: '.frames',
+    estensione: 'jpg',
+    serve: () => true,
+    argomenti: (video) => ['-i', video, '-vf', 'fps=30', '-q:v', '2'],
+  },
+];
+
+export async function compila({ ingresso, publicDir, cartella }) {
+  ingresso = path.resolve(ingresso);
+  publicDir = path.resolve(publicDir);
+  cartella = path.resolve(cartella);
+  if (!fs.existsSync(ingresso)) throw new Error(`File d'ingresso non trovato: ${ingresso}`);
+  if (!fs.statSync(publicDir, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Cartella public non trovata: ${publicDir}`);
+  fs.mkdirSync(cartella, { recursive: true });
+
+  // Il collegamento prima del bundle: se la cartella di uscita non va bene ci si ferma subito.
+  collegaPublic(publicDir, path.join(cartella, 'public'));
+  const videoFrames = estraiFotogrammiVideo(publicDir);
+  const css = await impacchetta(ingresso, cartella);
+
+  const mappa = JSON.stringify(videoFrames).replace(/</g, '\\u003c');
+  const html = path.join(cartella, 'index.html');
+  fs.writeFileSync(
+    html,
+    '<!doctype html>\n<html><head><meta charset="utf-8">' +
+      // dimensioni assegnate da pagina.tsx in base alla composizione; il CSS delle scene viene dopo e può cambiare lo sfondo
+      '<style>html,body{margin:0;padding:0;overflow:hidden;background:#fff}#radice{position:relative;overflow:hidden}</style>' +
+      (css ? '<link rel="stylesheet" href="bundle.css">' : '') +
+      `<script>window.__VIDEO_FRAMES=${mappa}</script>` +
+      '</head><body><div id="radice"></div><script src="bundle.js"></script></body></html>\n',
+  );
+  return { html };
+}
+
+// Cartella di un pacchetto (es. react) vista dal file d'ingresso, altrimenti da os-engine.
+// Tutti gli import di react e react-dom (scene, tempo, pagina) devono arrivare alla stessa copia,
+// anche quando os-engine è collegato da un'altra cartella con le sue node_modules.
+function cartellaPacchetto(nome, ingresso) {
+  for (const da of [ingresso, fileURLToPath(import.meta.url)]) {
+    try {
+      return path.dirname(createRequire(da).resolve(`${nome}/package.json`));
+    } catch {}
+  }
+  return null;
+}
+
+async function impacchetta(ingresso, cartella) {
+  const alias = { remotion: TEMPO, '@remotion/motion-blur': TEMPO };
+  for (const nome of ['react', 'react-dom']) {
+    const dir = cartellaPacchetto(nome, ingresso);
+    if (dir) alias[nome] = dir;
+  }
+  const css = path.join(cartella, 'bundle.css');
+  fs.rmSync(css, { force: true }); // un CSS di una compilazione precedente non deve restare collegato
+  await build({
+    // prima l'ingresso (registerRoot), poi la pagina che legge le composizioni
+    stdin: {
+      contents: `import ${JSON.stringify(ingresso)};\nimport ${JSON.stringify(PAGINA)};\n`,
+      resolveDir: path.dirname(ingresso),
+      sourcefile: 'ingresso-os-engine.js',
+      loader: 'js',
+    },
+    bundle: true,
+    outfile: path.join(cartella, 'bundle.js'),
+    format: 'iife',
+    platform: 'browser',
+    jsx: 'automatic',
+    alias,
+    nodePaths: [path.join(RADICE, 'node_modules')],
+    loader: { '.woff2': 'file', '.woff': 'file' },
+    assetNames: 'risorse/[name]-[hash]',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    logLevel: 'silent',
+  });
+  return fs.existsSync(css);
+}
+
+// <cartella>/public → publicDir. Un collegamento vecchio si sostituisce; qualsiasi altra cosa no (errore).
+function collegaPublic(publicDir, collegamento) {
+  const esistente = fs.lstatSync(collegamento, { throwIfNoEntry: false });
+  if (esistente) {
+    if (!esistente.isSymbolicLink()) {
+      throw new Error(`${collegamento} esiste già e non è un collegamento: compila non lo sostituisce (usa un'altra cartella di uscita)`);
+    }
+    fs.unlinkSync(collegamento);
+  }
+  try {
+    fs.symlinkSync(publicDir, collegamento, 'junction');
+  } catch (e) {
+    throw new Error(`Collegamento a public non riuscito (${e.code ?? e.message}): ${collegamento} → ${publicDir}`, { cause: e });
+  }
+}
+
+function cercaVideo(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return /\.frames/.test(e.name) ? [] : cercaVideo(p);
+    return e.isFile() && ESTENSIONI_VIDEO.has(path.extname(e.name).toLowerCase()) ? [p] : [];
+  });
+}
+
+const contaImmagini = (dir, estensione) => fs.readdirSync(dir).filter((n) => n.endsWith(`.${estensione}`)).length;
+
+function estraiFotogrammiVideo(publicDir) {
+  const videoFrames = {};
+  for (const video of cercaVideo(publicDir).sort()) {
+    const chiave = `public/${path.relative(publicDir, video).split(path.sep).join('/')}`;
+    const conteggi = VARIANTI.filter((v) => v.serve(video)).map((v) => estrai(video, v));
+    videoFrames[chiave] = conteggi[0];
+  }
+  return videoFrames;
+}
+
+// Estrae in una cartella temporanea e la rinomina alla fine: un'estrazione interrotta non lascia una cache a metà,
+// e due compilazioni contemporanee non si pestano i piedi. Si riusa la cache se è più recente del video.
+function estrai(video, variante) {
+  const dest = `${video}${variante.suffisso}`;
+  const statDest = fs.statSync(dest, { throwIfNoEntry: false });
+  if (statDest?.isDirectory() && statDest.mtimeMs >= fs.statSync(video).mtimeMs) {
+    const n = contaImmagini(dest, variante.estensione);
+    if (n > 0) return n;
+  }
+  const temporanea = `${dest}.parziale-${process.pid}-${Date.now()}`;
+  fs.mkdirSync(temporanea);
+  try {
+    try {
+      ffmpeg([...variante.argomenti(video), path.join(temporanea, `%05d.${variante.estensione}`)]);
+    } catch (e) {
+      throw new Error(`Estrazione dei fotogrammi non riuscita: ${video}\n${e.stderr?.toString().trim() || e.message}`, { cause: e });
+    }
+    if (contaImmagini(temporanea, variante.estensione) === 0) throw new Error(`Nessun fotogramma estratto da ${video}`);
+    if (statDest) fs.rmSync(dest, { recursive: true, force: true }); // cache vecchia
+    try {
+      fs.renameSync(temporanea, dest);
+    } catch (e) {
+      if (!fs.existsSync(dest)) throw e; // un'altra compilazione ha finito prima: si usa la sua
+    }
+  } finally {
+    fs.rmSync(temporanea, { recursive: true, force: true });
+  }
+  return contaImmagini(dest, variante.estensione);
+}
