@@ -84,8 +84,10 @@ export async function compila({ ingresso, publicDir, cartella, pagina = 'render'
   fs.writeFileSync(
     html,
     '<!doctype html>\n<html><head><meta charset="utf-8">' +
-      // dimensioni assegnate da pagina.tsx in base alla composizione; il CSS delle scene viene dopo e può cambiare lo sfondo
-      '<style>html,body{margin:0;padding:0;overflow:hidden;background:#fff}#radice{position:relative;overflow:hidden}</style>' +
+      // dimensioni assegnate da pagina.tsx in base alla composizione; il CSS delle scene viene dopo e può cambiare lo sfondo.
+      // box-sizing: border-box su tutti gli elementi, come la pagina di render di Remotion (un riquadro di 56 px con
+      // bordo di 2 px resta largo 56 px); vale anche per il lettore e le scene possono cambiarlo nel loro CSS.
+      '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;overflow:hidden;background:#fff}#radice{position:relative;overflow:hidden}</style>' +
       (css ? '<link rel="stylesheet" href="bundle.css">' : '') +
       `<script>window.__VIDEO_FRAMES=${mappa}</script>` +
       '</head><body><div id="radice"></div><script src="bundle.js"></script></body></html>\n',

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { compila } from '../render/compila.mjs';
 import { ffmpeg } from '../render/ffmpeg.mjs';
+import { apriComposizione } from './aiuto.mjs';
 
 const RADICE = path.resolve(import.meta.dirname, '..');
 const PROVA = path.join(RADICE, 'test', 'scene', 'Prova.tsx');
@@ -138,5 +139,39 @@ test('public mancante: errore', async () => {
     await assert.rejects(compila({ ingresso: PROVA, publicDir: path.join(cartella, 'non-esiste'), cartella }), /non-esiste/);
   } finally {
     fs.rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
+// Come la pagina di render di Remotion: box-sizing border-box su tutti gli elementi.
+test('box-sizing border-box come Remotion', async () => {
+  const pagina = await apriComposizione({ ingresso: PROVA, composizione: 'Bordo' });
+  try {
+    await pagina.valuta('window.__vai(0)');
+    const larghezza = (id) => pagina.valuta(`document.getElementById('${id}').getBoundingClientRect().width`);
+    assert.equal(await larghezza('bordo'), 56);
+    assert.equal(await larghezza('contenuto'), 60); // content-box nello stile della scena: la regola si può cambiare
+  } finally {
+    await pagina.chiudi();
+  }
+});
+
+test('regola box-sizing prima del CSS delle scene, nella pagina di render e nel lettore', async () => {
+  const pub = tmp('public');
+  try {
+    for (const pagina of ['render', 'lettore']) {
+      const cartella = tmp(`pagina-${pagina}`);
+      try {
+        const { html } = await compila({ ingresso: PROVA, publicDir: pub, cartella, pagina });
+        const testo = fs.readFileSync(html, 'utf8');
+        const regola = testo.indexOf('*{box-sizing:border-box}');
+        const css = testo.indexOf('href="bundle.css"');
+        assert.ok(regola >= 0, `${pagina}: regola box-sizing assente`);
+        assert.ok(css > regola, `${pagina}: bundle.css deve venire dopo la regola box-sizing`);
+      } finally {
+        pulisci(cartella);
+      }
+    }
+  } finally {
+    pulisci(pub);
   }
 });

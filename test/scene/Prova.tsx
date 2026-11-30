@@ -26,6 +26,15 @@ const Font: React.FC = () => {
   );
 };
 
+// Riquadro di 56 px con bordo di 2 px: con box-sizing border-box (come Remotion) resta largo 56 px.
+// #contenuto rimette content-box nello stile: la regola della pagina si può sempre cambiare.
+const Bordo: React.FC = () => (
+  <AbsoluteFill style={{ background: '#fff', padding: 20, gap: 20 }}>
+    <div id="bordo" style={{ width: 56, height: 56, border: '2px solid #000' }} />
+    <div id="contenuto" style={{ width: 56, height: 56, border: '2px solid #000', boxSizing: 'content-box' }} />
+  </AbsoluteFill>
+);
+
 const Radice: React.FC = () => (
   <>
     <Composition
@@ -34,6 +43,7 @@ const Radice: React.FC = () => (
       calculateMetadata={({ props }) => ({ height: 540 * Math.ceil(props.n / 2) })}
     />
     <Composition id="Font" component={Font} durationInFrames={10} fps={30} width={1280} height={720} />
+    <Composition id="Bordo" component={Bordo} durationInFrames={1} fps={30} width={200} height={200} />
   </>
 );
 
