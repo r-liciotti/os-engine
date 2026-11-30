@@ -63,9 +63,12 @@ export async function avviaAnteprima({ ingresso, composizione, publicDir, props 
       server.closeAllConnections();
       await new Promise((r) => server.close(r));
     }
+    // prima il collegamento: la cartella collegata non si tocca; se non si riesce a toglierlo la cartella temporanea resta
     try {
-      fs.unlinkSync(path.join(cartella, 'public')); // prima il collegamento: la cartella collegata non si tocca
-    } catch {}
+      fs.unlinkSync(path.join(cartella, 'public'));
+    } catch (e) {
+      if (e.code !== 'ENOENT') return;
+    }
     fs.rmSync(temporanea, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
   try {

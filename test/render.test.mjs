@@ -450,6 +450,27 @@ test('kill brusco: il render successivo chiude il Chrome rimasto', async () => {
   }
 });
 
+// Cartella orfana di un render morto in cui il collegamento public/ non si può togliere (qui una cartella vera, che
+// unlink rifiuta): la pulizia non deve cancellarla ricorsivamente, perché attraverserebbe la cartella collegata.
+test('cartella orfana con il collegamento public/ che non si toglie', async () => {
+  const morto = spawn(process.execPath, ['-e', '']);
+  await new Promise((r) => morto.on('exit', r));
+  const orfana = path.join(os.tmpdir(), 'os-engine', 'render', `${morto.pid}-1`);
+  const dentro = path.join(orfana, 'pagina', 'public', 'del-corso.txt');
+  const dir = temporanea('orfana');
+  try {
+    fs.mkdirSync(path.dirname(dentro), { recursive: true });
+    fs.writeFileSync(dentro, 'non cancellare');
+    const pub = path.join(dir, 'public');
+    fs.mkdirSync(pub);
+    await renderFotogrammi({ ingresso: SCENE, composizione: 'Errore', fotogrammi: [0], cartella: path.join(dir, 'f'), publicDir: pub });
+    assert.equal(fs.readFileSync(dentro, 'utf8'), 'non cancellare');
+  } finally {
+    cancella(orfana);
+    cancella(dir);
+  }
+});
+
 test('riga di comando: --frame e --avanzamento json', async () => {
   const dir = temporanea('riga');
   try {

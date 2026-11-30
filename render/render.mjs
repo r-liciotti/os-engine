@@ -44,10 +44,15 @@ function vivo(pid) {
   }
 }
 
+// Prima il collegamento a public/: la cartella collegata (le risorse del corso) non si tocca mai. Se il collegamento
+// c'è ma non si riesce a togliere, niente cancellazione ricorsiva (attraverserebbe la junction?): la cartella resta e
+// la riprova il prossimo pulisciCartelleOrfane.
 function cancellaCartella(dir) {
   try {
-    fs.unlinkSync(path.join(dir, 'pagina', 'public')); // prima il collegamento: la cartella collegata non si tocca
-  } catch {}
+    fs.unlinkSync(path.join(dir, 'pagina', 'public'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') return;
+  }
   try {
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   } catch {}

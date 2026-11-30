@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { ffmpeg, percorsoFfprobe } from './ffmpeg.mjs';
-import { rinominaSync } from './strumenti.mjs';
+import { processoVivo, rinominaSync } from './strumenti.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPO = path.join(RADICE, 'tempo', 'index.tsx');
@@ -158,7 +158,8 @@ function collegaPublic(publicDir, collegamento) {
 function cercaVideo(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) return /\.frames/.test(e.name) ? [] : cercaVideo(p);
+    // cartelle dei fotogrammi del motore (cache, estrazioni in corso, blocchi): non contengono video delle scene
+    if (e.isDirectory()) return /\.frames(-alfa)?(\.parziale-\d+-\d+|\.blocco)?$/.test(e.name) ? [] : cercaVideo(p);
     return e.isFile() && ESTENSIONI_VIDEO.has(path.extname(e.name).toLowerCase()) ? [p] : [];
   });
 }
@@ -215,11 +216,31 @@ function conBlocco(dest, fn) {
   }
 }
 
+// Estrazioni interrotte da un kill brusco (es. timeout di un terminale durante FFmpeg): <dest>.parziale-<pid>-<t>
+// accanto al video, con dentro anche GB di immagini. Si cancellano quelle di processi non più vivi.
+function pulisciEstrazioniInterrotte(dest) {
+  const nome = path.basename(dest).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const schema = new RegExp(`^${nome}\\.parziale-(\\d+)-\\d+$`);
+  let nomi = [];
+  try {
+    nomi = fs.readdirSync(path.dirname(dest));
+  } catch {}
+  for (const n of nomi) {
+    const m = schema.exec(n);
+    if (m && !processoVivo(Number(m[1]))) {
+      try {
+        fs.rmSync(path.join(path.dirname(dest), n), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      } catch {}
+    }
+  }
+}
+
 // Estrae in una cartella temporanea e la mette al suo posto alla fine: un'estrazione interrotta non lascia una cache
 // a metà. Due compilazioni contemporanee possono estrarre entrambe, ma la sostituzione avviene sotto blocco e
 // solo se la cache è ancora vecchia o assente: una cache valida (che un altro render può star leggendo) non si cancella mai.
 function estrai(video, variante) {
   const dest = `${video}${variante.suffisso}`;
+  pulisciEstrazioniInterrotte(dest);
   const n = cacheValida(dest, video, variante.estensione);
   if (n > 0) return n;
   const temporanea = `${dest}.parziale-${process.pid}-${Date.now()}`;

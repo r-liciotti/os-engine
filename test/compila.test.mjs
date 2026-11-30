@@ -98,6 +98,38 @@ test('due compilazioni con la cache vecchia', async () => {
   }
 });
 
+// pid di un processo appena terminato (non più vivo)
+async function pidMorto() {
+  const p = spawn(process.execPath, ['-e', '']);
+  await new Promise((r) => p.on('exit', r));
+  return p.pid;
+}
+
+// Estrazioni interrotte da un kill brusco: quelle di processi morti si cancellano, quelle di processi vivi no.
+// Le cartelle del motore non si scandiscono, le altre con ".frames" nel nome sì.
+test('estrazioni interrotte e cartelle con .frames nel nome', async () => {
+  const pub = tmp('public');
+  const cartella = tmp('pagina');
+  try {
+    const video = path.join(pub, 'clip.mp4');
+    ffmpeg(['-f', 'lavfi', '-i', 'color=c=red:s=64x64:r=30:d=0.2', '-c:v', 'mpeg4', video]);
+    const morta = `${video}.frames.parziale-${await pidMorto()}-123`;
+    const viva = `${video}.frames.parziale-${process.pid}-456`;
+    for (const d of [morta, viva]) {
+      fs.mkdirSync(d);
+      fs.writeFileSync(path.join(d, '00001.jpg'), 'resto');
+    }
+    fs.mkdirSync(path.join(pub, 'riprese.frames-vecchie'));
+    ffmpeg(['-f', 'lavfi', '-i', 'color=c=blue:s=64x64:r=30:d=0.1', '-c:v', 'mpeg4', path.join(pub, 'riprese.frames-vecchie', 'altra.mp4')]);
+    const { html } = await compila({ ingresso: PROVA, publicDir: pub, cartella });
+    assert.ok(!fs.existsSync(morta), 'estrazione interrotta di un processo morto non cancellata');
+    assert.ok(fs.existsSync(viva), 'cancellata l\'estrazione di un processo vivo');
+    assert.deepEqual(mappaVideo(html), { 'public/clip.mp4': 6, 'public/riprese.frames-vecchie/altra.mp4': 3 });
+  } finally {
+    pulisci(cartella, pub);
+  }
+});
+
 test('collegamento senza amministratore', async () => {
   const pub = tmp('public');
   const base = tmp('pagina');

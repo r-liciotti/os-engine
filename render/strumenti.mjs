@@ -51,6 +51,16 @@ export async function scaricaVerificato(url, sha256, destinazione) {
   return destinazione;
 }
 
+// Vero se il processo esiste (EPERM: esiste ma è di un altro utente).
+export function processoVivo(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+}
+
 // Rinomina con qualche nuovo tentativo: su Windows un file o una cartella appena scritti possono restare bloccati per un
 // attimo (antivirus che controlla un .exe appena estratto, indicizzazione, OneDrive). Altri errori subito.
 const BLOCCATO = ['EPERM', 'EBUSY', 'EACCES'];
