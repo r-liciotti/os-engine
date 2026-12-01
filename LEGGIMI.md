@@ -26,6 +26,7 @@ os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir
 
 - `<ingresso>` è il file delle scene che chiama `registerRoot`, `<composizione>` l'`id` di una `<Composition>`.
 - Senza `--frame` scrive il video MP4 `<uscita>`; con `--frame` `<uscita>` è la cartella dei PNG `fNNNNN.png`.
+- Nel video gli screenshot di Chrome sono JPEG qualità 95, compresi i campioni del mosso (un FFmpeg per fotogramma ne fa la media): costano circa un terzo del PNG. Con `--frame` restano PNG senza perdita, perché sono i riferimenti dei test di fedeltà.
 - `--public-dir`: la cartella delle risorse di `staticFile()`; se manca, `public/` della cartella corrente.
 - `--schede` (predefinito 4) e `--processi` (predefinito 1): schede di Chrome che disegnano in parallelo e processi Chrome su cui sono distribuite.
 - `--attesa`: limite, in secondi, di ogni chiamata a Chrome, screenshot compreso. Predefinito `OS_ENGINE_ATTESA_S`, altrimenti 300. Alzarlo se più render girano insieme su un computer lento.
@@ -145,7 +146,7 @@ npm run banco -- --pulisci
 |---|---|---|
 | paper | slide semplice (55 fotogrammi) | video completo |
 | icone | testo e grafica (170 fotogrammi) | video completo |
-| drone f0-9 | movimento e mosso | primi 10 fotogrammi, in PNG |
+| drone f0-9 | movimento e mosso | primi 10 fotogrammi, in PNG (`--frame`: il mosso nei video, in JPEG, non è misurato qui) |
 
 **Come leggere il verdetto.** Per ogni giro si calcola il rapporto `dopo / prima` (sotto 1 = più veloce).
 

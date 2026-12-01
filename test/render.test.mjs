@@ -250,14 +250,14 @@ test('video in una composizione a 60 fps: tempo del video in secondi', async () 
   }
 });
 
-async function renderQuadro(composizione) {
+async function renderQuadro(composizione, altri = {}) {
   const dir = temporanea('audio');
   const pub = path.join(dir, 'public');
   fs.mkdirSync(pub);
   ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', path.join(pub, 'tono.wav')]);
   const uscita = path.join(dir, 'video.mp4');
   const avanzamenti = [];
-  const r = await renderVideo({ ingresso: SCENE, composizione, uscita, publicDir: pub, suAvanzamento: (a) => avanzamenti.push(a) });
+  const r = await renderVideo({ ingresso: SCENE, composizione, uscita, publicDir: pub, suAvanzamento: (a) => avanzamenti.push(a), ...altri });
   return { dir, uscita, r, avanzamenti };
 }
 
@@ -362,6 +362,77 @@ test('colori BT.709, fotogrammi chiave e indice all\'inizio', async (t) => {
     } finally {
       cancella(dir);
     }
+  }
+});
+
+// Scarto massimo da #E30613 di un fotogramma del video all'istante `ss` (decodificato in BT.709 come un lettore),
+// esclusi 8 px di bordo come nel controllo dei colori.
+function scartoDalMarchio(uscita, ss, w, h) {
+  const px = ffmpeg(['-ss', String(ss), '-i', uscita, '-frames:v', '1', '-vf', 'scale=in_color_matrix=bt709:in_range=tv,format=rgb24', '-f', 'rawvideo', '-']);
+  assert.equal(px.length, w * h * 3, 'dimensione del fotogramma decodificato');
+  let peggiore = 0;
+  for (let y = 8; y < h - 8; y++) {
+    for (let x = 8; x < w - 8; x++) {
+      const i = (y * w + x) * 3;
+      peggiore = Math.max(peggiore, Math.abs(px[i] - 227), Math.abs(px[i + 1] - 6), Math.abs(px[i + 2] - 19));
+    }
+  }
+  return peggiore;
+}
+
+test('video: screenshot JPEG', async () => {
+  const { dir, r } = await renderQuadro('Marchio');
+  try {
+    assert.equal(r.screenshot, 'jpeg');
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('video col mosso in JPEG: colori e campioni', async () => {
+  const { dir, uscita, avanzamenti } = await renderQuadro('MarchioMosso', { schede: 4 });
+  try {
+    const ultimo = avanzamenti.at(-1);
+    assert.ok(ultimo.campioni > ultimo.fatti, `campioni ${ultimo.campioni} su ${ultimo.fatti} fotogrammi: il mosso non è passato dalla media`);
+    const scarto = scartoDalMarchio(uscita, 0.5, 320, 180);
+    assert.ok(scarto <= 3, `colore lontano da #E30613 di ${scarto}`);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('video con scala 0.5', async () => {
+  const { dir, uscita } = await renderQuadro('Marchio', { scala: 0.5 });
+  try {
+    const [v] = sonda(uscita);
+    assert.deepEqual([v.width, v.height], [160, 90]);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('video col mosso: interruzione senza FFmpeg rimasti', { skip: process.platform === 'win32' && 'su Windows non ci sono i segnali: vedi "kill brusco"' }, async () => {
+  const dir = temporanea('interruzione-mosso');
+  try {
+    const figlio = spawn(process.execPath, [RIGA_DI_COMANDO, SCENE, 'MarchioMosso', path.join(dir, 'mosso.mp4'), '--avanzamento', 'json', '--schede', '4'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const uscito = new Promise((r) => figlio.on('exit', (codice, segnale) => r({ codice, segnale })));
+    // al terzo avanzamento i fotogrammi col mosso sono già in corso
+    await new Promise((risolvi) => {
+      let righe = 0;
+      figlio.stdout.on('data', (d) => {
+        righe += String(d).split('\n').filter(Boolean).length;
+        if (righe >= 3) risolvi();
+      });
+      uscito.then(risolvi);
+    });
+    figlio.kill('SIGINT');
+    await uscito;
+    const ffmpegMosso = () => processiAttivi('tmix=frames').filter((p) => /ffmpeg/i.test(p.comando.split(' ')[0]));
+    assert.ok(await attendi(() => ffmpegMosso().length === 0, 5000), `FFmpeg della media del mosso ancora vivi: ${JSON.stringify(ffmpegMosso())}`);
+  } finally {
+    cancella(dir);
   }
 });
 

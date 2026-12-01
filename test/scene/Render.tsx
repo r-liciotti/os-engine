@@ -1,6 +1,6 @@
 // Composizioni sintetiche per i test del render (render/render.mjs).
 import React, { useLayoutEffect } from 'react';
-import { AbsoluteFill, Audio, Composition, Img, OffthreadVideo, registerRoot, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Audio, CameraMotionBlur, Composition, Img, OffthreadVideo, registerRoot, staticFile, useCurrentFrame } from 'remotion';
 
 // Immagine e video di public/ con spazi e accenti nel nome: metà sinistra immagine (rossa), metà destra video (verde).
 const Accenti: React.FC = () => (
@@ -47,6 +47,20 @@ const Marchio: React.FC<{ audio: boolean }> = ({ audio }) => (
   </AbsoluteFill>
 );
 
+// Mosso su un colore solo: un quadrato rosso che si muove su fondo rosso, dentro CameraMotionBlur a 4 campioni.
+// Dal fotogramma 2 ogni fotogramma ha 4 campioni; la media di campioni uguali deve restare #E30613.
+const QuadratoMosso: React.FC = () => {
+  const f = useCurrentFrame();
+  return <div style={{ position: 'absolute', left: (f * 7) % 280, top: 60, width: 40, height: 40, background: '#E30613' }} />;
+};
+const MarchioMosso: React.FC = () => (
+  <AbsoluteFill style={{ background: '#E30613' }}>
+    <CameraMotionBlur samples={4}>
+      <QuadratoMosso />
+    </CameraMotionBlur>
+  </AbsoluteFill>
+);
+
 // Al fotogramma 3 un'immagine servita dal test con ritardo: __vai(3) resta in attesa, le altre schede vanno avanti.
 const ImmagineLenta: React.FC<{ url: string }> = ({ url }) => {
   const f = useCurrentFrame();
@@ -87,6 +101,7 @@ const Radice: React.FC = () => (
     <Composition id="ImmagineLenta" component={ImmagineLenta} durationInFrames={60} fps={30} width={320} height={180} defaultProps={{ url: '' }} />
     <Composition id="ScreenshotLento" component={ScreenshotLento} durationInFrames={3} fps={30} width={200} height={100} />
     <Composition id="Marchio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: false }} />
+    <Composition id="MarchioMosso" component={MarchioMosso} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="MarchioAudio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
   </>
 );

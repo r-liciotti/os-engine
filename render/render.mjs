@@ -3,8 +3,10 @@
 // Generalizza il prototipo prova-motore/render-veloce.mjs:
 // - compila la pagina (compila.mjs) in una cartella temporanea del render;
 // - N Chrome (processi) × M schede in tutto: ogni scheda prende il prossimo fotogramma libero da una coda comune;
-// - mosso da otturatore: uno screenshot per campione, la media si fa qui (png-media.mjs);
-// - video: gli screenshot PNG vanno, in ordine, a FFmpeg (image2pipe) che scrive <uscita senza estensione>.parziale<est>;
+// - mosso da otturatore: uno screenshot per campione e la loro media (PNG: png-media.mjs; JPEG: media-campioni.mjs);
+// - fotogrammi PNG (renderFotogrammi, --frame): screenshot PNG senza perdita, i riferimenti dei test;
+// - video: screenshot JPEG qualità 95 (circa un terzo del tempo del PNG), in ordine a FFmpeg (image2pipe, mjpeg)
+//   che scrive <uscita senza estensione>.parziale<est>;
 //   a fine render le tracce di window.__audio (raccolte da tutte le schede) si mixano nel file, che solo allora
 //   prende il nome definitivo;
 // - interruzione (SIGINT/SIGTERM) o errore: Chrome chiuso, FFmpeg fermato, parziali e cartella temporanea cancellati.
@@ -16,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { avviaChrome, pulisciOrfani } from './chrome.mjs';
 import { compila } from './compila.mjs';
 import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { mediaCampioni } from './media-campioni.mjs';
 import { creaMedia } from './png-media.mjs';
 import { rinomina } from './strumenti.mjs';
 
@@ -228,7 +231,11 @@ function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala 
 // ---------- Nucleo comune ----------
 // Prepara il render (compilazione, Chrome, schede), poi esegue `lavoro(ctx)`. Tutto ciò che è stato aperto si chiude
 // nel finally, anche dopo un errore o un'interruzione; `aPulizia` viene chiamata lì (es. cancellare i parziali).
-async function conRender(parametri, lavoro, aPulizia = () => {}) {
+// Qualità degli screenshot JPEG dei video: quella del drone confrontato a vista con il PNG (piani/2026-12-01-screenshot-jpeg-design.md).
+const QUALITA_JPEG = 95;
+
+// `formato`: formato degli screenshot, 'png' (fotogrammi) o 'jpeg' (video).
+async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'png' } = {}) {
   const p = parametriComuni(parametri);
   let segnalaInterruzione;
   // interrotto: si risolve alla prima interruzione (errore o segnale), per svegliare chi aspetta.
@@ -301,10 +308,10 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
     fermo();
     fase('apertura schede');
 
-    // Uno screenshot (PNG) della composizione intera; con il mosso più screenshot mediati.
+    // Uno screenshot (PNG o JPEG) della composizione intera; con il mosso più screenshot mediati.
     const scatta = async (s, f) => {
       const { data } = await s.cdp('Page.captureScreenshot', {
-        format: 'png',
+        ...(formato === 'jpeg' ? { format: 'jpeg', quality: QUALITA_JPEG } : { format: 'png' }),
         optimizeForSpeed: true,
         clip: { x: 0, y: 0, width: info.width, height: info.height, scale: 1 },
       }).catch((e) => {
@@ -328,7 +335,17 @@ async function conRender(parametri, lavoro, aPulizia = () => {}) {
       const campioni = await misura('disegnoMs', () => vai(s, f, 0));
       let buf = await misura('screenshotMs', () => scatta(s, f));
       suCampione();
-      if (campioni > 1) {
+      if (campioni > 1 && formato === 'jpeg') {
+        const raccolti = [buf];
+        for (let i = 1; i < campioni; i++) {
+          await misura('disegnoMs', () => vai(s, f, i, campioni));
+          raccolti.push(await misura('screenshotMs', () => scatta(s, f)));
+          suCampione();
+        }
+        buf = await misura('mediaMs', () => mediaCampioni(raccolti, { figli: controllo.figli })).catch((e) => {
+          throw controllo.errore ?? new Error(`Fotogramma ${f} di "${p.composizione}": ${e.message}`);
+        });
+      } else if (campioni > 1) {
         const media = creaMedia();
         await misura('mediaMs', () => media.aggiungi(buf));
         for (let i = 1; i < campioni; i++) {
@@ -503,7 +520,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, ...p
 
       const ff = spawn(
         percorsoFfmpeg(),
-        ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'png', '-i', '-',
+        ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'mjpeg', '-i', '-',
           '-vf', FILTRO_BT709, ...codificatoreH264(info.fps, { mbit }), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', parziale],
         { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
       );
@@ -531,7 +548,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, ...p
       avanz.avvisa();
       // Fotogrammi pronti in attesa di quelli prima (FFmpeg li vuole in ordine). Al massimo LIMITE fotogrammi avanti
       // rispetto al prossimo da scrivere: se una scheda resta indietro su k (screenshot lento), le altre si fermano
-      // invece di accumulare PNG (diversi MB l'uno) per minuti. Nessun blocco possibile: i fotogrammi prima di f
+      // invece di accumulare JPEG (0,1-0,5 MB l'uno a 1080p) per minuti. Nessun blocco possibile: i fotogrammi prima di f
       // sono già tutti assegnati ad altre schede.
       const LIMITE = 2 * schede + 2;
       const pronti = new Map();
@@ -609,9 +626,10 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, ...p
       }
       fase('chiusura FFmpeg e audio');
       riuscito = true;
-      return { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure };
+      return { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure, screenshot: 'jpeg' };
     },
     cancellaParziali,
+    { formato: 'jpeg' },
   );
 }
 
