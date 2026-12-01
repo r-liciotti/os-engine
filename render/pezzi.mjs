@@ -1,6 +1,7 @@
 // Pezzi del video: controllo dell'elenco, chiave della cache e cartella della cache (un .mp4 + un .json per pezzo).
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { processoVivo, rinomina } from './strumenti.mjs';
 
@@ -40,20 +41,34 @@ const rimuoviSePuoi = (f) => {
   } catch {}
 };
 
+// Istante dell'avvio del sistema in secondi (arrotondato). Nel blocco: dopo un riavvio (crash, spegnimento termico) il
+// pid del blocco può appartenere a un altro processo, vivo ma estraneo; un blocco di un altro avvio non vale più.
+export const avvioSistema = () => Math.round(Date.now() / 1000 - os.uptime());
+// Scarto ammesso sullo stesso avvio: l'orologio di sistema si corregge (NTP) e l'istante calcolato si sposta di poco;
+// tra due avvii diversi passa almeno la durata del render rimasto nel blocco più il riavvio.
+const SCARTO_AVVIO_S = 60;
+
+// Nomi dei file della cache: la chiave (SHA-256 esadecimale, chiavePezzo) più .mp4, .json o .parziale.mp4. Apertura e
+// pulizia toccano solo questi: un altro file nella cartella (il video di uscita, se la cartella è sbagliata) resta.
+const NOME_PEZZO = /^([0-9a-f]{64})\.(mp4|json)$/;
+const NOME_PARZIALE = /^[0-9a-f]{64}\.parziale\.mp4$/;
+
 export function apriCache(cartella) {
   fs.mkdirSync(cartella, { recursive: true });
   const blocco = path.join(cartella, '.blocco');
-  let pidAltro = null;
+  let altro = null;
   try {
-    pidAltro = JSON.parse(fs.readFileSync(blocco, 'utf8')).pid;
+    altro = JSON.parse(fs.readFileSync(blocco, 'utf8'));
   } catch {
     // nessun blocco, o illeggibile: si sostituisce
   }
-  if (Number.isInteger(pidAltro) && processoVivo(pidAltro)) {
+  const pidAltro = altro?.pid;
+  const stessoAvvio = !Number.isFinite(altro?.avvio) || Math.abs(altro.avvio - avvioSistema()) <= SCARTO_AVVIO_S;
+  if (Number.isInteger(pidAltro) && stessoAvvio && processoVivo(pidAltro)) {
     throw new Error(`Cartella della cache in uso da un altro render (pid ${pidAltro}): ${cartella}`);
   }
-  fs.writeFileSync(blocco, JSON.stringify({ pid: process.pid }));
-  for (const nome of fs.readdirSync(cartella)) if (nome.endsWith('.parziale.mp4')) rimuovi(path.join(cartella, nome));
+  fs.writeFileSync(blocco, JSON.stringify({ pid: process.pid, avvio: avvioSistema() }));
+  for (const nome of fs.readdirSync(cartella)) if (NOME_PARZIALE.test(nome)) rimuovi(path.join(cartella, nome));
 
   const file = (chiave) => ({
     video: path.join(cartella, `${chiave}.mp4`),
@@ -81,8 +96,8 @@ export function apriCache(cartella) {
     },
     pulisci(usate) {
       for (const nome of fs.readdirSync(cartella)) {
-        const m = /^(.+)\.(mp4|json)$/.exec(nome);
-        if (m && !nome.endsWith('.parziale.mp4') && !usate.has(m[1])) rimuoviSePuoi(path.join(cartella, nome));
+        const m = NOME_PEZZO.exec(nome);
+        if (m && !usate.has(m[1])) rimuoviSePuoi(path.join(cartella, nome));
       }
     },
     chiudi() {

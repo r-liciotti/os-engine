@@ -4,9 +4,12 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { apriCache, chiavePezzo, controllaPezzi } from '../render/pezzi.mjs';
+import { apriCache, avvioSistema, chiavePezzo, controllaPezzi } from '../render/pezzi.mjs';
+import { contestoCache } from '../render/render.mjs';
 
 const tmp = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-${nome}-`));
+// Chiavi come quelle vere (chiavePezzo: SHA-256 in esadecimale).
+const K = (c) => c.repeat(64);
 
 test('controllaPezzi: elenco valido', () => {
   assert.doesNotThrow(() =>
@@ -44,13 +47,13 @@ test('chiavePezzo: stabile e sensibile', () => {
 test('apriCache: pezzo valido solo con video e tracce', async () => {
   const c = apriCache(path.join(tmp('pezzi'), 'cache'));
   try {
-    const f = c.file('k');
+    const f = c.file(K('a'));
     fs.writeFileSync(f.parziale, 'x');
-    assert.equal(c.pezzo('k'), null);
+    assert.equal(c.pezzo(K('a')), null);
     const t = { daFotogramma: 3 };
-    await c.salva('k', [t]);
-    assert.deepEqual(c.pezzo('k').tracce, [t]);
-    assert.ok(fs.existsSync(c.pezzo('k').video));
+    await c.salva(K('a'), [t]);
+    assert.deepEqual(c.pezzo(K('a')).tracce, [t]);
+    assert.ok(fs.existsSync(c.pezzo(K('a')).video));
     assert.ok(!fs.existsSync(f.parziale));
   } finally {
     c.chiudi();
@@ -73,17 +76,55 @@ test('apriCache: blocco di un render morto', () => {
 
 test('apriCache: pulizia', async () => {
   const cartella = tmp('pezzi');
-  fs.writeFileSync(path.join(cartella, 'vecchio.parziale.mp4'), 'x');
+  fs.writeFileSync(path.join(cartella, `${K('c')}.parziale.mp4`), 'x');
   const c = apriCache(cartella);
-  assert.ok(!fs.existsSync(path.join(cartella, 'vecchio.parziale.mp4')));
-  for (const k of ['a', 'b']) {
+  assert.ok(!fs.existsSync(path.join(cartella, `${K('c')}.parziale.mp4`)));
+  for (const k of [K('a'), K('b')]) {
     fs.writeFileSync(c.file(k).parziale, 'x');
     await c.salva(k, []);
   }
-  c.pulisci(new Set(['a']));
-  assert.deepEqual(fs.readdirSync(cartella).sort(), ['.blocco', 'a.json', 'a.mp4']);
+  c.pulisci(new Set([K('a')]));
+  assert.deepEqual(fs.readdirSync(cartella).sort(), ['.blocco', `${K('a')}.json`, `${K('a')}.mp4`]);
   c.chiudi();
   assert.ok(!fs.existsSync(path.join(cartella, '.blocco')));
+});
+
+// La cache tocca solo i file con il nome dei suoi pezzi (chiave SHA-256 esadecimale): una cartella data per sbaglio
+// (quella del video di uscita, ~/Video) non perde nulla.
+test('apriCache: apertura e pulizia non toccano file non suoi', async () => {
+  const cartella = tmp('pezzi');
+  const estranei = ['video.mp4', 'note.json', 'altro.parziale.mp4', `${K('A')}.mp4`, `${K('a')}x.mp4`, `${K('a')}.mov`];
+  for (const n of estranei) fs.writeFileSync(path.join(cartella, n), 'x');
+  const c = apriCache(cartella);
+  for (const n of estranei) assert.ok(fs.existsSync(path.join(cartella, n)), `${n} cancellato all'apertura`);
+  fs.writeFileSync(c.file(K('b')).parziale, 'x');
+  await c.salva(K('b'), []);
+  c.pulisci(new Set());
+  c.chiudi();
+  assert.deepEqual(fs.readdirSync(cartella).sort(), [...estranei].sort());
+});
+
+test('apriCache: blocco di un avvio del sistema precedente (pid riusato dopo un riavvio)', () => {
+  const cartella = tmp('pezzi');
+  // pid vivo (questo processo), ma il blocco è di un avvio del sistema di un'ora prima
+  fs.writeFileSync(path.join(cartella, '.blocco'), JSON.stringify({ pid: process.pid, avvio: avvioSistema() - 3600 }));
+  const c = apriCache(cartella);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(cartella, '.blocco'), 'utf8')).avvio, avvioSistema());
+  c.chiudi();
+  // stesso avvio e pid vivo: in uso
+  fs.writeFileSync(path.join(cartella, '.blocco'), JSON.stringify({ pid: process.pid, avvio: avvioSistema() }));
+  assert.throws(() => apriCache(cartella), /in uso da un altro render \(pid \d+\)/);
+});
+
+test('contestoCache: durata della composizione e versione del sistema nella chiave', () => {
+  const base = { composizione: 'X', props: {}, larghezza: 1920, altezza: 1080, fps: 30, durata: 150, scala: 1, mbit: 1 };
+  const ctx = contestoCache(base);
+  assert.equal(ctx.sistemaVersione, os.release());
+  assert.equal(ctx.durata, 150);
+  const p = { impronta: 'a', da: 0, a: 50 };
+  assert.equal(chiavePezzo(p, contestoCache({ ...base })), chiavePezzo(p, ctx));
+  assert.notEqual(chiavePezzo(p, contestoCache({ ...base, durata: 300 })), chiavePezzo(p, ctx));
+  assert.notEqual(chiavePezzo(p, { ...ctx, sistemaVersione: 'altro' }), chiavePezzo(p, ctx));
 });
 
 // Un file che non si riesce a cancellare (qui: cartella in sola lettura; su Windows: antivirus, file ancora aperto)
@@ -93,13 +134,13 @@ test('apriCache: pulizia e chiusura non falliscono se un file non si cancella', 
 }, async () => {
   const cartella = tmp('pezzi');
   const c = apriCache(cartella);
-  fs.writeFileSync(c.file('vecchio').parziale, 'x');
-  await c.salva('vecchio', []);
+  fs.writeFileSync(c.file(K('d')).parziale, 'x');
+  await c.salva(K('d'), []);
   fs.chmodSync(cartella, 0o555);
   try {
     assert.doesNotThrow(() => c.pulisci(new Set()));
     assert.doesNotThrow(() => c.chiudi());
-    assert.ok(fs.existsSync(c.file('vecchio').video));
+    assert.ok(fs.existsSync(c.file(K('d')).video));
   } finally {
     fs.chmodSync(cartella, 0o755);
   }

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { decodificaPng } from '../render/png-media.mjs';
-import { ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
+import { codificatoreH264, ETICHETTE_BT709, ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { confrontaCartelle, esclusione, fotogrammiConfrontabili, piattaforma, soglia } from './ssim.mjs';
 import { apriComposizione, attendi, processiAttivi } from './aiuto.mjs';
 
@@ -703,6 +703,34 @@ test('pezzi: impronta cambiata → solo quel pezzo', async () => {
   }
 });
 
+// Il concat -c copy tiene i parametri (SPS/PPS) del primo pezzo: un pezzo in cache codificato diversamente (encoder
+// software al posto di quello hardware, aggiornamento del sistema) darebbe un tratto di video rovinato senza avvisi.
+// Qui un pezzo in cache è ricodificato a metà risoluzione, con lo stesso numero di fotogrammi.
+test('pezzi: pezzo in cache con parametri del flusso diversi → errore chiaro, nessun video', async () => {
+  const cache = temporanea('cache');
+  const primo = await renderQuadro('MarchioAudio', { pezzi: P, cache });
+  cancella(primo.dir);
+  const pezzo = path.join(cache, fileCache(cache, '.mp4').sort()[0]);
+  const altro = path.join(cache, 'altro.mp4');
+  ffmpeg(['-i', pezzo, '-vf', 'scale=trunc(iw/4)*2:trunc(ih/4)*2', ...codificatoreH264(30), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', altro]);
+  assert.equal(contaPacchetti(altro), 50);
+  fs.renameSync(altro, pezzo);
+  const dir = temporanea('pezzi-flusso');
+  try {
+    const pub = path.join(dir, 'public');
+    fs.mkdirSync(pub);
+    ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', path.join(pub, 'tono.wav')]);
+    await assert.rejects(
+      renderVideo({ ingresso: SCENE, composizione: 'MarchioAudio', uscita: path.join(dir, 'video.mp4'), publicDir: pub, pezzi: P, cache }),
+      { message: /^Pezzo \d+-\d+: parametri del flusso video diversi.*width/s },
+    );
+    assert.deepEqual(fs.readdirSync(dir), ['public'], 'file rimasti in uscita');
+  } finally {
+    cancella(dir);
+    cancella(cache);
+  }
+});
+
 test('pezzi: errori prima di Chrome', async () => {
   const cache = temporanea('cache');
   const dir = temporanea('pezzi-errori');
@@ -810,6 +838,31 @@ test('pezzi: riga di comando, file dei pezzi non valido', () => {
     assert.equal(senzaCache.status, 2);
     assert.match(senzaCache.stderr, /--pezzi e --cache vanno dati insieme/);
     assert.deepEqual(fs.readdirSync(dir), ['pezzi.json']);
+  } finally {
+    cancella(dir);
+  }
+});
+
+// Le misure per fotogramma della riga di comando si dividono per i fotogrammi disegnati, non per tutti.
+test('pezzi: riga di comando, misure per fotogramma sui soli fotogrammi disegnati', () => {
+  const dir = temporanea('pezzi-misure');
+  try {
+    const pub = path.join(dir, 'public');
+    fs.mkdirSync(pub);
+    ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', path.join(pub, 'tono.wav')]);
+    const file = path.join(dir, 'pezzi.json');
+    const lancia = (pezzi) => {
+      fs.writeFileSync(file, JSON.stringify(pezzi));
+      const r = spawnSync(process.execPath, [RIGA_DI_COMANDO, SCENE, 'MarchioAudio', path.join(dir, 'video.mp4'), '--public-dir', pub,
+        '--pezzi', file, '--cache', path.join(dir, 'cache')], { encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stderr;
+    };
+    assert.match(lancia(P), /per fotogramma disegnato \(150 di 150\), somma sulle schede \(ms\): disegno \d+ · screenshot \d+/);
+    assert.match(lancia(P.map((p, i) => (i === 1 ? { ...p, impronta: 'b2' } : p))), /per fotogramma disegnato \(50 di 150\), somma sulle schede/);
+    const pieno = lancia(P.map((p, i) => (i === 1 ? { ...p, impronta: 'b2' } : p)));
+    assert.match(pieno, /nessun fotogramma disegnato: tutti i pezzi in cache/);
+    assert.doesNotMatch(pieno, /NaN|Infinity/);
   } finally {
     cancella(dir);
   }

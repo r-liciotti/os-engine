@@ -12,10 +12,11 @@
 // - interruzione (SIGINT/SIGTERM) o errore: Chrome chiuso, FFmpeg fermato, parziali e cartella temporanea cancellati.
 // - video per pezzi con cache (`pezzi` + `cache`, pezzi.mjs): il chiamante divide la composizione in pezzi [da, a)
 //   contigui, ciascuno con un'impronta che risponde lui di cambiare quando cambiano i pixel del pezzo. La chiave in cache
-//   è l'hash di impronta, da, a e di ciò che il motore sa da sé (versioni di motore, Chrome e FFmpeg, sistema,
-//   composizione, props, dimensioni, fps, scala, argomenti dell'encoder). Si disegnano solo i pezzi mancanti, ognuno in
+//   è l'hash di impronta, da, a e di ciò che il motore sa da sé (contestoCache: versioni di motore, Chrome e FFmpeg,
+//   sistema e sua versione, composizione, props, dimensioni, fps, durata, scala, argomenti dell'encoder). Si disegnano solo i pezzi mancanti, ognuno in
 //   un MP4 senza audio con la codifica di sempre (<chiave>.parziale.mp4, rinominato dopo aver contato i fotogrammi) e un
-//   .json con le tracce audio disegnate nei suoi fotogrammi; poi tutti i pezzi si uniscono senza ricodificare (concat, -c copy) e l'audio si mixa
+//   .json con le tracce audio disegnate nei suoi fotogrammi; poi, controllato che tutti i pezzi abbiano i parametri del
+//   flusso del primo (parametriFlusso), si uniscono senza ricodificare (concat, -c copy) e l'audio si mixa
 //   come nel video intero. Un render alla volta per cartella (.blocco con il pid); dopo un render riuscito nella cache
 //   restano solo i suoi pezzi. Chrome si avvia anche con tutti i pezzi in cache: servono durata e dimensioni.
 import { execFileSync, spawn } from 'node:child_process';
@@ -500,11 +501,43 @@ function contaPacchetti(file) {
   return Number(out.toString().trim());
 }
 
+// Parametri del flusso video che il concat -c copy deve trovare uguali in tutti i pezzi: l'MP4 unito tiene i
+// parametri (SPS/PPS, extradata) del primo pezzo, e un pezzo diverso (encoder software al posto di quello hardware,
+// aggiornamento del sistema) darebbe un tratto di video rovinato con il numero di fotogrammi giusto.
+const CAMPI_FLUSSO = ['codec_name', 'profile', 'level', 'width', 'height', 'pix_fmt', 'time_base', 'r_frame_rate', 'extradata_hash'];
+function parametriFlusso(file) {
+  const out = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-show_data_hash', 'sha256',
+    '-show_entries', `stream=${CAMPI_FLUSSO.join(',')}`, '-of', 'json', file], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  return JSON.parse(out.toString()).streams?.[0] ?? {};
+}
+
 // Riga del file di elenco del demuxer concat: tra apici singoli, un apice dentro il percorso diventa '\''.
 const rigaConcat = (file) => `file '${file.replace(/'/g, "'\\''")}'\n`;
 
 let versioneMotore;
 const leggiVersioneMotore = () => (versioneMotore ??= JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+
+// Ciò che il motore sa da sé e che cambia pixel o codifica di un pezzo: entra nella chiave di ogni pezzo (chiavePezzo).
+export function contestoCache({ composizione, props, larghezza, altezza, fps, durata, scala, mbit }) {
+  return {
+    motore: leggiVersioneMotore(),
+    strumenti: versioniStrumenti(),
+    percorsi: { ffmpeg: process.env.OS_ENGINE_FFMPEG ?? null, chrome: process.env.OS_ENGINE_CHROME ?? null },
+    sistema: process.platform,
+    // un aggiornamento del sistema può cambiare l'encoder (VideoToolbox, Media Foundation): si rifà tutto una volta
+    sistemaVersione: os.release(),
+    arch: process.arch,
+    composizione,
+    props,
+    larghezza,
+    altezza,
+    fps,
+    // durata della composizione: barre di avanzamento e dissolvenze finali la usano in ogni fotogramma
+    durata,
+    scala,
+    codifica: [...codificatoreH264(fps, { mbit }), FILTRO_BT709, ...ETICHETTE_BT709],
+  };
+}
 
 // Video MP4 (H.264 del sistema operativo, yuv420p BT.709 con le etichette di colore, un fotogramma chiave ogni 2 s,
 // indice moov all'inizio per la riproduzione progressiva sul web) della composizione, con l'audio delle scene se ce n'è.
@@ -643,29 +676,19 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
         avanz = creaAvanzamento(info.durationInFrames, suAvanzamento);
         avanz.avvisa();
         await codificaFotogrammi([...Array(info.durationInFrames).keys()], parziale);
+        misure.disegnati = info.durationInFrames;
         fase('fotogrammi');
         tracce = await tracceAudio();
       } else {
-        const contesto = {
-          motore: leggiVersioneMotore(),
-          strumenti: versioniStrumenti(),
-          percorsi: { ffmpeg: process.env.OS_ENGINE_FFMPEG ?? null, chrome: process.env.OS_ENGINE_CHROME ?? null },
-          sistema: process.platform,
-          arch: process.arch,
-          composizione,
-          props,
-          larghezza,
-          altezza,
-          fps: info.fps,
-          scala,
-          codifica: [...codificatoreH264(info.fps, { mbit }), FILTRO_BT709, ...ETICHETTE_BT709],
-        };
+        const contesto = contestoCache({ composizione, props, larghezza, altezza, fps: info.fps, durata: info.durationInFrames, scala, mbit });
         const voci = pezzi.map((p) => {
           const chiave = chiavePezzo(p, contesto);
           return { da: p.da, a: p.a, chiave, salvato: cartellaCache.pezzo(chiave) };
         });
         const mancanti = voci.filter((v) => !v.salvato);
-        avanz = creaAvanzamento(mancanti.reduce((n, v) => n + v.a - v.da, 0), suAvanzamento);
+        // fotogrammi davvero disegnati: le misure per fotogramma (riga di comando) si dividono per questi
+        misure.disegnati = mancanti.reduce((n, v) => n + v.a - v.da, 0);
+        avanz = creaAvanzamento(misure.disegnati, suAvanzamento);
         avanz.avvisa();
         for (const v of mancanti) {
           const { parziale: filePezzo } = cartellaCache.file(v.chiave);
@@ -684,7 +707,22 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
         }
         fase('fotogrammi');
 
-        // Unione senza ricodifica: ogni pezzo inizia con un fotogramma chiave e ha la stessa codifica.
+        // Unione senza ricodifica: ogni pezzo inizia con un fotogramma chiave e deve avere la stessa codifica del primo.
+        const primo = parametriFlusso(voci[0].salvato.video);
+        for (const [i, v] of voci.entries()) {
+          if (i === 0) continue;
+          const questo = parametriFlusso(v.salvato.video);
+          const diversi = CAMPI_FLUSSO.filter((k) => String(questo[k]) !== String(primo[k]));
+          if (diversi.length) {
+            const nome = pezzi[i].nome ? ` (${pezzi[i].nome})` : '';
+            throw new Error(
+              `Pezzo ${v.da}-${v.a}${nome}: parametri del flusso video diversi dal primo pezzo, l'unione senza ricodifica ` +
+                `darebbe un video rovinato (${diversi.map((k) => `${k} ${questo[k]} invece di ${primo[k]}`).join(', ')}). ` +
+                `File: ${v.salvato.video}. Cancella la cartella della cache (${cartellaCache.cartella}) e rifai il render.`,
+            );
+          }
+        }
+        fermo();
         const elenco = path.join(dir, 'pezzi.txt');
         fs.writeFileSync(elenco, voci.map((v) => rigaConcat(v.salvato.video)).join(''));
         try {
@@ -888,12 +926,18 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
       if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, uscita: path.resolve(a.uscita), ...r })}\n`);
       else {
         const m = r.misure;
-        const perFotogramma = (ms) => (ms / r.fotogrammi).toFixed(0);
+        // con i pezzi si disegnano solo quelli mancanti: le misure si dividono per i fotogrammi disegnati
+        const disegnati = m.disegnati ?? r.fotogrammi;
+        const perFotogramma = (ms) => (ms / disegnati).toFixed(0);
+        const titolo = r.pezzi ? `per fotogramma disegnato (${disegnati} di ${r.fotogrammi})` : 'per fotogramma';
+        const rigaMisure = disegnati
+          ? `  ${titolo}, somma sulle schede (ms): disegno ${perFotogramma(m.disegnoMs)} · screenshot ${perFotogramma(m.screenshotMs)}` +
+            `${m.mediaMs ? ` · media campioni ${perFotogramma(m.mediaMs)}` : ''}\n`
+          : '  nessun fotogramma disegnato: tutti i pezzi in cache\n';
         process.stderr.write(
           `${a.composizione}: ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s → ${path.resolve(a.uscita)}\n` +
             `  fasi (s): ${Object.entries(m.fasi).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ')}\n` +
-            `  per fotogramma, somma sulle schede (ms): disegno ${perFotogramma(m.disegnoMs)} · screenshot ${perFotogramma(m.screenshotMs)}` +
-            `${m.mediaMs ? ` · media campioni ${perFotogramma(m.mediaMs)}` : ''}\n` +
+            rigaMisure +
             `${r.pezzi ? `  pezzi: ${r.pezzi.riusati} riusati dalla cache, ${r.pezzi.rifatti} rifatti\n` : ''}`,
         );
       }

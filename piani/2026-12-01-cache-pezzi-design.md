@@ -52,17 +52,17 @@ Caso d'uso indicato da Riccardo: rifare 5 scene vicine per renderle più chiare 
   - `cache`: cartella della cache. Senza `pezzi` il render è quello di oggi, identico.
   - Riga di comando: `--pezzi <file.json>` e `--cache <cartella>` *(scelta di Claude: un file perché un corso ha 23 pezzi)*.
 - **Un render alla volta per cartella di cache:** se un altro render sta usando la stessa cartella, errore chiaro subito *(scelta di Claude: già oggi due render della stessa uscita si scontrano sul file `.parziale`; due render di uscite diverse, con cache diverse, restano possibili)*.
-- **Chiave del pezzo** = hash di: impronta del chiamante, `da`, `a`, e di tutto ciò che il motore sa da sé e che cambia i pixel o la codifica: versione del motore, versioni di Chrome e FFmpeg, sistema operativo e architettura, composizione, `props`, larghezza, altezza, fps, `scala`, codificatore e suoi argomenti (`mbit`), `FILTRO_BT709`. Così il chiamante non può dimenticare questi ingressi. *(Scelta di Claude.)*
+- **Chiave del pezzo** = hash di: impronta del chiamante, `da`, `a`, e di tutto ciò che il motore sa da sé e che cambia i pixel o la codifica: versione del motore, versioni di Chrome e FFmpeg, sistema operativo e architettura, composizione, `props`, larghezza, altezza, fps, `scala`, codificatore e suoi argomenti (`mbit`), `FILTRO_BT709`. Così il chiamante non può dimenticare questi ingressi. *(Scelta di Claude.)* *(Aggiornato: in più versione del sistema operativo e durata della composizione, vedi §7.)*
 - **Pezzo in cache:** un file video senza audio (`<chiave>.mp4`), con la codifica di oggi e un fotogramma chiave sul primo fotogramma, più un file con le tracce audio viste in quel pezzo. Si scrive con un nome temporaneo e si rinomina solo a pezzo completo e verificato: un pezzo interrotto non è mai valido.
-- **Render:** Chrome si avvia una volta sola per tutti i pezzi mancanti, non una per pezzo. Se tutti i pezzi sono in cache, Chrome si avvia comunque solo se serve (vedi audio) *(lasciato a chi costruisce come ottenerlo)*.
+- **Render:** Chrome si avvia una volta sola per tutti i pezzi mancanti, non una per pezzo. Se tutti i pezzi sono in cache, Chrome si avvia comunque solo se serve (vedi audio) *(lasciato a chi costruisce come ottenerlo)*. *(Superato: Chrome si avvia sempre, vedi §7.)*
 - **Unione:** i pezzi, riusati e nuovi, si uniscono in ordine senza ricodificare (demuxer `concat`, `-c copy`). Poi l'audio come oggi (`filtroAudio`, `-c:v copy`), `+faststart`, rinomina finale atomica come oggi.
-- **Audio:** l'elenco finale delle tracce è l'unione delle tracce salvate con i pezzi riusati e di quelle viste nei pezzi rifatti, senza doppioni (stessa chiave di oggi: `src`, `daFotogramma`, `startFrom`). Una traccia si attribuisce al pezzo che contiene il suo `daFotogramma`.
+- **Audio:** l'elenco finale delle tracce è l'unione delle tracce salvate con i pezzi riusati e di quelle viste nei pezzi rifatti, senza doppioni (stessa chiave di oggi: `src`, `daFotogramma`, `startFrom`). Una traccia si attribuisce al pezzo che contiene il suo `daFotogramma`. *(Superato: le tracce di un pezzo sono quelle disegnate nei suoi fotogrammi, vedi §7.)*
 - **Avanzamento:** `suAvanzamento` conta solo i fotogrammi da rendere; il risultato di `renderVideo` dice quanti pezzi sono stati riusati e quanti rifatti.
-- **Pulizia della cache:** dopo un render riuscito, nella cartella restano solo i pezzi usati da quel render *(scelta di Claude: una cartella di cache per file di uscita, così bozza e finale non si cancellano a vicenda)*.
+- **Pulizia della cache:** dopo un render riuscito, nella cartella restano solo i pezzi usati da quel render *(scelta di Claude: una cartella di cache per file di uscita, così bozza e finale non si cancellano a vicenda)*. *(Aggiornato: la pulizia tocca solo i file con il nome dei pezzi, vedi §7.)*
 
 ### videocorsi (`render.mjs` della skill)
 
-- **Pezzi:** apertura `[0, da di S01)`, una scena per pezzo `[da_i, da_{i+1})`, l'ultima fino all'inizio della chiusura, chiusura fino a `totale`.
+- **Pezzi:** apertura `[0, da di S01)`, una scena per pezzo `[da_i, da_{i+1})`, l'ultima fino all'inizio della chiusura, chiusura fino a `totale`. *(Superato: giunture a `da + TR`, vedi §7.)*
 - **Impronta di un pezzo**, prudente:
   - i file della scena del pezzo **e delle scene prima e dopo** (transizioni in entrata e in uscita) *(scelta di Claude: includere anche la successiva costa un pezzo in più per ritocco e copre il tipo di transizione `prossima`)*;
   - le voci di `piano.json` e `timeline.json` di queste tre scene, compresi `da` e `durata`;
@@ -70,7 +70,7 @@ Caso d'uso indicato da Riccardo: rifare 5 scene vicine per renderle più chiare 
   - tutti i sorgenti di `src/` tranne `src/attivo/` (motore di videocorsi, `Video.tsx`, `Root.tsx`), `package-lock.json`;
   - il contenuto di `corsi/<slug>/public/` tranne la traccia della voce (che va nel mixaggio finale, non nei pixel); il video avatar resta dentro, perché compare in ogni fotogramma. Oggi `public/` contiene solo logo, voce e avatar e il brief degli agenti vieta di toccarlo: le immagini dei ritocchi sono disegnate nel codice della scena. Se in futuro arriveranno file per scena in `public/`, ogni file nuovo rifarà tutti i pezzi (prudente ma lento); allora servirà una convenzione come `public/scene/S07/` *(scelta di Claude: fuori da questo lavoro; mai indovinare i file usati leggendo le stringhe di `staticFile`)*.
   - Se una scena importa altri file del corso, conta l'intera cartella `scene/` del corso nell'impronta di ogni pezzo *(scelta di Claude: semplice e prudente; da rivedere se i ritocchi diventano lenti)*.
-- **Cartella della cache:** accanto all'uscita, in `corsi/<slug>/out/`.
+- **Cartella della cache:** accanto all'uscita, in `corsi/<slug>/out/`. *(Superato: una cartella dedicata, `out/<slug>[-bozza].pezzi`, vedi §7.)*
 - **`--senza-cache`:** render completo senza leggere né scrivere la cache, per i casi dubbi.
 - Il messaggio finale dice quanti pezzi sono stati riusati.
 
@@ -91,3 +91,16 @@ Caso d'uso indicato da Riccardo: rifare 5 scene vicine per renderle più chiare 
 - L'algoritmo di hash (uno di `node:crypto`).
 - Come ottenere le tracce audio se non c'è nessun pezzo da rendere.
 - La soglia SSIM del confronto unito/intero.
+
+## 7. Aggiornamento dopo l'implementazione
+
+Cosa è cambiato rispetto ai punti 5 e 6 durante la costruzione e la revisione finale (2026-12-01). Il resto del documento resta com'era.
+
+- **Giunture in videocorsi a `da + TR`.** I pezzi sono `[0, da_1 + TR)` per l'apertura, `[da_i + TR, da_{i+1} + TR)` per la scena `i`, `[fine delle scene + TR, totale)` per la chiusura (`TR = 22`, uguale a `src/Video.tsx`, lo controlla un test). Se così un pezzo resterebbe vuoto, si torna alle giunture a `da`. Perché: ogni pezzo è una codifica a sé che parte da un fotogramma chiave, e a 1 Mbit/s sul Mac i primi fotogrammi di un pezzo che parte dentro la transizione (movimento su tutto lo schermo) uscivano a blocchi. Misura su elite-aziende: SSIM fino a 0,968 con le giunture a `da`, minimo 0,998 alle giunture a `da + TR`, nessun fotogramma sotto 0,99. Il consiglio per tutti i chiamanti è in `LEGGIMI.md` del motore.
+- **Tracce audio di un pezzo** = quelle disegnate nei suoi fotogrammi (prima di ogni pezzo mancante si azzera `window.__audio`), non quelle con `daFotogramma` nel pezzo: un `<Audio>` dentro una `Sequence` annidata con `from` negativo, o montato a condizione, si registra solo in un pezzo successivo e sarebbe sparito. L'unione delle tracce dei pezzi coincide con quella del render intero.
+- **Chrome si avvia sempre**, anche con tutti i pezzi in cache: durata e dimensioni della composizione si leggono dalla pagina (qualche secondo).
+- **Cartella della cache in videocorsi:** `corsi/<slug>/out/<slug>.pezzi` (finale) e `out/<slug>-bozza.pezzi` (bozza), dedicata, non `out/` stessa. Il motore apre e pulisce solo i file con il nome dei pezzi (chiave SHA-256 esadecimale più `.mp4`, `.json` o `.parziale.mp4`): un altro file nella cartella non si cancella mai.
+- **Chiave del pezzo:** in più la versione del sistema operativo (`os.release()`: dopo un aggiornamento l'encoder può cambiare, si rifà tutto una volta) e la durata della composizione (`durationInFrames`).
+- **Controllo prima dell'unione:** il motore confronta con ffprobe i parametri del flusso di tutti i pezzi (codec, profilo, livello, dimensioni, `pix_fmt`, base dei tempi, fps, hash di SPS/PPS); se un pezzo è diverso dal primo il render si ferma con un errore che lo nomina, invece di unire un video rovinato.
+- **Blocco della cartella:** contiene anche l'istante dell'avvio del sistema; un blocco di un avvio precedente non vale più, anche se il suo pid è stato riusato da un altro processo dopo il riavvio.
+- **Impronta in videocorsi:** in più il numero di scene (nel comune) e la posizione di ogni scena tra le vicine (footer «07 / 21», seme dello sfondo). Le vicine di un pezzo sono le scene la cui `Sequence` (`[da, da + durata + TR)`) tocca il pezzo, più quella dopo l'ultima, più (per prudenza) la scena prima e quella dopo della scena del pezzo: con una scena più corta di `TR` un pezzo mostra anche la scena due posti più in là. Un ritocco di una scena rifà quattro pezzi (la scena, le due vicine e quella due posti prima); il ritocco di 5 scene vicine su elite-aziende ne rifà 8 su 23. Da `public/` sono escluse le cartelle che il motore crea accanto ai video (`.frames`, `.frames-alfa` e i loro temporanei), e ovunque i file di sistema (`.DS_Store`, `Thumbs.db`, `._*`).
