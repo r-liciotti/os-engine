@@ -68,12 +68,14 @@ export function controllaMbit(mbit) {
   }
 }
 
-// Da RGB (gli screenshot PNG) a YUV 4:2:0 con la matrice BT.709 a gamma limitata, e le etichette che lo dichiarano nel
-// file. Senza, la conversione predefinita usa la matrice BT.601 e il file non dice quale: i lettori (Chrome, Safari,
-// QuickTime) per un video HD senza etichette assumono BT.709 e i colori si spostano (rosso #E30613 → 245,26,15).
+// Dagli screenshot (JPEG nei video: YCbCr BT.601 a gamma piena; RGB per gli altri usi) a YUV 4:2:0 con la matrice
+// BT.709 a gamma limitata, e le etichette che lo dichiarano nel file. Senza, la conversione predefinita usa la matrice
+// BT.601 e il file non dice quale: i lettori (Chrome, Safari, QuickTime) per un video HD senza etichette assumono
+// BT.709 e i colori si spostano (rosso #E30613 → 245,26,15). accurate_rnd: con l'arrotondamento veloce di swscale la
+// conversione da JPEG sposta i colori fino a 4 livelli (scarto medio ~1); costa ~1 ms per fotogramma 1080p.
 // setparams scrive le etichette sui fotogrammi: FFmpeg 9 prende primarie e curva di trasferimento dell'encoder dai
 // fotogrammi (gli screenshot non le hanno) e con le sole opzioni -color_primaries/-color_trc restavano "unknown".
-export const FILTRO_BT709 = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv';
+export const FILTRO_BT709 = 'scale=flags=accurate_rnd:out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv';
 // Le etichette vanno nel contenitore (atomo colr) e, con h264_metadata, anche nel flusso H.264 (VUI): h264_mf su Windows
 // non le scrive nel flusso (misura CI: VUI "unknown" con il solo colr) e alcuni lettori guardano solo quello.
 export const ETICHETTE_BT709 = [

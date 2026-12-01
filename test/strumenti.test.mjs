@@ -281,6 +281,39 @@ test('MP3 con libmp3lame', () => {
   }
 });
 
+// La sola conversione di FILTRO_BT709 da JPEG (YCbCr a gamma piena, come gli screenshot dei video) a YUV BT.709 a gamma
+// limitata: 256 zone di colori diversi, il centro di ogni zona riletto in BT.709 contro il JPEG decodificato.
+// Con l'arrotondamento predefinito di swscale lo scarto medio è ~1,05 livelli e il massimo 4 sul 4:2:0.
+test('FILTRO_BT709: colori fedeli dai JPEG', () => {
+  const Z = 16;
+  const N = 16;
+  const L = Z * N;
+  const zona = (i) => [(i * 37 + 11) % 256, (i * 91 + 60) % 256, (i * 151 + 200) % 256];
+  const rgb = Buffer.alloc(L * L * 3);
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) rgb.set(zona(Math.floor(y / Z) * N + Math.floor(x / Z)), (y * L + x) * 3);
+  const crudo = (pf) => ['-f', 'rawvideo', '-pix_fmt', pf, '-s', `${L}x${L}`, '-i', '-'];
+  const esegui = (args, input) => execFileSync(percorsoFfmpeg(), ['-hide_banner', '-v', 'error', ...args], { input, maxBuffer: 1 << 26, windowsHide: true });
+  for (const campionamento of ['yuvj420p', 'yuvj444p']) {
+    const jpeg = esegui([...crudo('rgb24'), '-frames:v', '1', '-pix_fmt', campionamento, '-c:v', 'mjpeg', '-q:v', '2', '-f', 'image2pipe', '-'], rgb);
+    const atteso = esegui(['-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], jpeg);
+    const yuv = esegui(['-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-', '-vf', FILTRO_BT709, '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'], jpeg);
+    const letto = esegui([...crudo('yuv420p'), '-vf', 'scale=flags=accurate_rnd+full_chroma_int:in_color_matrix=bt709:in_range=tv,format=rgb24', '-f', 'rawvideo', '-'], yuv);
+    let massimo = 0;
+    let somma = 0;
+    for (let i = 0; i < N * N; i++) {
+      const p = ((Math.floor(i / N) * Z + Z / 2) * L + (i % N) * Z + Z / 2) * 3;
+      for (let k = 0; k < 3; k++) {
+        const d = Math.abs(letto[p + k] - atteso[p + k]);
+        massimo = Math.max(massimo, d);
+        somma += d;
+      }
+    }
+    const medio = somma / (N * N * 3);
+    assert.ok(massimo <= 3, `${campionamento}: scarto massimo ${massimo} livelli`);
+    assert.ok(medio <= 0.95, `${campionamento}: scarto medio ${medio.toFixed(2)} livelli`);
+  }
+});
+
 test('ffmpeg(): errore con il messaggio di FFmpeg', () => {
   assert.throws(() => ffmpeg(['-i', path.join(os.tmpdir(), 'os-engine-file-inesistente.wav'), '-f', 'null', '-']), /No such file|non trovato|does not exist/i);
 });
