@@ -124,3 +124,52 @@ Video aperto e controllato rispetto al Mac: **tutto ok** — testo nitido e nei 
 2. **Script di postinstall di esbuild non eseguito** — avviso `allowScripts` di npm per `esbuild@0.28.1`. Nessun effetto visto in questa prova; da valutare se approvarlo nel progetto.
 3. **Copertura della prova senza SSH incompleta** — sul PC è presente `id_rsa`, quindi non è dimostrato che il download del motore funzioni senza chiave.
 4. **Video Windows molto più leggero del Mac** (47,6 MB contro 115 MB) — qualità visiva giudicata uguale; da tenere presente se si confrontano i file.
+
+## Seconda esecuzione dei test
+
+Eseguita seguendo `piani/prompt-prova-windows-task10-bis.md`. Zip della release riscaricato: SHA256 `E5AD5C1E3586FEFAF1E4D1D71C45FF7C81CFA24A1D980014E1150B502BCCFFD4`, coincide con l'atteso. Aggiornata solo la cartella `test-motore\` (ora `skill.test.mjs` usa `pathToFileURL`). Poi `npm run test:motore *> test-motore-bis.txt`: 15,8 s, exit 1.
+
+Riepilogo:
+
+```
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 14754.0855
+```
+
+| Test | Esito |
+|---|---|
+| progetto senza Remotion | ✔ |
+| regola delle licenze SPDX | ✔ |
+| fogli di controllo | ✔ |
+| fedeltà del corso | ✖ — soglia `elite` non misurata su `win32-x64`, come atteso |
+| nessun Remotion negli script | ✔ |
+| anteprima: Ctrl+C durante la compilazione rilascia il blocco | ﹣ saltato («su Windows non ci sono i segnali»), come atteso |
+
+**Riga SSIM (copiata esattamente):**
+
+```
+SSIM elite-aziende: minimo 0.99378 (f01559.png), medio 0.99808; peggiori: f01559.png 0.99378, f07085.png 0.99381, f11417.png 0.99398, f08574.png 0.99588, f06610.png 0.99606
+```
+
+Blocco d'errore dell'unico test ✖:
+
+```
+test at test-motore\skill.test.mjs:38:1
+✖ fedeltà del corso (7023.0468ms)
+  Error: Soglia SSIM "elite" non ancora misurata su win32-x64: si misura con i riferimenti del corso (Task 8)
+      at soglia (file:///C:/Users/RiccardoLiciotti/Documents/Video%20corsi%20%C3%A0/videocorsi/node_modules/os-engine/test/ssim.mjs:122:45)
+      at TestContext.<anonymous> (file:///C:/Users/RiccardoLiciotti/Documents/Video%20corsi%20%C3%A0/videocorsi/test-motore/skill.test.mjs:66:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+```
+
+**DEP0190:** non compare più.
+
+Esito: il problema 1 della prima esecuzione è risolto. La prima misura SSIM elite su Windows è disponibile: minimo 0,99378, medio 0,99808. Il test fallisce solo perché la soglia `win32-x64` non è ancora stata fissata nel motore.
