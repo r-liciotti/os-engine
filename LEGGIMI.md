@@ -120,6 +120,61 @@ In CI: `gh workflow run test.yml --ref main -f pesanti=true` per l'esecuzione pe
 
 Il confronto tra cartelle di fotogrammi è in `test/ssim.mjs` (`confrontaCartelle`, `soglia`); i riferimenti sono in `test/riferimenti/` (vedi il suo LEGGIMI). `test/strumenti.test.mjs` verifica Chrome, FFmpeg LGPL, l'encoder H.264 e la pulizia dei Chrome orfani.
 
+I test pesanti del banco (`test/banco/`) vanno eseguiti un file alla volta (`--test-concurrency=1`, come fa `test:pesanti`): preparano e cancellano le stesse copie di lavoro.
+
+## Banco di prova (sviluppo)
+
+Misura se una modifica rende il render più veloce o più lento, sullo stesso computer (Mac o PC), confrontando la cartella di lavoro attuale («dopo») con una versione git di riferimento («prima»). Non fa parte del pacchetto npm.
+
+```
+npm run banco -- --contro <tag|commit|ramo> [--giri N] [--processi N] [--schede N] [--solo paper,icone,drone]
+                 [--corso <descrittore.json>]
+npm run banco -- --pulisci
+```
+
+- `--contro` (obbligatorio): la versione di riferimento, per esempio `v0.1.3` o `main`. Il «dopo» è sempre la cartella attuale, con le modifiche non committate.
+- `--giri` (predefinito 3): quante volte gira ciascuna versione per scena. Per confermare un effetto piccolo si alzano.
+- `--processi`, `--schede`: valgono per tutte e due le versioni; servono a simulare un PC modesto (`--processi 1 --schede 2`). Senza, il banco usa `--schede 4 --processi 1` per entrambe.
+- `--solo`: limita le scene, per prove veloci.
+- `--corso`: aggiunge un caso reale esterno al motore (vedi sotto).
+- `--pulisci`: rimuove le copie di lavoro delle versioni di riferimento.
+
+**Come gira.** La versione di riferimento viene estratta in una copia di lavoro git nella cartella temporanea di sistema (`os-engine-banco/<commit>`) e installata con `npm ci`; la copia si riusa nei banchi successivi. Un giro di riscaldamento su paper viene scartato. Poi, per ogni scena, i giri si alternano (prima/dopo, poi dopo/prima) e ogni render è un processo a sé, cronometrato da fuori: il tempo comprende compilazione e avvio di Chrome. Le scene sono sempre quelle della cartella attuale, per tutte e due le versioni. Prima dei giri il banco stampa una stima della durata.
+
+| Scena | Cosa rappresenta | Come si misura |
+|---|---|---|
+| paper | slide semplice (55 fotogrammi) | video completo |
+| icone | testo e grafica (170 fotogrammi) | video completo |
+| drone f0-9 | movimento e mosso | primi 10 fotogrammi, in PNG |
+
+**Come leggere il verdetto.** Per ogni giro si calcola il rapporto `dopo / prima` (sotto 1 = più veloce).
+
+- **più veloce**: tutti i rapporti sotto 1 e mediana ≤ 0,97;
+- **più lento**: tutti sopra 1 e mediana ≥ 1,03;
+- **non distinguibile**: tutto il resto. Con 3 giri è severo di proposito: sotto il 3%, o con giri discordi, il banco non si pronuncia.
+
+Sotto la tabella ci sono la **fedeltà** (SSIM medio e minimo contro i riferimenti di `test/riferimenti/`, misurata sul primo giro), il **peso** degli MP4 e il tempo medio di uno screenshot. La fedeltà del video va letta solo come confronto prima/dopo: il video compresso sta sempre sotto le soglie dei test, pensate per i PNG. Il banco stampa un **AVVISO** se il «dopo» perde più di 0,0005 di SSIM medio, se il drone scende sotto la soglia della piattaforma, o se le due versioni codificano in modo diverso (per esempio contro la v0.1.2, che sul Mac usa 10 Mbit/s invece di 1): in quel caso tempo di codifica, peso e fedeltà ne risentono. Gli avvisi non cambiano il verdetto.
+
+Tutti i dati, comprese le misure per fase di ogni giro e lo stato della macchina, finiscono in `banco/risultati/AAAA-MM-GG-HHMM-<sistema>-<architettura>.json` (ignorata da git).
+
+Codici d'uscita: 0 finito (un render fallito compare come errore nella riga della sua scena, senza verdetto), 1 errore nella preparazione della versione di riferimento o opzione che una delle due versioni non ha, 2 opzioni sbagliate, 130/143 interrotto (Ctrl+C o SIGTERM: i giri completati vengono salvati segnati come interrotti, senza verdetti).
+
+**Caso reale (`--corso`).** Un file JSON descrive una scena esterna, misurata in PNG sull'intervallo di fotogrammi indicato. I percorsi relativi partono dalla cartella del descrittore. Esempio per il tratto più pesante del corso elite (3:00-3:20):
+
+```json
+{
+  "nome": "elite-20s",
+  "ingresso": "/percorso/videocorsi/src/index.ts",
+  "composizione": "Video",
+  "publicDir": "/percorso/videocorsi/corsi/elite-aziende/public",
+  "fotogrammi": [5400, 5999]
+}
+```
+
+Il corso deve essere attivo in videocorsi (`src/attivo`), come per il render normale. Per questa scena non c'è riferimento: si confrontano i tempi e la fedeltà del «dopo» contro il «prima».
+
+**Consigli.** Computer collegato alla corrente, altri programmi chiusi; la prova `--contro HEAD` senza modifiche (prima e dopo identici) deve dare «non distinguibile» ovunque ed è il modo per vedere quanto è rumorosa la macchina.
+
 Licenze dei componenti esterni: `LICENZE-TERZE-PARTI.md`.
 
 Il piano di lavoro è in `piani/2026-11-30-motore-autonomo.md`.
