@@ -176,6 +176,8 @@ test('FFmpeg LGPL', () => {
   assert.match(decoder, /\smjpeg\s/);
   assert.match(encoder, /\smjpeg\s/);
   assert.match(uscita(exe, ['-hide_banner', '-filters']), /\stmix\s/);
+  // video a pezzi: unione dei pezzi con il demuxer concat
+  assert.match(uscita(exe, ['-hide_banner', '-demuxers']), /\sconcat\s/);
 });
 
 // FFmpeg GPL da usare per il test del rifiuto: quello del PATH, solo se è davvero GPL (in CI di solito non c'è).

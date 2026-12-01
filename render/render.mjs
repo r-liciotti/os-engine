@@ -20,7 +20,7 @@ import { compila } from './compila.mjs';
 import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { mediaCampioni } from './media-campioni.mjs';
 import { creaMedia } from './png-media.mjs';
-import { rinomina } from './strumenti.mjs';
+import { processoVivo, rinomina } from './strumenti.mjs';
 
 const ATTESE_RAF = 1; // requestAnimationFrame da attendere dopo il disegno (come il prototipo)
 const ATTESA_PAGINA_MIN_MS = 60000;
@@ -37,15 +37,6 @@ const scadenza = (ms) => new Promise((r) => setTimeout(r, ms).unref());
 // ---------- Cartelle temporanee dei render: <tmp>/os-engine/render/<pid>-<n> ----------
 const cartellaRender = () => path.join(os.tmpdir(), 'os-engine', 'render');
 let contatore = 0;
-
-function vivo(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return e.code === 'EPERM';
-  }
-}
 
 // Prima il collegamento a public/: la cartella collegata (le risorse del corso) non si tocca mai. Se il collegamento
 // c'è ma non si riesce a togliere, niente cancellazione ricorsiva (attraverserebbe la junction?): la cartella resta e
@@ -69,7 +60,7 @@ function pulisciCartelleOrfane() {
   } catch {}
   for (const nome of nomi) {
     const m = /^(\d+)-\d+$/.exec(nome);
-    if (m && !vivo(Number(m[1]))) cancellaCartella(path.join(cartellaRender(), nome));
+    if (m && !processoVivo(Number(m[1]))) cancellaCartella(path.join(cartellaRender(), nome));
   }
 }
 
