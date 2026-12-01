@@ -17,13 +17,13 @@ Fotogrammi di `elite-aziende`: scelti con la regola di `fotogrammi.mjs` (per ogn
 |---|---|---|---|---|
 | darwin-x64 | Mac Intel dei riferimenti | 0,999 | 0,996 | 0,995 |
 | darwin-arm64 | GitHub `macos-latest` | 0,99239 | 0,98936 | non misurata |
-| win32-x64 | GitHub `windows-latest` | 0,98928 | 0,98939 | non misurata |
+| win32-x64 | GitHub `windows-latest`; elite su un PC Windows 11 vero | 0,98928 | 0,98939 | 0,98878 |
 
 - **darwin-x64**: valori del piano, macchina su cui Remotion ha prodotto i riferimenti. Misure del motore (Task 6): paper 0,99931, icone 0,99921, drone f0-f9 0,99643.
 - **darwin-arm64 e win32-x64**: soglia = minimo misurato − 0,005, arrotondata per difetto a 5 decimali, mai sotto 0,97 (un valore sotto 0,97 è un difetto da correggere, non una soglia). Le differenze vengono dalla rasterizzazione (Apple Silicon) e dai font (Windows).
   - darwin-arm64, esecuzione pesante [46411756602](https://github.com/r-liciotti/os-engine/actions/runs/46411756602): paper 0,99938, icone 0,99739 (f152), drone f0-f9 0,99436 (f7). shotcraft = 0,99739 − 0,005; mosso = 0,99436 − 0,005.
   - win32-x64, esecuzione pesante 46411756602: paper 0,99428 (f34), icone tutti i fotogrammi 0,96688 (f142), drone f0-f9 0,99439 (f7). Normale [46415244885](https://github.com/r-liciotti/os-engine/actions/runs/46415244885): icone f0-f120 0,99952 (f48). shotcraft = min(0,99428, 0,99952) − 0,005; mosso = 0,99439 − 0,005.
-- **elite** fuori da darwin-x64: i riferimenti del corso stanno nel progetto dei videocorsi; si misura nel Task 8. Fino ad allora `soglia('elite')` su queste piattaforme dà errore.
+- **elite** fuori da darwin-x64: i riferimenti del corso stanno nel progetto dei videocorsi, quindi si misura su una macchina vera con il progetto (Task 10), non nella CI. win32-x64: minimo 0,99378 (f01559), medio 0,99808 su un PC Windows 11 (i9-11900H) con os-engine 0.1.1 → soglia 0,98878. darwin-arm64 resta da misurare: finché manca, `soglia('elite')` lì dà errore.
 
 ### Esclusione di icone su Windows
 

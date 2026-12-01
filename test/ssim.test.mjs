@@ -31,7 +31,7 @@ test('cartelle con nomi diversi: errore che elenca i mancanti', { skip: salta },
 const ATTESE = {
   'darwin-x64': { shotcraft: 0.999, mosso: 0.996, elite: 0.995 },
   'darwin-arm64': { shotcraft: 0.99239, mosso: 0.98936, elite: null },
-  'win32-x64': { shotcraft: 0.98928, mosso: 0.98939, elite: null },
+  'win32-x64': { shotcraft: 0.98928, mosso: 0.98939, elite: 0.98878 },
 };
 
 test('soglia: valori per piattaforma ed errori', { skip: !ATTESE[piattaforma()] && `nessuna soglia per ${piattaforma()}` }, () => {

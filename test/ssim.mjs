@@ -89,8 +89,9 @@ export async function confrontaCartelle(nostra, riferimento) {
 // - darwin-x64: valori del piano. È la macchina su cui Remotion ha prodotto i riferimenti.
 // - darwin-arm64 (macos-latest) e win32-x64 (windows-latest): minimo misurato nell'esecuzione pesante della CI
 //   meno 0,005, arrotondato per difetto a 5 decimali, mai sotto 0,97 (sotto è un difetto da correggere, non una soglia).
-// - elite: i riferimenti stanno nel progetto dei videocorsi, qui non si misura; fuori da darwin-x64 si misura nel Task 8
-//   e finché manca soglia('elite') dà errore invece di usare in silenzio il valore del Mac.
+// - elite: i riferimenti stanno nel progetto dei videocorsi, qui non si misura. Fuori da darwin-x64 si misura su una
+//   macchina vera con il progetto (Task 10), con la stessa regola (minimo − 0,005); finché manca, soglia('elite') dà
+//   errore invece di usare in silenzio il valore del Mac.
 const NON_MISURATA = null;
 const SOGLIE = {
   'darwin-x64': { shotcraft: 0.999, mosso: 0.996, elite: 0.995 },
@@ -98,7 +99,8 @@ const SOGLIE = {
   'darwin-arm64': { shotcraft: 0.99239, mosso: 0.98936, elite: NON_MISURATA },
   // run 46411756602: paper 0,99428, drone f0-f9 0,99439; run 46415244885: icone f0-f120 (vedi ESCLUSIONI) 0,99952.
   // shotcraft = min(0,99428, 0,99952) − 0,005
-  'win32-x64': { shotcraft: 0.98928, mosso: 0.98939, elite: NON_MISURATA },
+  // elite: PC Windows 11 vero (i9-11900H), os-engine 0.1.1, 44 fotogrammi: minimo 0,99378 (f01559), medio 0,99808
+  'win32-x64': { shotcraft: 0.98928, mosso: 0.98939, elite: 0.98878 },
 };
 
 // Fotogrammi dei riferimenti esclusi dal confronto, per piattaforma e scena.
