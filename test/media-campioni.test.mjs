@@ -38,6 +38,34 @@ test('mediaCampioni: campione rotto → errore', async () => {
   await assert.rejects(mediaCampioni([jpeg('white'), Buffer.from('non è un jpeg')]), /FFmpeg/);
 });
 
+test('mediaCampioni: render già interrotto → nessun FFmpeg avviato', async () => {
+  const figli = new Set();
+  const interruzione = new Error('Render interrotto (SIGINT)');
+  const lavoro = mediaCampioni([jpeg('white'), jpeg('black')], {
+    figli,
+    fermo: () => {
+      throw interruzione;
+    },
+  });
+  assert.equal(figli.size, 0);
+  await assert.rejects(lavoro, (e) => e === interruzione);
+});
+
+// Come render.interrompi: uccide i processi registrati in figli.
+test('mediaCampioni: interruzione dal render → rifiuto e processo tolto', async () => {
+  const figli = new Set();
+  const lavoro = mediaCampioni([jpeg('white'), jpeg('black')], { figli });
+  for (const figlio of figli) figlio.kill('SIGKILL');
+  await assert.rejects(lavoro, /FFmpeg \(media del mosso\)/);
+  assert.equal(figli.size, 0);
+});
+
+test('mediaCampioni: FFmpeg che non risponde in tempo → fermato con errore', async () => {
+  const figli = new Set();
+  await assert.rejects(mediaCampioni([jpeg('white'), jpeg('black')], { figli, attesaMs: 1 }), /nessuna risposta in 0[.,]001 s/);
+  assert.equal(figli.size, 0);
+});
+
 test('mediaCampioni: processo registrato e tolto', async () => {
   const figli = new Set();
   const lavoro = mediaCampioni([jpeg('white'), jpeg('black')], { figli });

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { decodificaPng } from '../render/png-media.mjs';
-import { ffmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
+import { ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { confrontaCartelle, esclusione, fotogrammiConfrontabili, piattaforma, soglia } from './ssim.mjs';
 import { apriComposizione, attendi, processiAttivi } from './aiuto.mjs';
 
@@ -407,6 +407,28 @@ test('video con scala 0.5', async () => {
     const [v] = sonda(uscita);
     assert.deepEqual([v.width, v.height], [160, 90]);
   } finally {
+    cancella(dir);
+  }
+});
+
+// FFmpeg finto (OS_ENGINE_FFMPEG): passa tutto a quello del motore tranne la media del mosso (tmix), che fallisce.
+test('video col mosso: media che fallisce → errore col fotogramma, niente rimasto', { skip: process.platform === 'win32' && 'FFmpeg finto scritto come script sh' }, async () => {
+  const dir = temporanea('media-rotta');
+  const finto = path.join(dir, 'ffmpeg-finto');
+  fs.writeFileSync(finto, `#!/bin/sh\ncase "$*" in *tmix=*) echo "media rotta di prova" >&2; exit 1;; esac\nexec "${percorsoFfmpeg()}" "$@"\n`, { mode: 0o755 });
+  const prima = process.env.OS_ENGINE_FFMPEG;
+  process.env.OS_ENGINE_FFMPEG = finto;
+  try {
+    const uscita = path.join(dir, 'video.mp4');
+    await assert.rejects(
+      renderVideo({ ingresso: SCENE, composizione: 'MarchioMosso', uscita, publicDir: pubVuota(), schede: 4 }),
+      /^Error: Fotogramma \d+ di "MarchioMosso": FFmpeg \(media del mosso\) non riuscito, codice 1:\nmedia rotta di prova$/,
+    );
+    assert.deepEqual(fs.readdirSync(dir), ['ffmpeg-finto'], 'video o parziali rimasti');
+    assert.deepEqual(processiAttivi(dir), [], 'processi del render ancora vivi');
+  } finally {
+    if (prima === undefined) delete process.env.OS_ENGINE_FFMPEG;
+    else process.env.OS_ENGINE_FFMPEG = prima;
     cancella(dir);
   }
 });

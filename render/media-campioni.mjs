@@ -7,8 +7,16 @@ import { spawn } from 'node:child_process';
 import { percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 
 // `figli`: insieme dei processi del render (controllo.figli), così un errore o un'interruzione li uccide.
-export function mediaCampioni(campioni, { figli } = {}) {
+// `fermo`: lancia se il render è già interrotto; si chiama subito prima di avviare FFmpeg, così un'interruzione arrivata
+// mentre la scheda aspettava l'ultimo screenshot non avvia un processo che interrompi() non vedrebbe più.
+// `attesaMs`: oltre questo tempo FFmpeg si ferma e la media fallisce (come le chiamate a Chrome, mai un render appeso).
+export function mediaCampioni(campioni, { figli, fermo, attesaMs } = {}) {
   if (!Array.isArray(campioni) || campioni.length < 2) throw new Error('mediaCampioni: servono almeno due campioni');
+  try {
+    fermo?.();
+  } catch (e) {
+    return Promise.reject(e);
+  }
   verificaLicenzaFfmpeg();
   const n = campioni.length;
   const ff = spawn(
@@ -24,16 +32,25 @@ export function mediaCampioni(campioni, { figli } = {}) {
   ff.stdout.on('data', (d) => uscita.push(d));
   ff.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });
   ff.stdin.on('error', () => {}); // EPIPE se FFmpeg esce prima: l'errore vero arriva da 'close'
+  let scaduto = false;
+  const timer = attesaMs > 0 ? setTimeout(() => {
+    scaduto = true;
+    try {
+      ff.kill('SIGKILL');
+    } catch {}
+  }, attesaMs) : null;
   const fatto = new Promise((risolvi, rifiuta) => {
     ff.on('error', (e) => {
+      clearTimeout(timer);
       figli?.delete(ff);
       rifiuta(new Error(`FFmpeg (media del mosso) non partito: ${e.message}`));
     });
     ff.on('close', (codice, segnale) => {
+      clearTimeout(timer);
       figli?.delete(ff);
       const jpeg = Buffer.concat(uscita);
-      if (codice === 0 && jpeg.length) return risolvi(jpeg);
-      const motivo = segnale ? `interrotto (${segnale})` : codice === 0 ? 'nessuna immagine in uscita' : `codice ${codice}`;
+      if (codice === 0 && jpeg.length && !scaduto) return risolvi(jpeg);
+      const motivo = scaduto ? `nessuna risposta in ${attesaMs / 1000} s` : segnale ? `interrotto (${segnale})` : codice === 0 ? 'nessuna immagine in uscita' : `codice ${codice}`;
       rifiuta(new Error(`FFmpeg (media del mosso) non riuscito, ${motivo}${stderr.trim() ? `:\n${stderr.trim()}` : ''}`));
     });
   });

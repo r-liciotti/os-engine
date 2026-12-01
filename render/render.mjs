@@ -342,7 +342,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
           raccolti.push(await misura('screenshotMs', () => scatta(s, f)));
           suCampione();
         }
-        buf = await misura('mediaMs', () => mediaCampioni(raccolti, { figli: controllo.figli })).catch((e) => {
+        buf = await misura('mediaMs', () => mediaCampioni(raccolti, { figli: controllo.figli, fermo, attesaMs: controllo.attesaMs })).catch((e) => {
           throw controllo.errore ?? new Error(`Fotogramma ${f} di "${p.composizione}": ${e.message}`);
         });
       } else if (campioni > 1) {
@@ -548,7 +548,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, ...p
       avanz.avvisa();
       // Fotogrammi pronti in attesa di quelli prima (FFmpeg li vuole in ordine). Al massimo LIMITE fotogrammi avanti
       // rispetto al prossimo da scrivere: se una scheda resta indietro su k (screenshot lento), le altre si fermano
-      // invece di accumulare JPEG (0,1-0,5 MB l'uno a 1080p) per minuti. Nessun blocco possibile: i fotogrammi prima di f
+      // invece di accumulare JPEG (0,1-1,5 MB l'uno a 1080p) per minuti. Nessun blocco possibile: i fotogrammi prima di f
       // sono già tutti assegnati ad altre schede.
       const LIMITE = 2 * schede + 2;
       const pronti = new Map();
