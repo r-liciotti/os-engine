@@ -44,12 +44,28 @@ export function verificaLicenzaFfmpeg() {
 // Un fotogramma chiave ogni 2 secondi (-g): senza, FFmpeg passa a VideoToolbox e a h264_mf il suo valore predefinito
 // di 12 fotogrammi (uno ogni 0,4 s a 30 fps) e sulle slide il file viene circa il doppio (misura: 10 s di un fotogramma
 // fermo a 10 Mbit/s, 2,55 MB con il predefinito, 1,25 MB con -g 60).
-export function codificatoreH264(fps) {
+// Mac: VideoToolbox sui Mac Intel non ha la qualità costante (-q:v: "Invalid argument"), quindi bitrate medio, `mbit`
+// Mbit/s (predefinito MBIT_MAC). Misura sul corso elite dei videocorsi (383,7 s di slide e avatar, Mac Intel, stessa
+// sorgente senza perdite, SSIM medio / 1° percentile per fotogramma, solo video): 10 Mbit/s 106,7 MB 0,99966 / 0,99832;
+// 1,5 → 71,0 MB 0,99960 / 0,99784; 1 → 47,8 MB 0,99949 / 0,99760 (a vista uguale; Windows a qualità 95: 47,6 MB con
+// l'audio). Il movimento continuo invece perde (Drone, vedi il test «qualità H.264»): per quei video si alza mbit.
+// L'encoder software di Apple (-require_sw 1) a 1 Mbit/s pesa 45,7 MB ma codifica 3 volte più lento: non usato.
+export const MBIT_MAC = 1;
+
+export function codificatoreH264(fps, { mbit = MBIT_MAC } = {}) {
   if (typeof fps !== 'number' || !Number.isFinite(fps) || fps <= 0) throw new Error(`codificatoreH264: fps non valido (${JSON.stringify(fps)})`);
+  controllaMbit(mbit);
   const gop = ['-g', String(Math.max(1, Math.round(2 * fps)))];
-  if (process.platform === 'darwin') return ['-c:v', 'h264_videotoolbox', '-b:v', '10M', '-allow_sw', '1', ...gop];
+  if (process.platform === 'darwin') return ['-c:v', 'h264_videotoolbox', '-b:v', `${Math.round(mbit * 1000)}k`, '-allow_sw', '1', ...gop];
   if (process.platform === 'win32') return ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '95', ...gop];
   throw new Error(`Nessun encoder H.264 previsto per ${process.platform}`);
+}
+
+// Bitrate del video sul Mac in Mbit/s (su Windows non conta: h264_mf lavora a qualità costante).
+export function controllaMbit(mbit) {
+  if (typeof mbit !== 'number' || !Number.isFinite(mbit) || mbit <= 0) {
+    throw new Error(`mbit deve essere un numero di Mbit/s maggiore di zero (valore: ${JSON.stringify(mbit)})`);
+  }
 }
 
 // Da RGB (gli screenshot PNG) a YUV 4:2:0 con la matrice BT.709 a gamma limitata, e le etichette che lo dichiarano nel

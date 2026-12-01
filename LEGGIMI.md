@@ -21,7 +21,7 @@ Nei progetti che usano os-engine come dipendenza, al posto di `npm run strumenti
 
 ```
 os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5]
-                 [--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--avanzamento json]
+                 [--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--avanzamento json]
 ```
 
 - `<ingresso>` è il file delle scene che chiama `registerRoot`, `<composizione>` l'`id` di una `<Composition>`.
@@ -29,6 +29,7 @@ os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir
 - `--public-dir`: la cartella delle risorse di `staticFile()`; se manca, `public/` della cartella corrente.
 - `--schede` (predefinito 4) e `--processi` (predefinito 1): schede di Chrome che disegnano in parallelo e processi Chrome su cui sono distribuite.
 - `--attesa`: limite, in secondi, di ogni chiamata a Chrome, screenshot compreso. Predefinito `OS_ENGINE_ATTESA_S`, altrimenti 300. Alzarlo se più render girano insieme su un computer lento.
+- `--mbit`: bitrate del video sul Mac, in Mbit/s (predefinito 1). Basta per slide, testi e avatar (il corso elite dei videocorsi pesa come su Windows e si vede uguale a quello a 10 Mbit/s); per video con molto movimento continuo (riprese, movimenti di camera, particelle) alzarlo, per esempio a 6-10. Su Windows non conta: l'encoder lavora a qualità costante e si adatta da solo.
 - `--avanzamento json`: righe JSON su stdout (`{"tipo":"avanzamento",…}`, poi `{"tipo":"fine",…}`) al posto della barra su stderr.
 - Codici d'uscita: 0 riuscito, 1 errore, 2 argomenti sbagliati, 130/143 interrotto (Ctrl+C / SIGTERM).
 
@@ -38,13 +39,13 @@ os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir
 import { renderVideo, renderFotogrammi } from 'os-engine/render';
 import { avviaAnteprima } from 'os-engine/anteprima';
 
-await renderVideo({ ingresso, composizione, uscita, props, publicDir, scala, schede, processi, attesaS, suAvanzamento });
+await renderVideo({ ingresso, composizione, uscita, props, publicDir, scala, schede, processi, attesaS, mbit, suAvanzamento });
 await renderFotogrammi({ ingresso, composizione, fotogrammi: [0, 30], cartella, props, publicDir, scala, schede, processi, attesaS, suAvanzamento });
 const { url, chiudi } = await avviaAnteprima({ ingresso, composizione, publicDir, props });
 ```
 
 - `suAvanzamento({ fatti, totale, percentuale, trascorsoS, restanteS, campioni })` viene chiamata la prima volta solo dopo la compilazione e il caricamento della pagina, poi a ogni fotogramma.
-- `attesaS` come `--attesa`.
+- `attesaS` come `--attesa`, `mbit` (solo `renderVideo`) come `--mbit`.
 - Altri moduli: `os-engine/strumenti`, `os-engine/chrome`, `os-engine/ffmpeg` (`ffmpeg()`, `durataAudio()`), `os-engine/compila`, `os-engine/strumenti-test` (confronto SSIM, solo per i test).
 
 ### File di uscita
@@ -87,7 +88,7 @@ Le scene importano da `remotion` (e `@remotion/motion-blur`), che il bundler rei
 Non finiscono mai nel repository né in `node_modules`. Rieseguire il comando non rifà nulla finché le versioni non cambiano.
 
 - **Chrome**: `chrome-headless-shell` 149.0.7790.0 scaricato con `@puppeteer/browsers`, su Mac (Intel e Apple Silicon) e Windows x64.
-- **FFmpeg LGPL** (mai GPL, mai `nonfree`, senza x264; l'H.264 lo fa l'encoder del sistema: `h264_videotoolbox` a 10 Mbit/s su Mac, `h264_mf` a qualità costante 95 su Windows, dove `-b:v` non ha effetto; in entrambi i casi un fotogramma chiave ogni 2 secondi, colori convertiti con la matrice BT.709 ed etichettati BT.709 nel file, indice `moov` all'inizio per la riproduzione progressiva sul web):
+- **FFmpeg LGPL** (mai GPL, mai `nonfree`, senza x264; l'H.264 lo fa l'encoder del sistema: `h264_videotoolbox` a 1 Mbit/s su Mac (opzione `--mbit`; sui Mac Intel VideoToolbox non ha la qualità costante), `h264_mf` a qualità costante 95 su Windows, dove `-b:v` non ha effetto; in entrambi i casi un fotogramma chiave ogni 2 secondi, colori convertiti con la matrice BT.709 ed etichettati BT.709 nel file, indice `moov` all'inizio per la riproduzione progressiva sul web):
   - **Windows**: zip `-lgpl` già pronto di [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds), verificato con lo SHA-256.
   - **Mac**: compilato dai sorgenti ufficiali (`render/costruisci-ffmpeg-mac.mjs`): libvpx e LAME (encoder MP3) statiche e FFmpeg con VideoToolbox; sui Mac Intel prima anche `nasm`. Servono gli strumenti da riga di comando di Xcode (`xcode-select --install`), non Homebrew. Su un Mac Intel richiede circa 20–25 minuti, una volta sola.
 

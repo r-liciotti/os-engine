@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { avviaChrome, pulisciOrfani } from './chrome.mjs';
 import { compila } from './compila.mjs';
-import { codificatoreH264, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { creaMedia } from './png-media.mjs';
 import { rinomina } from './strumenti.mjs';
 
@@ -474,8 +474,11 @@ function filtroAudio(tracce, fps, durata) {
 // Video MP4 (H.264 del sistema operativo, yuv420p BT.709 con le etichette di colore, un fotogramma chiave ogni 2 s,
 // indice moov all'inizio per la riproduzione progressiva sul web) della composizione, con l'audio delle scene se ce n'è.
 // Scrive in <uscita senza estensione>.parziale<estensione> e rinomina solo a fine riuscita.
-export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
+// `mbit`: bitrate del video sul Mac (predefinito 1 Mbit/s, adatto a slide e avatar; alzarlo per video con molto
+// movimento continuo). Su Windows non conta: l'encoder lavora a qualità costante.
+export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, ...parametri }) {
   if (!uscita) throw new Error('uscita mancante: il file video da scrivere');
+  controllaMbit(mbit);
   uscita = path.resolve(uscita);
   const est = path.extname(uscita) || '.mp4';
   const radice = uscita.slice(0, uscita.length - path.extname(uscita).length);
@@ -501,7 +504,7 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
       const ff = spawn(
         percorsoFfmpeg(),
         ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'png', '-i', '-',
-          '-vf', FILTRO_BT709, ...codificatoreH264(info.fps), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', parziale],
+          '-vf', FILTRO_BT709, ...codificatoreH264(info.fps, { mbit }), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', parziale],
         { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
       );
       controllo.figli.add(ff);
@@ -615,14 +618,15 @@ export async function renderVideo({ uscita, suAvanzamento, ...parametri }) {
 // ---------- Riga di comando ----------
 const USO =
   'Uso: os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5] ' +
-  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--avanzamento json]\n' +
+  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--avanzamento json]\n' +
   '  con --frame, <uscita> è la cartella dei PNG fNNNNN.png\n' +
-  '  --attesa: limite di ogni chiamata a Chrome, screenshot compreso (predefinito OS_ENGINE_ATTESA_S, altrimenti 300)';
+  '  --attesa: limite di ogni chiamata a Chrome, screenshot compreso (predefinito OS_ENGINE_ATTESA_S, altrimenti 300)\n' +
+  `  --mbit: bitrate del video sul Mac in Mbit/s (predefinito ${MBIT_MAC}; alzarlo per video con molto movimento; su Windows non conta)`;
 
 function leggiArgomenti(argv) {
   const posizionali = [];
   const opzioni = {};
-  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--avanzamento']);
+  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--mbit', '--avanzamento']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') return { aiuto: true };
@@ -666,6 +670,7 @@ function leggiArgomenti(argv) {
     schede: numero('schede'),
     processi: numero('processi'),
     attesaS: numero('attesa'),
+    mbit: numero('mbit'),
     json: opzioni.avanzamento === 'json',
   };
 }
@@ -734,7 +739,7 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
       if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, file })}\n`);
       else process.stderr.write(`${file.length} fotogrammi in ${path.resolve(a.uscita)}\n`);
     } else {
-      const r = await renderVideo({ ...comuni, uscita: a.uscita });
+      const r = await renderVideo({ ...comuni, uscita: a.uscita, ...(a.mbit === undefined ? {} : { mbit: a.mbit }) });
       if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, uscita: path.resolve(a.uscita), ...r })}\n`);
       else {
         const m = r.misure;

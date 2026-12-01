@@ -203,7 +203,7 @@ test('FFmpeg GPL rifiutato', { skip: gpl ? false : 'nessun FFmpeg GPL su questo 
 // overlay in RGB: la conversione in YUV la fa solo FILTRO_BT709. La decodifica legge le etichette BT.709 del file.
 const SU_BIANCO = `[0]format=rgba,split[a][b];[a]drawbox=t=fill:c=white,format=rgb24[w];[w][b]overlay=format=rgb,${FILTRO_BT709}`;
 
-async function qualita(scena, quanti) {
+async function qualita(scena, quanti, opzioni) {
   const rif = path.join(RIFERIMENTI, scena);
   const cartella = tmp(`h264-${scena}`);
   try {
@@ -211,7 +211,7 @@ async function qualita(scena, quanti) {
     const fotogrammi = path.join(cartella, 'fotogrammi');
     fs.mkdirSync(fotogrammi);
     ffmpeg(['-framerate', '30', '-start_number', '0', '-i', path.join(rif, 'f%05d.png'), '-frames:v', String(quanti),
-      '-filter_complex', SU_BIANCO, ...codificatoreH264(30), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', mp4]);
+      '-filter_complex', SU_BIANCO, ...codificatoreH264(30, opzioni), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', mp4]);
     ffmpeg(['-i', mp4, '-start_number', '0', path.join(fotogrammi, 'f%05d.png')]);
     return await confrontaCartelle(fotogrammi, rif);
   } finally {
@@ -228,15 +228,26 @@ async function qualita(scena, quanti) {
 // - darwin-arm64 (macos-latest): run 46446720367 0,99940 / 0,99050 → run 46462792480 0,99910 / 0,99048;
 // - win32-x64 (windows-latest): run 46446720367 0,99921 / 0,99148 → run 46462792480 0,99893 / 0,99143.
 // Paper: minimo dei tre (0,99879) meno ~0,0008, arrotondato per difetto. Drone resta 0,99 (margine stretto su arm64).
-const SOGLIE_H264 = { paper: 0.998, drone: 0.99 };
+// Mac a 1 Mbit/s (predefinito dal 2026-12-01, prima 10): le slide non perdono (Paper darwin-x64 0,99872), il movimento
+// continuo sì (Drone f0-f9 darwin-x64: 10 Mbit/s 0,99167, 4 → 0,98798, 2 → 0,98179, 1,5 → 0,97786, 1 → 0,97046).
+// Per questo sul Mac il Drone si controlla due volte: al predefinito con la soglia misurata e con mbit: 10 alla soglia
+// di sempre, a prova che l'opzione restituisce la qualità di prima ai video con molto movimento.
+const SOGLIE_H264 = { paper: 0.998, drone: 0.99, droneMac1Mbit: 0.965 };
 
 test('qualità H.264', async (t) => {
+  const mac = process.platform === 'darwin';
   const paper = await qualita('paper', fs.readdirSync(path.join(RIFERIMENTI, 'paper')).filter((f) => f.endsWith('.png')).length);
   t.diagnostic(`Paper: SSIM medio ${paper.medio.toFixed(5)}, minimo ${paper.minimo.toFixed(5)} (${paper.fotogrammaMinimo})`);
   const drone = await qualita('drone', 10);
   t.diagnostic(`Drone f0-f9: SSIM medio ${drone.medio.toFixed(5)}, minimo ${drone.minimo.toFixed(5)} (${drone.fotogrammaMinimo})`);
   assert.ok(paper.medio >= SOGLIE_H264.paper, `Paper: SSIM medio ${paper.medio} (minimo ${paper.minimo} su ${paper.fotogrammaMinimo})`);
-  assert.ok(drone.medio >= SOGLIE_H264.drone, `Drone: SSIM medio ${drone.medio} (minimo ${drone.minimo} su ${drone.fotogrammaMinimo})`);
+  const sogliaDrone = mac ? SOGLIE_H264.droneMac1Mbit : SOGLIE_H264.drone;
+  assert.ok(drone.medio >= sogliaDrone, `Drone: SSIM medio ${drone.medio} (minimo ${drone.minimo} su ${drone.fotogrammaMinimo})`);
+  if (mac) {
+    const drone10 = await qualita('drone', 10, { mbit: 10 });
+    t.diagnostic(`Drone f0-f9 a 10 Mbit/s: SSIM medio ${drone10.medio.toFixed(5)}, minimo ${drone10.minimo.toFixed(5)} (${drone10.fotogrammaMinimo})`);
+    assert.ok(drone10.medio >= SOGLIE_H264.drone, `Drone a 10 Mbit/s: SSIM medio ${drone10.medio} (minimo ${drone10.minimo} su ${drone10.fotogrammaMinimo})`);
+  }
 });
 
 test('durata audio', () => {
@@ -270,16 +281,19 @@ test('ffmpeg(): errore con il messaggio di FFmpeg', () => {
 });
 
 test('codificatoreH264 per sistema', () => {
-  const atteso = {
-    darwin: ['-c:v', 'h264_videotoolbox', '-b:v', '10M', '-allow_sw', '1'],
-    win32: ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '95'],
-  }[process.platform];
-  // un fotogramma chiave ogni 2 secondi
-  assert.deepEqual(codificatoreH264(30), [...atteso, '-g', '60']);
-  assert.deepEqual(codificatoreH264(25), [...atteso, '-g', '50']);
-  assert.deepEqual(codificatoreH264(29.97), [...atteso, '-g', '60']);
+  const atteso = (kbit) => ({
+    darwin: ['-c:v', 'h264_videotoolbox', '-b:v', `${kbit}k`, '-allow_sw', '1'],
+    win32: ['-c:v', 'h264_mf', '-rate_control', 'quality', '-quality', '95'], // mbit non conta: qualità costante
+  }[process.platform]);
+  // un fotogramma chiave ogni 2 secondi; sul Mac 1 Mbit/s se non indicato
+  assert.deepEqual(codificatoreH264(30), [...atteso(1000), '-g', '60']);
+  assert.deepEqual(codificatoreH264(25), [...atteso(1000), '-g', '50']);
+  assert.deepEqual(codificatoreH264(29.97), [...atteso(1000), '-g', '60']);
+  assert.deepEqual(codificatoreH264(30, { mbit: 4 }), [...atteso(4000), '-g', '60']);
+  assert.deepEqual(codificatoreH264(30, { mbit: 1.5 }), [...atteso(1500), '-g', '60']);
   assert.throws(() => codificatoreH264(), /fps non valido/);
   assert.throws(() => codificatoreH264(0), /fps non valido/);
+  for (const mbit of [0, -1, NaN, Infinity, '4']) assert.throws(() => codificatoreH264(30, { mbit }), /mbit deve essere un numero/);
 });
 
 test('percorsi esterni: OS_ENGINE_FFMPEG e OS_ENGINE_CHROME', () => {

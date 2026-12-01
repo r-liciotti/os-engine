@@ -194,6 +194,18 @@ test('attesa: valori non validi', async () => {
   assert.match(r.stdout, /OS_ENGINE_ATTESA_S deve essere un numero/);
 });
 
+// mbit si controlla prima di compilare e di aprire Chrome: con un valore sbagliato non si scrive nulla.
+test('mbit: valori non validi', async () => {
+  const uscita = path.join(os.tmpdir(), 'os-engine-mai-scritto.mp4');
+  for (const mbit of [0, -2, 'tanto']) {
+    await assert.rejects(renderVideo({ ingresso: SCENE, composizione: 'Errore', uscita, mbit }), /mbit deve essere un numero/);
+  }
+  assert.ok(!fs.existsSync(uscita));
+  const r = spawnSync(process.execPath, [RIGA_DI_COMANDO, SCENE, 'Errore', uscita, '--mbit', 'tanto'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--mbit deve essere un numero/);
+});
+
 // Una scheda ferma sul fotogramma 3 (immagine che arriva dopo 4 s): le altre si fermano al massimo
 // 2 × schede + 2 fotogrammi avanti invece di renderizzare (e tenere in memoria) tutto il resto del video.
 test('fotogrammi in attesa di scrittura limitati', async () => {
