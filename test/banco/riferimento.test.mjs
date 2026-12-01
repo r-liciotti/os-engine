@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { preparaRiferimento, pulisciRiferimenti, risolviRiferimento, statoCartella } from '../../banco/riferimento.mjs';
+import { copiaInstallata, preparaRiferimento, pulisciRiferimenti, risolviRiferimento, segnaInstallata, statoCartella } from '../../banco/riferimento.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -32,4 +32,17 @@ test('prepara, riusa e pulisce una copia di HEAD', { skip: !process.env.OS_ENGIN
   assert.equal(b.cartella, a.cartella);
   assert.ok((await pulisciRiferimenti(RADICE)) >= 1);
   assert.ok(!fs.existsSync(a.cartella));
+});
+
+test('copiaInstallata: node_modules senza il segnale di npm ci riuscito non basta', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'banco-copia-'));
+  try {
+    assert.equal(copiaInstallata(dir), false);
+    fs.mkdirSync(path.join(dir, 'node_modules')); // npm ci interrotto a metà
+    assert.equal(copiaInstallata(dir), false);
+    segnaInstallata(dir);
+    assert.equal(copiaInstallata(dir), true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -152,6 +152,7 @@ npm run banco -- --pulisci
 - **più veloce**: tutti i rapporti sotto 1 e mediana ≤ 0,97;
 - **più lento**: tutti sopra 1 e mediana ≥ 1,03;
 - **non distinguibile**: tutto il resto. Con 3 giri è severo di proposito: sotto il 3%, o con giri discordi, il banco non si pronuncia.
+- **non distinguibile (rumore)**: i rapporti indicherebbero un verdetto, ma una delle due versioni varia tra i propri giri almeno quanto l'effetto misurato (tempo massimo / minimo − 1), quindi il rumore della macchina basta a spiegarlo. Il banco lo segnala con un avviso: chiudere gli altri programmi e ripetere.
 
 Sotto la tabella ci sono la **fedeltà** (SSIM medio e minimo contro i riferimenti di `test/riferimenti/`, misurata sul primo giro), il **peso** degli MP4 e il tempo medio di uno screenshot. La fedeltà del video va letta solo come confronto prima/dopo: il video compresso sta sempre sotto le soglie dei test, pensate per i PNG. Il banco stampa un **AVVISO** se il «dopo» perde più di 0,0005 di SSIM medio, se il drone scende sotto la soglia della piattaforma, o se le due versioni codificano in modo diverso (per esempio contro la v0.1.2, che sul Mac usa 10 Mbit/s invece di 1): in quel caso tempo di codifica, peso e fedeltà ne risentono. Gli avvisi non cambiano il verdetto.
 

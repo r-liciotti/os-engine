@@ -15,7 +15,7 @@ function rigaScena(s, interrotto) {
   const dopo = d.length ? `${num(mediana(d), 1)} s` : '—';
   const rapporto = s.rapporti ? num(mediana(s.rapporti), 2) : '—';
   const giri = s.rapporti ? s.rapporti.map((r) => num(r, 2)).join(' ') : '—';
-  const esito = s.errore ? `errore: ${s.errore.split('\n')[0]}` : interrotto || !s.verdetto ? '—' : s.verdetto;
+  const esito = s.errore ? `errore: ${s.errore.split('\n')[0]}` : interrotto || !s.verdetto ? '—' : s.rumorosa ? `${s.verdetto} (rumore)` : s.verdetto;
   return colonna(s.nome, 13) + colonna(prima, 18) + colonna(dopo, 17) + colonna(rapporto, 13) + colonna(giri, 16) + esito;
 }
 
@@ -30,7 +30,9 @@ export function tabella(r) {
   righe.push(colonna('scena', 13) + colonna('prima (mediana)', 18) + colonna('dopo (mediana)', 17) + colonna('dopo/prima', 13) + colonna('giri', 16) + 'verdetto');
   for (const s of r.scene) righe.push(rigaScena(s, r.interrotto));
   const fedelta = r.scene.filter((s) => s.fedelta).map((s) =>
-    s.fedelta.traLoro
+    s.fedelta.errore
+      ? `${s.nome} non misurata`
+      : s.fedelta.traLoro
       ? `${s.nome} dopo contro prima ${num(s.fedelta.traLoro.medio, 5)} (minimo ${num(s.fedelta.traLoro.minimo, 5)})`
       : `${s.nome} ${s.fedelta.prima ? num(s.fedelta.prima.medio, 5) : '—'} → ${s.fedelta.dopo ? num(s.fedelta.dopo.medio, 5) : '—'}`);
   if (fedelta.length) righe.push(`fedeltà      ${fedelta.join(' · ')}`);

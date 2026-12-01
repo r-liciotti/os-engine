@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { leggiDescrittore, statoMacchina } from '../../banco/banco.mjs';
+import { leggiDescrittore, misuraQualita, statoMacchina } from '../../banco/banco.mjs';
 import { tabella } from '../../banco/uscita.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -89,4 +89,25 @@ test('banco reale, un giro su paper contro HEAD', { skip: !process.env.OS_ENGINE
   const j = JSON.parse(fs.readFileSync(path.join(risultati, nuovi[0]), 'utf8'));
   assert.equal(j.scene[0].giri.length, 1);
   fs.rmSync(path.join(risultati, nuovi[0]));
+});
+
+test('misuraQualita: un errore nella fedeltà non fa cadere il banco', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'banco-qualita-'));
+  try {
+    const manca = { prima: path.join(dir, 'manca-prima.mp4'), dopo: path.join(dir, 'manca-dopo.mp4') };
+    const q = await misuraQualita({ nome: 'paper', frame: null }, manca);
+    assert.equal(q.fedelta.errore !== undefined, true);
+    assert.equal(q.peso, null);
+    assert.match(q.avvisi[0], /paper: fedeltà e peso non misurati/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('tabella: fedeltà non misurata e verdetto sospeso per rumore', () => {
+  const f = finto();
+  f.scene[0] = { ...f.scene[0], verdetto: 'non distinguibile', rumorosa: true, fedelta: { errore: 'ffmpeg: file mancante' } };
+  const t = tabella(f);
+  assert.match(t, /paper.*non distinguibile \(rumore\)/);
+  assert.match(t, /fedeltà.*paper non misurata/);
 });

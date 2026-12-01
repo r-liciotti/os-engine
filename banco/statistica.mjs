@@ -30,3 +30,20 @@ export function verdetto(r) {
 export function ordineGiri(giri) {
   return Array.from({ length: giri }, (_, i) => (i % 2 ? ['dopo', 'prima'] : ['prima', 'dopo']));
 }
+
+// Quanto varia una versione tra i suoi giri: tempo massimo / minimo − 1.
+export function variazione(tempi) {
+  return Math.max(...tempi) / Math.min(...tempi) - 1;
+}
+
+// Verdetto con la guardia sul rumore: se una delle due versioni varia tra i propri giri almeno quanto l'effetto
+// misurato (|1 − mediana dei rapporti|), il rumore della macchina può spiegare da solo il risultato e il verdetto
+// diventa «non distinguibile» (anti-obiettivo del progetto: nel dubbio, non distinguibile). `rumorosa` è vero solo
+// quando la guardia ha sospeso un verdetto.
+export function giudica(prima, dopo) {
+  const r = rapporti(prima, dopo);
+  const base = verdetto(r);
+  const v = Math.max(variazione(prima), variazione(dopo));
+  const rumorosa = base !== 'non distinguibile' && v >= Math.abs(1 - mediana(r));
+  return { rapporti: r, verdetto: rumorosa ? 'non distinguibile' : base, rumorosa, variazione: v };
+}

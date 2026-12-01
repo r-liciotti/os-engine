@@ -11,7 +11,7 @@ import { eseguiRender, fermaRender, testoAiuto } from './esegui.mjs';
 import { argomentiRender, leggiOpzioni, opzioniSupportate, USO } from './opzioni.mjs';
 import { avvisiQualita, fedeltaPng, fedeltaTraCartelle, fedeltaVideo, PERDITA_MASSIMA } from './qualita.mjs';
 import { preparaRiferimento, pulisciRiferimenti, statoCartella } from './riferimento.mjs';
-import { mediana, ordineGiri, rapporti, verdetto } from './statistica.mjs';
+import { giudica, mediana, ordineGiri } from './statistica.mjs';
 import { salvaJson, tabella } from './uscita.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,6 +82,27 @@ export async function avvisiCodifica(motorePrima, motoreDopo) {
 
 const temporanea = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-banco-${nome}-`));
 const cancella = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+
+// Fedeltà e peso di una scena dal primo giro di ciascuna versione. Non lancia mai: un errore (decodifica, SSIM,
+// fotogramma senza riferimento, FFmpeg interrotto da Ctrl+C) diventa { fedelta: { errore } } e un avviso, così
+// il banco salva comunque il JSON con i tempi già misurati.
+export async function misuraQualita(scena, conservate) {
+  try {
+    if (scena.corso) {
+      const fedelta = { traLoro: await fedeltaTraCartelle(conservate.dopo, conservate.prima) };
+      const avvisi = 1 - fedelta.traLoro.medio > PERDITA_MASSIMA ? [`${scena.nome}: il dopo differisce dal prima, SSIM medio ${fedelta.traLoro.medio.toFixed(5)}`] : [];
+      return { fedelta, peso: null, avvisi };
+    }
+    const chiave = scena.chiave ?? scena.nome;
+    const misura = scena.frame ? (u) => fedeltaPng(u, chiave) : (u) => fedeltaVideo(u, chiave);
+    const fedelta = { prima: await misura(conservate.prima), dopo: await misura(conservate.dopo) };
+    const peso = scena.frame ? null : { prima: fs.statSync(conservate.prima).size, dopo: fs.statSync(conservate.dopo).size };
+    return { fedelta, peso, avvisi: avvisiQualita({ scena: chiave, prima: fedelta.prima, dopo: fedelta.dopo }) };
+  } catch (e) {
+    const messaggio = String(e.message ?? e).split('\n')[0];
+    return { fedelta: { errore: messaggio }, peso: null, avvisi: [`${scena.nome}: fedeltà e peso non misurati (${messaggio})`] };
+  }
+}
 
 export async function principale(argv = process.argv.slice(2)) {
   let o;
@@ -191,8 +212,14 @@ export async function principale(argv = process.argv.slice(2)) {
       }
       if (segnale) break;
       if (!r.errore) {
-        r.rapporti = rapporti(r.giri.map((g) => g.prima.secondi), r.giri.map((g) => g.dopo.secondi));
-        r.verdetto = verdetto(r.rapporti);
+        const g = giudica(r.giri.map((x) => x.prima.secondi), r.giri.map((x) => x.dopo.secondi));
+        r.rapporti = g.rapporti;
+        r.verdetto = g.verdetto;
+        r.rumorosa = g.rumorosa;
+        if (g.rumorosa) {
+          const pc = (x) => `${Math.round(x * 100)}%`;
+          risultato.avvisi.push(`${scena.nome}: misura rumorosa, una versione varia tra i giri del ${pc(g.variazione)}, più dell'effetto misurato (${pc(Math.abs(1 - mediana(g.rapporti)))}): verdetto sospeso, chiudi gli altri programmi e ripeti`);
+        }
         if (!scena.frame) {
           const perFotogramma = (v) => mediana(r.giri.map((g) => g[v].misure && g[v].fotogrammi ? g[v].misure.screenshotMs / g[v].fotogrammi : NaN).filter(Number.isFinite));
           try {
@@ -204,16 +231,10 @@ export async function principale(argv = process.argv.slice(2)) {
       }
       // fedeltà e peso sul primo giro di ciascuna versione
       if (conservate.prima && conservate.dopo) {
-        if (scena.corso) {
-          r.fedelta = { traLoro: await fedeltaTraCartelle(conservate.dopo, conservate.prima) };
-          if (1 - r.fedelta.traLoro.medio > PERDITA_MASSIMA) risultato.avvisi.push(`${scena.nome}: il dopo differisce dal prima, SSIM medio ${r.fedelta.traLoro.medio.toFixed(5)}`);
-        } else {
-          const chiave = scena.chiave ?? scena.nome;
-          const misura = scena.frame ? (u) => fedeltaPng(u, chiave) : (u) => fedeltaVideo(u, chiave);
-          r.fedelta = { prima: await misura(conservate.prima), dopo: await misura(conservate.dopo) };
-          risultato.avvisi.push(...avvisiQualita({ scena: chiave, prima: r.fedelta.prima, dopo: r.fedelta.dopo }));
-          if (!scena.frame) r.peso = { prima: fs.statSync(conservate.prima).size, dopo: fs.statSync(conservate.dopo).size };
-        }
+        const q = await misuraQualita(scena, conservate);
+        r.fedelta = q.fedelta;
+        r.peso = q.peso;
+        risultato.avvisi.push(...q.avvisi);
       }
       for (const u of Object.values(conservate)) cancella(u);
     }

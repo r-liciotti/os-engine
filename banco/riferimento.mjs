@@ -56,6 +56,12 @@ function copiaValida(cartella, commit) {
   }
 }
 
+// Una copia è installata solo se npm ci è arrivato in fondo: node_modules da solo può essere il resto di un npm ci
+// interrotto (Ctrl+C, rete), che il banco riuserebbe con render falliti per moduli mancanti.
+const SEGNALE = '.banco-pronto';
+export const copiaInstallata = (cartella) => fs.existsSync(path.join(cartella, SEGNALE));
+export const segnaInstallata = (cartella) => fs.writeFileSync(path.join(cartella, SEGNALE), `${new Date().toISOString()}\n`);
+
 export async function preparaRiferimento(ref, radice, { log = console.error } = {}) {
   const { commit, breve } = risolviRiferimento(ref, radice);
   const cartella = path.join(CARTELLA_COPIE, breve);
@@ -66,9 +72,11 @@ export async function preparaRiferimento(ref, radice, { log = console.error } = 
     log(`[banco] copia di lavoro di ${ref} (${breve}) in ${cartella}`);
     git(radice, ['worktree', 'add', '--detach', cartella, commit]);
   }
-  if (!fs.existsSync(path.join(cartella, 'node_modules'))) {
+  if (!copiaInstallata(cartella)) {
     log(`[banco] npm ci nella copia di ${ref} (può richiedere un minuto)`);
+    fs.rmSync(path.join(cartella, SEGNALE), { force: true });
     execFileSync(process.execPath, [npmCli(), 'ci', '--no-audit', '--no-fund'], { cwd: cartella, stdio: ['ignore', 'ignore', 'inherit'] });
+    segnaInstallata(cartella);
   }
   // Strumenti: stessi della cartella attuale se le versioni coincidono; altrimenti una cartella propria, perché FFmpeg
   // ha un solo posto nella cartella strumenti e le due versioni se lo sovrascriverebbero a vicenda.
