@@ -170,7 +170,12 @@ test('FFmpeg LGPL', () => {
   assert.match(encoder, new RegExp(`\\s${h264}\\s`));
   assert.match(encoder, /\saac\s/);
   assert.match(encoder, /\slibmp3lame\s/); // voce-heygen.mp3 della skill dei videocorsi
-  assert.match(uscita(exe, ['-hide_banner', '-decoders']), /\slibvpx-vp9\s/);
+  const decoder = uscita(exe, ['-hide_banner', '-decoders']);
+  assert.match(decoder, /\slibvpx-vp9\s/);
+  // screenshot JPEG nei video: decodifica, media del mosso (tmix) e ricodifica dei fotogrammi col mosso
+  assert.match(decoder, /\smjpeg\s/);
+  assert.match(encoder, /\smjpeg\s/);
+  assert.match(uscita(exe, ['-hide_banner', '-filters']), /\stmix\s/);
 });
 
 // FFmpeg GPL da usare per il test del rifiuto: quello del PATH, solo se è davvero GPL (in CI di solito non c'è).
