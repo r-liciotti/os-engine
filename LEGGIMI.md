@@ -116,7 +116,7 @@ npm test
 OS_ENGINE_PESANTI=1 npm run test:pesanti   # anche i render completi e il Drone col mosso, un file alla volta
 ```
 
-In CI: `gh workflow run test.yml --ref main -f pesanti=true` per l'esecuzione pesante.
+In CI i test girano su Windows a ogni push su `main` e a ogni pull request; sul Mac solo sui tag di rilascio (`v*`) e sui lanci a mano, perché lo sviluppo avviene già sul Mac e i runner Mac di GitHub restano spesso in coda. Lancio a mano, su tutti e due i sistemi: `gh workflow run test.yml --ref main` (aggiungere `-f pesanti=true` per l'esecuzione pesante).
 
 Il confronto tra cartelle di fotogrammi è in `test/ssim.mjs` (`confrontaCartelle`, `soglia`); i riferimenti sono in `test/riferimenti/` (vedi il suo LEGGIMI). `test/strumenti.test.mjs` verifica Chrome, FFmpeg LGPL, l'encoder H.264 e la pulizia dei Chrome orfani.
 
