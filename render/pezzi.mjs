@@ -29,15 +29,6 @@ export function chiavePezzo({ impronta, da, a }, contesto) {
   return createHash('sha256').update(JSON.stringify({ v: 1, impronta, da, a, contesto })).digest('hex');
 }
 
-// Tracce audio che entrano in un pezzo: quelle che partono in [da, a); il primo pezzo prende anche quelle che partono
-// prima (daFotogramma negativo), l'ultimo anche quelle che partono dopo la fine.
-export function tracceDelPezzo(tracce, { da, a }, { primo, ultimo }) {
-  return tracce.filter((t) => {
-    const f = t.daFotogramma;
-    return (f >= da && f < a) || (primo && f < da) || (ultimo && f >= a);
-  });
-}
-
 // Con qualche nuovo tentativo, come il resto del motore: su Windows un file può restare bloccato per un attimo
 // (antivirus, file appena chiuso).
 const rimuovi = (f) => fs.rmSync(f, { force: true, maxRetries: 10, retryDelay: 100 });

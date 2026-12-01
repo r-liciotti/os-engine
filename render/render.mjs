@@ -15,7 +15,7 @@
 //   è l'hash di impronta, da, a e di ciò che il motore sa da sé (versioni di motore, Chrome e FFmpeg, sistema,
 //   composizione, props, dimensioni, fps, scala, argomenti dell'encoder). Si disegnano solo i pezzi mancanti, ognuno in
 //   un MP4 senza audio con la codifica di sempre (<chiave>.parziale.mp4, rinominato dopo aver contato i fotogrammi) e un
-//   .json con le sue tracce audio; poi tutti i pezzi si uniscono senza ricodificare (concat, -c copy) e l'audio si mixa
+//   .json con le tracce audio disegnate nei suoi fotogrammi; poi tutti i pezzi si uniscono senza ricodificare (concat, -c copy) e l'audio si mixa
 //   come nel video intero. Un render alla volta per cartella (.blocco con il pid); dopo un render riuscito nella cache
 //   restano solo i suoi pezzi. Chrome si avvia anche con tutti i pezzi in cache: servono durata e dimensioni.
 import { execFileSync, spawn } from 'node:child_process';
@@ -28,7 +28,7 @@ import { compila } from './compila.mjs';
 import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, percorsoFfprobe, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { mediaCampioni } from './media-campioni.mjs';
 import { creaMedia } from './png-media.mjs';
-import { apriCache, chiavePezzo, controllaPezzi, tracceDelPezzo } from './pezzi.mjs';
+import { apriCache, chiavePezzo, controllaPezzi } from './pezzi.mjs';
 import { processoVivo, rinomina, versioniStrumenti } from './strumenti.mjs';
 
 const ATTESE_RAF = 1; // requestAnimationFrame da attendere dopo il disegno (come il prototipo)
@@ -385,8 +385,11 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       }
       return [...viste.values()].sort((a, b) => a.daFotogramma - b.daFotogramma || a.src.localeCompare(b.src));
     };
+    // Svuota window.__audio in tutte le schede: dopo, l'elenco contiene solo le tracce disegnate da lì in poi
+    // (Audio si registra a ogni disegno). Per le tracce di un pezzo.
+    const azzeraTracceAudio = () => Promise.all(schede.map((s) => s.valuta('window.__audio = []; true')));
 
-    return await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props });
+    return await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props });
   } catch (e) {
     throw controllo.errore ?? e;
   } finally {
@@ -538,7 +541,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
   // Il blocco della cache si toglie sempre, anche se il render fallisce prima di partire.
   return conRender(
     parametri,
-    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure }) => {
+    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure }) => {
       const larghezza = Math.round(info.width * scala);
       const altezza = Math.round(info.height * scala);
       if (larghezza % 2 || altezza % 2) {
@@ -667,10 +670,13 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
         for (const v of mancanti) {
           const { parziale: filePezzo } = cartellaCache.file(v.chiave);
           pezzoInCorso = filePezzo;
+          // Le tracce di un pezzo sono quelle disegnate nei suoi fotogrammi (non quelle che vi iniziano: un Audio può
+          // iniziare in un pezzo e comparire solo in uno successivo). L'unione dei pezzi dà le stesse del render intero.
+          await azzeraTracceAudio();
           await codificaFotogrammi(Array.from({ length: v.a - v.da }, (_, i) => v.da + i), filePezzo);
           const n = contaPacchetti(filePezzo);
           if (n !== v.a - v.da) throw new Error(`Pezzo ${v.da}-${v.a}: FFmpeg ha scritto ${n} fotogrammi invece di ${v.a - v.da}`);
-          const proprie = tracceDelPezzo(await tracceAudio(), v, { primo: v.da === 0, ultimo: v.a === info.durationInFrames });
+          const proprie = await tracceAudio();
           fermo();
           await cartellaCache.salva(v.chiave, proprie);
           pezzoInCorso = null;

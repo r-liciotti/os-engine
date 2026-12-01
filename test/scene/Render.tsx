@@ -1,6 +1,6 @@
 // Composizioni sintetiche per i test del render (render/render.mjs).
 import React, { useLayoutEffect } from 'react';
-import { AbsoluteFill, Audio, CameraMotionBlur, Composition, Img, OffthreadVideo, registerRoot, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Audio, CameraMotionBlur, Composition, Img, OffthreadVideo, registerRoot, Sequence, staticFile, useCurrentFrame } from 'remotion';
 
 // Immagine e video di public/ con spazi e accenti nel nome: metà sinistra immagine (rossa), metà destra video (verde).
 const Accenti: React.FC = () => (
@@ -44,6 +44,17 @@ const Video60: React.FC = () => (
 const Marchio: React.FC<{ audio: boolean }> = ({ audio }) => (
   <AbsoluteFill style={{ background: '#E30613' }}>
     {audio ? <Audio src={staticFile('tono.wav')} /> : null}
+  </AbsoluteFill>
+);
+
+// Audio che inizia (daFotogramma 70) in un pezzo e si disegna solo da un altro (dal fotogramma 100): pezzi [0,50) [50,100) [100,150).
+const AudioTardivo: React.FC = () => (
+  <AbsoluteFill style={{ background: '#E30613' }}>
+    <Sequence from={100}>
+      <Sequence from={-30}>
+        <Audio src={staticFile('tono.wav')} />
+      </Sequence>
+    </Sequence>
   </AbsoluteFill>
 );
 
@@ -103,6 +114,7 @@ const Radice: React.FC = () => (
     <Composition id="Marchio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: false }} />
     <Composition id="MarchioMosso" component={MarchioMosso} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="MarchioAudio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
+    <Composition id="AudioTardivo" component={AudioTardivo} durationInFrames={150} fps={30} width={320} height={180} />
   </>
 );
 

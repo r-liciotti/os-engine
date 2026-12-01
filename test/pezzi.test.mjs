@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { apriCache, chiavePezzo, controllaPezzi, tracceDelPezzo } from '../render/pezzi.mjs';
+import { apriCache, chiavePezzo, controllaPezzi } from '../render/pezzi.mjs';
 
 const tmp = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-${nome}-`));
 
@@ -39,13 +39,6 @@ test('chiavePezzo: stabile e sensibile', () => {
   assert.notEqual(chiavePezzo({ ...base, da: 1 }, ctx), k);
   assert.notEqual(chiavePezzo({ ...base, a: 51 }, ctx), k);
   assert.notEqual(chiavePezzo(base, { scala: 2 }), k);
-});
-
-test('tracceDelPezzo: finestra e bordi', () => {
-  const tracce = [-5, 0, 49, 50, 150].map((daFotogramma) => ({ daFotogramma }));
-  const df = (t) => t.map((x) => x.daFotogramma);
-  assert.deepEqual(df(tracceDelPezzo(tracce, { da: 0, a: 50 }, { primo: true, ultimo: false })), [-5, 0, 49]);
-  assert.deepEqual(df(tracceDelPezzo(tracce, { da: 50, a: 150 }, { primo: false, ultimo: true })), [50, 150]);
 });
 
 test('apriCache: pezzo valido solo con video e tracce', async () => {

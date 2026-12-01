@@ -814,3 +814,54 @@ test('pezzi: riga di comando, file dei pezzi non valido', () => {
     cancella(dir);
   }
 });
+
+// Ampiezza massima (0-32767) dell'audio del file tra `da` e `a` secondi, mono s16.
+function piccoAudio(file, da, a) {
+  const pcm = ffmpeg(['-ss', String(da), '-t', String(a - da), '-i', file, '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', '-']);
+  let picco = 0;
+  for (let i = 0; i + 1 < pcm.length; i += 2) picco = Math.max(picco, Math.abs(pcm.readInt16LE(i)));
+  return picco;
+}
+
+// AudioTardivo: la traccia inizia al fotogramma 70 (secondo pezzo) ma si disegna solo dal 100 (terzo pezzo).
+// Nel render intero il tono (2 s) suona da 70/30 = 2,33 s a 4,33 s: il video a pezzi deve averlo uguale.
+// Si confronta il profilo (silenzio prima e dopo, suono in mezzo) e non i campioni: l'AAC non è deterministico
+// tra due codifiche, il punto d'inizio sì (un tono dove non c'è dà un picco di migliaia, il silenzio 0).
+test('pezzi: traccia audio disegnata in un pezzo dopo quello del suo inizio', async (t) => {
+  const cache = temporanea('cache');
+  const finestre = [[0.2, 2.2], [2.5, 4.2], [4.5, 4.9]];
+  const profilo = (uscita) => finestre.map(([da, a]) => piccoAudio(uscita, da, a));
+  const controlla = (uscita, nome) => {
+    const audio = sonda(uscita).find((s) => s.codec_type === 'audio');
+    assert.ok(audio, `${nome}: audio mancante`);
+    assert.ok(Math.abs(Number(audio.duration) - 5) <= 0.1, `${nome}: durata audio ${audio.duration}`);
+    const [prima, durante, dopo] = profilo(uscita);
+    t.diagnostic(`${nome}: picchi ${prima} / ${durante} / ${dopo}`);
+    assert.ok(prima < 100 && dopo < 100, `${nome}: suono fuori dal tono (${prima}, ${dopo})`);
+    assert.ok(durante > 3000, `${nome}: tono assente tra 2,5 e 4,2 s (picco ${durante})`);
+  };
+  const intero = await renderQuadro('AudioTardivo');
+  try {
+    controlla(intero.uscita, 'render intero');
+  } finally {
+    cancella(intero.dir);
+  }
+  const passi = [
+    ['cache vuota', P, { riusati: 0, rifatti: 3 }],
+    ['tutto in cache', P, { riusati: 3, rifatti: 0 }],
+    ['pezzo di mezzo cambiato', P.map((p, i) => (i === 1 ? { ...p, impronta: 'b2' } : p)), { riusati: 2, rifatti: 1 }],
+  ];
+  try {
+    for (const [nome, pezzi, atteso] of passi) {
+      const { dir, uscita, r } = await renderQuadro('AudioTardivo', { pezzi, cache });
+      try {
+        assert.deepEqual(r.pezzi, atteso, nome);
+        controlla(uscita, nome);
+      } finally {
+        cancella(dir);
+      }
+    }
+  } finally {
+    cancella(cache);
+  }
+});
