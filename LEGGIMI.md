@@ -21,7 +21,8 @@ Nei progetti che usano os-engine come dipendenza, al posto di `npm run strumenti
 
 ```
 os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5]
-                 [--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--avanzamento json]
+                 [--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N]
+                 [--pezzi file.json --cache cartella] [--avanzamento json]
 ```
 
 - `<ingresso>` è il file delle scene che chiama `registerRoot`, `<composizione>` l'`id` di una `<Composition>`.
@@ -31,6 +32,7 @@ os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir
 - `--schede` (predefinito 4) e `--processi` (predefinito 1): schede di Chrome che disegnano in parallelo e processi Chrome su cui sono distribuite.
 - `--attesa`: limite, in secondi, di ogni chiamata a Chrome, screenshot compreso. Predefinito `OS_ENGINE_ATTESA_S`, altrimenti 300. Alzarlo se più render girano insieme su un computer lento.
 - `--mbit`: bitrate del video sul Mac, in Mbit/s (predefinito 1). Basta per slide, testi e avatar (il corso elite dei videocorsi pesa come su Windows e si vede uguale a quello a 10 Mbit/s); per video con molto movimento continuo (riprese, movimenti di camera, particelle) alzarlo, per esempio a 6-10. Su Windows non conta: l'encoder lavora a qualità costante e si adatta da solo.
+- `--pezzi` e `--cache` (insieme, solo per i video): file JSON con l'elenco dei pezzi e cartella della cache; vedi [Video per pezzi con cache](#video-per-pezzi-con-cache).
 - `--avanzamento json`: righe JSON su stdout (`{"tipo":"avanzamento",…}`, poi `{"tipo":"fine",…}`) al posto della barra su stderr.
 - Codici d'uscita: 0 riuscito, 1 errore, 2 argomenti sbagliati, 130/143 interrotto (Ctrl+C / SIGTERM).
 
@@ -40,13 +42,14 @@ os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir
 import { renderVideo, renderFotogrammi } from 'os-engine/render';
 import { avviaAnteprima } from 'os-engine/anteprima';
 
-await renderVideo({ ingresso, composizione, uscita, props, publicDir, scala, schede, processi, attesaS, mbit, suAvanzamento });
+await renderVideo({ ingresso, composizione, uscita, props, publicDir, scala, schede, processi, attesaS, mbit, pezzi, cache, suAvanzamento });
 await renderFotogrammi({ ingresso, composizione, fotogrammi: [0, 30], cartella, props, publicDir, scala, schede, processi, attesaS, suAvanzamento });
 const { url, chiudi } = await avviaAnteprima({ ingresso, composizione, publicDir, props });
 ```
 
 - `suAvanzamento({ fatti, totale, percentuale, trascorsoS, restanteS, campioni })` viene chiamata la prima volta solo dopo la compilazione e il caricamento della pagina, poi a ogni fotogramma.
 - `attesaS` come `--attesa`, `mbit` (solo `renderVideo`) come `--mbit`.
+- `pezzi` e `cache` (solo `renderVideo`, insieme) come `--pezzi` e `--cache`; il risultato ha in più `pezzi: { riusati, rifatti }`.
 - Altri moduli: `os-engine/strumenti`, `os-engine/chrome`, `os-engine/ffmpeg` (`ffmpeg()`, `durataAudio()`), `os-engine/compila`, `os-engine/strumenti-test` (confronto SSIM, solo per i test).
 
 ### File di uscita
@@ -54,6 +57,21 @@ const { url, chiudi } = await avviaAnteprima({ ingresso, composizione, publicDir
 Il video si scrive in `<nome>.parziale<est>` (per esempio `corso.parziale.mp4`) e, se ci sono tracce audio, in `<nome>.parziale-audio<est>`; prende il nome definitivo solo a fine render. Un render interrotto normalmente cancella i parziali; un kill brusco (processo terminato a forza) può lasciarli: si possono cancellare, e il render successivo con la stessa uscita li sovrascrive.
 
 Il video è H.264 yuv420p con colori BT.709 (etichettati nel file), un fotogramma chiave ogni 2 secondi e l'indice `moov` all'inizio; l'audio è AAC 192 kbit/s.
+
+### Video per pezzi con cache
+
+Per rifare solo la parte di un video lungo che è cambiata (un corso con decine di scene, ritoccato una scena alla volta), il chiamante divide la composizione in **pezzi** e dà una **cartella di cache**:
+
+```json
+[{ "da": 0, "a": 450, "impronta": "…" }, { "da": 450, "a": 1200, "impronta": "…" }]
+```
+
+- Un pezzo sono i fotogrammi `[da, a)`. I pezzi vanno in ordine, dal fotogramma 0 alla fine della composizione, senza buchi né sovrapposizioni; altrimenti errore (`pezzi: …`) prima di disegnare un solo fotogramma.
+- **L'impronta la decide il chiamante e ne risponde lui**: una stringa (di solito un hash) che cambia quando cambia qualunque cosa che modifica i pixel di quel pezzo (file della scena, dati, risorse, scene vicine se ci sono transizioni). Il motore non legge le scene: un'impronta che non cambia quando dovrebbe dà un video con il pezzo vecchio.
+- **Chiave del pezzo** (nome del file in cache): hash SHA-256 di impronta, `da`, `a` e di tutto ciò che il motore sa da sé e che cambia pixel o codifica: versione di os-engine, versioni di Chrome e FFmpeg (`render/versioni-strumenti.json`), `OS_ENGINE_CHROME`/`OS_ENGINE_FFMPEG`, sistema operativo e architettura, composizione, `props`, dimensioni, fps, `scala`, argomenti dell'encoder (`mbit` compreso) e filtro dei colori.
+- **Render:** Chrome si avvia sempre (servono durata e dimensioni della composizione, anche con tutti i pezzi in cache: qualche secondo). Si disegnano solo i pezzi mancanti, ciascuno in un suo MP4 senza audio (stessa codifica del video intero, un fotogramma chiave all'inizio), più un `.json` con le tracce audio che partono nel pezzo. Poi i pezzi si uniscono in ordine **senza ricodificare** (demuxer `concat` di FFmpeg, `-c copy`) e l'audio si mixa come per il video intero. `suAvanzamento` conta solo i fotogrammi da disegnare (con tutto in cache: `totale` 0, `percentuale` 100).
+- **Cache:** `<chiave>.mp4` + `<chiave>.json` per pezzo. Un pezzo si scrive in `<chiave>.parziale.mp4` e si rinomina solo dopo aver controllato il numero dei fotogrammi: un pezzo interrotto non resta mai valido. Dopo un render riuscito nella cartella restano solo i pezzi di quel render: usare **una cartella di cache per file di uscita** (bozza e finale con cartelle diverse, o si cancellano i pezzi a vicenda). Un file che non si riesce a cancellare (Windows: antivirus, file aperto) resta lì, senza far fallire il render.
+- **Un render alla volta per cartella:** il file `.blocco` con il pid del render; un secondo render sulla stessa cartella si ferma subito con «Cartella della cache in uso da un altro render». Un blocco lasciato da un processo morto si sostituisce da solo.
 
 ### Video nelle scene
 

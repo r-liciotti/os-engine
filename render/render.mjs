@@ -10,17 +10,26 @@
 //   a fine render le tracce di window.__audio (raccolte da tutte le schede) si mixano nel file, che solo allora
 //   prende il nome definitivo;
 // - interruzione (SIGINT/SIGTERM) o errore: Chrome chiuso, FFmpeg fermato, parziali e cartella temporanea cancellati.
-import { spawn } from 'node:child_process';
+// - video per pezzi con cache (`pezzi` + `cache`, pezzi.mjs): il chiamante divide la composizione in pezzi [da, a)
+//   contigui, ciascuno con un'impronta che risponde lui di cambiare quando cambiano i pixel del pezzo. La chiave in cache
+//   è l'hash di impronta, da, a e di ciò che il motore sa da sé (versioni di motore, Chrome e FFmpeg, sistema,
+//   composizione, props, dimensioni, fps, scala, argomenti dell'encoder). Si disegnano solo i pezzi mancanti, ognuno in
+//   un MP4 senza audio con la codifica di sempre (<chiave>.parziale.mp4, rinominato dopo aver contato i fotogrammi) e un
+//   .json con le sue tracce audio; poi tutti i pezzi si uniscono senza ricodificare (concat, -c copy) e l'audio si mixa
+//   come nel video intero. Un render alla volta per cartella (.blocco con il pid); dopo un render riuscito nella cache
+//   restano solo i suoi pezzi. Chrome si avvia anche con tutti i pezzi in cache: servono durata e dimensioni.
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { avviaChrome, pulisciOrfani } from './chrome.mjs';
 import { compila } from './compila.mjs';
-import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, percorsoFfprobe, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { mediaCampioni } from './media-campioni.mjs';
 import { creaMedia } from './png-media.mjs';
-import { processoVivo, rinomina } from './strumenti.mjs';
+import { apriCache, chiavePezzo, controllaPezzi, tracceDelPezzo } from './pezzi.mjs';
+import { processoVivo, rinomina, versioniStrumenti } from './strumenti.mjs';
 
 const ATTESE_RAF = 1; // requestAnimationFrame da attendere dopo il disegno (come il prototipo)
 const ATTESA_PAGINA_MIN_MS = 60000;
@@ -377,7 +386,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       return [...viste.values()].sort((a, b) => a.daFotogramma - b.daFotogramma || a.src.localeCompare(b.src));
     };
 
-    return await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure, composizione: p.composizione });
+    return await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props });
   } catch (e) {
     throw controllo.errore ?? e;
   } finally {
@@ -412,7 +421,7 @@ function creaAvanzamento(totale, suAvanzamento) {
     suAvanzamento({
       fatti: stato.fatti,
       totale,
-      percentuale: +((stato.fatti / totale) * 100).toFixed(1),
+      percentuale: totale > 0 ? +((stato.fatti / totale) * 100).toFixed(1) : 100, // totale 0: tutti i pezzi in cache
       trascorsoS: +trascorso.toFixed(1),
       restanteS: restante == null ? null : +restante.toFixed(1),
       campioni: stato.campioni,
@@ -479,14 +488,31 @@ function filtroAudio(tracce, fps, durata) {
   return [...parti, mix, `[m]apad,atrim=end=${durata.toFixed(6)}[audio]`].join(';');
 }
 
+// Pacchetti (fotogrammi codificati) del flusso video di un file.
+function contaPacchetti(file) {
+  const out = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', file], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+  return Number(out.toString().trim());
+}
+
+// Riga del file di elenco del demuxer concat: tra apici singoli, un apice dentro il percorso diventa '\''.
+const rigaConcat = (file) => `file '${file.replace(/'/g, "'\\''")}'\n`;
+
+let versioneMotore;
+const leggiVersioneMotore = () => (versioneMotore ??= JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+
 // Video MP4 (H.264 del sistema operativo, yuv420p BT.709 con le etichette di colore, un fotogramma chiave ogni 2 s,
 // indice moov all'inizio per la riproduzione progressiva sul web) della composizione, con l'audio delle scene se ce n'è.
 // Scrive in <uscita senza estensione>.parziale<estensione> e rinomina solo a fine riuscita.
 // `mbit`: bitrate del video sul Mac (predefinito 1 Mbit/s, adatto a slide e avatar; alzarlo per video con molto
 // movimento continuo). Su Windows non conta: l'encoder lavora a qualità costante.
-export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, ...parametri }) {
+// `pezzi` e `cache` (insieme): video per pezzi con cache, vedi i commenti in testa al file.
+export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezzi, cache, ...parametri }) {
   if (!uscita) throw new Error('uscita mancante: il file video da scrivere');
   controllaMbit(mbit);
+  if ((pezzi == null) !== (cache == null)) throw new Error('pezzi e cache vanno dati insieme (o nessuno dei due)');
   uscita = path.resolve(uscita);
   const est = path.extname(uscita) || '.mp4';
   const radice = uscita.slice(0, uscita.length - path.extname(uscita).length);
@@ -494,104 +520,181 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, ...p
   const parzialeAudio = `${radice}.parziale-audio${est}`;
   const inizio = Date.now();
   let riuscito = false;
+  // Pezzo in codifica nella cache: a render fallito o interrotto si cancella (un pezzo incompleto non resta mai).
+  let pezzoInCorso = null;
   const cancellaParziali = () => {
+    try {
+      if (pezzoInCorso) fs.rmSync(pezzoInCorso, { force: true, maxRetries: 10, retryDelay: 100 });
+    } catch {} // lo toglie comunque la prossima apertura della cache
     if (riuscito) return;
     for (const f of [parziale, parzialeAudio]) fs.rmSync(f, { force: true, maxRetries: 10, retryDelay: 100 });
   };
+  // Pezzi e cache si controllano prima di compilare e di avviare Chrome (la durata della composizione si confronta dopo).
+  let cartellaCache = null;
+  if (pezzi != null) {
+    controllaPezzi(pezzi);
+    cartellaCache = apriCache(path.resolve(cache));
+  }
+  // Il blocco della cache si toglie sempre, anche se il render fallisce prima di partire.
   return conRender(
     parametri,
-    async ({ info, scala, schede, publicDir, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure }) => {
+    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, controllo, fermo, fase, misure }) => {
       const larghezza = Math.round(info.width * scala);
       const altezza = Math.round(info.height * scala);
       if (larghezza % 2 || altezza % 2) {
         throw new Error(`Dimensioni del video ${larghezza}×${altezza}: H.264 yuv420p richiede larghezza e altezza pari (cambia scala o dimensioni)`);
       }
+      if (cartellaCache) controllaPezzi(pezzi, info.durationInFrames);
       verificaLicenzaFfmpeg();
       fs.mkdirSync(path.dirname(uscita), { recursive: true });
 
-      const ff = spawn(
-        percorsoFfmpeg(),
-        ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'mjpeg', '-i', '-',
-          '-vf', FILTRO_BT709, ...codificatoreH264(info.fps, { mbit }), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', parziale],
-        { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
-      );
-      controllo.figli.add(ff);
-      let stderr = '';
-      ff.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });
-      ff.stdin.on('error', () => {}); // EPIPE se FFmpeg esce prima: l'errore vero arriva da 'close'
-      const chiuso = new Promise((r) => {
-        ff.on('error', (e) => r({ errore: e }));
-        ff.on('close', (codice, segnale) => r({ codice, segnale }));
-      });
-      chiuso.then(({ codice, errore }) => {
-        if (errore || codice !== 0) {
-          const motivo = errore ? errore.message : `codice ${codice}`;
-          // durante i fotogrammi un'uscita di FFmpeg è sempre un errore: si fermano le schede
-          if (!controllo.fineFotogrammi) {
-            const e = new Error(`FFmpeg si è fermato durante il render (${motivo}):\n${stderr.trim()}`);
-            for (const c of controllo.connessioni) c.chiudi();
-            controllo.errore ??= e;
+      let avanz;
+      // Fotogrammi `elenco` della composizione, in ordine, in un video senza audio `file` (un FFmpeg per chiamata).
+      const codificaFotogrammi = async (elenco, file) => {
+        const ff = spawn(
+          percorsoFfmpeg(),
+          ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'mjpeg', '-i', '-',
+            '-vf', FILTRO_BT709, ...codificatoreH264(info.fps, { mbit }), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file],
+          { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
+        );
+        controllo.figli.add(ff);
+        let stderr = '';
+        ff.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });
+        ff.stdin.on('error', () => {}); // EPIPE se FFmpeg esce prima: l'errore vero arriva da 'close'
+        const chiuso = new Promise((r) => {
+          ff.on('error', (e) => r({ errore: e }));
+          ff.on('close', (codice, segnale) => r({ codice, segnale }));
+        });
+        let fineFotogrammi = false;
+        chiuso.then(({ codice, errore }) => {
+          if (errore || codice !== 0) {
+            const motivo = errore ? errore.message : `codice ${codice}`;
+            // durante i fotogrammi un'uscita di FFmpeg è sempre un errore: si fermano le schede
+            if (!fineFotogrammi) {
+              const e = new Error(`FFmpeg si è fermato durante il render (${motivo}):\n${stderr.trim()}`);
+              for (const c of controllo.connessioni) c.chiudi();
+              controllo.errore ??= e;
+            }
           }
-        }
-      });
+        });
 
-      const avanz = creaAvanzamento(info.durationInFrames, suAvanzamento);
-      avanz.avvisa();
-      // Fotogrammi pronti in attesa di quelli prima (FFmpeg li vuole in ordine). Al massimo LIMITE fotogrammi avanti
-      // rispetto al prossimo da scrivere: se una scheda resta indietro su k (screenshot lento), le altre si fermano
-      // invece di accumulare JPEG (0,1-1,5 MB l'uno a 1080p) per minuti. Nessun blocco possibile: i fotogrammi prima di f
-      // sono già tutti assegnati ad altre schede.
-      const LIMITE = 2 * schede + 2;
-      const pronti = new Map();
-      let daScrivere = 0;
-      let segnalaAvanzamento;
-      let avanzato = new Promise((r) => { segnalaAvanzamento = r; });
-      const scriviInOrdine = () => {
-        const prima = daScrivere;
-        while (pronti.has(daScrivere)) {
-          ff.stdin.write(pronti.get(daScrivere));
-          pronti.delete(daScrivere);
-          daScrivere++;
-        }
-        if (daScrivere !== prima) {
-          segnalaAvanzamento();
-          avanzato = new Promise((r) => { segnalaAvanzamento = r; });
-        }
-      };
-      const attendiPosto = async (f) => {
-        while (f - daScrivere >= LIMITE) {
+        // Fotogrammi pronti in attesa di quelli prima (FFmpeg li vuole in ordine), per posizione nell'elenco. Al massimo
+        // LIMITE fotogrammi avanti rispetto al prossimo da scrivere: se una scheda resta indietro su k (screenshot lento),
+        // le altre si fermano invece di accumulare JPEG (0,1-1,5 MB l'uno a 1080p) per minuti. Nessun blocco possibile:
+        // i fotogrammi prima di f sono già tutti assegnati ad altre schede.
+        const LIMITE = 2 * schede + 2;
+        const pronti = new Map();
+        let daScrivere = 0;
+        let segnalaAvanzamento;
+        let avanzato = new Promise((r) => { segnalaAvanzamento = r; });
+        const scriviInOrdine = () => {
+          const prima = daScrivere;
+          while (pronti.has(daScrivere)) {
+            ff.stdin.write(pronti.get(daScrivere));
+            pronti.delete(daScrivere);
+            daScrivere++;
+          }
+          if (daScrivere !== prima) {
+            segnalaAvanzamento();
+            avanzato = new Promise((r) => { segnalaAvanzamento = r; });
+          }
+        };
+        const attendiPosto = async (indice) => {
+          while (indice - daScrivere >= LIMITE) {
+            fermo();
+            await Promise.race([avanzato, chiuso, controllo.interrotto]);
+          }
+        };
+        // Se FFmpeg è indietro (stdin pieno) le schede aspettano prima di prendere un altro fotogramma:
+        // un'unica attesa di 'drain' condivisa da tutte le schede (un ascoltatore solo, anche con molte schede).
+        let drenaggio = null;
+        const attendiFfmpeg = () => {
+          if (!ff.stdin.writableNeedDrain) return null;
+          drenaggio ??= Promise.race([new Promise((r) => ff.stdin.once('drain', r)), chiuso, controllo.interrotto]).finally(() => { drenaggio = null; });
+          return drenaggio;
+        };
+
+        await perOgniFotogramma(elenco, async (s, f, indice) => {
+          await attendiPosto(indice);
+          await attendiFfmpeg();
           fermo();
-          await Promise.race([avanzato, chiuso, controllo.interrotto]);
+          const buf = await fotogramma(s, f, avanz.campione);
+          fermo();
+          pronti.set(indice, buf);
+          scriviInOrdine();
+          avanz.fatto();
+        });
+        fineFotogrammi = true;
+        ff.stdin.end();
+        const fine = await chiuso;
+        controllo.figli.delete(ff);
+        fermo();
+        if (fine.errore || fine.codice !== 0) {
+          throw new Error(`FFmpeg non ha scritto il video (${fine.errore?.message ?? `codice ${fine.codice}`}):\n${stderr.trim()}`);
         }
       };
-      // Se FFmpeg è indietro (stdin pieno) le schede aspettano prima di prendere un altro fotogramma:
-      // un'unica attesa di 'drain' condivisa da tutte le schede (un ascoltatore solo, anche con molte schede).
-      let drenaggio = null;
-      const attendiFfmpeg = () => {
-        if (!ff.stdin.writableNeedDrain) return null;
-        drenaggio ??= Promise.race([new Promise((r) => ff.stdin.once('drain', r)), chiuso, controllo.interrotto]).finally(() => { drenaggio = null; });
-        return drenaggio;
-      };
 
-      await perOgniFotogramma([...Array(info.durationInFrames).keys()], async (s, f) => {
-        await attendiPosto(f);
-        await attendiFfmpeg();
+      let tracce;
+      let risultatoPezzi;
+      if (!cartellaCache) {
+        avanz = creaAvanzamento(info.durationInFrames, suAvanzamento);
+        avanz.avvisa();
+        await codificaFotogrammi([...Array(info.durationInFrames).keys()], parziale);
+        fase('fotogrammi');
+        tracce = await tracceAudio();
+      } else {
+        const contesto = {
+          motore: leggiVersioneMotore(),
+          strumenti: versioniStrumenti(),
+          percorsi: { ffmpeg: process.env.OS_ENGINE_FFMPEG ?? null, chrome: process.env.OS_ENGINE_CHROME ?? null },
+          sistema: process.platform,
+          arch: process.arch,
+          composizione,
+          props,
+          larghezza,
+          altezza,
+          fps: info.fps,
+          scala,
+          codifica: [...codificatoreH264(info.fps, { mbit }), FILTRO_BT709, ...ETICHETTE_BT709],
+        };
+        const voci = pezzi.map((p) => {
+          const chiave = chiavePezzo(p, contesto);
+          return { da: p.da, a: p.a, chiave, salvato: cartellaCache.pezzo(chiave) };
+        });
+        const mancanti = voci.filter((v) => !v.salvato);
+        avanz = creaAvanzamento(mancanti.reduce((n, v) => n + v.a - v.da, 0), suAvanzamento);
+        avanz.avvisa();
+        for (const v of mancanti) {
+          const { parziale: filePezzo } = cartellaCache.file(v.chiave);
+          pezzoInCorso = filePezzo;
+          await codificaFotogrammi(Array.from({ length: v.a - v.da }, (_, i) => v.da + i), filePezzo);
+          const n = contaPacchetti(filePezzo);
+          if (n !== v.a - v.da) throw new Error(`Pezzo ${v.da}-${v.a}: FFmpeg ha scritto ${n} fotogrammi invece di ${v.a - v.da}`);
+          const proprie = tracceDelPezzo(await tracceAudio(), v, { primo: v.da === 0, ultimo: v.a === info.durationInFrames });
+          fermo();
+          await cartellaCache.salva(v.chiave, proprie);
+          pezzoInCorso = null;
+          v.salvato = { video: cartellaCache.file(v.chiave).video, tracce: proprie };
+        }
+        fase('fotogrammi');
+
+        // Unione senza ricodifica: ogni pezzo inizia con un fotogramma chiave e ha la stessa codifica.
+        const elenco = path.join(dir, 'pezzi.txt');
+        fs.writeFileSync(elenco, voci.map((v) => rigaConcat(v.salvato.video)).join(''));
+        try {
+          ffmpeg(['-f', 'concat', '-safe', '0', '-i', elenco, '-c', 'copy', '-movflags', '+faststart', parziale]);
+        } catch (e) {
+          throw new Error(`Unione dei pezzi non riuscita:\n${e.stderr?.toString().trim() || e.message}`, { cause: e });
+        }
         fermo();
-        const buf = await fotogramma(s, f, avanz.campione);
-        fermo();
-        pronti.set(f, buf);
-        scriviInOrdine();
-        avanz.fatto();
-      });
-      fase('fotogrammi');
-      const tracce = await tracceAudio();
-      controllo.fineFotogrammi = true;
-      ff.stdin.end();
-      const fine = await chiuso;
-      controllo.figli.delete(ff);
-      fermo();
-      if (fine.errore || fine.codice !== 0) {
-        throw new Error(`FFmpeg non ha scritto il video (${fine.errore?.message ?? `codice ${fine.codice}`}):\n${stderr.trim()}`);
+        const n = contaPacchetti(parziale);
+        if (n !== info.durationInFrames) throw new Error(`Unione dei pezzi: ${n} fotogrammi invece di ${info.durationInFrames}`);
+
+        // Tracce di tutti i pezzi, senza doppioni e nell'ordine di tracceAudio.
+        const viste = new Map();
+        for (const v of voci) for (const t of v.salvato.tracce) viste.set(JSON.stringify([t.src, t.daFotogramma, t.startFrom]), t);
+        tracce = [...viste.values()].sort((a, b) => a.daFotogramma - b.daFotogramma || a.src.localeCompare(b.src));
+        risultatoPezzi = { riusati: voci.length - mancanti.length, rifatti: mancanti.length, chiavi: new Set(voci.map((v) => v.chiave)) };
       }
 
       if (tracce.length) {
@@ -617,25 +720,33 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, ...p
       }
       fase('chiusura FFmpeg e audio');
       riuscito = true;
-      return { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure, screenshot: 'jpeg' };
+      const risultato = { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure, screenshot: 'jpeg' };
+      if (!risultatoPezzi) return risultato;
+      // Nella cache restano solo i pezzi di questo render; una pulizia non riuscita non è un errore del render.
+      try {
+        cartellaCache.pulisci(risultatoPezzi.chiavi);
+      } catch {}
+      return { ...risultato, pezzi: { riusati: risultatoPezzi.riusati, rifatti: risultatoPezzi.rifatti } };
     },
     cancellaParziali,
     { formato: 'jpeg' },
-  );
+  ).finally(() => cartellaCache?.chiudi());
 }
 
 // ---------- Riga di comando ----------
 const USO =
   'Uso: os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5] ' +
-  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--avanzamento json]\n' +
+  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--pezzi file.json --cache cartella] [--avanzamento json]\n' +
   '  con --frame, <uscita> è la cartella dei PNG fNNNNN.png\n' +
+  '  --pezzi e --cache (insieme, solo per i video): file JSON con l\'elenco dei pezzi [{ "da", "a", "impronta" }] e cartella\n' +
+  '    della cache; si rifanno solo i pezzi che non sono in cache e si uniscono senza ricodificare\n' +
   '  --attesa: limite di ogni chiamata a Chrome, screenshot compreso (predefinito OS_ENGINE_ATTESA_S, altrimenti 300)\n' +
   `  --mbit: bitrate del video sul Mac in Mbit/s (predefinito ${MBIT_MAC}; alzarlo per video con molto movimento; su Windows non conta)`;
 
 function leggiArgomenti(argv) {
   const posizionali = [];
   const opzioni = {};
-  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--mbit', '--avanzamento']);
+  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--mbit', '--pezzi', '--cache', '--avanzamento']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') return { aiuto: true };
@@ -662,6 +773,23 @@ function leggiArgomenti(argv) {
       throw new Error(`--props non è JSON valido: ${e.message}`);
     }
   }
+  let pezzi;
+  if (opzioni.pezzi !== undefined) {
+    let testo;
+    try {
+      testo = fs.readFileSync(opzioni.pezzi, 'utf8');
+    } catch (e) {
+      throw new Error(`--pezzi: file non leggibile: ${e.message}`);
+    }
+    try {
+      pezzi = JSON.parse(testo);
+    } catch (e) {
+      throw new Error(`--pezzi: ${opzioni.pezzi} non è JSON valido: ${e.message}`);
+    }
+    if (!Array.isArray(pezzi)) throw new Error(`--pezzi: ${opzioni.pezzi} deve contenere un elenco (array) di pezzi`);
+  }
+  if ((opzioni.pezzi === undefined) !== (opzioni.cache === undefined)) throw new Error('--pezzi e --cache vanno dati insieme');
+  if (pezzi && opzioni.frame !== undefined) throw new Error('--pezzi e --cache valgono solo per i video, non con --frame');
   if (opzioni.avanzamento !== undefined && opzioni.avanzamento !== 'json') throw new Error(`--avanzamento accetta solo "json": ${opzioni.avanzamento}`);
   const frame = opzioni.frame?.split(',').map((v) => {
     const n = Number(v.trim());
@@ -680,6 +808,8 @@ function leggiArgomenti(argv) {
     processi: numero('processi'),
     attesaS: numero('attesa'),
     mbit: numero('mbit'),
+    pezzi,
+    cache: opzioni.cache,
     json: opzioni.avanzamento === 'json',
   };
 }
@@ -711,7 +841,7 @@ function stampante(scena, json) {
       if (!fine && a.fatti < a.totale && ora - ultimaStampa < 200) return;
       ultimaStampa = ora;
       const larghezza = 24;
-      const pieni = Math.round((a.fatti / a.totale) * larghezza);
+      const pieni = Math.round((a.totale > 0 ? a.fatti / a.totale : 1) * larghezza);
       process.stderr.write(`\r[${'█'.repeat(pieni)}${'░'.repeat(larghezza - pieni)}] ${testo}\x1b[K${a.fatti === a.totale ? '\n' : ''}`);
     } else {
       const passo = Math.floor(a.percentuale / 5);
@@ -748,7 +878,7 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
       if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, file })}\n`);
       else process.stderr.write(`${file.length} fotogrammi in ${path.resolve(a.uscita)}\n`);
     } else {
-      const r = await renderVideo({ ...comuni, uscita: a.uscita, ...(a.mbit === undefined ? {} : { mbit: a.mbit }) });
+      const r = await renderVideo({ ...comuni, uscita: a.uscita, ...(a.mbit === undefined ? {} : { mbit: a.mbit }), ...(a.pezzi ? { pezzi: a.pezzi, cache: a.cache } : {}) });
       if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, uscita: path.resolve(a.uscita), ...r })}\n`);
       else {
         const m = r.misure;
@@ -757,7 +887,8 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
           `${a.composizione}: ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s → ${path.resolve(a.uscita)}\n` +
             `  fasi (s): ${Object.entries(m.fasi).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ')}\n` +
             `  per fotogramma, somma sulle schede (ms): disegno ${perFotogramma(m.disegnoMs)} · screenshot ${perFotogramma(m.screenshotMs)}` +
-            `${m.mediaMs ? ` · media campioni ${perFotogramma(m.mediaMs)}` : ''}\n`,
+            `${m.mediaMs ? ` · media campioni ${perFotogramma(m.mediaMs)}` : ''}\n` +
+            `${r.pezzi ? `  pezzi: ${r.pezzi.riusati} riusati dalla cache, ${r.pezzi.rifatti} rifatti\n` : ''}`,
         );
       }
     }

@@ -92,3 +92,22 @@ test('apriCache: pulizia', async () => {
   c.chiudi();
   assert.ok(!fs.existsSync(path.join(cartella, '.blocco')));
 });
+
+// Un file che non si riesce a cancellare (qui: cartella in sola lettura; su Windows: antivirus, file ancora aperto)
+// non deve far fallire la pulizia dopo un render riuscito, né la chiusura.
+test('apriCache: pulizia e chiusura non falliscono se un file non si cancella', {
+  skip: (process.platform === 'win32' && 'permessi POSIX') || (process.getuid?.() === 0 && 'root ignora i permessi'),
+}, async () => {
+  const cartella = tmp('pezzi');
+  const c = apriCache(cartella);
+  fs.writeFileSync(c.file('vecchio').parziale, 'x');
+  await c.salva('vecchio', []);
+  fs.chmodSync(cartella, 0o555);
+  try {
+    assert.doesNotThrow(() => c.pulisci(new Set()));
+    assert.doesNotThrow(() => c.chiudi());
+    assert.ok(fs.existsSync(c.file('vecchio').video));
+  } finally {
+    fs.chmodSync(cartella, 0o755);
+  }
+});

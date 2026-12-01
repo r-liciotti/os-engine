@@ -616,3 +616,201 @@ test('tempi dei video completi', { skip: PESANTI }, async (t) => {
     cancella(pub);
   }
 });
+
+// ---------- Video per pezzi con cache ----------
+const P = [{ da: 0, a: 50, impronta: 'a' }, { da: 50, a: 100, impronta: 'b' }, { da: 100, a: 150, impronta: 'c' }];
+
+// Pacchetti (fotogrammi codificati) del flusso video.
+function contaPacchetti(file) {
+  const out = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', file]);
+  return Number(out.toString().trim());
+}
+
+// Tempi (s) dei fotogrammi chiave del flusso video (parseFloat: le righe dei fotogrammi finiscono con una virgola).
+function chiavi(file) {
+  const out = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-skip_frame', 'nokey', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', file]);
+  return out.toString().split(/\r?\n/).filter(Boolean).map(parseFloat);
+}
+
+// Tempi (s) di tutti i pacchetti video, in ordine di presentazione.
+function tempiPacchetti(file) {
+  const out = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', file]);
+  return out.toString().split(/\r?\n/).filter(Boolean).map(parseFloat).sort((a, b) => a - b);
+}
+
+const fileCache = (cache, est) => fs.readdirSync(cache).filter((n) => n.endsWith(est));
+
+test('pezzi: video come il render intero', async (t) => {
+  const cache = temporanea('cache');
+  const { dir, uscita, r } = await renderQuadro('MarchioAudio', { pezzi: P, cache });
+  try {
+    assert.deepEqual(r.pezzi, { riusati: 0, rifatti: 3 });
+    controllaVideoMarchio(t, uscita, 'MarchioAudio a pezzi');
+    assert.equal(contaPacchetti(uscita), 150);
+    const flussi = sonda(uscita);
+    const video = flussi.find((s) => s.codec_type === 'video');
+    const audio = flussi.find((s) => s.codec_type === 'audio');
+    assert.ok(Math.abs(Number(video.duration) - 5) <= 0.05, `durata video ${video.duration}`);
+    assert.ok(audio, `audio mancante: ${JSON.stringify(flussi)}`);
+    assert.ok(Math.abs(Number(audio.duration) - 5) <= 0.1, `durata audio ${audio.duration}`);
+    const k = chiavi(uscita);
+    t.diagnostic(`fotogrammi chiave: ${k.join(', ')}`);
+    for (const f of [0, 50, 100]) assert.ok(k.some((s) => Math.abs(s - f / 30) < 0.005), `nessun fotogramma chiave al fotogramma ${f}: ${k.join(', ')}`);
+    // tempi continui, senza doppioni né salti alle giunzioni
+    const tempi = tempiPacchetti(uscita);
+    tempi.forEach((s, i) => assert.ok(Math.abs(s - tempi[0] - i / 30) < 0.002, `pacchetto ${i} a ${s} s (atteso ${tempi[0] + i / 30})`));
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['public', 'video.mp4']);
+  } finally {
+    cancella(dir);
+    cancella(cache);
+  }
+});
+
+test('pezzi: secondo render riusa tutto, audio compreso', async () => {
+  const cache = temporanea('cache');
+  const primo = await renderQuadro('MarchioAudio', { pezzi: P, cache });
+  cancella(primo.dir);
+  const { dir, uscita, r, avanzamenti } = await renderQuadro('MarchioAudio', { pezzi: P, cache });
+  try {
+    assert.deepEqual(r.pezzi, { riusati: 3, rifatti: 0 });
+    const ultimo = avanzamenti.at(-1);
+    assert.equal(ultimo.totale, 0);
+    assert.equal(ultimo.percentuale, 100);
+    assert.equal(contaPacchetti(uscita), 150);
+    const audio = sonda(uscita).find((s) => s.codec_type === 'audio');
+    assert.ok(audio, 'audio mancante');
+    assert.ok(Math.abs(Number(audio.duration) - 5) <= 0.1, `durata audio ${audio.duration}`);
+  } finally {
+    cancella(dir);
+    cancella(cache);
+  }
+});
+
+test('pezzi: impronta cambiata → solo quel pezzo', async () => {
+  const cache = temporanea('cache');
+  const primo = await renderQuadro('MarchioAudio', { pezzi: P, cache });
+  cancella(primo.dir);
+  const P2 = P.map((p, i) => (i === 1 ? { ...p, impronta: 'b2' } : p));
+  const { dir, uscita, r } = await renderQuadro('MarchioAudio', { pezzi: P2, cache });
+  try {
+    assert.deepEqual(r.pezzi, { riusati: 2, rifatti: 1 });
+    assert.equal(contaPacchetti(uscita), 150);
+    assert.equal(fileCache(cache, '.mp4').length, 3, fs.readdirSync(cache).join(', '));
+    assert.equal(fileCache(cache, '.json').length, 3, fs.readdirSync(cache).join(', '));
+  } finally {
+    cancella(dir);
+    cancella(cache);
+  }
+});
+
+test('pezzi: errori prima di Chrome', async () => {
+  const cache = temporanea('cache');
+  const dir = temporanea('pezzi-errori');
+  try {
+    const uscita = path.join(dir, 'video.mp4');
+    const base = { ingresso: SCENE, composizione: 'MarchioAudio', uscita, publicDir: dir };
+    const buco = [P[0], { da: 60, a: 150, impronta: 'b' }];
+    await assert.rejects(renderVideo({ ...base, pezzi: buco, cache }), { message: /^pezzi: / });
+    await assert.rejects(renderVideo({ ...base, pezzi: P }), { message: /vanno dati insieme/ });
+    await assert.rejects(renderVideo({ ...base, cache }), { message: /vanno dati insieme/ });
+    // la durata si conosce solo dalla pagina: questo arriva dopo l'avvio di Chrome, ma prima di ogni fotogramma
+    const corto = [P[0], P[1], { da: 100, a: 140, impronta: 'c' }];
+    await assert.rejects(renderVideo({ ...base, pezzi: corto, cache }), { message: /^pezzi: / });
+    assert.deepEqual(fs.readdirSync(dir), [], 'file rimasti in uscita');
+    assert.deepEqual(fs.readdirSync(cache), [], 'file rimasti nella cache (blocco compreso)');
+  } finally {
+    cancella(cache);
+    cancella(dir);
+  }
+});
+
+test('pezzi: cache in uso', async () => {
+  const cache = temporanea('cache');
+  const dir = temporanea('pezzi-uso');
+  try {
+    fs.writeFileSync(path.join(cache, '.blocco'), JSON.stringify({ pid: process.pid }));
+    await assert.rejects(
+      renderVideo({ ingresso: SCENE, composizione: 'MarchioAudio', uscita: path.join(dir, 'video.mp4'), publicDir: dir, pezzi: P, cache }),
+      { message: /in uso da un altro render/ },
+    );
+    assert.ok(fs.existsSync(path.join(cache, '.blocco')), 'il blocco di un altro render non va tolto');
+  } finally {
+    cancella(cache);
+    cancella(dir);
+  }
+});
+
+test('pezzi: interruzione senza pezzi incompleti', { skip: process.platform === 'win32' && 'su Windows non ci sono i segnali: vedi "kill brusco"' }, async () => {
+  const dir = temporanea('interruzione-pezzi');
+  const cache = path.join(dir, 'cache');
+  try {
+    const pub = path.join(dir, 'public');
+    fs.mkdirSync(pub);
+    ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', path.join(pub, 'tono.wav')]);
+    const filePezzi = path.join(dir, 'pezzi.json');
+    fs.writeFileSync(filePezzi, JSON.stringify(P));
+    const figlio = spawn(process.execPath, [RIGA_DI_COMANDO, SCENE, 'MarchioAudio', path.join(dir, 'video.mp4'), '--public-dir', pub,
+      '--pezzi', filePezzi, '--cache', cache, '--avanzamento', 'json', '--schede', '1'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let err = '';
+    figlio.stderr.on('data', (d) => { err += d; });
+    const uscito = new Promise((r) => figlio.on('exit', (codice, segnale) => r({ codice, segnale })));
+    await new Promise((risolvi) => {
+      let righe = 0;
+      figlio.stdout.on('data', (d) => {
+        righe += String(d).split('\n').filter(Boolean).length;
+        if (righe >= 2) risolvi();
+      });
+      uscito.then(risolvi);
+    });
+    // FFmpeg crea il file del pezzo solo dopo i primi fotogrammi: si interrompe quando c'è, cioè a pezzo in corso
+    const inCorso = () => {
+      try {
+        return fs.readdirSync(cache).some((n) => n.endsWith('.parziale.mp4'));
+      } catch {
+        return false;
+      }
+    };
+    const aMeta = await attendi(inCorso, 20000, 20);
+    figlio.kill('SIGINT');
+    const { codice } = await uscito;
+    assert.notEqual(codice, 0, `la riga di comando è finita prima dell'interruzione: ${err}`);
+    assert.ok(aMeta, 'nessun pezzo in corso da interrompere');
+    const nomi = fs.readdirSync(cache);
+    assert.deepEqual(nomi.filter((n) => n.includes('.parziale')), [], `pezzi incompleti rimasti: ${nomi.join(', ')}`);
+    assert.ok(!nomi.includes('.blocco'), 'blocco rimasto dopo l\'interruzione');
+    for (const n of fileCache(cache, '.mp4')) {
+      assert.ok(nomi.includes(n.replace(/\.mp4$/, '.json')), `${n} senza le sue tracce`);
+      assert.equal(contaPacchetti(path.join(cache, n)), 50, n);
+    }
+    assert.ok(!fs.existsSync(path.join(dir, 'video.mp4')), 'video scritto nonostante l\'interruzione');
+    const r = await renderVideo({ ingresso: SCENE, composizione: 'MarchioAudio', uscita: path.join(dir, 'video.mp4'), publicDir: pub, pezzi: P, cache });
+    assert.equal(contaPacchetti(path.join(dir, 'video.mp4')), 150);
+    assert.equal(r.pezzi.riusati + r.pezzi.rifatti, 3);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('pezzi: riga di comando, file dei pezzi non valido', () => {
+  const dir = temporanea('pezzi-riga');
+  try {
+    const uscita = path.join(dir, 'video.mp4');
+    const prova = (contenuto, ...altri) => {
+      const file = path.join(dir, 'pezzi.json');
+      fs.writeFileSync(file, contenuto);
+      return spawnSync(process.execPath, [RIGA_DI_COMANDO, SCENE, 'MarchioAudio', uscita, '--pezzi', file, ...altri], { encoding: 'utf8' });
+    };
+    const nonJson = prova('{ non è json', '--cache', path.join(dir, 'cache'));
+    assert.equal(nonJson.status, 2);
+    assert.match(nonJson.stderr, /--pezzi: .* non è JSON valido/);
+    const nonElenco = prova('{"da": 0}', '--cache', path.join(dir, 'cache'));
+    assert.equal(nonElenco.status, 2);
+    assert.match(nonElenco.stderr, /--pezzi: .* deve contenere un elenco/);
+    const senzaCache = prova(JSON.stringify(P));
+    assert.equal(senzaCache.status, 2);
+    assert.match(senzaCache.stderr, /--pezzi e --cache vanno dati insieme/);
+    assert.deepEqual(fs.readdirSync(dir), ['pezzi.json']);
+  } finally {
+    cancella(dir);
+  }
+});

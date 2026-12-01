@@ -38,7 +38,16 @@ export function tracceDelPezzo(tracce, { da, a }, { primo, ultimo }) {
   });
 }
 
-const rimuovi = (f) => fs.rmSync(f, { force: true });
+// Con qualche nuovo tentativo, come il resto del motore: su Windows un file può restare bloccato per un attimo
+// (antivirus, file appena chiuso).
+const rimuovi = (f) => fs.rmSync(f, { force: true, maxRetries: 10, retryDelay: 100 });
+// Per la pulizia dopo un render riuscito e per la chiusura: un file che non si cancella non è un errore del render
+// (un pezzo inutile resta e lo toglie la prossima pulizia; un blocco rimasto con un pid morto si sostituisce).
+const rimuoviSePuoi = (f) => {
+  try {
+    rimuovi(f);
+  } catch {}
+};
 
 export function apriCache(cartella) {
   fs.mkdirSync(cartella, { recursive: true });
@@ -82,11 +91,11 @@ export function apriCache(cartella) {
     pulisci(usate) {
       for (const nome of fs.readdirSync(cartella)) {
         const m = /^(.+)\.(mp4|json)$/.exec(nome);
-        if (m && !nome.endsWith('.parziale.mp4') && !usate.has(m[1])) rimuovi(path.join(cartella, nome));
+        if (m && !nome.endsWith('.parziale.mp4') && !usate.has(m[1])) rimuoviSePuoi(path.join(cartella, nome));
       }
     },
     chiudi() {
-      rimuovi(blocco);
+      rimuoviSePuoi(blocco);
     },
   };
 }
