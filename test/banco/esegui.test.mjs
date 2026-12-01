@@ -34,6 +34,7 @@ test('render PNG: tempo, nessuna misura, nessun errore, percorso con spazi e acc
     assert.equal(r.errore, null);
     assert.ok(r.secondi > 0);
     assert.equal(r.misure, null);
+    assert.equal(r.fotogrammi, null);
     assert.ok(fs.existsSync(path.join(dir, 'uscita ò', 'f00001.png')));
   } finally {
     cancella(dir);
@@ -49,6 +50,7 @@ test('render video: misure dalla riga fine', async () => {
     const r = await eseguiRender({ motore: RADICE, ingresso: SCENE, composizione: 'SenzaAudio', uscita, frame: null, argomenti: UNO, publicDir: pub, env: {} });
     assert.equal(r.errore, null);
     assert.equal(typeof r.misure.fasi.fotogrammi, 'number');
+    assert.equal(r.fotogrammi, 60); // SenzaAudio: 60 fotogrammi
     assert.ok(fs.statSync(uscita).size > 0);
   } finally {
     cancella(dir);

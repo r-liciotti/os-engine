@@ -33,16 +33,18 @@ export function eseguiRender({ motore, ingresso, composizione, uscita, frame, ar
       inCorso = null;
       fine();
       let misure = null;
+      let fotogrammi = null;
       for (const riga of stdout.split('\n').reverse()) {
         try {
           const o = JSON.parse(riga);
           if (o.tipo === 'fine') {
             misure = o.misure ?? null;
+            fotogrammi = o.fotogrammi ?? null;
             break;
           }
         } catch {}
       }
-      risolvi({ secondi, misure, errore });
+      risolvi({ secondi, misure, fotogrammi, errore });
     };
     figlio.on('error', (e) => termina(e.message));
     figlio.on('close', (codice, segnale) => {
