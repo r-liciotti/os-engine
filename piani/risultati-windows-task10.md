@@ -173,3 +173,28 @@ test at test-motore\skill.test.mjs:38:1
 **DEP0190:** non compare più.
 
 Esito: il problema 1 della prima esecuzione è risolto. La prima misura SSIM elite su Windows è disponibile: minimo 0,99378, medio 0,99808. Il test fallisce solo perché la soglia `win32-x64` non è ancora stata fissata nel motore.
+
+## Terza esecuzione dei test (os-engine 0.1.2)
+
+Eseguita seguendo `piani/prompt-prova-windows-task10-ter.md`. Zip della release riscaricato: SHA256 `6A721E14F3CC92175BBBE5F0B30EA2CFF78F8B6544008088DFBE28FE9C07894B`, coincide con l'atteso. Aggiornati `package.json`, `package-lock.json` e `test-motore\`. `npm ci` in 40,4 s, exit 0, stesso avviso `allowScripts` per esbuild. Motore installato: **0.1.2**. Poi `npm run test:motore *> test-motore-ter.txt`: 15,5 s, **exit 0**.
+
+Riepilogo:
+
+```
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 14612.3516
+```
+
+Riga SSIM:
+
+```
+SSIM elite-aziende: minimo 0.99378 (f01559.png), medio 0.99808; peggiori: f01559.png 0.99378, f07085.png 0.99381, f11417.png 0.99398, f08574.png 0.99587, f06610.png 0.99606
+```
+
+Test ✖: **nessuno**. «fedeltà del corso» passa: il minimo 0,99378 è sopra la soglia 0,98878. Unico test saltato: «anteprima: Ctrl+C durante la compilazione rilascia il blocco», su Windows non ci sono i segnali.
