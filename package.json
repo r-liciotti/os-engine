@@ -7,6 +7,7 @@
   "files": [
     "render/",
     "tempo/",
+    "catalogo/",
     "test/ssim.mjs",
     "LEGGIMI.md",
     "LICENZE-TERZE-PARTI.md"
@@ -22,6 +23,7 @@
     "./compila": "./render/compila.mjs",
     "./render": "./render/render.mjs",
     "./anteprima": "./render/anteprima.mjs",
+    "./catalogo": "./render/catalogo.mjs",
     "./strumenti-test": "./test/ssim.mjs"
   },
   "bin": {

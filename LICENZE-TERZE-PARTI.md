@@ -31,6 +31,8 @@ Dipendenze (installate con os-engine):
 | `esbuild` (con `@esbuild/<sistema>`) | 0.28.1 | MIT |
 | dipendenze indirette di `@puppeteer/browsers`: `yargs`, `modern-tar`, `cliui`, `y18n`, `yargs-parser`, `escalade`, `get-caller-file`, `string-width`, `strip-ansi`, `ansi-regex`, `ansi-styles`, `wrap-ansi`, `emoji-regex`, `get-east-asian-width` | (da `package-lock.json`) | MIT o ISC |
 
+Catalogo (`catalogo/`, distribuito con il pacchetto): le schede di movimento e le demo di video-shotcraft di Wei Yihao (<https://github.com/Vincentwei1021/video-shotcraft>), licenza Apache-2.0 (testo in `catalogo/LICENSE`, attribuzione e modifiche in `catalogo/NOTICE`). Le demo sono copiate com'erano, salvo le importazioni da `remotion` e `@remotion/motion-blur` riscritte in `os-engine`. Includono schermate di prova disegnate da shotcraft (`catalogo/demos/_textures/`, stessa licenza). I caratteri di sistema del Mac usati dalle demo (SF Pro, Iowan Old Style e altri) non sono inclusi.
+
 Materiale di test (nel repository, non installato con il pacchetto): le scene di `test/scene/shotcraft/` sono tre demo di video-shotcraft, licenza Apache-2.0 (testo in `test/scene/shotcraft/LICENSE`), usate solo dai test di fedeltà.
 
 Solo per lo sviluppo e i test (non distribuite): `react` e `react-dom` 19.2.7 (MIT), `typescript` 6.0.3 (Apache-2.0), `@types/node`, `@types/react` e `@types/react-dom` (MIT), `@fontsource/inter` 5.3.0 (font Inter: OFL-1.1; usato solo dalla scena di prova `test/scene/Prova.tsx` per verificare i font locali senza rete).
