@@ -181,9 +181,13 @@ test('eseguiProvaPc: attesa breve e priorità bassa nei render della prova', asy
 test('os-engine-strumenti con CI: prova saltata', () => {
   const conf = path.join(cartellaStrumenti(), 'configurazione-pc.json');
   const prima = fs.statSync(conf, { throwIfNoEntry: false })?.mtimeMs ?? null;
-  const env = { ...process.env, CI: '1' };
+  // elenco dei suoni vuoto: questo test non deve scaricare i suoni veri (80 MB)
+  const senzaSuoni = path.join(os.tmpdir(), `os-engine-senza-suoni-${process.pid}.json`);
+  fs.writeFileSync(senzaSuoni, JSON.stringify({ versione: 1, suoni: [] }));
+  const env = { ...process.env, CI: '1', OS_ENGINE_SUONI_ELENCO: senzaSuoni };
   delete env.NODE_TEST_CONTEXT;
   const r = spawnSync(process.execPath, [path.resolve('render/scarica-strumenti.mjs')], { encoding: 'utf8', env, timeout: 120000, windowsHide: true });
+  fs.rmSync(senzaSuoni, { force: true });
   const testo = `${r.stdout}${r.stderr}`;
   assert.equal(r.status, 0, testo);
   assert.match(r.stdout, /prova del PC saltata \(CI impostata\)/);

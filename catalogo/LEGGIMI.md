@@ -18,7 +18,7 @@ references/sequences/promo-energy-arc.md
 demos/<categoria>/<nome>/*.tsx           il codice di riferimento di ogni scheda
 demos/_fixtures/                         file comuni usati da molte demo (Look, Polish, Motion, ...)
 demos/_textures/                         schermate di prova e live-layout.json
-suoni.json                               elenco dei suoni (generato a parte)
+suoni.json                               elenco dei suoni (158, generato da sviluppo/elenco-suoni.mjs)
 ```
 
 Dal codice: `import { elencoSchede, elencoDemo, percorsoCatalogo } from 'os-engine/catalogo'`.
@@ -31,10 +31,33 @@ Le demo importano da `os-engine`, che in questo repository e nei corsi si risolv
   contiene schermate di quel prodotto e copie di effetti sonori.
 - `assets/lib/` (componenti di montaggio del template; alcuni richiedono `three`): non serve alle schede.
 - `demos/ui-entrance/clipcard-looping`: demo senza scheda, importa `assets/lib/ClipCard`.
-- Audio (`.mp3`, `.wav`): non stanno nel repository né nel pacchetto.
+- Audio (`.mp3`, `.wav`): non stanno nel repository né nel pacchetto; vedi «Suoni».
 
 **Percorsi che non esistono qui.** Una dozzina di schede cita `template/src/...` o `assets/lib/...`:
 quei file non sono stati copiati. Il codice utile è nelle demo con lo stesso nome della scheda.
+
+## Suoni
+
+`suoni.json` elenca 158 suoni Mixkit: 144 effetti (`sfx/<categoria>/<nome>`, 15 categorie), 4 brani ritmati
+(`bgm/<nome>`, con `bpm`) e 10 brani tranquilli (`musica/<id>`, con `tono`). I file non stanno nel repository:
+`npx os-engine-strumenti` li scarica in `<cartella degli strumenti>/suoni/<id>.mp3` e ne controlla lo SHA-256. Dal
+codice: `import { elencoSuoni, percorsoSuono, suonoPresente } from 'os-engine/suoni'`.
+
+- **Scaricati e copie locali.** Ogni file scaricato dall'indirizzo annotato è identico byte per byte alla copia di
+  shotcraft o di videocorsi: nessuna differenza da segnalare, si usa il file di Mixkit (gli effetti hanno
+  l'indirizzo `-preview`, lo stesso delle copie).
+- **Brani tagliati.** `musica/chillax` (primi 6,3 s) e `musica/voxscape` (primi 4,5 s) hanno `taglio.inizioS`: dopo il
+  download FFmpeg toglie l'inizio senza ricodificare. Il file ha la stessa durata della copia di videocorsi (scarto
+  0,000 s) ma non è identico byte per byte (i primi byte, l'intestazione del file, sono diversi). La `durata`
+  e lo SHA-256 dell'elenco sono quelli del file scaricato (per i tagliati, durata dopo il taglio).
+- **Indirizzi doppi.** Tre coppie di effetti puntano allo stesso indirizzo (due nomi per lo stesso suono in
+  shotcraft): `impact-epic-trailer`/`impact-transition`, `air-zoom-vacuum`/`transition-soft`,
+  `sweep-fast-small`/`swoosh-quick`. Restano entrambi per non cambiare gli `id` usati dalle schede.
+- **Esclusi** (shotcraft non annota l'indirizzo, la licenza va verificata prima): 5 effetti (`sfx/text/keyboard`,
+  `sfx/ui/pop`, `sfx/riser/riser-cine`, `sfx/light/sparkle`, `sfx/transition/whoosh-big`) e il brano
+  `bgm-tech-house`. Senza `riser-cine` la categoria `riser` non ha nessun effetto nell'elenco.
+- Rifare l'elenco: `node sviluppo/elenco-suoni.mjs [shotcraft/assets/audio] [videocorsi/.../assets/musica]`
+  (serve la rete): riscrive `suoni.json` e stampa, per ogni suono, se coincide con la copia locale.
 
 ## Caratteri
 

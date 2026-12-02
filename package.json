@@ -24,6 +24,7 @@
     "./render": "./render/render.mjs",
     "./anteprima": "./render/anteprima.mjs",
     "./catalogo": "./render/catalogo.mjs",
+    "./suoni": "./render/suoni.mjs",
     "./strumenti-test": "./test/ssim.mjs"
   },
   "bin": {

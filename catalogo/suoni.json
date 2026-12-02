@@ -1,0 +1,1605 @@
+{
+  "versione": 1,
+  "suoni": [
+    {
+      "id": "sfx/camera/camera-autofocus",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "Camera lens autofocus",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1437/1437-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "ede8929f4e1d67d4803a86aa8215105c88d91285934dc00bc4d99a4e3d0817ab",
+      "durata": 9.594
+    },
+    {
+      "id": "sfx/camera/camera-lens-shutter",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "Camera lens shutter",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1433/1433-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "fa11a2de7e3d0215bb21955e8d67f690dd9b219e46952aba7e2372c78ccf2ce4",
+      "durata": 1.419
+    },
+    {
+      "id": "sfx/camera/camera-shutter-hard",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "Camera shutter hard click",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1430/1430-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "b33152521d12edd3d6d0bdcf7e29a0b1c6fc4c4c52d613486cd2fe2bdd200692",
+      "durata": 0.627
+    },
+    {
+      "id": "sfx/camera/camera-shutter-vintage",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "Vintage camera shutter",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1438/1438-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "b8736115a13bd0f930d73854ba7f51ca6e4e3703a3843e6a899e70faf4a007e7",
+      "durata": 1.159
+    },
+    {
+      "id": "sfx/camera/click-camera",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "Camera shutter click",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1133/1133-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "042d01db7a4a0c492c580c0d3d64460c0ceb8638f0c6419d0e4b7a9ba2ac8eed",
+      "durata": 0.351
+    },
+    {
+      "id": "sfx/camera/ui-zoom-in",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "User interface zoom in",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2618/2618-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "183a0ea75d9c090421aa01af144f617dd016d7dd20fb05c9477d63efe69e5314",
+      "durata": 0.657
+    },
+    {
+      "id": "sfx/camera/ui-zoom-out",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "UI zoom out",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2619/2619-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "8b98f2c91a976b6a29b9b536380d216a7861ae8f81f6e5547489c51329e381b9",
+      "durata": 1.149
+    },
+    {
+      "id": "sfx/camera/zoom-air-fast",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "Fast air zoom",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2625/2625-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2e5b2abe472be35746fd594e95525d6c74bacd1d9338af31d929f7327f73bbba",
+      "durata": 1.282
+    },
+    {
+      "id": "sfx/camera/zoom-futuristic",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "Futuristic zoom move",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2626/2626-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "5d13f21c676016c0b9d6f7f2bddde7a1adc3d0aa02416101ec94eb432b7694c1",
+      "durata": 2.171
+    },
+    {
+      "id": "sfx/camera/zoom-swipe-fast",
+      "tipo": "effetto",
+      "categoria": "camera",
+      "titolo": "Fast swipe zoom",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2627/2627-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "d9158ed4d147b58a2575c3979d097dc36333f8d8c001af1f6fcbf3fc5c7461ef",
+      "durata": 1.056
+    },
+    {
+      "id": "sfx/counter/clock-knob-spin",
+      "tipo": "effetto",
+      "categoria": "counter",
+      "titolo": "Clock knob spin",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1062/1062-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "e674cb671a3ccda5d6565360e2153e7843b4a0782edcd4995be27279bda8a9c3",
+      "durata": 0.738
+    },
+    {
+      "id": "sfx/counter/clock-mech-retract",
+      "tipo": "effetto",
+      "categoria": "counter",
+      "titolo": "Retract clock mechanism",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1049/1049-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "109f1553e1e122fe42d280f2ea1f77ef40545c6b29e02880183ba61726d51b56",
+      "durata": 1.372
+    },
+    {
+      "id": "sfx/counter/clock-tick-single",
+      "tipo": "effetto",
+      "categoria": "counter",
+      "titolo": "Clock ticker single",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1061/1061-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "70d0e0fe1d930949e1f86e24bfb9a6521ad4cb6c5e1a07190cc6d1f3e7603d37",
+      "durata": 0.849
+    },
+    {
+      "id": "sfx/counter/countdown-bleeps",
+      "tipo": "effetto",
+      "categoria": "counter",
+      "titolo": "Clock countdown bleeps",
+      "url": "https://assets.mixkit.co/active_storage/sfx/916/916-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "3de99db0b5648db4daaeae0bf6d8d730d8272f5496b63412b86c5fa3689c6ce8",
+      "durata": 5
+    },
+    {
+      "id": "sfx/crowd/applause-rhythmic-loop",
+      "tipo": "effetto",
+      "categoria": "crowd",
+      "titolo": "Rhythmic audience clapping loop",
+      "url": "https://assets.mixkit.co/active_storage/sfx/522/522-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "cfe601eaaf1f3dcb29e8d0a57ca0f5b1cf5ff812315172cb52d781a5cb4f96d6",
+      "durata": 5.032
+    },
+    {
+      "id": "sfx/crowd/clap-single",
+      "tipo": "effetto",
+      "categoria": "crowd",
+      "titolo": "One clap",
+      "url": "https://assets.mixkit.co/active_storage/sfx/481/481-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "3a023e9157c6535b6659da117bbde58f471949497a6f2672de01617d4b293de2",
+      "durata": 0.201
+    },
+    {
+      "id": "sfx/crowd/heartbeat-single",
+      "tipo": "effetto",
+      "categoria": "crowd",
+      "titolo": "Human single heart beat",
+      "url": "https://assets.mixkit.co/active_storage/sfx/490/490-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "029a668c23066753624591ddf635380070585a63057c228d029e5ee70b9d3aae",
+      "durata": 1.101
+    },
+    {
+      "id": "sfx/data/break-glitch-digital",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Digital glitch break",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2951/2951-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "05b2df6532ab7f968b939bd3a45158f44c8048438a1d30361fd6228a92f540ce",
+      "durata": 1.07
+    },
+    {
+      "id": "sfx/data/data-compute",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Technology computer calculations",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3122/3122-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "70cc2c69e7a59396fbf330f7078656152c83220f4423db30aee12ac9cf8c56e5",
+      "durata": 4
+    },
+    {
+      "id": "sfx/data/data-load-os",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Sci fi loading operative system",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2529/2529-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "a3fcb2c4b2577c8c5b9e6eaa024b95f36c6e735beef77117a45bd31f4589eeb6",
+      "durata": 2.629
+    },
+    {
+      "id": "sfx/data/data-scan",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Data scaner",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2847/2847-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "a127f7121140b0e104ef57e096af2c8f0a1806b11f6ad52e97552ca30b959ce0",
+      "durata": 2.03
+    },
+    {
+      "id": "sfx/data/glitch-electric-small",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Small electric glitch",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2595/2595-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "8a649434e49485135236a8d5f337674a01cb3d32ea89fcb14bca113747b2c514",
+      "durata": 1.023
+    },
+    {
+      "id": "sfx/data/glitch-static",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Glitch static",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1457/1457-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "58dc85a58c9d1399f70ead26740129149190a725fd4c61c678b8ee095362cff6",
+      "durata": 1.396
+    },
+    {
+      "id": "sfx/data/glitch-static-electric",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Static electric glitch",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2597/2597-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "5476474f138eabb144203615ca0d8d2e46cf2bc16e15989e2acee2ca875772c0",
+      "durata": 1.504
+    },
+    {
+      "id": "sfx/data/glitch-virtual-quick",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Virtual quick glitch",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2946/2946-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "de7564218e487f3a40ff1b0225b03cbaf92c7411bd54ddec48c4dbfacf62fe0a",
+      "durata": 2.041
+    },
+    {
+      "id": "sfx/data/power-up-electronic",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Electronics power up",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2602/2602-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "09ea7722e38fda1b1140424bafdac289a7406730ef96b2ae1a08fbbe4c6ca9bd",
+      "durata": 5.019
+    },
+    {
+      "id": "sfx/data/power-up-static",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Electricity static power up",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2600/2600-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "9ead62df293914a2408f80d9a0e3887eb6c52a1d30a01eb8d1eafd748aa826b4",
+      "durata": 2.812
+    },
+    {
+      "id": "sfx/data/static-electric-present",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Static electricity presentation",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2592/2592-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "18b2d8a3ab8f8a253df4405f78a4a44dffb06719fee118067d54423b632a2ed8",
+      "durata": 3.991
+    },
+    {
+      "id": "sfx/data/sweep-digital",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Digital sweep effect",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2631/2631-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "024aab111e34f1909ef3513de915eda07faea9fef169e1d1cf6aaceae536eed9",
+      "durata": 1.133
+    },
+    {
+      "id": "sfx/data/whoosh-electric",
+      "tipo": "effetto",
+      "categoria": "data",
+      "titolo": "Electric whoosh",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2596/2596-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "fceafcb7c5ca92a9a3844d58ada70d061863376a22a185816f13b72aaf3bf212",
+      "durata": 3.111
+    },
+    {
+      "id": "sfx/film/cassette-stretch",
+      "tipo": "effetto",
+      "categoria": "film",
+      "titolo": "Cassette tape stretch",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3097/3097-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "a9ca01b3220115901952b3cb4943cd050c43fb95d7203a66f8e44a2e79894fb2",
+      "durata": 2.688
+    },
+    {
+      "id": "sfx/film/cassette-working",
+      "tipo": "effetto",
+      "categoria": "film",
+      "titolo": "Cassette player working",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2557/2557-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2816f836edbc21a0c1943d3c033db91dddb6b90bbc03b5e14909af28101d4864",
+      "durata": 2.733
+    },
+    {
+      "id": "sfx/film/projector-spin-antique",
+      "tipo": "effetto",
+      "categoria": "film",
+      "titolo": "Antique movie projector spinning",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1444/1444-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "a5fa5e0e29d735632fc019553cf6fe14b4b53cb35e8e370fda272d9d4cce0005",
+      "durata": 21.708
+    },
+    {
+      "id": "sfx/film/reel-rewind",
+      "tipo": "effetto",
+      "categoria": "film",
+      "titolo": "Reel to reel rewind",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1095/1095-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "97a64b08533b3f3425138367461d4be629ecea016bf6b5092261bef3f21b88dc",
+      "durata": 3.825
+    },
+    {
+      "id": "sfx/film/tape-rewind-cine",
+      "tipo": "effetto",
+      "categoria": "film",
+      "titolo": "Tape rewind cinematic transition",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1088/1088-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "668ec468c8da931a9dba6f9b59cf587f85e38e82ebc04f7605fbf98b528b3e09",
+      "durata": 4.389
+    },
+    {
+      "id": "sfx/film/tape-rewind-fast",
+      "tipo": "effetto",
+      "categoria": "film",
+      "titolo": "Fast tape rewind cinematic transition",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1092/1092-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "45e40d3502f0649ae2caf51a959f8dc1af026df657aa36cfb0329152193cb28a",
+      "durata": 1.917
+    },
+    {
+      "id": "sfx/film/vinyl-needle-drop",
+      "tipo": "effetto",
+      "categoria": "film",
+      "titolo": "Record player needle drop on vinyl",
+      "url": "https://assets.mixkit.co/active_storage/sfx/701/701-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "97fd03fd096574b15f1ef6c4bed24390276cf0cff9b3ca3e85b83bd8ba1a8a5d",
+      "durata": 0.327
+    },
+    {
+      "id": "sfx/film/vinyl-scratch-small",
+      "tipo": "effetto",
+      "categoria": "film",
+      "titolo": "Vinyl record small scratch",
+      "url": "https://assets.mixkit.co/active_storage/sfx/710/710-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "91733c0e93f6d40c4a49e2e9f92082a391f70657167841d4b5477bba1c0de594",
+      "durata": 1.196
+    },
+    {
+      "id": "sfx/fluid/liquid-bubble",
+      "tipo": "effetto",
+      "categoria": "fluid",
+      "titolo": "Liquid bubble",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3000/3000-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "7bb1e708558f4cb1c52d65436bf2030e94d6acfe646104863cf945e3e845d0e8",
+      "durata": 1.047
+    },
+    {
+      "id": "sfx/fluid/sand-swish",
+      "tipo": "effetto",
+      "categoria": "fluid",
+      "titolo": "Sand swish",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1494/1494-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "fa134db08d28f852af41b473efa26376f8f5e449c94f1dde61fcc085907d581a",
+      "durata": 1.906
+    },
+    {
+      "id": "sfx/fluid/water-bubble",
+      "tipo": "effetto",
+      "categoria": "fluid",
+      "titolo": "Water bubble",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1317/1317-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "351deb28cf45bd6670da31d845b9d0166a4edb2503454d74f302eaacf8e651e0",
+      "durata": 0.424
+    },
+    {
+      "id": "sfx/fluid/water-drop-cave",
+      "tipo": "effetto",
+      "categoria": "fluid",
+      "titolo": "Water drop splashes in cave",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3179/3179-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "5ba33c57f26ca1210133f2fd01c9666fa67b43175020ce2d115130c712e91d59",
+      "durata": 2
+    },
+    {
+      "id": "sfx/fluid/water-splash",
+      "tipo": "effetto",
+      "categoria": "fluid",
+      "titolo": "Water splash",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1311/1311-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "948623e86ac346b83e41e01e043b697113b82d31994b382ecb36ee7f113902b3",
+      "durata": 1.478
+    },
+    {
+      "id": "sfx/glass/glass-break-hammer",
+      "tipo": "effetto",
+      "categoria": "glass",
+      "titolo": "Glass break with hammer thud",
+      "url": "https://assets.mixkit.co/active_storage/sfx/759/759-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "8e8132515edc5badfe5fb0a7b3d52e7b1ba67baad198e3ef8d14073d543f2e03",
+      "durata": 1.44
+    },
+    {
+      "id": "sfx/glass/glass-debris-sweep",
+      "tipo": "effetto",
+      "categoria": "glass",
+      "titolo": "Sweeping glass debris",
+      "url": "https://assets.mixkit.co/active_storage/sfx/172/172-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "cb9ffe6e7dde4bba0d8dc175eddd10c9b426b9318a38b7e5fb9c932753d866d7",
+      "durata": 3.125
+    },
+    {
+      "id": "sfx/glass/glass-hit-cine",
+      "tipo": "effetto",
+      "categoria": "glass",
+      "titolo": "Cinematic glass hit suspense",
+      "url": "https://assets.mixkit.co/active_storage/sfx/677/677-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2c5b1d4b9e8ce00077d3ed18dfc05f9f12f2cda45153c2db036f2d47af1119d5",
+      "durata": 4.719
+    },
+    {
+      "id": "sfx/glass/glass-plate-slide",
+      "tipo": "effetto",
+      "categoria": "glass",
+      "titolo": "Glass plate slide",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1527/1527-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "9c81b3b84b70eb0d39bf56c8063fe5b1099e3a29e01052f68416c2366e1d48a2",
+      "durata": 1.132
+    },
+    {
+      "id": "sfx/impact/bass-hit-futuristic",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Futuristic bass hit",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2303/2303-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "c80e1e9c9e8c824fd2c00ff889f7a13091299fa52bb623be85b1037dabc636d9",
+      "durata": 2.75
+    },
+    {
+      "id": "sfx/impact/bass-hit-short",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Short bass hit",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2299/2299-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "8bd0c7fd63fbb8a4442ffe1176aa41b260d1fafbcf728e3c63648eb5bcd4e16b",
+      "durata": 1.1
+    },
+    {
+      "id": "sfx/impact/gravel-fall-hit",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Falling hit on gravel",
+      "url": "https://assets.mixkit.co/active_storage/sfx/756/756-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "b29a46a7240121580a2244aaa545c349090427b518bd0fc8d67388d5081b163b",
+      "durata": 1.226
+    },
+    {
+      "id": "sfx/impact/hit-blow",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Impact of a blow",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2150/2150-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "d6e2ff8efa35e4fd3cc8fc6290b8ec9dd94dec99f716fbd7f763ca23a66a072a",
+      "durata": 0.591
+    },
+    {
+      "id": "sfx/impact/hit-fast-exciting",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Exciting fast hit",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2180/2180-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "51138c1aa0f61a77bc4975691d81da287dd4075979d83e7f9b35c22c58e45bac",
+      "durata": 2
+    },
+    {
+      "id": "sfx/impact/hit-weak",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Weak hit impact",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2148/2148-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "42573541de8ab79d5d1fd6d3486fecfc41869f34fcec1fe9cbe6b88956f1e191",
+      "durata": 0.591
+    },
+    {
+      "id": "sfx/impact/impact-cine-big",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Big cinematic impact",
+      "url": "https://assets.mixkit.co/active_storage/sfx/788/788-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "1d4fbce38a2a680eabc21a889d79afe87ac90be9274001c2b7c27c6ad327a680",
+      "durata": 7.929
+    },
+    {
+      "id": "sfx/impact/impact-deep-whoosh",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Cinematic whoosh deep impact",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1143/1143-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "9854bff8a78fcebef95350ff0ec72a41ba449ab372bbd601b55d84de13bd626d",
+      "durata": 4.063
+    },
+    {
+      "id": "sfx/impact/impact-epic-trailer",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Movie trailer epic impact",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2908/2908-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "b38888dcdfb4d5c3b13988308b430a0172846dcaa0ccde2feedc8ed4d1d911c2",
+      "durata": 4.866
+    },
+    {
+      "id": "sfx/impact/impact-movie-epic",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Epic movie impact",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2901/2901-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "0957e15be77baba1a6956173a41e855eb18686e79f844e08e60096aae62d92f4",
+      "durata": 5.145
+    },
+    {
+      "id": "sfx/impact/impact-transition",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Movie trailer epic impact",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2908/2908-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "b38888dcdfb4d5c3b13988308b430a0172846dcaa0ccde2feedc8ed4d1d911c2",
+      "durata": 4.866
+    },
+    {
+      "id": "sfx/impact/impact-zoom-quick",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Quick zoom impact",
+      "url": "https://assets.mixkit.co/active_storage/sfx/772/772-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "c5eba091c94b5292d9a545576bbbee1c21dd5cbc2539822fb61ac2aec69836d0",
+      "durata": 1.222
+    },
+    {
+      "id": "sfx/impact/metal-spring-hit",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Spring metal hit",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2302/2302-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "dd41d3d59795422ddcd647678b6fe591df5d4d5c85d3c05f7e056b3518234c23",
+      "durata": 3
+    },
+    {
+      "id": "sfx/impact/stomp-apocalyptic",
+      "tipo": "effetto",
+      "categoria": "impact",
+      "titolo": "Apocalyptic stomp impact",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3057/3057-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "c278de3e31d10b3d5e7bea277e3e1cda15bf5aaa744ee6fbd6296e913e66b245",
+      "durata": 2.85
+    },
+    {
+      "id": "sfx/light/light-aura",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Magical ligth aura",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2581/2581-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "34bde54e08fab265c1461a2fbffc67fec943f41d5669be367119de758b7b17de",
+      "durata": 5.499
+    },
+    {
+      "id": "sfx/light/light-spell",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Magic spell of light",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2588/2588-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2762335f2b24dff9cc746ef9915f804fa463bbda94b2464fe06455f42fefa682",
+      "durata": 8
+    },
+    {
+      "id": "sfx/light/light-sweep-magic",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Magical light sweep",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2586/2586-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "3207ac86e7aa6ba008d992197c550267f704e866d7c1edd8d109319f8ed71e2d",
+      "durata": 4.751
+    },
+    {
+      "id": "sfx/light/light-transition-magic",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Magical light transition",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2583/2583-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "23a01b6fec642c7fcb2e000c3e88180ac96056773a088cfc3d70d5293114da06",
+      "durata": 5.063
+    },
+    {
+      "id": "sfx/light/shimmer-sparkle-sweep",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Sweeping sparkle presentation intro",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2633/2633-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "8228e373de20a738b3ca74cd08bac181434f72ea0a6f9d75f499e58e7a7fabe3",
+      "durata": 2.998
+    },
+    {
+      "id": "sfx/light/sparkle-poof-hit",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Magic sparkle poof hit",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3082/3082-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "8f62ca086e7c11239f34b5f6a8e63b88b2d5069811a1d11d535def23fd9fbd1f",
+      "durata": 3.188
+    },
+    {
+      "id": "sfx/light/sparkle-touch",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Magic sparkle touch",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3083/3083-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "867e05a40226e0e024c0d7d3ff3f21dc5861c8a7797e82a4d1d2eb5ff1eed16a",
+      "durata": 2.333
+    },
+    {
+      "id": "sfx/light/sparkle-wand",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Magic wand sparkle",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3062/3062-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "1a534fecd427acf927a2dd796bc400578fd1a406053ff89a76a9305882bc4f46",
+      "durata": 2.5
+    },
+    {
+      "id": "sfx/light/stardust-swish",
+      "tipo": "effetto",
+      "categoria": "light",
+      "titolo": "Stardust swish",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1498/1498-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "5a91fbcaa6fac8e4b1019dcbd1b95deec5f266edebe3a05e9b1615ab518275c9",
+      "durata": 4.804
+    },
+    {
+      "id": "sfx/mech/door-open-futuristic",
+      "tipo": "effetto",
+      "categoria": "mech",
+      "titolo": "Futuristic door open",
+      "url": "https://assets.mixkit.co/active_storage/sfx/183/183-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2fb8212513685727dd5abfb46d360f8ce4706a0c7c08ea68e748acaf00aeae70",
+      "durata": 2.052
+    },
+    {
+      "id": "sfx/mech/gear-lock-metallic",
+      "tipo": "effetto",
+      "categoria": "mech",
+      "titolo": "Gear metallic lock sound",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2858/2858-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "b08cca1829109470fdb9030887cd5dc30313b24bcb3491a1b97296a46d9be2c7",
+      "durata": 1.099
+    },
+    {
+      "id": "sfx/mech/lock-digital",
+      "tipo": "effetto",
+      "categoria": "mech",
+      "titolo": "Computer digital lock",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2859/2859-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "79887829cc9e2b1e2346a9f952607fb95ddb8f93305977959ebe4ab8b7c2c3f3",
+      "durata": 1.089
+    },
+    {
+      "id": "sfx/mech/lock-quick",
+      "tipo": "effetto",
+      "categoria": "mech",
+      "titolo": "Quick lock sound",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2854/2854-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "f98e79cc54e56e48b24613197f8280204e666854c72de267a4ee6ef1972e439c",
+      "durata": 1.127
+    },
+    {
+      "id": "sfx/mech/machine-activate-short",
+      "tipo": "effetto",
+      "categoria": "mech",
+      "titolo": "Machine activation short",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3180/3180-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "089e85fa2dddc32da016c5af78afcac3a172e129f8c75e7b5e2c812208d66e09",
+      "durata": 2.708
+    },
+    {
+      "id": "sfx/mech/mech-robotic-futuristic",
+      "tipo": "effetto",
+      "categoria": "mech",
+      "titolo": "Futuristic robotic mechanism",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2530/2530-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "41a1f0cc0aa8f6d431a3d2a6f1ee6ba0e51d4b9d00e09c95607987b34a88b9f3",
+      "durata": 9.6
+    },
+    {
+      "id": "sfx/mech/mech-tech-movement",
+      "tipo": "effetto",
+      "categoria": "mech",
+      "titolo": "Mechanical technology movements",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3117/3117-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "46bdcef45cb5992aacc899697661738531876301403808fa9d569cf0f4e22866",
+      "durata": 2.5
+    },
+    {
+      "id": "sfx/mech/metal-drop-scifi-small",
+      "tipo": "effetto",
+      "categoria": "mech",
+      "titolo": "Small metallic sci fi drop",
+      "url": "https://assets.mixkit.co/active_storage/sfx/888/888-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "e03b9c7664b61607f3a4f9d700038073746b70f0e678cea4039998efc43ce63c",
+      "durata": 5.5
+    },
+    {
+      "id": "sfx/paper/paper-book-browse-fast",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Fast browsing book paging",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1102/1102-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "0483d3705814d9ddeb72980808cc155308b5414f83d1f8e57740f3e53889e312",
+      "durata": 9.28
+    },
+    {
+      "id": "sfx/paper/paper-crumple-quick",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Quick paper crumple sound",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2996/2996-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "0de6b4d8da0e46ca1bed1c5c3dde7a32db8ea36ae22ed2cdf380fa8127e57b3c",
+      "durata": 1.33
+    },
+    {
+      "id": "sfx/paper/paper-move-quick",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Paper quick movement",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2380/2380-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "22558bf3e8ee65ffd6f31f420caf4952334316f4d818bd6f6291b5ae7621a744",
+      "durata": 0.902
+    },
+    {
+      "id": "sfx/paper/paper-page-turn",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Page turn single",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1104/1104-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "3b2b05dd402127a6ee15f33c5c6690568f389848b1a8d11d6d70cab7d0268bd4",
+      "durata": 0.452
+    },
+    {
+      "id": "sfx/paper/paper-page-turn-big",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Big paper page turn",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1105/1105-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "d3b034ccdc89c75c6091a048c3f487847fad14e9d7ad663d343dc8766a206433",
+      "durata": 0.831
+    },
+    {
+      "id": "sfx/paper/paper-scissors-cut",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Scissors cutting paper",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2378/2378-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "8a9dc5b73277d6ccf0f9cb19c48458ef9af0658fec9ca7083c2b094da1d39138",
+      "durata": 2.939
+    },
+    {
+      "id": "sfx/paper/paper-slice-quick",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Paper quick slice",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2384/2384-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "ed7434e6bca4db8f3129ab730e1fc509664388df7ce67450843a1e8c75303095",
+      "durata": 0.348
+    },
+    {
+      "id": "sfx/paper/paper-slide",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Paper slide",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1530/1530-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "630ac68a95829c9b04cd981b8e8249efb2a03947a95f05ff4296b2e5169e1c82",
+      "durata": 1.094
+    },
+    {
+      "id": "sfx/paper/paper-staple",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Stapling paper",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2995/2995-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "9544100adc1ef49fd5e54f9df3581d55ce6be2b9dacf98769750ba27ec670d31",
+      "durata": 1.154
+    },
+    {
+      "id": "sfx/paper/paper-wind-blow",
+      "tipo": "effetto",
+      "categoria": "paper",
+      "titolo": "Wind blowing papers",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2652/2652-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2569a67684f441c4b71f1052fd8ab916d2b5eaf716dafac57be1f96b0deeac20",
+      "durata": 5.503
+    },
+    {
+      "id": "sfx/scifi/hitech-bleep",
+      "tipo": "effetto",
+      "categoria": "scifi",
+      "titolo": "High tech bleep",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2521/2521-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "ba4d6e771e55decd6a3f96f6ee4834e9e25690f525a282a6adde903f48ed08ab",
+      "durata": 0.69
+    },
+    {
+      "id": "sfx/scifi/scifi-click",
+      "tipo": "effetto",
+      "categoria": "scifi",
+      "titolo": "Sci fi click",
+      "url": "https://assets.mixkit.co/active_storage/sfx/900/900-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "4a71ab99512b330e95f49699c9efb87b2f2d8f5c3a321e7ec70e87567ae5afed",
+      "durata": 0.696
+    },
+    {
+      "id": "sfx/scifi/scifi-computer-ambience",
+      "tipo": "effetto",
+      "categoria": "scifi",
+      "titolo": "Futuristic Sci Fi computer ambience",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2507/2507-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "755f93f22cfe7c524b1202e5bead14533c4aafb8efd9643a18cb1b5b7f2ea1d4",
+      "durata": 23.5
+    },
+    {
+      "id": "sfx/scifi/space-intro-futuristic",
+      "tipo": "effetto",
+      "categoria": "scifi",
+      "titolo": "Futuristic space intro",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2523/2523-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "177f2128c575ec6e98581671107025d23cc789b9f95c213da4da3e6876698b52",
+      "durata": 8.06
+    },
+    {
+      "id": "sfx/scifi/tech-hum-futuristic",
+      "tipo": "effetto",
+      "categoria": "scifi",
+      "titolo": "Technological futuristic hum",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2133/2133-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "dd92899b5368e0f64366301adc38cd5a26467a4d272e002f2e1260934afe3982",
+      "durata": 6
+    },
+    {
+      "id": "sfx/text/chalk-line",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Chalk line sound",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2372/2372-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "de34663a1fa8d3691f58a85a79714b3eca8593f501d7a3098d7ada64a8b69919",
+      "durata": 1.075
+    },
+    {
+      "id": "sfx/text/marker-pen-line",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Pen marker line",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2998/2998-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "ae15103bc9f247c52255ea424a7c1e19e642f2eb95d2dd4e7f398e0cb7967cf4",
+      "durata": 1.24
+    },
+    {
+      "id": "sfx/text/pen-click-twice",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Pen clicking twice",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2371/2371-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "8fd215b3e220f8ca4b655753316a395fe62d12cfbdf66f6c3aba6746ed148d37",
+      "durata": 1.58
+    },
+    {
+      "id": "sfx/text/pen-write-paper",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Writing with a pen on paper",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2367/2367-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "97262cfbbe1e60f75e30316a174b88b4743edec44094bb8f13737f9aa9446df9",
+      "durata": 1.467
+    },
+    {
+      "id": "sfx/text/pencil-write-short",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Short pencil writing",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2376/2376-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "815231851bb7f8adeaa513bda8a37331ca6e474c98b851232a475a04489b710f",
+      "durata": 0.915
+    },
+    {
+      "id": "sfx/text/typewriter-digital",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Digital typewriter",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1363/1363-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "cf44d81084e6ba97985203406dc0cbb535c6b834e86989239cfedc1f5d06f039",
+      "durata": 1.851
+    },
+    {
+      "id": "sfx/text/typewriter-hit-hard",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Hard typewriter hit",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1364/1364-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "edd3eef24ff55f2a2dd54f5f35872e7ed5c82669bf6c976032a7a5d87d188e8b",
+      "durata": 1.101
+    },
+    {
+      "id": "sfx/text/typewriter-hit-single",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Mechanical typewriter single hit",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1382/1382-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "9ff9b0b9bb4c4a309f5e964b9d5338f74359eac6b87c26f8717cf1df4cce27bd",
+      "durata": 0.705
+    },
+    {
+      "id": "sfx/text/typewriter-hit-soft",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Typewriter soft hit",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1366/1366-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "a56bd3dd301eecf1f2611caab0a8ed840441bc8fe5c3ff8065646102f27a7448",
+      "durata": 0.534
+    },
+    {
+      "id": "sfx/text/typewriter-return-bell",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Typewriter return bell sound",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1383/1383-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "e711dfcddee29ce28db8d8f0c15f3f824371b5a15ccd5595d1f2a77ee03bbd47",
+      "durata": 1.788
+    },
+    {
+      "id": "sfx/text/write-blackboard",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Writing on blackboard",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2366/2366-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "15287466b09a53dd87198cb6468ead2798c2c38967594049869bf3712eaa895b",
+      "durata": 13.949
+    },
+    {
+      "id": "sfx/text/write-fast",
+      "tipo": "effetto",
+      "categoria": "text",
+      "titolo": "Fast writing",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3196/3196-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "bd95206772576c78f6316f05a559017350e1c6c2d5e6bd744e768bf3076da984",
+      "durata": 0.793
+    },
+    {
+      "id": "sfx/transition/air-whoosh-powerful",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Powerful air whooshes",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3220/3220-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "6e857524a69fcbeedd688960fa2a35702de1d2ed1927d9d9344785761e460a76",
+      "durata": 1.839
+    },
+    {
+      "id": "sfx/transition/air-woosh-deep",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Deep air woosh",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2604/2604-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "121333b65bc1bcde3eaa5f155f136df258100f4d4b4d1c5e8cc67015d1e6387c",
+      "durata": 2.977
+    },
+    {
+      "id": "sfx/transition/air-woosh-quick",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Quick air woosh",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2605/2605-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "faa42dd877dcdbbd0362e9623a22c847dffd5392d1389274a5607be47bfcdc26",
+      "durata": 1.511
+    },
+    {
+      "id": "sfx/transition/air-zoom-vacuum",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Air zoom vacuum",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2608/2608-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "0e25921648c66e30924892ee17110ae621243de770b2944496526845a15a9998",
+      "durata": 1.275
+    },
+    {
+      "id": "sfx/transition/sweep-fast",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Fast sweeping transition",
+      "url": "https://assets.mixkit.co/active_storage/sfx/164/164-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "9d9efd7ce925ad362619db70cc214f5e590086d73aa0bb8ddfe12c91946d90d1",
+      "durata": 1.917
+    },
+    {
+      "id": "sfx/transition/sweep-fast-small",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Fast small sweep transition",
+      "url": "https://assets.mixkit.co/active_storage/sfx/166/166-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "5d8153579cfbd4ec23738494dff8dec95b3737981578222b793eff9e3fdd4ca8",
+      "durata": 0.781
+    },
+    {
+      "id": "sfx/transition/sweep-metal-quick",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Quick metal transition sweep",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2639/2639-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "dd2d15f800a9d352488f249cf9a056ed1a65f5d0ae5c5ba556d073012088f51c",
+      "durata": 1.722
+    },
+    {
+      "id": "sfx/transition/sweep-scifi-fast",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Fast sci fi transition sweep",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3114/3114-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2fb670b72ebbc8ad90af889c3fefc8d3e4eb0554c4f5079d0b518299c50e9004",
+      "durata": 1.208
+    },
+    {
+      "id": "sfx/transition/sweep-short",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Short transition sweep",
+      "url": "https://assets.mixkit.co/active_storage/sfx/175/175-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "49a2706fb3e7923db4228629865ccecf8e49e196b0dbcb65343a489e5406d4bc",
+      "durata": 0.606
+    },
+    {
+      "id": "sfx/transition/swoosh-quick",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Fast small sweep transition",
+      "url": "https://assets.mixkit.co/active_storage/sfx/166/166-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "5d8153579cfbd4ec23738494dff8dec95b3737981578222b793eff9e3fdd4ca8",
+      "durata": 0.781
+    },
+    {
+      "id": "sfx/transition/swoosh-slow",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Slow sweeping swoosh",
+      "url": "https://assets.mixkit.co/active_storage/sfx/163/163-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "11bac1b129c0c97cb3c8576c884567ac997f2e98b5208e9db6929095367622b1",
+      "durata": 5.5
+    },
+    {
+      "id": "sfx/transition/transition-snap",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Fast transitions swoosh",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3115/3115-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "9f7e4edb094569f9cb40e8dbb987a5fc20926b30326a1a9d827236960980f070",
+      "durata": 0.574
+    },
+    {
+      "id": "sfx/transition/transition-soft",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Air zoom vacuum",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2608/2608-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "0e25921648c66e30924892ee17110ae621243de770b2944496526845a15a9998",
+      "durata": 1.275
+    },
+    {
+      "id": "sfx/transition/transition-tech",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Tech transitions",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3176/3176-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "ceb1ef89685d32be6b8e5adadaefd30be058dbbda17ce8225cef1617c4a7cf8b",
+      "durata": 3.125
+    },
+    {
+      "id": "sfx/transition/transition-tech-slide",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Technology transition slide",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3120/3120-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "4f606d68e2853972035b982f4a82f6da8d0507e4143eec5b0033f99f2003c0b2",
+      "durata": 1.65
+    },
+    {
+      "id": "sfx/transition/warp-slide",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Sci fi warp slide",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3113/3113-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "fc62d5e6bd5ef27b83b933ec1f407e7e95d17a2434da41a9041ba7d5576b4e86",
+      "durata": 2.125
+    },
+    {
+      "id": "sfx/transition/whoosh-fast",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Fast whoosh transition",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1490/1490-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "b88fd5d484251930efd6eca78c4340339908ea29d1e69bd24fb5191a10da4f78",
+      "durata": 1.757
+    },
+    {
+      "id": "sfx/transition/whoosh-swirl",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Swirling whoosh",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1493/1493-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "6c79c8d1c60e17a155898f056c30cce728196efb66519df8a58e191671d8d496",
+      "durata": 2.485
+    },
+    {
+      "id": "sfx/transition/wind-pass-vibrate",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Vibrating wind passing by",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2705/2705-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "62fd8dabd8d88df9b77a1b6b23f8edc4a39fd14bba7fd9c0853d3c4354aaeef2",
+      "durata": 5.018
+    },
+    {
+      "id": "sfx/transition/wind-swoosh-short",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Short wind swoosh",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1461/1461-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "e702dc99aac9ba1b9a12416068606e6c4c3fc4c7896555bed490745373df0d76",
+      "durata": 1.39
+    },
+    {
+      "id": "sfx/transition/wind-woosh-throw",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Throw hard wind woosh",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1488/1488-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2cc86ce3de2c0f04068195426df68d43fbd751a6e7815a5550671a028ab6ea3c",
+      "durata": 0.963
+    },
+    {
+      "id": "sfx/transition/wing-flutter",
+      "tipo": "effetto",
+      "categoria": "transition",
+      "titolo": "Fly wings movement",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2697/2697-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "6dec74f4949e1f1718bd0e9ee86134cab7922ca3d3420c5dcfbce45d197e55de",
+      "durata": 5.652
+    },
+    {
+      "id": "sfx/ui/chime-crystal",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Crystal chime",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3108/3108-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "f390dae75048c3962f6741cece2ae50dc578c7e38ca3c04853b4783ec062d06e",
+      "durata": 2
+    },
+    {
+      "id": "sfx/ui/hitech-touch-magnet",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Hi-tech touch with magnet",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3171/3171-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "645758cbf8b2c050feea28723ae2bd9709763d07401dd9c208a64165e7e5208e",
+      "durata": 2.208
+    },
+    {
+      "id": "sfx/ui/pop-electric",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Electric pop",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2365/2365-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "77e9ba9ef0ef8a9091d30ecec778461770d20eeed57521de50911c6651a43f24",
+      "durata": 1.107
+    },
+    {
+      "id": "sfx/ui/switch-click-quick",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Quick switch click",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2582/2582-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "a3a7579e0a6c04acb6e8da3f87136a1f4addb8b0b3bf55099b9b0bb6fdcf57ca",
+      "durata": 1.036
+    },
+    {
+      "id": "sfx/ui/switch-light",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Light switch sound",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2579/2579-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "0fecade047acf3a1742ef9c68802d4b2797478ffe76cd82e6b45f88b2cac772c",
+      "durata": 0.167
+    },
+    {
+      "id": "sfx/ui/switch-tap",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "On or off light switch tap",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2585/2585-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "dda541a92e6e4be23637d4ee483a6fa67f037ff50427c410730ff4b998346559",
+      "durata": 1.106
+    },
+    {
+      "id": "sfx/ui/ui-click-tone",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Cool interface click tone",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "1b41ec99c2791eb1d292e0f1b09355a3cf0c184db42458d34cd041e249951e4b",
+      "durata": 0.199
+    },
+    {
+      "id": "sfx/ui/ui-confirm-bleep",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "High tech bleep confirmation",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2520/2520-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "7484e5e852c95bd6bb16b29023f3da1ae664f63485ca692479d9b579d1c8e0d8",
+      "durata": 0.609
+    },
+    {
+      "id": "sfx/ui/ui-confirm-tone",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Confirmation tone",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2867/2867-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "6a60dff7933c536948499acadccb758f181d295e1921bf4b30e179e37e3f80dc",
+      "durata": 1.304
+    },
+    {
+      "id": "sfx/ui/ui-message-pop",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Message pop alert",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "58ecb2df40864551fd8aa7f770c13646187854df7fe4ca74497997b24f7669cd",
+      "durata": 1.059
+    },
+    {
+      "id": "sfx/ui/ui-notify-tech",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Technology notification",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3123/3123-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "61f4b819c4286e9baccb924007e7873bdc04033ee60b0758a8f89715d4c575ac",
+      "durata": 2.083
+    },
+    {
+      "id": "sfx/ui/ui-option-select",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Interface option select",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2573/2573-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "a5118de16f2b7aef75b69a4698610e0a2d260e8724e5191b096adb87a107114d",
+      "durata": 1.553
+    },
+    {
+      "id": "sfx/ui/ui-popup-dry",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Dry pop up notification alert",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2356/2356-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "e374bcd10352200c2f36b24bc508d11f99007b1ae34a08e9b4fc90313db58d21",
+      "durata": 0.305
+    },
+    {
+      "id": "sfx/ui/ui-select-click",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Select click",
+      "url": "https://assets.mixkit.co/active_storage/sfx/1109/1109-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "4473ef3397b4a35bb75520e637b827e9984ae1d09bbf27c7f7c72cacc17885f7",
+      "durata": 1.104
+    },
+    {
+      "id": "sfx/ui/ui-select-modern",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Modern technology select",
+      "url": "https://assets.mixkit.co/active_storage/sfx/3124/3124-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "1cd63275367d5434ae0ee384c6390d12f00b141ba7810522ef0ab4375178178f",
+      "durata": 0.5
+    },
+    {
+      "id": "sfx/ui/ui-success-soft",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Success software tone",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2865/2865-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "2baf3c94b6c94cd164d3ff5598a0f7808b85345df72205630551ae896006960f",
+      "durata": 1.619
+    },
+    {
+      "id": "sfx/ui/ui-tone-quick",
+      "tipo": "effetto",
+      "categoria": "ui",
+      "titolo": "Digital quick tone",
+      "url": "https://assets.mixkit.co/active_storage/sfx/2866/2866-preview.mp3",
+      "licenza": "Mixkit Sound Effects Free License",
+      "sha256": "23d986590bf747c8e16226a49a48a1d81b1f315ef2b432836cc1c7a0013065c7",
+      "durata": 1.287
+    },
+    {
+      "id": "bgm/cat-walk",
+      "tipo": "brano-ritmato",
+      "titolo": "Cat Walk",
+      "autore": "Arulo",
+      "url": "https://assets.mixkit.co/music/371/371.mp3",
+      "licenza": "Mixkit Stock Music Free License",
+      "sha256": "e241cba000ce12e52cadd4c9956274e391ef1f66d1e48a5dd40bfc21645aa489",
+      "durata": 123.99,
+      "bpm": 129
+    },
+    {
+      "id": "bgm/g-eazy-nba-type",
+      "tipo": "brano-ritmato",
+      "titolo": "G Eazy NBA type",
+      "autore": "Arulo",
+      "url": "https://assets.mixkit.co/music/403/403.mp3",
+      "licenza": "Mixkit Stock Music Free License",
+      "sha256": "53f36075bca2aae5db288be815447fb36dc38227e45f248138bd1c75f1251830",
+      "durata": 104.312,
+      "bpm": 86
+    },
+    {
+      "id": "bgm/house-vibez",
+      "tipo": "brano-ritmato",
+      "titolo": "House Vibez",
+      "autore": "Lily J",
+      "url": "https://assets.mixkit.co/music/745/745.mp3",
+      "licenza": "Mixkit Stock Music Free License",
+      "sha256": "eff4aceea32ed5f9651673cedfd86f5b2de143dd865f56d7b5c79d43dd9e81f5",
+      "durata": 111.464,
+      "bpm": 123
+    },
+    {
+      "id": "bgm/tonight-hiphop",
+      "tipo": "brano-ritmato",
+      "titolo": "Tonight",
+      "autore": "Michael Ramir C.",
+      "url": "https://assets.mixkit.co/music/841/841.mp3",
+      "licenza": "Mixkit Stock Music Free License",
+      "sha256": "d5166b70a80bb4b42a6ff1713d3e36b2ab3bdf55edda89f573454e060ac7819e",
+      "durata": 113.476,
+      "bpm": 103
+    },
+    {
+      "id": "musica/chillax",
+      "tipo": "brano-tranquillo",
+      "titolo": "Chillax",
+      "autore": "Francisco Alvear",
+      "url": "https://assets.mixkit.co/music/655/655.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "06afab7e30716dd5e73f9f5caa498c986b31e0e2bd618136372d6a7d8148b611",
+      "durata": 137.691,
+      "tono": "acustico",
+      "taglio": {
+        "inizioS": 6.3
+      }
+    },
+    {
+      "id": "musica/classical-10",
+      "tipo": "brano-tranquillo",
+      "titolo": "Classical 10",
+      "autore": "Jonny S.",
+      "url": "https://assets.mixkit.co/music/717/717.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "5d5a7e6f92cb1c3a8367b0ed84733472c3e1e8dc04fd6b879fb7638e4c47dca2",
+      "durata": 212.063,
+      "tono": "orchestrale"
+    },
+    {
+      "id": "musica/classical-4",
+      "tipo": "brano-tranquillo",
+      "titolo": "Classical 4",
+      "autore": "Jonny S.",
+      "url": "https://assets.mixkit.co/music/711/711.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "ee56ec98f9028f3b88e81170a4b4f9a2ac3e9eec6315f1fdabe1f8f811e1bc0a",
+      "durata": 189.333,
+      "tono": "pianoforte"
+    },
+    {
+      "id": "musica/daniel-and-me",
+      "tipo": "brano-tranquillo",
+      "titolo": "Daniel & Me",
+      "autore": "Eugenio Mininni",
+      "url": "https://assets.mixkit.co/music/566/566.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "a620b32de5e6c086a3a95f98327608967a816e759db17bca3fc01b41d977bc28",
+      "durata": 189.923,
+      "tono": "ambient"
+    },
+    {
+      "id": "musica/dont-leave-me-tonight",
+      "tipo": "brano-tranquillo",
+      "titolo": "Don't Leave Me Tonight",
+      "autore": "Michael Ramir C.",
+      "url": "https://assets.mixkit.co/music/1058/1058.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "b5d3c3af67dadb07edafcaf32824162a5222e5f871367084b7904a52d377ea79",
+      "durata": 142.66,
+      "tono": "acustico"
+    },
+    {
+      "id": "musica/dreaming-of-you",
+      "tipo": "brano-tranquillo",
+      "titolo": "Dreaming of You",
+      "autore": "Michael Ramir C.",
+      "url": "https://assets.mixkit.co/music/952/952.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "bce812ed2d91237a0c73d161cce74a8ae9f8966527ef85bfb42aef0550b5eee2",
+      "durata": 148.545,
+      "tono": "pianoforte"
+    },
+    {
+      "id": "musica/forest-mist-whispers",
+      "tipo": "brano-tranquillo",
+      "titolo": "Forest Mist Whispers",
+      "autore": "Alejandro Magaña (A. M.)",
+      "url": "https://assets.mixkit.co/music/148/148.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "30232da0b9521ed35e009162bfe7c63d06c9c8e4ca81ea5137ab63a9dc66cd98",
+      "durata": 150.936,
+      "tono": "ambient"
+    },
+    {
+      "id": "musica/my-little-prince",
+      "tipo": "brano-tranquillo",
+      "titolo": "My Little Prince",
+      "autore": "Michael Ramir C.",
+      "url": "https://assets.mixkit.co/music/815/815.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "0b8f63e076aa7c6e6d24f0b518ec6f5bb97bb031041b9a762b0c31b192bd3e2b",
+      "durata": 132.006,
+      "tono": "acustico"
+    },
+    {
+      "id": "musica/relaxation-07",
+      "tipo": "brano-tranquillo",
+      "titolo": "Relaxation 07",
+      "autore": "Lily J",
+      "url": "https://assets.mixkit.co/music/760/760.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "30d63886409615893b8e942dc4120133bc998a7014e5c0cf685007f6aa7bd34a",
+      "durata": 144.118,
+      "tono": "ambient"
+    },
+    {
+      "id": "musica/voxscape",
+      "tipo": "brano-tranquillo",
+      "titolo": "Voxscape",
+      "autore": "Eugenio Mininni",
+      "url": "https://assets.mixkit.co/music/571/571.mp3",
+      "licenza": "Mixkit License",
+      "sha256": "926b63a89893778d5f1f04662f46ac08405cef5a9bc361253dc660061e029394",
+      "durata": 294.967,
+      "tono": "ambient",
+      "taglio": {
+        "inizioS": 4.5
+      }
+    }
+  ]
+}
