@@ -274,18 +274,19 @@ export async function verificaCatalogo({ uscita, solo, schede = 3, processi = 4,
 }
 
 // Tre fotogrammi di una composizione; i PNG restano in <lavoro>/fotogrammi/<id> per il foglio.
+// Non lancia mai: un errore (render o lettura dei PNG) diventa uno stato, così gli altri render in corso non restano orfani.
 async function verificaUna(v, { pub, lavoro, schede }) {
   const fotogrammi = [...new Set([0, Math.floor(v.durata / 2), v.durata - 1])];
   const cartella = path.join(lavoro, 'fotogrammi', v.id);
   const base = { id: v.id, fotogrammi, vuoti: null, png: null };
-  let png;
   try {
-    png = await renderFotogrammi({ ingresso: v.ingresso, composizione: v.id, fotogrammi, cartella, publicDir: pub, schede, processi: 1, attesaS: 120 });
+    const png = await renderFotogrammi({ ingresso: v.ingresso, composizione: v.id, fotogrammi, cartella, publicDir: pub, schede, processi: 1, attesaS: 120 });
+    const vuoti = png.map((p) => fotogrammaVuoto(fs.readFileSync(p)));
+    const vuoto = vuoti.every(Boolean);
+    return { ...base, png, vuoti, stato: vuoto ? 'vuoto' : 'ok', ...(vuoto ? { messaggio: 'tutti i fotogrammi sono a tinta unita' } : {}) };
   } catch (e) {
     return { ...base, stato: Array.isArray(e?.errors) ? 'compilazione' : 'errore', messaggio: messaggio(e) };
   }
-  const vuoti = png.map((p) => fotogrammaVuoto(fs.readFileSync(p)));
-  return { ...base, png, vuoti, stato: vuoti.every(Boolean) ? 'vuoto' : 'ok', ...(vuoti.every(Boolean) ? { messaggio: 'tutti i fotogrammi sono a tinta unita' } : {}) };
 }
 
 const etichetta = (v, e) => ({

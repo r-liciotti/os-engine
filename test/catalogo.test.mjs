@@ -181,7 +181,8 @@ test('catalogo: tutte le demo compilano', async () => {
 });
 
 test('verificaCatalogo: tre demo', async () => {
-  const uscita = temporanea('verifica');
+  const base = temporanea('verifica');
+  const uscita = path.join(base, 'Video corsi à', 'verifica è'); // spazi e accenti nella cartella di uscita
   try {
     const solo = ['typography/blur-slide', 'camera/crash-zoom-punch', 'typography/lead-word-zoom-assemble'];
     const { esiti } = await verificaCatalogo({ uscita, solo, processi: 2 });
@@ -196,7 +197,7 @@ test('verificaCatalogo: tre demo', async () => {
     const foglio = decodificaPng(fs.readFileSync(path.join(uscita, 'foglio.png')));
     assert.deepEqual([foglio.w, foglio.h], [4 * 384, 4 * 216]); // etichetta + 3 fotogrammi, una riga per composizione
   } finally {
-    cancella(uscita);
+    cancella(base);
   }
 });
 
