@@ -72,6 +72,7 @@ export async function scaricaSuoni({ cartella, log = () => {}, scarica = scarica
         continue;
       }
       fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.rmSync(`${file}.origine`, { force: true });
       log(`suono ${s.id}: scarico ${s.url}`);
       if (s.taglio) {
         const grezzo = `${file}.grezzo.mp3`;
@@ -88,6 +89,9 @@ export async function scaricaSuoni({ cartella, log = () => {}, scarica = scarica
       }
       esito.scaricati++;
     } catch (e) {
+      // niente file a metà: percorsoSuono e suonoPresente guardano solo se il file esiste
+      fs.rmSync(file, { force: true });
+      fs.rmSync(`${file}.origine`, { force: true });
       esito.mancanti.push({ id: s.id, errore: e.message.split('\n')[0] });
     }
   }

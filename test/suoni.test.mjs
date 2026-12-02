@@ -164,3 +164,45 @@ test('os-engine-strumenti: suoni mancanti non fanno fallire', async () => {
     cancella(dir);
   }
 });
+
+test('scaricaSuoni: niente file parziali dopo un download o un taglio falliti', async () => {
+  const dir = temporanea('suoni-parziali');
+  const cartella = path.join(dir, 'strumenti');
+  const elenco = path.join(dir, 'suoni.json');
+  const precedente = process.env.OS_ENGINE_SUONI_ELENCO;
+  try {
+    const rotto = Buffer.from('non e un mp3');
+    const suoni = [
+      voce('sfx/prova/interrotto', 'http://x', '/a.mp3', 'a'.repeat(64)),
+      voce('musica/taglio-rotto', 'http://x', '/b.mp3', sha(rotto), { tipo: 'brano-tranquillo', taglio: { inizioS: 1 } }),
+    ];
+    fs.writeFileSync(elenco, JSON.stringify({ versione: 1, suoni }));
+    process.env.OS_ENGINE_SUONI_ELENCO = elenco; // suonoPresente conosce solo gli id in elenco
+    const fileDi = (id) => path.join(cartellaSuoni(cartella), ...id.split('/')) + '.mp3';
+    // un .origine di un giro precedente che coincide con quello atteso
+    fs.mkdirSync(path.dirname(fileDi(suoni[1].id)), { recursive: true });
+    fs.writeFileSync(`${fileDi(suoni[1].id)}.origine`, JSON.stringify({ sha256: suoni[1].sha256, taglio: suoni[1].taglio }));
+    // scarica finta: scrive il file e poi fallisce (flusso interrotto); per il secondo il grezzo è completo ma non decodificabile
+    const scarica = async (url, _sha, destinazione) => {
+      fs.mkdirSync(path.dirname(destinazione), { recursive: true });
+      if (url.endsWith('/a.mp3')) {
+        fs.writeFileSync(destinazione, 'meta');
+        throw new Error('connessione interrotta');
+      }
+      fs.writeFileSync(destinazione, rotto);
+    };
+    const r = await scaricaSuoni({ cartella, suoni, scarica });
+    assert.equal(r.scaricati, 0);
+    assert.deepEqual(r.mancanti.map((m) => m.id), suoni.map((s) => s.id));
+    for (const s of suoni) {
+      assert.equal(suonoPresente(s.id, cartella), false, s.id);
+      assert.ok(!fs.existsSync(fileDi(s.id)), s.id);
+      assert.ok(!fs.existsSync(`${fileDi(s.id)}.origine`), s.id);
+    }
+    assert.throws(() => percorsoSuono(suoni[0].id, cartella), /Suono non scaricato/);
+  } finally {
+    if (precedente === undefined) delete process.env.OS_ENGINE_SUONI_ELENCO;
+    else process.env.OS_ENGINE_SUONI_ELENCO = precedente;
+    cancella(dir);
+  }
+});
