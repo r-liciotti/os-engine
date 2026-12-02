@@ -5,12 +5,14 @@
 // Il risultato torna in JPEG, come i fotogrammi senza mosso: il flusso verso l'FFmpeg finale ha un formato solo.
 import { spawn } from 'node:child_process';
 import { percorsoFfmpeg, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { eseguiConPriorita } from './strumenti.mjs';
 
 // `figli`: insieme dei processi del render (controllo.figli), così un errore o un'interruzione li uccide.
 // `fermo`: lancia se il render è già interrotto; si chiama subito prima di avviare FFmpeg, così un'interruzione arrivata
 // mentre la scheda aspettava l'ultimo screenshot non avvia un processo che interrompi() non vedrebbe più.
 // `attesaMs`: oltre questo tempo FFmpeg si ferma e la media fallisce (come le chiamate a Chrome, mai un render appeso).
-export function mediaCampioni(campioni, { figli, fermo, attesaMs } = {}) {
+// `priorita`: 'normale' (predefinita) o 'bassa' (il render), vedi eseguiConPriorita.
+export function mediaCampioni(campioni, { figli, fermo, attesaMs, priorita = 'normale' } = {}) {
   if (!Array.isArray(campioni) || campioni.length < 2) throw new Error('mediaCampioni: servono almeno due campioni');
   try {
     fermo?.();
@@ -19,7 +21,9 @@ export function mediaCampioni(campioni, { figli, fermo, attesaMs } = {}) {
   }
   verificaLicenzaFfmpeg();
   const n = campioni.length;
-  const ff = spawn(
+  const ff = eseguiConPriorita(
+    priorita,
+    spawn,
     percorsoFfmpeg(),
     ['-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-',
       '-vf', `tmix=frames=${n},select=eq(n\\,${n - 1})`, '-fps_mode', 'passthrough', '-frames:v', '1',

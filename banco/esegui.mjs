@@ -34,17 +34,19 @@ export function eseguiRender({ motore, ingresso, composizione, uscita, frame, ar
       fine();
       let misure = null;
       let fotogrammi = null;
+      let parallelo = null; // schede e processi usati (solo i video delle versioni che lo dicono)
       for (const riga of stdout.split('\n').reverse()) {
         try {
           const o = JSON.parse(riga);
           if (o.tipo === 'fine') {
             misure = o.misure ?? null;
             fotogrammi = o.fotogrammi ?? null;
+            parallelo = o.parallelo ?? null;
             break;
           }
         } catch {}
       }
-      risolvi({ secondi, misure, fotogrammi, errore });
+      risolvi({ secondi, misure, fotogrammi, parallelo, errore });
     };
     figlio.on('error', (e) => termina(e.message));
     figlio.on('close', (codice, segnale) => {

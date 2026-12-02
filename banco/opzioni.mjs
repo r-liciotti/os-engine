@@ -2,13 +2,14 @@
 
 export const SCENE_AMMESSE = ['paper', 'icone', 'drone'];
 
-// Predefiniti attuali del motore (render/render.mjs: SCHEDE = 4, PROCESSI = 1). Il banco li passa sempre espliciti a
-// tutte e due le versioni, così il confronto misura la modifica e non un cambio di predefinito.
+// Vecchi predefiniti del motore (4 schede, 1 processo). Il banco li passa espliciti a tutte e due le versioni, così il
+// confronto misura la modifica e non un cambio di predefinito; con --predefiniti invece non passa nulla, e ciascuna
+// versione usa i suoi (le nuove: configurazione del PC o stima, render/parallelo.mjs).
 export const PREDEFINITI_RENDER = { schede: 4, processi: 1 };
 
 export const USO =
-  'Uso: npm run banco -- --contro <tag|commit|ramo> [--giri N] [--processi N] [--schede N] [--solo paper,icone,drone]\n' +
-  '                      [--corso <descrittore.json>]\n' +
+  'Uso: npm run banco -- --contro <tag|commit|ramo> [--giri N] [--processi N] [--schede N] [--predefiniti]\n' +
+  '                      [--solo paper,icone,drone] [--corso <descrittore.json>]\n' +
   '     npm run banco -- --pulisci        (rimuove le copie di lavoro delle versioni di riferimento)';
 
 const CON_VALORE = new Set(['--contro', '--giri', '--processi', '--schede', '--solo', '--corso']);
@@ -22,11 +23,16 @@ function intero(nome, valore) {
 export function leggiOpzioni(argv) {
   const o = {};
   let pulisci = false;
+  let predefiniti = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help' || a === '--aiuto') return { aiuto: true };
     if (a === '--pulisci') {
       pulisci = true;
+      continue;
+    }
+    if (a === '--predefiniti') {
+      predefiniti = true;
       continue;
     }
     const [nome, valoreUguale] = a.split(/=(.*)/s, 2);
@@ -36,6 +42,7 @@ export function leggiOpzioni(argv) {
     o[nome.slice(2)] = valore;
   }
   if (!pulisci && !o.contro) throw new Error('Manca --contro: la versione di riferimento (tag, commit o ramo git)');
+  if (predefiniti && (o.schede !== undefined || o.processi !== undefined)) throw new Error('--predefiniti non va con --schede o --processi');
   const solo = o.solo?.split(',').map((s) => s.trim());
   for (const s of solo ?? []) if (!SCENE_AMMESSE.includes(s)) throw new Error(`--solo: scena sconosciuta "${s}" (ammesse: ${SCENE_AMMESSE.join(', ')})`);
   return {
@@ -45,6 +52,7 @@ export function leggiOpzioni(argv) {
     schede: o.schede === undefined ? null : intero('schede', o.schede),
     solo: solo ?? null,
     corso: o.corso ?? null,
+    predefiniti,
     pulisci,
     aiuto: false,
   };
@@ -55,7 +63,8 @@ export function opzioniSupportate(testoAiuto) {
   return new Set(testoAiuto.match(/--[a-z][a-z-]*/g) ?? []);
 }
 
-export function argomentiRender({ processi, schede }, supportatePrima, supportateDopo) {
+export function argomentiRender({ processi, schede, predefiniti = false }, supportatePrima, supportateDopo) {
+  if (predefiniti) return [];
   const valori = { schede: schede ?? PREDEFINITI_RENDER.schede, processi: processi ?? PREDEFINITI_RENDER.processi };
   const args = [];
   for (const [nome, valore] of Object.entries(valori)) {

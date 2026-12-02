@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { ffmpeg, percorsoFfprobe } from './ffmpeg.mjs';
-import { processoVivo, rinominaSync } from './strumenti.mjs';
+import { controllaPriorita, eseguiConPriorita, processoVivo, rinominaSync } from './strumenti.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPO = path.join(RADICE, 'tempo', 'index.tsx');
@@ -32,25 +32,27 @@ const VARIANTI = [
     suffisso: '.frames',
     estensione: 'jpg',
     serve: () => true,
-    argomenti: (video) => ['-i', video, '-vf', 'fps=30', '-q:v', '2'],
+    argomenti: (video, priorita) => ['-i', video, '-vf', 'fps=30', '-q:v', '2'],
   },
   {
     suffisso: '.frames-alfa',
     estensione: 'png',
-    serve: (video) => sondaVideo(video).alfa,
+    serve: (video, priorita) => sondaVideo(video, priorita).alfa,
     // VP9 in WebM: il decodificatore nativo di FFmpeg scarta l'alfa, serve libvpx-vp9 prima di -i.
-    argomenti: (video) => [
-      ...(sondaVideo(video).codec === 'vp9' ? ['-c:v', 'libvpx-vp9'] : []),
+    argomenti: (video, priorita) => [
+      ...(sondaVideo(video, priorita).codec === 'vp9' ? ['-c:v', 'libvpx-vp9'] : []),
       '-i', video, '-vf', 'fps=30', '-pix_fmt', 'rgba',
     ],
   },
 ];
 
 // Il video ha un canale alfa? pix_fmt yuva*/rgba-simili, oppure (VP9 in WebM, che dichiara yuv420p) il tag alpha_mode=1.
-function sondaVideo(video) {
+function sondaVideo(video, priorita) {
   let flusso;
   try {
-    const out = execFileSync(
+    const out = eseguiConPriorita(
+      priorita,
+      execFileSync,
       percorsoFfprobe(),
       ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=codec_name,pix_fmt:stream_tags', '-of', 'json', video],
       { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
@@ -66,7 +68,9 @@ function sondaVideo(video) {
 }
 
 // `pagina`: 'render' (default, la pagina del render) oppure 'lettore' (anteprima con comandi di riproduzione).
-export async function compila({ ingresso, publicDir, cartella, pagina = 'render' }) {
+// `priorita`: dei processi ffprobe e FFmpeg che estraggono i fotogrammi dei video ('bassa' nel render, vedi strumenti.mjs).
+export async function compila({ ingresso, publicDir, cartella, pagina = 'render', priorita = 'normale' }) {
+  controllaPriorita(priorita);
   if (!PAGINE[pagina]) throw new Error(`Pagina sconosciuta: ${pagina} (valide: ${Object.keys(PAGINE).join(', ')})`);
   ingresso = path.resolve(ingresso);
   publicDir = path.resolve(publicDir);
@@ -77,7 +81,7 @@ export async function compila({ ingresso, publicDir, cartella, pagina = 'render'
 
   // Il collegamento prima del bundle: se la cartella di uscita non va bene ci si ferma subito.
   collegaPublic(publicDir, path.join(cartella, 'public'));
-  const videoFrames = estraiFotogrammiVideo(publicDir);
+  const videoFrames = estraiFotogrammiVideo(publicDir, priorita);
   const css = await impacchetta(ingresso, cartella, PAGINE[pagina]);
 
   const mappa = JSON.stringify(videoFrames).replace(/</g, '\\u003c');
@@ -166,12 +170,12 @@ function cercaVideo(dir) {
 
 const contaImmagini = (dir, estensione) => fs.readdirSync(dir).filter((n) => n.endsWith(`.${estensione}`)).length;
 
-function estraiFotogrammiVideo(publicDir) {
+function estraiFotogrammiVideo(publicDir, priorita) {
   const videoFrames = {};
   for (const video of cercaVideo(publicDir).sort()) {
     // NFC: macOS può restituire i nomi con accenti in NFD, mentre staticFile() nelle scene li scrive di solito in NFC
     const chiave = `public/${path.relative(publicDir, video).split(path.sep).join('/')}`.normalize('NFC');
-    const conteggi = VARIANTI.filter((v) => v.serve(video)).map((v) => estrai(video, v));
+    const conteggi = VARIANTI.filter((v) => v.serve(video, priorita)).map((v) => estrai(video, v, priorita));
     videoFrames[chiave] = conteggi[0];
   }
   return videoFrames;
@@ -238,7 +242,7 @@ function pulisciEstrazioniInterrotte(dest) {
 // Estrae in una cartella temporanea e la mette al suo posto alla fine: un'estrazione interrotta non lascia una cache
 // a metà. Due compilazioni contemporanee possono estrarre entrambe, ma la sostituzione avviene sotto blocco e
 // solo se la cache è ancora vecchia o assente: una cache valida (che un altro render può star leggendo) non si cancella mai.
-function estrai(video, variante) {
+function estrai(video, variante, priorita) {
   const dest = `${video}${variante.suffisso}`;
   pulisciEstrazioniInterrotte(dest);
   const n = cacheValida(dest, video, variante.estensione);
@@ -247,7 +251,7 @@ function estrai(video, variante) {
   fs.mkdirSync(temporanea);
   try {
     try {
-      ffmpeg([...variante.argomenti(video), path.join(temporanea, `%05d.${variante.estensione}`)]);
+      ffmpeg([...variante.argomenti(video, priorita), path.join(temporanea, `%05d.${variante.estensione}`)], { priorita });
     } catch (e) {
       throw new Error(`Estrazione dei fotogrammi non riuscita: ${video}\n${e.stderr?.toString().trim() || e.message}`, { cause: e });
     }

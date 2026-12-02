@@ -28,6 +28,50 @@ export function processiAttivi(testo) {
     .map((m) => ({ pid: Number(m[1]), comando: m[2] }));
 }
 
+// Il processo `pid` e tutti i suoi discendenti (i figli di Chrome non hanno il profilo nella riga di comando).
+// Mac: `ps`; Windows: `Get-CimInstance Win32_Process`. Restituisce [{ pid, comando }].
+export function alberoProcessi(pid) {
+  let tutti;
+  if (process.platform === 'win32') {
+    const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const script = '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.CommandLine)" }';
+    const out = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', windowsHide: true });
+    tutti = out.split(/\r?\n/).filter(Boolean).map((r) => {
+      const [p, pp, ...resto] = r.split('\t');
+      return { pid: Number(p), ppid: Number(pp), comando: resto.join('\t') };
+    });
+  } else {
+    const out = execFileSync('/bin/ps', ['-axww', '-o', 'pid=', '-o', 'ppid=', '-o', 'command='], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'en_US.UTF-8' } });
+    tutti = out.split('\n').map((r) => r.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter(Boolean).map((m) => ({ pid: Number(m[1]), ppid: Number(m[2]), comando: m[3] }));
+  }
+  const albero = new Set([pid]);
+  for (let cresciuto = true; cresciuto;) {
+    cresciuto = false;
+    for (const p of tutti) if (albero.has(p.ppid) && !albero.has(p.pid)) { albero.add(p.pid); cresciuto = true; }
+  }
+  return tutti.filter((p) => albero.has(p.pid)).map(({ pid: p, comando }) => ({ pid: p, comando }));
+}
+
+// Priorità di un processo: 'bassa' (Mac: nice ≥ 10; Windows: priorità di base ≤ 6, cioè «sotto il normale» o meno)
+// oppure 'normale'. null se il processo non esiste più.
+export function prioritaProcesso(pid) {
+  try {
+    if (process.platform === 'win32') {
+      const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const out = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").Priority`], {
+        encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim();
+      if (out === '') return null;
+      return Number(out) <= 6 ? 'bassa' : 'normale';
+    }
+    const out = execFileSync('/bin/ps', ['-o', 'nice=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (out === '') return null;
+    return Number(out) >= 10 ? 'bassa' : 'normale';
+  } catch {
+    return null;
+  }
+}
+
 function righe(out) {
   return out
     .split(/\r?\n/)

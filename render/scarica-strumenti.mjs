@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 // Prepara gli strumenti esterni del motore in cartellaStrumenti():
 // - Chrome (chrome-headless-shell) con @puppeteer/browsers, su Mac e Windows;
-// - FFmpeg LGPL: su Windows lo zip già pronto di BtbN/FFmpeg-Builds, su Mac compilato dai sorgenti.
-// Uso: npx os-engine-strumenti   (oppure npm run strumenti nel repository).
-// Rieseguirlo non rifà nulla se le versioni in render/versioni-strumenti.json non sono cambiate.
+// - FFmpeg LGPL: su Windows lo zip già pronto di BtbN/FFmpeg-Builds, su Mac compilato dai sorgenti;
+// - la prova del PC (prova-pc.mjs, al massimo circa 90 s): processi Chrome e schede, salvati in configurazione-pc.json.
+// Uso: npx os-engine-strumenti [--prova | --senza-prova]   (oppure npm run strumenti nel repository).
+// Rieseguirlo non rifà nulla se le versioni in render/versioni-strumenti.json non sono cambiate e la prova del PC vale
+// ancora per questa macchina. --prova la rifà comunque; --senza-prova (o la variabile CI) la salta. Un errore della prova
+// non fa fallire lo strumento: i render useranno la stima dai core.
 import { Browser, detectBrowserPlatform, install } from '@puppeteer/browsers';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { costruisciFfmpegMac } from './costruisci-ffmpeg-mac.mjs';
 import { verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { improntaPc, leggiConfigurazione } from './parallelo.mjs';
+import { eseguiProvaPc, provaDaFare, provaSaltata } from './prova-pc.mjs';
 import { cartellaStrumenti, eseguibile, rinomina, scaricaVerificato, versioniStrumenti } from './strumenti.mjs';
 
 const VERSIONE_INSTALLATA = 'versione-os-engine.json';
@@ -71,6 +76,30 @@ async function preparaFfmpeg(cartella) {
   console.log(`[strumenti] FFmpeg: ${path.join(cartella, 'ffmpeg', 'bin')}`);
 }
 
+async function provaDelPc(cartella) {
+  const argv = process.argv.slice(2);
+  const saltata = provaSaltata({ argv, env: process.env });
+  if (saltata) {
+    console.log(`[strumenti] ${saltata}`);
+    return;
+  }
+  try {
+    const conf = leggiConfigurazione(cartella);
+    if (!provaDaFare(conf, improntaPc(), { forza: argv.includes('--prova') })) {
+      if (conf.esito === 'fallita') {
+        console.log(`[strumenti] prova del PC fallita il ${conf.data?.slice(0, 10) ?? '?'} (${String(conf.errore).split('\n')[0]}): i render usano la stima dai core; riprova con --prova`);
+      } else {
+        const { processi, schede } = conf.scelta;
+        console.log(`[strumenti] configurazione del PC già provata: ${processi} ${processi === 1 ? 'processo' : 'processi'} Chrome × ${schede} schede (--prova per rifarla)`);
+      }
+      return;
+    }
+    await eseguiProvaPc({ cartella });
+  } catch (e) {
+    console.error(`[strumenti] prova del PC non riuscita: ${e.message}; i render useranno la stima dai core`);
+  }
+}
+
 const cartella = cartellaStrumenti();
 fs.mkdirSync(cartella, { recursive: true });
 console.log(`[strumenti] cartella: ${cartella}`);
@@ -81,6 +110,7 @@ try {
   delete process.env.OS_ENGINE_FFMPEG;
   delete process.env.OS_ENGINE_FFPROBE;
   verificaLicenzaFfmpeg();
+  await provaDelPc(cartella);
   console.log('[strumenti] pronto.');
 } catch (e) {
   console.error(`[strumenti] ERRORE: ${e.message}`);

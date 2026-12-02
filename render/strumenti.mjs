@@ -96,6 +96,36 @@ export function rinominaSync(da, a) {
   }
 }
 
+// ---------- Priorità dei processi del render ----------
+// 'bassa': il render usa il PC quando è libero, chi ci lavora ha la precedenza (piani/2026-12-02-processi-chrome-design.md).
+const PRIORITA = ['bassa', 'normale'];
+
+export function controllaPriorita(v) {
+  if (!PRIORITA.includes(v)) throw new Error(`priorita deve essere "bassa" o "normale" (valore: ${JSON.stringify(v)})`);
+}
+
+// Avvia `exe args` con `esegui` (spawn o execFileSync) e ne restituisce il risultato; con 'bassa' a priorità bassa:
+// - Mac (e ogni sistema non Windows): attraverso /usr/bin/nice -n 10, che si sostituisce col programma (stesso pid);
+//   i processi che il programma crea dopo ereditano il valore;
+// - Windows: spawn non accetta la classe di priorità, ma un processo creato da uno «sotto il normale» nasce «sotto il
+//   normale» (e così i suoi figli): il processo Node scende a quella priorità solo per la durata dell'avvio, poi torna
+//   com'era. Se era già a quella priorità o più bassa non si tocca.
+export function eseguiConPriorita(priorita, esegui, exe, args, opzioni) {
+  controllaPriorita(priorita);
+  if (priorita === 'normale') return esegui(exe, args, opzioni);
+  if (process.platform !== 'win32') return esegui('/usr/bin/nice', ['-n', '10', exe, ...args], opzioni);
+  const { PRIORITY_BELOW_NORMAL } = os.constants.priority;
+  const prima = os.getPriority();
+  // valori di os: più alto = meno priorità (come nice)
+  const abbassa = prima < PRIORITY_BELOW_NORMAL;
+  if (abbassa) os.setPriority(PRIORITY_BELOW_NORMAL);
+  try {
+    return esegui(exe, args, opzioni);
+  } finally {
+    if (abbassa) os.setPriority(prima);
+  }
+}
+
 // Esegue un programma senza shell, con l'uscita visibile; errore se termina con codice diverso da 0.
 export function esegui(comando, args, opzioni = {}) {
   return new Promise((risolvi, rifiuta) => {

@@ -29,16 +29,15 @@ import { compila } from './compila.mjs';
 import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, percorsoFfprobe, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { mediaCampioni } from './media-campioni.mjs';
 import { creaMedia } from './png-media.mjs';
+import { scegliParallelo } from './parallelo.mjs';
 import { apriCache, chiavePezzo, controllaPezzi } from './pezzi.mjs';
-import { processoVivo, rinomina, versioniStrumenti } from './strumenti.mjs';
+import { controllaPriorita, eseguiConPriorita, processoVivo, rinomina, versioniStrumenti } from './strumenti.mjs';
 
 const ATTESE_RAF = 1; // requestAnimationFrame da attendere dopo il disegno (come il prototipo)
 const ATTESA_PAGINA_MIN_MS = 60000;
 // Limite di ogni chiamata a Chrome (screenshot compreso): attesaS, altrimenti OS_ENGINE_ATTESA_S, altrimenti 300 s.
 // Con più render in parallelo (gli agenti lo fanno) uno screenshot può restare in coda a lungo: 120 s non bastavano.
 const ATTESA_PREDEFINITA_S = 300;
-const SCHEDE = 4;
-const PROCESSI = 1;
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 // Scadenza che non tiene in vita il processo (per le attese con limite di tempo nella pulizia).
@@ -208,24 +207,30 @@ function attesaPredefinita() {
   return n;
 }
 
-function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala = 1, schede = SCHEDE, processi = PROCESSI, attesaS }) {
+// Schede e processi: quelli dati dal chiamante, altrimenti configurazione del PC o stima (parallelo.mjs); `fotogrammi`
+// (renderFotogrammi): quanti fotogrammi servono.
+function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala = 1, schede, processi, attesaS, priorita = 'bassa' }, { fotogrammi } = {}) {
   if (!ingresso) throw new Error('ingresso mancante: il file delle scene che chiama registerRoot');
   if (!composizione || typeof composizione !== 'string') throw new Error('composizione mancante: l\'id di una <Composition>');
   if (props === null || typeof props !== 'object' || Array.isArray(props)) throw new Error('props deve essere un oggetto');
   controllaNumero('scala', scala, false);
-  controllaNumero('schede', schede, true);
-  controllaNumero('processi', processi, true);
+  if (schede !== undefined) controllaNumero('schede', schede, true);
+  if (processi !== undefined) controllaNumero('processi', processi, true);
+  const parallelo = scegliParallelo({ schede, processi, fotogrammi });
   attesaS ??= attesaPredefinita();
   controllaNumero('attesaS', attesaS, false);
+  controllaPriorita(priorita);
   return {
+    priorita,
     attesaMs: attesaS * 1000,
     ingresso: path.resolve(ingresso),
     composizione,
     props,
     publicDir: publicDir ? path.resolve(publicDir) : null,
     scala,
-    schede,
-    processi: Math.min(processi, schede),
+    schede: parallelo.schede,
+    processi: parallelo.processi,
+    parallelo,
   };
 }
 
@@ -236,11 +241,11 @@ function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala 
 const QUALITA_JPEG = 95;
 
 // `formato`: formato degli screenshot, 'png' (fotogrammi) o 'jpeg' (video).
-async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'png' } = {}) {
-  const p = parametriComuni(parametri);
+async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'png', fotogrammi } = {}) {
+  const p = parametriComuni(parametri, { fotogrammi });
   let segnalaInterruzione;
   // interrotto: si risolve alla prima interruzione (errore o segnale), per svegliare chi aspetta.
-  const controllo = { errore: null, connessioni: [], figli: new Set(), attesaMs: p.attesaMs, interrotto: new Promise((r) => { segnalaInterruzione = r; }) };
+  const controllo = { errore: null, connessioni: [], figli: new Set(), attesaMs: p.attesaMs, priorita: p.priorita, interrotto: new Promise((r) => { segnalaInterruzione = r; }) };
   let segnalaFine;
   const render = {
     finito: new Promise((r) => { segnalaFine = r; }),
@@ -280,11 +285,11 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       publicDir = fs.statSync(vicino, { throwIfNoEntry: false })?.isDirectory() ? vicino : path.join(dir, 'public-vuota');
       fs.mkdirSync(publicDir, { recursive: true });
     }
-    const { html } = await compila({ ingresso: p.ingresso, publicDir, cartella: path.join(dir, 'pagina') });
+    const { html } = await compila({ ingresso: p.ingresso, publicDir, cartella: path.join(dir, 'pagina'), priorita: p.priorita });
     fermo();
     fase('compilazione');
 
-    for (let i = 0; i < p.processi; i++) chrome.push(avviaChrome());
+    for (let i = 0; i < p.processi; i++) chrome.push(avviaChrome({ priorita: p.priorita }));
     const avviati = await Promise.allSettled(chrome);
     chrome.length = 0;
     for (const a of avviati) if (a.status === 'fulfilled') chrome.push(a.value);
@@ -343,7 +348,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
           raccolti.push(await misura('screenshotMs', () => scatta(s, f)));
           suCampione();
         }
-        buf = await misura('mediaMs', () => mediaCampioni(raccolti, { figli: controllo.figli, fermo, attesaMs: controllo.attesaMs })).catch((e) => {
+        buf = await misura('mediaMs', () => mediaCampioni(raccolti, { figli: controllo.figli, fermo, attesaMs: controllo.attesaMs, priorita: controllo.priorita })).catch((e) => {
           throw controllo.errore ?? new Error(`Fotogramma ${f} di "${p.composizione}": ${e.message}`);
         });
       } else if (campioni > 1) {
@@ -390,7 +395,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     // (Audio si registra a ogni disegno). Per le tracce di un pezzo.
     const azzeraTracceAudio = () => Promise.all(schede.map((s) => s.valuta('window.__audio = []; true')));
 
-    return await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props });
+    return await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props, parallelo: p.parallelo });
   } catch (e) {
     throw controllo.errore ?? e;
   } finally {
@@ -460,7 +465,7 @@ export async function renderFotogrammi({ fotogrammi, cartella, suAvanzamento, ..
       avanz.fatto();
     });
     return fotogrammi.map((f) => path.join(cartella, nomePng(f)));
-  });
+  }, undefined, { fotogrammi: elenco.length });
 }
 
 // Percorso del file di una traccia audio: 'public/<p>' è relativo a publicDir.
@@ -493,8 +498,8 @@ function filtroAudio(tracce, fps, durata) {
 }
 
 // Pacchetti (fotogrammi codificati) del flusso video di un file.
-function contaPacchetti(file) {
-  const out = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', file], {
+function contaPacchetti(file, priorita) {
+  const out = eseguiConPriorita(priorita, execFileSync, percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', file], {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
@@ -505,8 +510,8 @@ function contaPacchetti(file) {
 // parametri (SPS/PPS, extradata) del primo pezzo, e un pezzo diverso (encoder software al posto di quello hardware,
 // aggiornamento del sistema) darebbe un tratto di video rovinato con il numero di fotogrammi giusto.
 const CAMPI_FLUSSO = ['codec_name', 'profile', 'level', 'width', 'height', 'pix_fmt', 'time_base', 'r_frame_rate', 'extradata_hash'];
-function parametriFlusso(file) {
-  const out = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-show_data_hash', 'sha256',
+function parametriFlusso(file, priorita) {
+  const out = eseguiConPriorita(priorita, execFileSync, percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-show_data_hash', 'sha256',
     '-show_entries', `stream=${CAMPI_FLUSSO.join(',')}`, '-of', 'json', file], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   return JSON.parse(out.toString()).streams?.[0] ?? {};
 }
@@ -574,7 +579,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
   // Il blocco della cache si toglie sempre, anche se il render fallisce prima di partire.
   return conRender(
     parametri,
-    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure }) => {
+    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, parallelo }) => {
       const larghezza = Math.round(info.width * scala);
       const altezza = Math.round(info.height * scala);
       if (larghezza % 2 || altezza % 2) {
@@ -587,7 +592,9 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
       let avanz;
       // Fotogrammi `elenco` della composizione, in ordine, in un video senza audio `file` (un FFmpeg per chiamata).
       const codificaFotogrammi = async (elenco, file) => {
-        const ff = spawn(
+        const ff = eseguiConPriorita(
+          controllo.priorita,
+          spawn,
           percorsoFfmpeg(),
           ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'mjpeg', '-i', '-',
             '-vf', FILTRO_BT709, ...codificatoreH264(info.fps, { mbit }), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file],
@@ -697,7 +704,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
           // iniziare in un pezzo e comparire solo in uno successivo). L'unione dei pezzi dà le stesse del render intero.
           await azzeraTracceAudio();
           await codificaFotogrammi(Array.from({ length: v.a - v.da }, (_, i) => v.da + i), filePezzo);
-          const n = contaPacchetti(filePezzo);
+          const n = contaPacchetti(filePezzo, controllo.priorita);
           if (n !== v.a - v.da) throw new Error(`Pezzo ${v.da}-${v.a}: FFmpeg ha scritto ${n} fotogrammi invece di ${v.a - v.da}`);
           const proprie = await tracceAudio();
           fermo();
@@ -708,10 +715,10 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
         fase('fotogrammi');
 
         // Unione senza ricodifica: ogni pezzo inizia con un fotogramma chiave e deve avere la stessa codifica del primo.
-        const primo = parametriFlusso(voci[0].salvato.video);
+        const primo = parametriFlusso(voci[0].salvato.video, controllo.priorita);
         for (const [i, v] of voci.entries()) {
           if (i === 0) continue;
-          const questo = parametriFlusso(v.salvato.video);
+          const questo = parametriFlusso(v.salvato.video, controllo.priorita);
           const diversi = CAMPI_FLUSSO.filter((k) => String(questo[k]) !== String(primo[k]));
           if (diversi.length) {
             const nome = pezzi[i].nome ? ` (${pezzi[i].nome})` : '';
@@ -726,12 +733,12 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
         const elenco = path.join(dir, 'pezzi.txt');
         fs.writeFileSync(elenco, voci.map((v) => rigaConcat(v.salvato.video)).join(''));
         try {
-          ffmpeg(['-f', 'concat', '-safe', '0', '-i', elenco, '-c', 'copy', '-movflags', '+faststart', parziale]);
+          ffmpeg(['-f', 'concat', '-safe', '0', '-i', elenco, '-c', 'copy', '-movflags', '+faststart', parziale], { priorita: controllo.priorita });
         } catch (e) {
           throw new Error(`Unione dei pezzi non riuscita:\n${e.stderr?.toString().trim() || e.message}`, { cause: e });
         }
         fermo();
-        const n = contaPacchetti(parziale);
+        const n = contaPacchetti(parziale, controllo.priorita);
         if (n !== info.durationInFrames) throw new Error(`Unione dei pezzi: ${n} fotogrammi invece di ${info.durationInFrames}`);
 
         // Tracce di tutti i pezzi, senza doppioni e nell'ordine di tracceAudio.
@@ -749,7 +756,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
             '-i', parziale, ...file.flatMap((f) => ['-i', f]),
             '-filter_complex', filtroAudio(tracce, info.fps, durata),
             '-map', '0:v', '-map', '[audio]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', parzialeAudio,
-          ]);
+          ], { priorita: controllo.priorita });
         } catch (e) {
           throw new Error(`Mixaggio dell'audio non riuscito:\n${e.stderr?.toString().trim() || e.message}`, { cause: e });
         }
@@ -764,7 +771,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
       }
       fase('chiusura FFmpeg e audio');
       riuscito = true;
-      const risultato = { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure, screenshot: 'jpeg' };
+      const risultato = { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure, screenshot: 'jpeg', parallelo };
       if (!risultatoPezzi) return risultato;
       // Nella cache restano solo i pezzi di questo render; una pulizia non riuscita non è un errore del render.
       try {
@@ -780,17 +787,19 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
 // ---------- Riga di comando ----------
 const USO =
   'Uso: os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5] ' +
-  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--pezzi file.json --cache cartella] [--avanzamento json]\n' +
+  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--priorita bassa|normale]\n' +
+  '                 [--pezzi file.json --cache cartella] [--avanzamento json]\n' +
   '  con --frame, <uscita> è la cartella dei PNG fNNNNN.png\n' +
   '  --pezzi e --cache (insieme, solo per i video): file JSON con l\'elenco dei pezzi [{ "da", "a", "impronta" }] e cartella\n' +
   '    della cache; si rifanno solo i pezzi che non sono in cache e si uniscono senza ricodificare\n' +
   '  --attesa: limite di ogni chiamata a Chrome, screenshot compreso (predefinito OS_ENGINE_ATTESA_S, altrimenti 300)\n' +
-  `  --mbit: bitrate del video sul Mac in Mbit/s (predefinito ${MBIT_MAC}; alzarlo per video con molto movimento; su Windows non conta)`;
+  `  --mbit: bitrate del video sul Mac in Mbit/s (predefinito ${MBIT_MAC}; alzarlo per video con molto movimento; su Windows non conta)\n` +
+  '  --priorita: priorità di Chrome e FFmpeg (predefinita bassa: il PC resta usabile; normale su una macchina dedicata al render)';
 
 function leggiArgomenti(argv) {
   const posizionali = [];
   const opzioni = {};
-  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--mbit', '--pezzi', '--cache', '--avanzamento']);
+  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--mbit', '--priorita', '--pezzi', '--cache', '--avanzamento']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') return { aiuto: true };
@@ -834,6 +843,7 @@ function leggiArgomenti(argv) {
   }
   if ((opzioni.pezzi === undefined) !== (opzioni.cache === undefined)) throw new Error('--pezzi e --cache vanno dati insieme');
   if (pezzi && opzioni.frame !== undefined) throw new Error('--pezzi e --cache valgono solo per i video, non con --frame');
+  if (opzioni.priorita !== undefined) controllaPriorita(opzioni.priorita);
   if (opzioni.avanzamento !== undefined && opzioni.avanzamento !== 'json') throw new Error(`--avanzamento accetta solo "json": ${opzioni.avanzamento}`);
   const frame = opzioni.frame?.split(',').map((v) => {
     const n = Number(v.trim());
@@ -852,6 +862,7 @@ function leggiArgomenti(argv) {
     processi: numero('processi'),
     attesaS: numero('attesa'),
     mbit: numero('mbit'),
+    priorita: opzioni.priorita,
     pezzi,
     cache: opzioni.cache,
     json: opzioni.avanzamento === 'json',
@@ -897,6 +908,8 @@ function stampante(scena, json) {
   return { stampa, ultimo: () => ultimo };
 }
 
+const ORIGINI = { chiamante: 'scelti a mano', prova: 'prova del PC', stima: 'stima dai core', predefinito: 'predefiniti' };
+
 export async function rigaDiComando(argv = process.argv.slice(2)) {
   let a;
   try {
@@ -914,7 +927,7 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
   let segnale = null;
   const gestoriRiga = Object.fromEntries(Object.keys(SEGNALI).map((s) => [s, () => { segnale ??= s; }]));
   for (const [s, g] of Object.entries(gestoriRiga)) process.on(s, g);
-  const comuni = { ingresso: a.ingresso, composizione: a.composizione, props: a.props, publicDir: a.publicDir, scala: a.scala, schede: a.schede, processi: a.processi, attesaS: a.attesaS, suAvanzamento: (x) => stampa(x) };
+  const comuni = { ingresso: a.ingresso, composizione: a.composizione, props: a.props, publicDir: a.publicDir, scala: a.scala, schede: a.schede, processi: a.processi, attesaS: a.attesaS, priorita: a.priorita, suAvanzamento: (x) => stampa(x) };
   for (const k of Object.keys(comuni)) if (comuni[k] === undefined) delete comuni[k];
   try {
     if (a.frame) {
@@ -934,8 +947,11 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
           ? `  ${titolo}, somma sulle schede (ms): disegno ${perFotogramma(m.disegnoMs)} · screenshot ${perFotogramma(m.screenshotMs)}` +
             `${m.mediaMs ? ` · media campioni ${perFotogramma(m.mediaMs)}` : ''}\n`
           : '  nessun fotogramma disegnato: tutti i pezzi in cache\n';
+        const { processi, schede, origine } = r.parallelo;
         process.stderr.write(
           `${a.composizione}: ${r.fotogrammi} fotogrammi in ${r.secondi.toFixed(1)} s → ${path.resolve(a.uscita)}\n` +
+            `  parallelo: ${processi} ${processi === 1 ? 'processo' : 'processi'} Chrome × ${schede} schede (${ORIGINI[origine]})\n` +
+            (origine === 'stima' ? '  configurazione del PC non ancora provata: esegui npx os-engine-strumenti\n' : '') +
             `  fasi (s): ${Object.entries(m.fasi).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ')}\n` +
             rigaMisure +
             `${r.pezzi ? `  pezzi: ${r.pezzi.riusati} riusati dalla cache, ${r.pezzi.rifatti} rifatti\n` : ''}`,

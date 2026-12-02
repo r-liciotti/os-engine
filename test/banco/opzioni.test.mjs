@@ -31,3 +31,13 @@ test('opzioniSupportate e argomentiRender', () => {
   assert.deepEqual(argomentiRender({ processi: 2, schede: 3 }, s, s), ['--schede', '3', '--processi', '2']);
   assert.throws(() => argomentiRender({ processi: 1, schede: 1 }, new Set(['--schede']), s), /--processi.*prima/);
 });
+
+test('--predefiniti: nessun valore di schede e processi a nessuna versione', () => {
+  assert.equal(leggiOpzioni(['--contro', 'x', '--predefiniti']).predefiniti, true);
+  assert.equal(leggiOpzioni(['--contro', 'x']).predefiniti, false);
+  assert.throws(() => leggiOpzioni(['--contro', 'x', '--predefiniti', '--schede', '2']), /--predefiniti/);
+  assert.throws(() => leggiOpzioni(['--contro', 'x', '--processi=2', '--predefiniti']), /--predefiniti/);
+  const s = opzioniSupportate('[--schede N] [--processi N]');
+  assert.deepEqual(argomentiRender({ predefiniti: true, processi: null, schede: null }, s, s), []);
+  assert.deepEqual(argomentiRender({ predefiniti: true, processi: null, schede: null }, new Set(), new Set()), []);
+});

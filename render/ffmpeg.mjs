@@ -3,7 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cartellaStrumenti, COMANDO_STRUMENTI, eseguibile, STRUMENTO_MANCANTE } from './strumenti.mjs';
+import { cartellaStrumenti, COMANDO_STRUMENTI, eseguibile, eseguiConPriorita, STRUMENTO_MANCANTE } from './strumenti.mjs';
 
 export function percorsoFfmpeg() {
   return process.env.OS_ENGINE_FFMPEG || path.join(cartellaStrumenti(), 'ffmpeg', 'bin', eseguibile('ffmpeg'));
@@ -85,9 +85,10 @@ export const ETICHETTE_BT709 = [
 
 // Come ffmpeg() di videocorso-alpha/_comune.mjs: argomenti aggiunti a `-hide_banner -v error -y`,
 // restituisce lo stdout (Buffer); se FFmpeg fallisce lancia l'errore di execFileSync con il suo stderr.
-export function ffmpeg(args) {
+// `priorita`: 'normale' (predefinita) o 'bassa' (il render), vedi eseguiConPriorita.
+export function ffmpeg(args, { priorita = 'normale' } = {}) {
   verificaLicenzaFfmpeg();
-  return execFileSync(percorsoFfmpeg(), ['-hide_banner', '-v', 'error', '-y', ...args], {
+  return eseguiConPriorita(priorita, execFileSync, percorsoFfmpeg(), ['-hide_banner', '-v', 'error', '-y', ...args], {
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 1024 ** 3,
     windowsHide: true,

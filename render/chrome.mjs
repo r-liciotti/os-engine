@@ -6,7 +6,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cartellaStrumenti, STRUMENTO_MANCANTE, versioniStrumenti } from './strumenti.mjs';
+import { cartellaStrumenti, eseguiConPriorita, STRUMENTO_MANCANTE, versioniStrumenti } from './strumenti.mjs';
 
 // Stessi flag del prototipo (prova-motore/render-veloce.mjs), più quelli che evitano richieste al primo avvio.
 const FLAG = [
@@ -145,13 +145,14 @@ process.on('exit', () => {
   }
 });
 
-export async function avviaChrome({ flagAggiuntivi = [] } = {}) {
+// `priorita`: 'normale' (predefinita: l'anteprima la usa una persona) o 'bassa' (render), vedi eseguiConPriorita.
+export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale' } = {}) {
   const chrome = percorsoChrome();
   const profilo = nuovoProfilo();
   const log = fs.openSync(path.join(profilo, 'chrome.log'), 'w');
   let proc;
   try {
-    proc = spawn(chrome, [`--user-data-dir=${profilo}`, '--remote-debugging-port=0', ...FLAG, ...flagAggiuntivi, 'about:blank'], {
+    proc = eseguiConPriorita(priorita, spawn, chrome, [`--user-data-dir=${profilo}`, '--remote-debugging-port=0', ...FLAG, ...flagAggiuntivi, 'about:blank'], {
       stdio: ['ignore', 'ignore', log],
       windowsHide: true,
     });

@@ -15,6 +15,8 @@ npm run strumenti
 
 Nei progetti che usano os-engine come dipendenza, al posto di `npm run strumenti` si esegue `npx os-engine-strumenti`.
 
+Alla fine lo strumento esegue anche la [prova del PC](#prova-del-pc) (al massimo circa 90 secondi), solo la prima volta e quando cambia qualcosa che conta: chi lo lancia da un agente con un tempo massimo per comando lo tenga sopra i 2 minuti.
+
 ## Uso
 
 ### Riga di comando
@@ -22,16 +24,17 @@ Nei progetti che usano os-engine come dipendenza, al posto di `npm run strumenti
 ```
 os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5]
                  [--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N]
-                 [--pezzi file.json --cache cartella] [--avanzamento json]
+                 [--priorita bassa|normale] [--pezzi file.json --cache cartella] [--avanzamento json]
 ```
 
 - `<ingresso>` è il file delle scene che chiama `registerRoot`, `<composizione>` l'`id` di una `<Composition>`.
 - Senza `--frame` scrive il video MP4 `<uscita>`; con `--frame` `<uscita>` è la cartella dei PNG `fNNNNN.png`.
 - Nel video gli screenshot di Chrome sono JPEG qualità 95, compresi i campioni del mosso (un FFmpeg per fotogramma ne fa la media): costano circa un terzo del PNG. Con `--frame` restano PNG senza perdita, perché sono i riferimenti dei test di fedeltà.
 - `--public-dir`: la cartella delle risorse di `staticFile()`; se manca, `public/` della cartella corrente.
-- `--schede` (predefinito 4) e `--processi` (predefinito 1): schede di Chrome che disegnano in parallelo e processi Chrome su cui sono distribuite.
+- `--schede` e `--processi`: schede di Chrome che disegnano in parallelo e processi Chrome su cui sono distribuite. Senza nessuno dei due si usano quelli della [configurazione del PC](#configurazione-del-pc), oppure una stima dai core; se se ne dà uno solo, l'altro vale 4 (schede) o 1 (processi), come prima.
 - `--attesa`: limite, in secondi, di ogni chiamata a Chrome, screenshot compreso. Predefinito `OS_ENGINE_ATTESA_S`, altrimenti 300. Alzarlo se più render girano insieme su un computer lento.
 - `--mbit`: bitrate del video sul Mac, in Mbit/s (predefinito 1). Basta per slide, testi e avatar (il corso elite dei videocorsi pesa come su Windows e si vede uguale a quello a 10 Mbit/s); per video con molto movimento continuo (riprese, movimenti di camera, particelle) alzarlo, per esempio a 6-10. Su Windows non conta: l'encoder lavora a qualità costante e si adatta da solo.
+- `--priorita` (predefinita `bassa`): priorità dei processi del render (Chrome con i suoi processi figli, FFmpeg, ffprobe). Con `bassa` il render usa il PC quando è libero e chi ci lavora intanto ha la precedenza; a PC libero non costa nulla. Sul Mac i programmi partono attraverso `/usr/bin/nice -n 10`; su Windows a «sotto il normale» (il processo del render scende a quella priorità solo per l'istante dell'avvio, e i processi creati da Chrome la ereditano). `normale` su una macchina dedicata solo al render.
 - `--pezzi` e `--cache` (insieme, solo per i video): file JSON con l'elenco dei pezzi e cartella della cache; vedi [Video per pezzi con cache](#video-per-pezzi-con-cache).
 - `--avanzamento json`: righe JSON su stdout (`{"tipo":"avanzamento",…}`, poi `{"tipo":"fine",…}`) al posto della barra su stderr.
 - Codici d'uscita: 0 riuscito, 1 errore, 2 argomenti sbagliati, 130/143 interrotto (Ctrl+C / SIGTERM).
@@ -42,13 +45,15 @@ os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir
 import { renderVideo, renderFotogrammi } from 'os-engine/render';
 import { avviaAnteprima } from 'os-engine/anteprima';
 
-await renderVideo({ ingresso, composizione, uscita, props, publicDir, scala, schede, processi, attesaS, mbit, pezzi, cache, suAvanzamento });
-await renderFotogrammi({ ingresso, composizione, fotogrammi: [0, 30], cartella, props, publicDir, scala, schede, processi, attesaS, suAvanzamento });
+await renderVideo({ ingresso, composizione, uscita, props, publicDir, scala, schede, processi, attesaS, mbit, priorita, pezzi, cache, suAvanzamento });
+await renderFotogrammi({ ingresso, composizione, fotogrammi: [0, 30], cartella, props, publicDir, scala, schede, processi, attesaS, priorita, suAvanzamento });
 const { url, chiudi } = await avviaAnteprima({ ingresso, composizione, publicDir, props });
 ```
 
+- Il risultato di `renderVideo` ha `parallelo: { processi, schede, origine }`: i valori usati e da dove vengono (`'chiamante'`, `'prova'` della configurazione del PC, `'stima'`, `'predefinito'` nei test). C'è anche nella riga `fine` di `--avanzamento json`; senza JSON la riga di comando lo stampa, e con la stima suggerisce `npx os-engine-strumenti`.
 - `suAvanzamento({ fatti, totale, percentuale, trascorsoS, restanteS, campioni })` viene chiamata la prima volta solo dopo la compilazione e il caricamento della pagina, poi a ogni fotogramma.
-- `attesaS` come `--attesa`, `mbit` (solo `renderVideo`) come `--mbit`.
+- `attesaS` come `--attesa`, `mbit` (solo `renderVideo`) come `--mbit`, `priorita` come `--priorita` (`'bassa'` o `'normale'`).
+- `avviaChrome({ priorita })` di `os-engine/chrome`, `ffmpeg(args, { priorita })` di `os-engine/ffmpeg` e `compila({ …, priorita })` di `os-engine/compila` (estrazione dei fotogrammi dei video di `public/`) hanno invece `'normale'` come predefinita (l'anteprima la usa una persona).
 - `pezzi` e `cache` (solo `renderVideo`, insieme) come `--pezzi` e `--cache`; il risultato ha in più `pezzi: { riusati, rifatti }`.
 - Altri moduli: `os-engine/strumenti`, `os-engine/chrome`, `os-engine/ffmpeg` (`ffmpeg()`, `durataAudio()`), `os-engine/compila`, `os-engine/strumenti-test` (confronto SSIM, solo per i test).
 
@@ -73,6 +78,27 @@ Per rifare solo la parte di un video lungo che è cambiata (un corso con decine 
 - **Dove mettere le giunture:** ogni pezzo è una codifica a sé che parte da un fotogramma chiave, quindi i primi fotogrammi dopo una giuntura costano più bit e, a bitrate basso, possono uscire a blocchi. Le giunture vanno su fotogrammi calmi: dopo una transizione, non dentro una transizione né su un taglio con movimento a tutto schermo. Se non si può, alzare `mbit`. Misura su un corso di videocorsi (Mac, 1 Mbit/s): con le giunture dentro la transizione SSIM fino a 0,968 nei primi fotogrammi (blocchi visibili sul testo); spostate subito dopo la transizione, minimo 0,998.
 - **Cache:** `<chiave>.mp4` + `<chiave>.json` per pezzo. Un pezzo si scrive in `<chiave>.parziale.mp4` e si rinomina solo dopo aver controllato il numero dei fotogrammi: un pezzo interrotto non resta mai valido. Dopo un render riuscito nella cartella restano solo i pezzi di quel render: usare **una cartella di cache per file di uscita** (bozza e finale con cartelle diverse, o si cancellano i pezzi a vicenda). La cache tocca solo i file con il nome dei suoi pezzi (chiave esadecimale di 64 caratteri più `.mp4`, `.json` o `.parziale.mp4`): gli altri file nella cartella restano, ma la cartella va comunque dedicata alla cache. Un file che non si riesce a cancellare (Windows: antivirus, file aperto) resta lì, senza far fallire il render.
 - **Un render alla volta per cartella:** il file `.blocco` con il pid del render; un secondo render sulla stessa cartella si ferma subito con «Cartella della cache in uso da un altro render». Un blocco lasciato da un processo morto si sostituisce da solo, e così un blocco di un avvio del sistema precedente (il blocco ha anche l'istante dell'avvio: dopo un riavvio il suo pid può essere di un altro processo).
+
+### Configurazione del PC
+
+Quante schede e quanti processi Chrome usare dipende dal PC (core, RAM, scheda grafica, encoder). Lo sceglie la prova del PC che `os-engine-strumenti` esegue una volta e salva in `configurazione-pc.json`, nella cartella degli strumenti. Vale per i render che non danno né `schede` né `processi`.
+
+- **Valida** solo per la macchina e la situazione in cui è stata fatta: processore, numero di core, RAM, sistema operativo e sua versione, architettura e Chrome (o `OS_ENGINE_CHROME`), più la versione della prova. Se uno di questi cambia, al render si usa la stima e `os-engine-strumenti` rifà la prova.
+- **Stima** senza prova: `processi = max(1, min(4, core logici / 4))`, `schede = max(4, 2 × processi)`. Su un PC da 4 thread dà 1 × 4, come i vecchi predefiniti; sul Mac i9 da 16 thread 4 × 8.
+- Un file mancante, rovinato o di un'altra macchina non fa mai fallire il render: si usa la stima. Il file si scrive in modo atomico.
+- Con `renderFotogrammi` le schede non superano i fotogrammi richiesti.
+- **Test:** sotto `node --test` (variabile `NODE_TEST_CONTEXT`, che vale anche per i processi avviati dai test) né configurazione né stima: sempre 4 schede in 1 processo, perché i file di test girano in parallelo.
+
+#### Prova del PC
+
+`os-engine-strumenti` (`render/prova-pc.mjs`) rende una slide 1080p di prova (`render/prova-pc/radice.tsx`, senza file esterni) con diverse configurazioni, con la codifica vera del sistema e a priorità bassa, e misura i fotogrammi al secondo della sola fase di disegno e codifica.
+
+- Prima **1 processo × 4 schede** (i vecchi predefiniti: riferimento e soglia minima); poi 2 schede per processo con 2, 3, 4, 6, 8 processi, fino a `core logici / 2` e `RAM in GB / 2`; si ferma appena un passo guadagna meno del 10%.
+- Sceglie la configurazione **più piccola entro il 90% della più veloce**, mai più lenta di 1 × 4: un portatile sotto carico per minuti scalda e rallenta, cosa che una prova di un minuto non vede, e il PC deve restare usabile. Poi, con quei processi, prova 1 scheda per processo e la tiene solo se è più veloce di oltre il 3%.
+- Dura al massimo circa 90 secondi (lo annuncia all'inizio) e stampa una riga per configurazione e la scelta con il motivo.
+- Salva dopo ogni misura (`completa: false`): una prova interrotta lascia una scelta usabile e si rifà al prossimo `os-engine-strumenti`.
+- Se fallisce anche 1 × 4 salva `esito: "fallita"`: i render usano la stima e lo strumento non la ritenta finché non cambia la macchina, salvo `--prova`. Lo strumento non fallisce mai per la prova.
+- `npx os-engine-strumenti --prova` la rifà comunque; `--senza-prova`, o la variabile `CI` impostata (GitHub Actions), la salta.
 
 ### Video nelle scene
 
@@ -147,14 +173,15 @@ I test pesanti del banco (`test/banco/`) vanno eseguiti un file alla volta (`--t
 Misura se una modifica rende il render più veloce o più lento, sullo stesso computer (Mac o PC), confrontando la cartella di lavoro attuale («dopo») con una versione git di riferimento («prima»). Non fa parte del pacchetto npm.
 
 ```
-npm run banco -- --contro <tag|commit|ramo> [--giri N] [--processi N] [--schede N] [--solo paper,icone,drone]
-                 [--corso <descrittore.json>]
+npm run banco -- --contro <tag|commit|ramo> [--giri N] [--processi N] [--schede N] [--predefiniti]
+                 [--solo paper,icone,drone] [--corso <descrittore.json>]
 npm run banco -- --pulisci
 ```
 
 - `--contro` (obbligatorio): la versione di riferimento, per esempio `v0.1.3` o `main`. Il «dopo» è sempre la cartella attuale, con le modifiche non committate.
 - `--giri` (predefinito 3): quante volte gira ciascuna versione per scena. Per confermare un effetto piccolo si alzano.
 - `--processi`, `--schede`: valgono per tutte e due le versioni; servono a simulare un PC modesto (`--processi 1 --schede 2`). Senza, il banco usa `--schede 4 --processi 1` per entrambe.
+- `--predefiniti`: il banco non passa né `--schede` né `--processi`, e ogni versione usa i suoi predefiniti (le versioni vecchie 4 × 1, quelle nuove la [configurazione del PC](#configurazione-del-pc) o la stima). Serve a misurare quello che vede chi usa il motore senza opzioni; non va con `--schede`/`--processi`. I valori usati dal «dopo» finiscono nel file dei risultati (`parallelo` di ogni giro).
 - `--solo`: limita le scene, per prove veloci.
 - `--corso`: aggiunge un caso reale esterno al motore (vedi sotto).
 - `--pulisci`: rimuove le copie di lavoro delle versioni di riferimento.
