@@ -39,7 +39,10 @@ test('delayRender mai chiuso: errore con etichetta e fotogramma', async () => {
   const pub = temporanea('ambiente-pub');
   try {
     const p = renderFotogrammi({ ingresso: SCENE, composizione: 'MaiContinuata', fotogrammi: [1], cartella, publicDir: pub, attesaS: 3 });
-    await assert.rejects(p, (e) => /etichetta-di-prova/.test(e.message) && /Fotogramma 1/.test(e.message));
+    await assert.rejects(p, (e) => {
+      assert.equal(e.message, 'Fotogramma 1 di "MaiContinuata": delayRender non chiuso: etichetta-di-prova');
+      return true;
+    });
     assert.deepEqual(processiAttivi(path.join(os.tmpdir(), 'os-engine', 'profili', `${process.pid}-`)), []);
   } finally {
     cancella(cartella);

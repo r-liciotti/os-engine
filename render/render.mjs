@@ -330,8 +330,8 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
         if (controllo.errore) throw controllo.errore;
         // Se la chiamata è scaduta con dei delayRender aperti, l'errore li nomina.
         const aperti = await s.valuta('window.__ritardiAperti?.() ?? []', 2000).catch(() => []);
-        const ritardi = aperti.length ? `: delayRender non chiuso: ${aperti.join(', ')}` : '';
-        throw new Error(`Fotogramma ${f} di "${p.composizione}": ${e.message}${ritardi}`);
+        const causa = aperti.length ? `delayRender non chiuso: ${aperti.join(', ')}` : e.message;
+        throw new Error(`Fotogramma ${f} di "${p.composizione}": ${causa}`);
       });
     const misura = async (chiave, fn) => {
       const a = performance.now();
