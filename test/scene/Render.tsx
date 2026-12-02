@@ -1,6 +1,7 @@
 // Composizioni sintetiche per i test del render (render/render.mjs).
-import React, { useLayoutEffect } from 'react';
-import { AbsoluteFill, Audio, CameraMotionBlur, Composition, Img, OffthreadVideo, registerRoot, Sequence, staticFile, useCurrentFrame } from 'remotion';
+import React, { useLayoutEffect, useState } from 'react';
+import { AbsoluteFill, Audio, CameraMotionBlur, Composition, continueRender, delayRender, getRemotionEnvironment, Img, OffthreadVideo, registerRoot, Sequence, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill as AbsoluteFillOs } from 'os-engine';
 
 // Immagine e video di public/ con spazi e accenti nel nome: metà sinistra immagine (rossa), metà destra video (verde).
 const Accenti: React.FC = () => (
@@ -100,8 +101,40 @@ const ScreenshotLento: React.FC = () => {
 // Pagina che non diventa mai pronta: calculateMetadata non risolve (per interrompere un render durante il caricamento).
 const MAI = () => new Promise<{}>(() => {});
 
+// delayRender nell'inizializzatore: rosso finché dopo 300 ms diventa verde e chiude il ritardo.
+const Ritardata: React.FC = () => {
+  const [colore, setColore] = useState('#ff0000');
+  useState(() => {
+    const h = delayRender('misura');
+    setTimeout(() => { setColore('#00ff00'); continueRender(h); }, 300);
+  });
+  return <AbsoluteFill style={{ background: colore }} />;
+};
+
+// delayRender mai chiuso: il render deve fallire nominando l'etichetta.
+const MaiContinuata: React.FC = () => {
+  useState(() => { delayRender('etichetta-di-prova'); });
+  return <AbsoluteFill style={{ background: '#fff' }} />;
+};
+
+// Blu nel render, giallo altrove (anteprima).
+const Ambiente: React.FC = () => (
+  <AbsoluteFill style={{ background: getRemotionEnvironment().isRendering ? '#0000ff' : '#ffff00' }} />
+);
+
+// Come Bordo, ma importa da 'os-engine' (alias dello stesso modulo di 'remotion').
+const ImportOsEngine: React.FC = () => (
+  <AbsoluteFillOs style={{ background: '#fff', padding: 20, gap: 20 }}>
+    <div style={{ width: 56, height: 56, border: '2px solid #000' }} />
+  </AbsoluteFillOs>
+);
+
 const Radice: React.FC = () => (
   <>
+    <Composition id="Ritardata" component={Ritardata} durationInFrames={3} fps={30} width={200} height={100} />
+    <Composition id="MaiContinuata" component={MaiContinuata} durationInFrames={3} fps={30} width={200} height={100} />
+    <Composition id="Ambiente" component={Ambiente} durationInFrames={1} fps={30} width={200} height={100} />
+    <Composition id="ImportOsEngine" component={ImportOsEngine} durationInFrames={1} fps={30} width={200} height={100} />
     <Composition id="Accenti" component={Accenti} durationInFrames={3} fps={30} width={200} height={100} />
     <Composition id="ImmagineMancante" component={ImmagineMancante} durationInFrames={3} fps={30} width={200} height={100} />
     <Composition id="Errore" component={Errore} durationInFrames={5} fps={30} width={200} height={100} />

@@ -326,8 +326,12 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       return Buffer.from(data, 'base64');
     };
     const vai = (s, f, campione, campioni) =>
-      s.valuta(`window.__vai(${f}, ${ATTESE_RAF}, ${campione}${campioni ? `, ${campioni}` : ''})`).catch((e) => {
-        throw controllo.errore ?? new Error(`Fotogramma ${f} di "${p.composizione}": ${e.message}`);
+      s.valuta(`window.__vai(${f}, ${ATTESE_RAF}, ${campione}${campioni ? `, ${campioni}` : ''})`).catch(async (e) => {
+        if (controllo.errore) throw controllo.errore;
+        // Se la chiamata è scaduta con dei delayRender aperti, l'errore li nomina.
+        const aperti = await s.valuta('window.__ritardiAperti?.() ?? []', 2000).catch(() => []);
+        const causa = aperti.length ? `delayRender non chiuso: ${aperti.join(', ')}` : e.message;
+        throw new Error(`Fotogramma ${f} di "${p.composizione}": ${causa}`);
       });
     const misura = async (chiave, fn) => {
       const a = performance.now();

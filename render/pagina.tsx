@@ -3,7 +3,7 @@
 // (Page.addScriptToEvaluateOnNewDocument). Quando la pagina è pronta:
 // - window.__info = { durationInFrames, fps, width, height } (dopo calculateMetadata);
 // - window.__vai(f, attese, campione, campioni) disegna il fotogramma f (stesso comportamento del prototipo),
-//   ma rifiuta se la scena ha lanciato un errore o se un'immagine non si carica (messaggio con il src);
+//   aspetta i delayRender aperti (non nell'anteprima) e rifiuta se la scena ha lanciato un errore o se un'immagine non si carica (messaggio con il src);
 // - window.__anteprima = true (lo imposta il server dell'anteprima): niente campioni, il mosso resta a strati;
 // - window.__pronto = true; se qualcosa va storto window.__errore contiene il messaggio.
 // Il file d'ingresso delle scene (registerRoot) è importato prima di questo file da compila.mjs.
@@ -11,6 +11,7 @@ import React from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { elencoComposizioni } from '../tempo/composizioni.tsx';
+import { attendiRitardi, ritardiAperti } from '../tempo/ambiente.ts';
 import { FrameProvider, leggiComposizioni } from '../tempo/index.tsx';
 
 type Info = { durationInFrames: number; fps: number; width: number; height: number };
@@ -24,6 +25,7 @@ declare global {
     __pronto?: boolean;
     __errore?: string;
     __anteprima?: boolean;
+    __ritardiAperti?: () => string[];
   }
 }
 
@@ -68,6 +70,7 @@ async function avvia() {
   };
 
   window.__info = config;
+  window.__ritardiAperti = ritardiAperti;
   // Disegna il fotogramma f. Con il mosso da otturatore disegna solo il campione indicato (0 = primo)
   // e restituisce quanti campioni servono per quel fotogramma (1 se la scena non ha mosso in quel punto).
   // "campioni" è il numero totale deciso dal render dopo il primo passaggio.
@@ -88,6 +91,8 @@ async function avvia() {
       await i.decode().catch(() => { if (!i.naturalWidth) rotte.push(src); });
     }));
     if (rotte.length) throw new Error(`Immagine non caricata: ${[...new Set(rotte)].join(', ')}`);
+    // delayRender aperti: il fotogramma non è pronto finché non sono chiusi (l'anteprima non aspetta).
+    if (!window.__anteprima) await attendiRitardi();
     for (let i = 0; i < attese; i++) await new Promise((r) => requestAnimationFrame(r));
     controllaErrore();
     return window.__mbCampioni ?? 1;

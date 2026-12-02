@@ -1,12 +1,13 @@
 {
   "name": "os-engine",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
   "files": [
     "render/",
     "tempo/",
+    "catalogo/",
     "test/ssim.mjs",
     "LEGGIMI.md",
     "LICENZE-TERZE-PARTI.md"
@@ -22,6 +23,8 @@
     "./compila": "./render/compila.mjs",
     "./render": "./render/render.mjs",
     "./anteprima": "./render/anteprima.mjs",
+    "./catalogo": "./render/catalogo.mjs",
+    "./suoni": "./render/suoni.mjs",
     "./strumenti-test": "./test/ssim.mjs"
   },
   "bin": {
@@ -33,7 +36,8 @@
     "test:pesanti": "node --test --test-concurrency=1 \"test/**/*.test.mjs\" \"test/**/*.test.ts\"",
     "tsc": "tsc --noEmit",
     "strumenti": "node render/scarica-strumenti.mjs",
-    "banco": "node banco/banco.mjs"
+    "banco": "node banco/banco.mjs",
+    "catalogo": "node sviluppo/verifica-catalogo.mjs"
   },
   "dependencies": {
     "@puppeteer/browsers": "3.3.0",

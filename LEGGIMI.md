@@ -99,6 +99,7 @@ Quante schede e quanti processi Chrome usare dipende dal PC (core, RAM, scheda g
 - Salva dopo ogni misura (`completa: false`): una prova interrotta lascia una scelta usabile e si rifà al prossimo `os-engine-strumenti`.
 - Se fallisce anche 1 × 4 salva `esito: "fallita"`: i render usano la stima e lo strumento non la ritenta finché non cambia la macchina, salvo `--prova`. Lo strumento non fallisce mai per la prova.
 - `npx os-engine-strumenti --prova` la rifà comunque; `--senza-prova`, o la variabile `CI` impostata (GitHub Actions), la salta.
+- `npx os-engine-strumenti --senza-suoni` non scarica i [suoni](#suoni) (circa 80 MB): serve alla CI, che non li usa.
 
 ### Video nelle scene
 
@@ -114,9 +115,33 @@ Ogni `<Audio src>` disegnato almeno una volta diventa una traccia del mixaggio f
 
 ### API di Remotion disponibile
 
-Le scene importano da `remotion` (e `@remotion/motion-blur`), che il bundler reindirizza a `tempo/index.tsx`. Esiste solo questo sottoinsieme:
+Le scene importano da `remotion` (e `@remotion/motion-blur`), che il bundler reindirizza a `tempo/index.tsx`; le stesse API si importano anche da `os-engine` (per le demo del [catalogo](#catalogo-di-animazioni) e per le scene nuove). Esiste solo questo sottoinsieme:
 
-`Composition`, `registerRoot`, `useCurrentFrame`, `useVideoConfig`, `Sequence`, `Freeze`, `AbsoluteFill`, `Img`, `staticFile`, `OffthreadVideo` (e `Video`, stesso componente), `Audio`, `interpolate`, `interpolateColors`, `spring`, `Easing`, `CameraMotionBlur` (da `@remotion/motion-blur`). Il resto dell'API di Remotion (`Series`, `Loop`, `random`, `delayRender`, …) non c'è e fa fallire la compilazione.
+`Composition`, `registerRoot`, `useCurrentFrame`, `useVideoConfig`, `Sequence`, `Freeze`, `AbsoluteFill`, `Img`, `staticFile`, `OffthreadVideo` (e `Video`, stesso componente), `Audio`, `interpolate`, `interpolateColors`, `spring`, `Easing`, `CameraMotionBlur` (da `@remotion/motion-blur`), `getRemotionEnvironment`, `delayRender`, `continueRender`. Il resto dell'API di Remotion (`Series`, `Loop`, `random`, …) non c'è e fa fallire la compilazione.
+
+- `getRemotionEnvironment()` dice se si sta disegnando un render o l'anteprima.
+- `delayRender(etichetta?)` / `continueRender(handle)`: la scena può chiedere al motore di aspettare (per esempio un font o un dato caricato). Nel render, un `delayRender` non chiuso fa fallire il fotogramma con `Fotogramma <f> di "<composizione>": delayRender non chiuso: <etichette>`; nell'anteprima non blocca nulla.
+
+### Catalogo di animazioni
+
+`catalogo/` contiene 124 schede di movimento (camera, tipografia, transizioni, …) con le demo in codice che le realizzano, tratte da [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) (Apache 2.0: `catalogo/LICENSE` e `catalogo/NOTICE`; il resto del repository resta `UNLICENSED`). Le demo importano da `os-engine`; sono riferimenti da leggere e adattare, non da usare così come sono.
+
+```js
+import { percorsoCatalogo, elencoSchede, elencoDemo } from 'os-engine/catalogo';
+```
+
+Struttura, origine, cosa è stato escluso e come si aggiorna la copia: `catalogo/LEGGIMI.md`. Per i controlli di sviluppo: `npm run catalogo`.
+
+### Suoni
+
+`catalogo/suoni.json` elenca 158 suoni di Mixkit (144 effetti, 4 brani ritmati, 10 brani tranquilli). I file audio non sono nel repository (licenza Mixkit): `os-engine-strumenti` li scarica, circa 80 MB, nella cartella degli strumenti.
+
+```js
+import { elencoSuoni, cartellaSuoni, percorsoSuono, suonoPresente, scaricaSuoni } from 'os-engine/suoni';
+```
+
+- `elencoSuoni()` legge l'elenco; `cartellaSuoni()` e `percorsoSuono(id)` danno dove stanno i file, `suonoPresente(id)` dice se sono stati scaricati; `scaricaSuoni()` li scarica (è ciò che chiama `os-engine-strumenti`).
+- Un download fallito dei suoni dà solo un avviso: Chrome, FFmpeg e il render non ne risentono.
 
 ### Variabili d'ambiente
 
@@ -131,7 +156,7 @@ Le scene importano da `remotion` (e `@remotion/motion-blur`), che il bundler rei
 - `OS_ENGINE_STRUMENTI`, se impostata;
 - altrimenti `~/Library/Caches/os-engine` su Mac e `%LOCALAPPDATA%\os-engine` su Windows.
 
-Non finiscono mai nel repository né in `node_modules`. Rieseguire il comando non rifà nulla finché le versioni non cambiano.
+`os-engine-strumenti` scarica nella stessa cartella anche i [suoni](#suoni) (circa 80 MB; se il download fallisce avvisa e basta). Non finiscono mai nel repository né in `node_modules`. Rieseguire il comando non rifà Chrome e FFmpeg finché le versioni non cambiano; i suoni invece si ricontrollano a ogni esecuzione (SHA-256 di quelli già scaricati, nuovo tentativo per quelli mancanti); `--senza-suoni` li salta.
 
 - **Chrome**: `chrome-headless-shell` 149.0.7790.0 scaricato con `@puppeteer/browsers`, su Mac (Intel e Apple Silicon) e Windows x64.
 - **FFmpeg LGPL** (mai GPL, mai `nonfree`, senza x264; l'H.264 lo fa l'encoder del sistema: `h264_videotoolbox` a 1 Mbit/s su Mac (opzione `--mbit`; sui Mac Intel VideoToolbox non ha la qualità costante), `h264_mf` a qualità costante 95 su Windows, dove `-b:v` non ha effetto; in entrambi i casi un fotogramma chiave ogni 2 secondi, colori convertiti con la matrice BT.709 ed etichettati BT.709 nel file, indice `moov` all'inizio per la riproduzione progressiva sul web):

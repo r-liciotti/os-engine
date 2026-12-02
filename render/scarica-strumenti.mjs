@@ -2,11 +2,12 @@
 // Prepara gli strumenti esterni del motore in cartellaStrumenti():
 // - Chrome (chrome-headless-shell) con @puppeteer/browsers, su Mac e Windows;
 // - FFmpeg LGPL: su Windows lo zip già pronto di BtbN/FFmpeg-Builds, su Mac compilato dai sorgenti;
+// - i suoni di catalogo/suoni.json in <cartella>/suoni (un errore non fa fallire lo strumento);
 // - la prova del PC (prova-pc.mjs, al massimo circa 90 s): processi Chrome e schede, salvati in configurazione-pc.json.
-// Uso: npx os-engine-strumenti [--prova | --senza-prova]   (oppure npm run strumenti nel repository).
+// Uso: npx os-engine-strumenti [--prova | --senza-prova] [--senza-suoni]   (oppure npm run strumenti nel repository).
 // Rieseguirlo non rifà nulla se le versioni in render/versioni-strumenti.json non sono cambiate e la prova del PC vale
 // ancora per questa macchina. --prova la rifà comunque; --senza-prova (o la variabile CI) la salta. Un errore della prova
-// non fa fallire lo strumento: i render useranno la stima dai core.
+// non fa fallire lo strumento: i render useranno la stima dai core. --senza-suoni non scarica i suoni (per la CI).
 import { Browser, detectBrowserPlatform, install } from '@puppeteer/browsers';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,6 +15,7 @@ import path from 'node:path';
 import { costruisciFfmpegMac } from './costruisci-ffmpeg-mac.mjs';
 import { verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { improntaPc, leggiConfigurazione } from './parallelo.mjs';
+import { scaricaSuoni } from './suoni.mjs';
 import { eseguiProvaPc, provaDaFare, provaSaltata } from './prova-pc.mjs';
 import { cartellaStrumenti, eseguibile, rinomina, scaricaVerificato, versioniStrumenti } from './strumenti.mjs';
 
@@ -76,6 +78,23 @@ async function preparaFfmpeg(cartella) {
   console.log(`[strumenti] FFmpeg: ${path.join(cartella, 'ffmpeg', 'bin')}`);
 }
 
+// I suoni non sono indispensabili: un errore (rete, file cambiato) è solo un avviso, i render senza suoni funzionano.
+async function preparaSuoni(cartella) {
+  if (process.argv.slice(2).includes('--senza-suoni')) {
+    console.log('[strumenti] suoni saltati (--senza-suoni)');
+    return;
+  }
+  try {
+    const { scaricati, presenti, mancanti } = await scaricaSuoni({ cartella, log: (m) => console.log(`[strumenti] ${m}`) });
+    console.log(`[strumenti] suoni: ${scaricati} scaricati, ${presenti} già presenti`);
+    if (mancanti.length) {
+      console.warn(`[strumenti] suoni non scaricati: ${mancanti.map((m) => m.id).join(', ')} (primo errore: ${mancanti[0].errore}); rieseguendo il comando si riprova`);
+    }
+  } catch (e) {
+    console.warn(`[strumenti] suoni non scaricati: ${e.message}`);
+  }
+}
+
 async function provaDelPc(cartella) {
   const argv = process.argv.slice(2);
   const saltata = provaSaltata({ argv, env: process.env });
@@ -110,6 +129,7 @@ try {
   delete process.env.OS_ENGINE_FFMPEG;
   delete process.env.OS_ENGINE_FFPROBE;
   verificaLicenzaFfmpeg();
+  await preparaSuoni(cartella);
   await provaDelPc(cartella);
   console.log('[strumenti] pronto.');
 } catch (e) {
