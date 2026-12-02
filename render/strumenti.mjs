@@ -105,16 +105,22 @@ export function controllaPriorita(v) {
 }
 
 // Avvia `exe args` con `esegui` (spawn o execFileSync) e ne restituisce il risultato; con 'bassa' a priorità bassa:
-// - Mac (e ogni sistema non Windows): attraverso /usr/bin/nice -n 10, che si sostituisce col programma (stesso pid);
-//   i processi che il programma crea dopo ereditano il valore;
+// - Mac (e ogni sistema non Windows): nice 10, assoluto. /usr/bin/nice -n aggiunge un incremento a quello di chi lancia
+//   (sui runner Mac di GitHub Node gira a nice -10: +10 darebbe 0, la priorità di tutte le altre app), quindi si aggiunge
+//   solo quanto manca per arrivare a 10; se è già 10 o più non si tocca. nice si sostituisce col programma (stesso pid)
+//   e i processi che il programma crea dopo ereditano il valore;
 // - Windows: spawn non accetta la classe di priorità, ma un processo creato da uno «sotto il normale» nasce «sotto il
 //   normale» (e così i suoi figli): il processo Node scende a quella priorità solo per la durata dell'avvio, poi torna
 //   com'era. Se era già a quella priorità o più bassa non si tocca.
 export function eseguiConPriorita(priorita, esegui, exe, args, opzioni) {
   controllaPriorita(priorita);
   if (priorita === 'normale') return esegui(exe, args, opzioni);
-  if (process.platform !== 'win32') return esegui('/usr/bin/nice', ['-n', '10', exe, ...args], opzioni);
   const { PRIORITY_BELOW_NORMAL } = os.constants.priority;
+  if (process.platform !== 'win32') {
+    const incremento = PRIORITY_BELOW_NORMAL - os.getPriority();
+    if (incremento <= 0) return esegui(exe, args, opzioni);
+    return esegui('/usr/bin/nice', ['-n', String(incremento), exe, ...args], opzioni);
+  }
   const prima = os.getPriority();
   // valori di os: più alto = meno priorità (come nice)
   const abbassa = prima < PRIORITY_BELOW_NORMAL;

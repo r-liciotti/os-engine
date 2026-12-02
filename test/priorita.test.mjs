@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { avviaChrome } from '../render/chrome.mjs';
+import { abbassaGpu, avviaChrome, elencoProcessi } from '../render/chrome.mjs';
 import { ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { eseguiConPriorita } from '../render/strumenti.mjs';
@@ -15,6 +15,12 @@ const SCENE = path.resolve('test/scene/Render.tsx');
 const RIGA_DI_COMANDO = path.resolve('render/render.mjs');
 const temporanea = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-${nome}-`));
 const cancella = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+// Sui runner Windows di GitHub il processo dei test parte già «sotto il normale» e tutto ciò che crea nasce basso:
+// i test della priorità normale non direbbero nulla. Lo si riporta a normale (alzare fino a normale è permesso).
+const PRIORITA_INIZIALE = os.getPriority();
+console.log(`priorità iniziale del processo dei test: ${PRIORITA_INIZIALE}`);
+if (process.platform === 'win32' && PRIORITA_INIZIALE > os.constants.priority.PRIORITY_NORMAL) os.setPriority(os.constants.priority.PRIORITY_NORMAL);
+
 // Processi di Chrome: quelli col profilo nella riga di comando (uno per Chrome) e tutti i loro discendenti.
 const processiChrome = (testo) => processiAttivi(testo).flatMap((p) => alberoProcessi(p.pid));
 
@@ -35,6 +41,22 @@ async function prioritaChrome(opzioni) {
 test('avviaChrome priorità bassa: Chrome e i suoi processi', async () => {
   const processi = await prioritaChrome({ priorita: 'bassa' });
   assert.deepEqual(processi.filter((p) => p.priorita !== 'bassa'), [], 'processi di Chrome non a priorità bassa');
+});
+
+// Su Windows il processo GPU si porta da sé a «sopra il normale» (gpu_main.cc di Chromium): l'eredità non basta.
+test('abbassaGpu: il processo GPU scende a priorità bassa, gli altri no', async () => {
+  const c = await avviaChrome();
+  try {
+    await abbassaGpu(c);
+    const processi = await elencoProcessi(c);
+    const gpu = processi.filter((p) => p.type === 'GPU');
+    assert.ok(gpu.length >= 1, JSON.stringify(processi));
+    for (const p of gpu) assert.equal(prioritaProcesso(p.id), 'bassa', `GPU ${p.id}`);
+    const browser = processi.find((p) => p.type === 'browser');
+    assert.equal(prioritaProcesso(browser.id), 'normale');
+  } finally {
+    await c.chiudi();
+  }
 });
 
 test('avviaChrome senza priorità: normale', async () => {
@@ -74,6 +96,19 @@ test('render a priorità bassa: Chrome e FFmpeg', async () => {
 test('render con priorita normale', async () => {
   const processi = await prioritaRender({ priorita: 'normale' });
   assert.deepEqual(processi.filter((p) => p.priorita !== 'normale').map((p) => p.comando.slice(0, 80)), []);
+});
+
+// Sul Mac «bassa» è nice 10 assoluto, non +10 rispetto a chi lancia: da un processo a nice 5 il figlio va a 10
+// (con un incremento andrebbe a 15; da un processo a nice -10, come sui runner Mac di GitHub, resterebbe a 0).
+test('eseguiConPriorita sul Mac: nice 10 assoluto', { skip: process.platform === 'win32' && 'solo Mac' }, () => {
+  const url = new URL('../render/strumenti.mjs', import.meta.url).href;
+  const codice = `const { eseguiConPriorita } = await import(${JSON.stringify(url)});
+const { spawnSync } = await import('node:child_process');
+const r = eseguiConPriorita('bassa', spawnSync, '/bin/sh', ['-c', 'ps -o nice= -p $$'], { encoding: 'utf8' });
+console.log(r.stdout.trim());`;
+  const r = spawnSync('/usr/bin/nice', ['-n', '5', process.execPath, '--input-type=module', '-e', codice], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), '10');
 });
 
 test('priorita non valida', async () => {

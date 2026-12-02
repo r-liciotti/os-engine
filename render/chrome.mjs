@@ -196,7 +196,49 @@ export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale' } 
     await pausa(50);
     porta = leggiPorta(profilo);
   }
-  return { porta, profilo, chiudi };
+  const c = { porta, profilo, chiudi };
+  // Su Windows il processo GPU di Chrome si porta da sé a «sopra il normale» appena parte (gpu_main.cc di Chromium),
+  // quindi non eredita la priorità bassa: lo si abbassa qui, quando è già partito. Se non riesce il render va avanti.
+  if (priorita === 'bassa') {
+    try {
+      await abbassaGpu(c);
+    } catch {}
+  }
+  return c;
+}
+
+// Processi di un Chrome di avviaChrome: [{ type: 'browser' | 'renderer' | 'GPU' | …, id: pid, cpuTime }],
+// dal protocollo DevTools (SystemInfo.getProcessInfo), senza ps né PowerShell.
+export async function elencoProcessi({ porta, profilo }) {
+  const percorsoWs = fs.readFileSync(path.join(profilo, 'DevToolsActivePort'), 'utf8').split('\n')[1].trim();
+  const ws = new WebSocket(`ws://127.0.0.1:${porta}${percorsoWs}`);
+  try {
+    return await new Promise((ok, ko) => {
+      const limite = setTimeout(() => ko(new Error('SystemInfo.getProcessInfo: nessuna risposta in 10 s')), 10000);
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'SystemInfo.getProcessInfo' }));
+      ws.onmessage = (e) => {
+        const m = JSON.parse(e.data);
+        if (m.id !== 1) return;
+        clearTimeout(limite);
+        if (m.error) ko(new Error(`SystemInfo.getProcessInfo: ${m.error.message}`));
+        else ok(m.result.processInfo);
+      };
+      ws.onerror = () => {
+        clearTimeout(limite);
+        ko(new Error(`Connessione a DevTools non riuscita (porta ${porta})`));
+      };
+    });
+  } finally {
+    ws.close();
+  }
+}
+
+// Porta i processi GPU di un Chrome di avviaChrome a priorità bassa (mai più alta di com'è già).
+export async function abbassaGpu(c) {
+  const { PRIORITY_BELOW_NORMAL } = os.constants.priority;
+  for (const p of await elencoProcessi(c)) {
+    if (p.type === 'GPU' && os.getPriority(p.id) < PRIORITY_BELOW_NORMAL) os.setPriority(p.id, PRIORITY_BELOW_NORMAL);
+  }
 }
 
 // Chiude i Chrome rimasti da render terminati senza chiuderli (pid del render non più vivo) e ne cancella il profilo.

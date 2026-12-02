@@ -165,7 +165,8 @@ test('eseguiProvaPc: attesa breve e priorità bassa nei render della prova', asy
   try {
     const r = await eseguiProvaPc({ cartella, limiteS: 1000, suRiga: () => {}, render });
     assert.equal(r.esito, 'riuscita');
-    assert.ok(chiamate.length >= 3, `render: ${chiamate.length}`);
+    // almeno riscaldamento e 1 × 4: la salita dipende dai core e dalla RAM di questa macchina (con 3 core non sale)
+    assert.ok(chiamate.length >= 2, `render: ${chiamate.length}`);
     for (const o of chiamate) {
       assert.equal(o.attesaS, 30);
       assert.equal(o.priorita, 'bassa');
