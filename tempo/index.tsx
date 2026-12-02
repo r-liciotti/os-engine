@@ -11,6 +11,7 @@ export * from './calcoli.ts';
 export { Composition, registerRoot, leggiComposizioni } from './composizioni.tsx';
 export type { Composizione, Metadati, PropsComposition } from './composizioni.tsx';
 export { Audio } from './audio.tsx';
+export { getRemotionEnvironment, delayRender, continueRender } from './ambiente.ts';
 
 // ---------- Fotogramma e configurazione ----------
 type Config = { fps: number; width: number; height: number; durationInFrames: number };

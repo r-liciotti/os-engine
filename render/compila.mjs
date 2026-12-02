@@ -113,7 +113,7 @@ function cartellaPacchetto(nome, ingresso) {
 }
 
 async function impacchetta(ingresso, cartella, pagina) {
-  const alias = { remotion: TEMPO, '@remotion/motion-blur': TEMPO };
+  const alias = { remotion: TEMPO, '@remotion/motion-blur': TEMPO, 'os-engine': TEMPO };
   for (const nome of ['react', 'react-dom']) {
     const dir = cartellaPacchetto(nome, ingresso);
     if (dir) alias[nome] = dir;
