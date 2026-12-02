@@ -206,3 +206,70 @@ test('scaricaSuoni: niente file parziali dopo un download o un taglio falliti', 
     cancella(dir);
   }
 });
+
+test('scaricaSuoni: dopo un kill resta un .parziale, il suono non risulta presente e il giro dopo lo pulisce', async () => {
+  const dir = temporanea('suoni-kill');
+  const cartella = path.join(dir, 'strumenti');
+  const elenco = path.join(dir, 'suoni.json');
+  const precedente = process.env.OS_ENGINE_SUONI_ELENCO;
+  const buono = mp3Finto(dir, 3);
+  const srv = await server({ '/buono.mp3': buono, '/lungo.mp3': buono });
+  try {
+    const suoni = [
+      voce('sfx/prova/kill', srv.base, '/buono.mp3', sha(buono)),
+      voce('musica/kill-taglio', srv.base, '/lungo.mp3', sha(buono), { tipo: 'brano-tranquillo', taglio: { inizioS: 1 } }),
+    ];
+    fs.writeFileSync(elenco, JSON.stringify({ versione: 1, suoni }));
+    process.env.OS_ENGINE_SUONI_ELENCO = elenco;
+    const fileDi = (id) => path.join(cartellaSuoni(cartella), ...id.split('/')) + '.mp3';
+    // stato lasciato da un processo ucciso a metà: file di lavoro troncati, nessun file finale, nessuna origine
+    const avanzi = [`${fileDi(suoni[0].id)}.parziale`, `${fileDi(suoni[1].id)}.grezzo.mp3`, `${fileDi(suoni[1].id)}.parziale.mp3`];
+    for (const a of avanzi) {
+      fs.mkdirSync(path.dirname(a), { recursive: true });
+      fs.writeFileSync(a, buono.subarray(0, 100));
+    }
+    for (const s of suoni) assert.equal(suonoPresente(s.id, cartella), false, s.id);
+    assert.throws(() => percorsoSuono(suoni[0].id, cartella), /Suono non scaricato/);
+
+    const r = await scaricaSuoni({ cartella, suoni });
+    assert.equal(r.scaricati, 2, JSON.stringify(r.mancanti));
+    for (const a of avanzi) assert.ok(!fs.existsSync(a), a);
+    for (const s of suoni) assert.equal(suonoPresente(s.id, cartella), true, s.id);
+    assert.equal(sha(fs.readFileSync(fileDi(suoni[0].id))), sha(buono)); // completo, non troncato
+    assert.ok(durataAudio(fileDi(suoni[1].id)) < 2.5); // tagliato di 1 s
+    assert.ok(fs.existsSync(`${fileDi(suoni[1].id)}.origine`));
+    const di = await scaricaSuoni({ cartella, suoni });
+    assert.equal(di.presenti, 2);
+  } finally {
+    if (precedente === undefined) delete process.env.OS_ENGINE_SUONI_ELENCO;
+    else process.env.OS_ENGINE_SUONI_ELENCO = precedente;
+    await srv.chiudi();
+    cancella(dir);
+  }
+});
+
+test('os-engine-strumenti --senza-suoni: non scarica nessun suono', async () => {
+  const dir = temporanea('suoni-senza');
+  const srv = await server({});
+  try {
+    const elenco = path.join(dir, 'suoni.json');
+    fs.writeFileSync(elenco, JSON.stringify({ versione: 1, suoni: [voce('sfx/prova-senza/uno', srv.base, '/uno.mp3', 'c'.repeat(64))] }));
+    const env = { ...process.env, CI: '1', OS_ENGINE_SUONI_ELENCO: elenco };
+    delete env.NODE_TEST_CONTEXT;
+    const r = await new Promise((resolve) => {
+      const p = spawn(process.execPath, [path.resolve('render/scarica-strumenti.mjs'), '--senza-suoni'], { env, windowsHide: true });
+      let testo = '';
+      p.stdout.on('data', (d) => (testo += d));
+      p.stderr.on('data', (d) => (testo += d));
+      p.on('close', (status) => resolve({ status, testo }));
+    });
+    assert.equal(r.status, 0, r.testo);
+    assert.match(r.testo, /\[strumenti\] suoni saltati \(--senza-suoni\)/);
+    assert.doesNotMatch(r.testo, /suoni: \d+ scaricati/);
+    assert.deepEqual(srv.richieste, []); // nessun tentativo di download
+    assert.match(r.testo, /pronto\./);
+  } finally {
+    await srv.chiudi();
+    cancella(dir);
+  }
+});

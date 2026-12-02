@@ -2,6 +2,8 @@
 
 os-engine non contiene né ridistribuisce i programmi esterni che usa: Chrome e FFmpeg vengono scaricati (o, per FFmpeg su Mac, compilati) sul computer dell'utente da `npx os-engine-strumenti`, dalle fonti ufficiali. FFmpeg (zip di Windows e sorgenti di Mac), libvpx, LAME e nasm si verificano con lo SHA-256 annotato in `render/versioni-strumenti.json`; Chrome si scarica in HTTPS dallo spazio di Chrome for Testing di Google con `@puppeteer/browsers`, senza un hash fissato (né `versioni-strumenti.json` né `@puppeteer/browsers` ne verificano uno). Finiscono nella cartella degli strumenti (`OS_ENGINE_STRUMENTI`, altrimenti `~/Library/Caches/os-engine` su Mac e `%LOCALAPPDATA%\os-engine` su Windows), mai nel repository né in `node_modules`.
 
+Lo stesso comando scarica anche i suoni elencati in `catalogo/suoni.json` (effetti e brani di [Mixkit](https://mixkit.co/)): in quel file ogni suono porta il proprio indirizzo, la licenza (Mixkit Sound Effects Free License per gli effetti, Mixkit Stock Music Free License per i brani) e lo SHA-256. I file `.mp3` si scaricano nella cartella degli strumenti (`suoni/`), non sono nel repository né in `node_modules` e os-engine non li ridistribuisce. Le condizioni d'uso restano quelle di Mixkit (<https://mixkit.co/license/>), da verificare prima di usarli in un prodotto.
+
 ## Programmi esterni
 
 | Componente | Versione | Licenza | Dove si usa | Sorgente |

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ffmpeg } from './ffmpeg.mjs';
-import { cartellaStrumenti, COMANDO_STRUMENTI, scaricaVerificato } from './strumenti.mjs';
+import { cartellaStrumenti, COMANDO_STRUMENTI, rinomina, scaricaVerificato } from './strumenti.mjs';
 
 const ELENCO = path.resolve(import.meta.dirname, '..', 'catalogo', 'suoni.json');
 
@@ -57,8 +57,14 @@ function giaPresente(s, file) {
   return sha256File(file) === s.sha256;
 }
 
+// File di lavoro accanto al suono finale: se il processo viene interrotto (Ctrl-C, kill) restano sul disco, ma il file
+// finale <id>.mp3 compare solo con una rinomina a lavoro finito, quindi non è mai troncato. Si tolgono al giro dopo.
+const temporanei = (file) => [`${file}.parziale`, `${file}.parziale.mp3`, `${file}.grezzo.mp3`];
+const pulisci = (...file) => file.forEach((f) => fs.rmSync(f, { force: true }));
+
 /**
  * Scarica i suoni mancanti (o con SHA-256 diverso) in cartellaSuoni(cartella); applica `taglio` dopo il download.
+ * Scarica in `<file>.parziale` (o, col taglio, FFmpeg scrive `<file>.parziale.mp3`) e rinomina solo a lavoro finito.
  * Un errore su un suono non ferma gli altri: finisce in `mancanti`.
  * `suoni` e `scarica` si possono sostituire (test).
  */
@@ -67,6 +73,7 @@ export async function scaricaSuoni({ cartella, log = () => {}, scarica = scarica
   for (const s of suoni) {
     const file = fileSuono(s.id, cartella);
     try {
+      pulisci(...temporanei(file)); // avanzi di un giro interrotto
       if (giaPresente(s, file)) {
         esito.presenti++;
         continue;
@@ -76,22 +83,21 @@ export async function scaricaSuoni({ cartella, log = () => {}, scarica = scarica
       log(`suono ${s.id}: scarico ${s.url}`);
       if (s.taglio) {
         const grezzo = `${file}.grezzo.mp3`;
-        try {
-          await scarica(s.url, s.sha256, grezzo);
-          fs.rmSync(file, { force: true });
-          applicaTaglio(grezzo, file, s.taglio);
-        } finally {
-          fs.rmSync(grezzo, { force: true });
-        }
-        fs.writeFileSync(`${file}.origine`, origineAttesa(s));
+        const tagliato = `${file}.parziale.mp3`;
+        await scarica(s.url, s.sha256, grezzo);
+        applicaTaglio(grezzo, tagliato, s.taglio);
+        await rinomina(tagliato, file);
+        fs.rmSync(grezzo, { force: true });
       } else {
-        await scarica(s.url, s.sha256, file);
+        await scarica(s.url, s.sha256, `${file}.parziale`);
+        await rinomina(`${file}.parziale`, file);
       }
+      // l'origine si scrive solo dopo la rinomina: senza file finale non c'è un'origine che lo dica pronto
+      if (s.taglio) fs.writeFileSync(`${file}.origine`, origineAttesa(s));
       esito.scaricati++;
     } catch (e) {
-      // niente file a metà: percorsoSuono e suonoPresente guardano solo se il file esiste
-      fs.rmSync(file, { force: true });
-      fs.rmSync(`${file}.origine`, { force: true });
+      // niente file a metà: percorsoSuono e suonoPresente guardano solo se il file finale esiste
+      pulisci(...temporanei(file), file, `${file}.origine`); // anche un file finale vecchio: non corrisponde più all'elenco
       esito.mancanti.push({ id: s.id, errore: e.message.split('\n')[0] });
     }
   }

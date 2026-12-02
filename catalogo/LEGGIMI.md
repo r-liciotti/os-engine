@@ -99,3 +99,5 @@ La cartella predefinita è `~/.claude/skills/video-shotcraft`. Il comando svuota
 **Attenzione: il catalogo è un'istantanea congelata.** Una copia nuova **sovrascrive qualsiasi correzione fatta
 dopo alle demo**. Le demo corrette a mano sono elencate in `NOTICE` («Demo corrette dopo la copia»): dopo ogni
 copia vanno riapplicate. Aggiornare `NOTICE` ogni volta che si corregge una demo.
+
+`npm run catalogo` (`sviluppo/verifica-catalogo.mjs`) esegue nel processo Node il codice di primo livello delle demo, per leggere le costanti `_DURATION`: è uno strumento di sviluppo per i file di questo repository, da non usare su codice di altri.

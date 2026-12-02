@@ -13,9 +13,12 @@ import { durataAudio } from '../render/ffmpeg.mjs';
 
 const RADICE = path.resolve(import.meta.dirname, '..');
 const SHOTCRAFT = path.resolve(process.argv[2] ?? path.join(os.homedir(), '.claude', 'skills', 'video-shotcraft', 'assets', 'audio'));
-const VIDEOCORSI = path.resolve(process.argv[3] ?? '/Users/riccardo/Documents/Progetti/osSkill/osGenVideocorsi/videocorsi/.claude/skills/videocorso-alpha/assets/musica');
+// predefinito: il repository videocorsi accanto a quelli di os-engine (…/osGenVideocorsi/videocorsi rispetto alla cartella sopra la radice)
+const VIDEOCORSI = path.resolve(process.argv[3] ?? path.join(RADICE, '..', 'osGenVideocorsi', 'videocorsi', '.claude', 'skills', 'videocorso-alpha', 'assets', 'musica'));
 const LICENZA_EFFETTI = 'Mixkit Sound Effects Free License';
 const LICENZA_BRANI = 'Mixkit Stock Music Free License';
+// videocorsi scrive «Mixkit License»: per la musica il nome esatto è quello dei brani ritmati
+const nomeLicenzaBrano = (l) => (l === 'Mixkit License' ? LICENZA_BRANI : l);
 const TOLLERANZA_TAGLIO_S = 0.1;
 
 const celle = (riga) => riga.split('|').slice(1, -1).map((c) => c.trim());
@@ -49,7 +52,7 @@ function vociShotcraft() {
 function vociVideocorsi() {
   const { brani } = JSON.parse(fs.readFileSync(path.join(VIDEOCORSI, 'musica.json'), 'utf8'));
   return brani.map((b) => {
-    const voce = { id: `musica/${b.id}`, tipo: 'brano-tranquillo', titolo: b.titolo, autore: b.autore, url: b.url, licenza: b.licenza, tono: b.tono, locale: path.join(VIDEOCORSI, b.file) };
+    const voce = { id: `musica/${b.id}`, tipo: 'brano-tranquillo', titolo: b.titolo, autore: b.autore, url: b.url, licenza: nomeLicenzaBrano(b.licenza), tono: b.tono, locale: path.join(VIDEOCORSI, b.file) };
     const taglio = b.nota?.match(/primi ([\d,.]+) s/);
     if (b.nota && !taglio) throw new Error(`Nota non riconosciuta per ${b.id}: ${b.nota}`);
     if (taglio) voce.taglio = { inizioS: parseFloat(taglio[1].replace(',', '.')) };

@@ -57,7 +57,7 @@ jobs:
       - run: npm ci
 
       - name: Strumenti (Chrome, FFmpeg LGPL)
-        run: npm run strumenti
+        run: npm run strumenti -- --senza-suoni
 
       - name: Salva strumenti
         if: steps.cache-strumenti.outputs.cache-hit != 'true'

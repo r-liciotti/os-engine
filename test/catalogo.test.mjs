@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { elencoSchede, elencoDemo, percorsoCatalogo } from '../render/catalogo.mjs';
 import { copiaCatalogo } from '../sviluppo/copia-catalogo.mjs';
-import { fotogrammaVuoto, radiceCatalogo, verificaCatalogo } from '../sviluppo/verifica-catalogo.mjs';
+import { fotogrammaVuoto, radiceCatalogo, stimaDurata, verificaCatalogo } from '../sviluppo/verifica-catalogo.mjs';
 import { compila } from '../render/compila.mjs';
 import { percorsoFfmpeg } from '../render/ffmpeg.mjs';
 import { decodificaPng } from '../render/png-media.mjs';
@@ -238,5 +238,21 @@ test('verificaCatalogo completa', { skip: PESANTI, timeout: 60 * 60 * 1000 }, as
     assert.deepEqual(esiti.filter((e) => e.stato !== 'ok').map((e) => `${e.id}: ${e.stato} ${e.messaggio ?? ''}`), []);
   } finally {
     cancella(uscita);
+  }
+});
+
+test('stimaDurata: legge anche i file con fine riga Windows (CRLF)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'os-engine-crlf-'));
+  try {
+    const scheda = path.join(dir, 'scheda.md');
+    const commento = '// Crash impact\r\n// 30fps，共 126f\r\n\r\nimport x from "y";\r\n';
+    for (const [testo, atteso] of [[commento, 126], [commento.replace(/\r\n/g, '\n'), 126]]) {
+      assert.equal(stimaDurata(testo, scheda), atteso);
+    }
+    assert.equal(stimaDurata('import x from "y";\r\n', scheda), 150); // niente commento né scheda: predefinita
+    fs.writeFileSync(scheda, '名称: x\r\n时长: demo 165f\r\n其他: y\r\n');
+    assert.equal(stimaDurata('import x from "y";\r\n', scheda), 165);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

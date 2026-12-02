@@ -33,14 +33,14 @@ const maiuscolo = (nome) => nome.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(
 
 // Durata di un file senza costante <NOME>_DURATION: dal commento in testa al file («30fps，共 130f»),
 // poi dalla riga «时长:» della scheda («demo 165f», «全程 158f»); altrimenti DURATA_PREDEFINITA.
-function stimaDurata(testo, scheda) {
-  const righe = testo.split('\n');
+export function stimaDurata(testo, scheda) {
+  const righe = testo.split(/\r?\n/); // anche file con fine riga Windows (checkout con autocrlf)
   const fine = righe.findIndex((r) => !/^\s*(\/\/.*)?$/.test(r));
   const testa = righe.slice(0, fine === -1 ? righe.length : fine).join('\n');
   const m = /(?:共|全程)\s*(\d+)\s*f\b|\d+\s*fps\s*[，,]\s*(\d+)\s*f\b/.exec(testa);
   if (m) return Number(m[1] ?? m[2]);
   if (fs.existsSync(scheda)) {
-    const riga = fs.readFileSync(scheda, 'utf8').split('\n').find((r) => /^时长\s*[:：]/.test(r)) ?? '';
+    const riga = fs.readFileSync(scheda, 'utf8').split(/\r?\n/).find((r) => /^时长\s*[:：]/.test(r)) ?? '';
     const s = /(?:demo|全程)\s*(\d+)\s*f\b/.exec(riga);
     if (s) return Number(s[1]);
   }
