@@ -43,6 +43,27 @@ misurano a mano larghezze e posizioni con SF Pro. Su Windows si vedono con carat
 può risultare disallineata: sono riferimenti di movimento, e le scene dei corsi usano i caratteri del marchio.
 SF Pro e Iowan non si possono ridistribuire.
 
+## Verifica delle demo
+
+```
+npm run catalogo [-- --solo categoria/nome,categoria/nome] [--uscita cartella] [--processi n] [--schede n]
+```
+
+`sviluppo/verifica-catalogo.mjs` registra una composizione (1920×1080, 30 fps) per ogni componente esportato dalle
+demo, con la durata della sua costante `<NOME>_DURATION`, ne rende tre fotogrammi (inizio, metà, fine) con le schermate
+di `demos/_textures/` servite come `textures/live/` e scrive nella cartella di uscita `foglio.png` (una riga per
+composizione: etichetta con categoria/nome, componente, stato e durata, poi le tre miniature 384×216; diviso anche in
+`foglio-1.png`, `foglio-2.png`, … da 20 righe) e `riepilogo.json`. Stati: `ok`, `compilazione` (esbuild non compila
+la demo), `errore` (errore durante il render: eccezione della scena, immagine mancante, `delayRender` non chiuso),
+`vuoto` (tutti e tre i fotogrammi a tinta unita; un solo fotogramma vuoto è lecito, per esempio un inizio dal nero).
+Il foglio da guardare si fa sul Mac (vedi «Caratteri»).
+
+- Cinque demo non hanno la costante di durata (`CrashImpactReal`, `CrashZoomReal`, `MultiplaneReal`,
+  `FreezeAnnotateReal`, `WhipBrakeReal`, che usano `<NOME>_DUR`): la durata si legge dal commento in testa al file
+  (tabella dei tempi), altrimenti dalla riga «时长» della scheda, altrimenti 150; nel riepilogo hanno `durataStimata`.
+- `ui-entrance/page-waterfall-wall/VerticalTicker.tsx` non ha una composizione: è un componente con props
+  obbligatorie (`columns`) usato da `PageWaterfallWall`, che lo verifica.
+
 ## Come rifare la copia
 
 ```

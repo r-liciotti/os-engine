@@ -35,7 +35,8 @@
     "test:pesanti": "node --test --test-concurrency=1 \"test/**/*.test.mjs\" \"test/**/*.test.ts\"",
     "tsc": "tsc --noEmit",
     "strumenti": "node render/scarica-strumenti.mjs",
-    "banco": "node banco/banco.mjs"
+    "banco": "node banco/banco.mjs",
+    "catalogo": "node sviluppo/verifica-catalogo.mjs"
   },
   "dependencies": {
     "@puppeteer/browsers": "3.3.0",

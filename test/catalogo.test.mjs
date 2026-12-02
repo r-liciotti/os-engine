@@ -6,6 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { elencoSchede, elencoDemo, percorsoCatalogo } from '../render/catalogo.mjs';
 import { copiaCatalogo } from '../sviluppo/copia-catalogo.mjs';
+import { fotogrammaVuoto, radiceCatalogo, verificaCatalogo } from '../sviluppo/verifica-catalogo.mjs';
+import { compila } from '../render/compila.mjs';
+import { percorsoFfmpeg } from '../render/ffmpeg.mjs';
+import { decodificaPng } from '../render/png-media.mjs';
 
 const RADICE = path.resolve(import.meta.dirname, '..');
 const CATALOGO = path.join(RADICE, 'catalogo');
@@ -121,5 +125,117 @@ test('copiaCatalogo: cartella con spazi e accenti', () => {
     assert.ok(fs.existsSync(path.join(destinazione, 'references', 'shots', 'ATTRIBUTION.md')));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// ---------- Verifica del catalogo (sviluppo/verifica-catalogo.mjs) ----------
+const PESANTI = !process.env.OS_ENGINE_PESANTI;
+const SENZA_COSTANTE = ['CrashImpactReal', 'CrashZoomReal', 'MultiplaneReal', 'FreezeAnnotateReal', 'WhipBrakeReal', 'VerticalTicker'];
+const temporanea = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-${nome}-`));
+const cancella = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+
+test('radiceCatalogo: tutte le demo registrate', async () => {
+  const dir = temporanea('radice');
+  try {
+    const { file, composizioni, esclusi } = radiceCatalogo(elencoDemo(), dir);
+    assert.ok(fs.existsSync(file));
+    // ogni componente esportato dalle demo ha la sua composizione, oppure è escluso con un motivo
+    const componenti = [];
+    for (const f of tsxDemo().filter((f) => !f.includes(`${path.sep}_`))) {
+      for (const m of fs.readFileSync(f, 'utf8').matchAll(/^export const ([A-Z]\w*)\s*:\s*React\.FC\b/gm)) componenti.push(m[1]);
+    }
+    assert.deepEqual([...composizioni.map((c) => c.componente), ...esclusi.map((e) => e.componente)].sort(), componenti.sort());
+    assert.deepEqual(esclusi.map((e) => e.componente), ['VerticalTicker']);
+    assert.match(esclusi[0].motivo, /props/);
+    const ids = composizioni.map((c) => c.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const c of composizioni) {
+      assert.match(c.id, /^[a-zA-Z0-9-]+$/);
+      assert.ok(Number.isInteger(c.durata) && c.durata > 0, c.id);
+      assert.equal(c.durataStimata, SENZA_COSTANTE.includes(c.componente), c.id);
+    }
+    const durata = (nome) => composizioni.find((c) => c.componente === nome).durata;
+    assert.equal(durata('BlurSlide'), 120); // dalla costante BLUR_SLIDE_DURATION
+    assert.equal(durata('SeamTest'), 150); // stesso file di PAGE_WATERFALL_WALL_DURATION
+    // dal commento in testa al file
+    assert.deepEqual(['CrashImpactReal', 'CrashZoomReal', 'MultiplaneReal', 'FreezeAnnotateReal', 'WhipBrakeReal'].map(durata), [126, 132, 165, 158, 130]);
+    const testo = fs.readFileSync(file, 'utf8');
+    assert.match(testo, /registerRoot/);
+    assert.match(testo, /width=\{1920\} height=\{1080\} fps=\{30\}/);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('catalogo: tutte le demo compilano', async () => {
+  const dir = temporanea('compila-catalogo');
+  try {
+    const { file } = radiceCatalogo(elencoDemo(), dir);
+    fs.mkdirSync(path.join(dir, 'public'));
+    const { html } = await compila({ ingresso: file, publicDir: path.join(dir, 'public'), cartella: path.join(dir, 'pagina') });
+    assert.ok(fs.existsSync(html));
+    assert.ok(fs.statSync(path.join(dir, 'pagina', 'bundle.js')).size > 100000);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('verificaCatalogo: tre demo', async () => {
+  const uscita = temporanea('verifica');
+  try {
+    const solo = ['typography/blur-slide', 'camera/crash-zoom-punch', 'typography/lead-word-zoom-assemble'];
+    const { esiti } = await verificaCatalogo({ uscita, solo, processi: 2 });
+    assert.deepEqual(esiti.map((e) => e.id).sort(), [
+      'camera-crash-zoom-punch-CrashImpactReal', 'camera-crash-zoom-punch-CrashZoomReal',
+      'typography-blur-slide-BlurSlide', 'typography-lead-word-zoom-assemble-LeadWordZoomAssemble',
+    ]);
+    for (const e of esiti) assert.equal(e.stato, 'ok', `${e.id}: ${e.stato} ${e.messaggio ?? ''}`);
+    const riepilogo = JSON.parse(fs.readFileSync(path.join(uscita, 'riepilogo.json'), 'utf8'));
+    assert.deepEqual(riepilogo.conteggi, { ok: 4 });
+    assert.equal(riepilogo.composizioni.find((c) => c.componente === 'BlurSlide').fotogrammi.join(), '0,60,119');
+    const foglio = decodificaPng(fs.readFileSync(path.join(uscita, 'foglio.png')));
+    assert.deepEqual([foglio.w, foglio.h], [4 * 384, 4 * 216]); // etichetta + 3 fotogrammi, una riga per composizione
+  } finally {
+    cancella(uscita);
+  }
+});
+
+test('verificaCatalogo: schermata mancante', async () => {
+  const uscita = temporanea('verifica-mancante');
+  const vuota = temporanea('public-vuota');
+  try {
+    const { esiti } = await verificaCatalogo({ uscita, solo: ['camera/crash-zoom-punch'], publicDir: vuota });
+    assert.equal(esiti.length, 2);
+    for (const e of esiti) {
+      assert.equal(e.stato, 'errore', e.id);
+      assert.match(e.messaggio, /textures\/live\/[\w-]+\.png/);
+    }
+  } finally {
+    cancella(uscita);
+    cancella(vuota);
+  }
+});
+
+test('fotogrammaVuoto: tinta unita e immagine', async () => {
+  const png = (riempi) => {
+    const dir = temporanea('vuoto');
+    const file = path.join(dir, 'f.png');
+    execFileSync(percorsoFfmpeg(), ['-v', 'error', '-y', '-f', 'lavfi', '-i', riempi, '-frames:v', '1', file]);
+    const buf = fs.readFileSync(file);
+    cancella(dir);
+    return buf;
+  };
+  assert.equal(fotogrammaVuoto(png('color=c=0x102030:s=64x36')), true);
+  assert.equal(fotogrammaVuoto(png('testsrc=s=64x36')), false);
+});
+
+test('verificaCatalogo completa', { skip: PESANTI, timeout: 60 * 60 * 1000 }, async () => {
+  const uscita = temporanea('verifica-completa');
+  try {
+    const { esiti } = await verificaCatalogo({ uscita });
+    assert.ok(esiti.length >= 150);
+    assert.deepEqual(esiti.filter((e) => e.stato !== 'ok').map((e) => `${e.id}: ${e.stato} ${e.messaggio ?? ''}`), []);
+  } finally {
+    cancella(uscita);
   }
 });
