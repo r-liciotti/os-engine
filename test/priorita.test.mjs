@@ -9,7 +9,7 @@ import { abbassaGpu, avviaChrome, elencoProcessi } from '../render/chrome.mjs';
 import { ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { eseguiConPriorita } from '../render/strumenti.mjs';
-import { alberoProcessi, pausa, prioritaGrezza, prioritaProcesso, processiAttivi } from './aiuto.mjs';
+import { alberoProcessi, etichettaPriorita, pausa, prioritaGrezza, prioritaProcesso, processiAttivi } from './aiuto.mjs';
 
 const SCENE = path.resolve('test/scene/Render.tsx');
 const RIGA_DI_COMANDO = path.resolve('render/render.mjs');
@@ -26,7 +26,10 @@ const processiChrome = (testo) => processiAttivi(testo).flatMap((p) => alberoPro
 
 // Processi di Chrome con la loro priorità ({ pid, comando, priorita, grezza }), senza quelli già usciti.
 const conPriorita = (processi) =>
-  processi.map((p) => ({ ...p, priorita: prioritaProcesso(p.pid), grezza: prioritaGrezza(p.pid) })).filter((p) => p.priorita !== null);
+  processi.map((p) => {
+    const grezza = prioritaGrezza(p.pid);
+    return { ...p, grezza, priorita: etichettaPriorita(grezza) };
+  }).filter((p) => p.priorita !== null);
 // Per i messaggi d'errore: tipo di processo e priorità grezza, invece della riga di comando intera.
 const descrivi = (processi) => processi.map((p) => `${p.pid} ${/--type=([\w-]+)/.exec(p.comando)?.[1] ?? 'browser'} priorità ${p.grezza}`);
 

@@ -1,0 +1,37 @@
+name: diagnosi-priorita
+# TEMPORANEO (ramo priorita-windows): ripete i test di priorità bassa su Windows per misurare quante volte falliscono.
+on:
+  push:
+    branches: [priorita-windows]
+permissions:
+  contents: read
+jobs:
+  ripeti:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: echo "OS_ENGINE_STRUMENTI=${{ runner.temp }}/os-engine-strumenti" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/os-engine-strumenti
+          key: strumenti-${{ runner.os }}-${{ hashFiles('render/versioni-strumenti.json') }}
+      - run: npm ci
+      - run: npm run strumenti -- --senza-suoni --senza-prova
+      - name: 10 ripetizioni dei test di priorità bassa
+        run: |
+          falliti=0
+          for i in $(seq 1 10); do
+            if node --test --test-name-pattern="priorità bassa: Chrome" test/priorita.test.mjs > out-$i.txt 2>&1; then
+              echo "giro $i: ok $(grep -h campione out-$i.txt)"
+            else
+              falliti=$((falliti+1)); echo "giro $i: FALLITO"; grep -E "✖|priorità [0-9]|AssertionError|campione" out-$i.txt | head -12
+            fi
+          done
+          echo "FALLITI: $falliti su 10"

@@ -74,7 +74,11 @@ export function prioritaGrezza(pid) {
 
 // 'bassa' (Windows: sotto il normale o meno; Mac: nice 10 o più), 'normale' (tutto il resto), null se non c'è più.
 export function prioritaProcesso(pid) {
-  const v = prioritaGrezza(pid);
+  return etichettaPriorita(prioritaGrezza(pid));
+}
+
+// Da priorità grezza a 'bassa' / 'normale' / null.
+export function etichettaPriorita(v) {
   if (v === null) return null;
   if (process.platform === 'win32') return v <= 6 ? 'bassa' : 'normale';
   return v >= 10 ? 'bassa' : 'normale';
