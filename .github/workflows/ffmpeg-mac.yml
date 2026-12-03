@@ -57,8 +57,10 @@ jobs:
             const fs = require("fs"); const p = "render/versioni-strumenti.json";
             const v = JSON.parse(fs.readFileSync(p)); v.ffmpegMacPronto[process.argv[1]].sha256 = process.argv[2];
             fs.writeFileSync(p, JSON.stringify(v, null, 2) + "\n");' "${{ matrix.arch }}" "$SHA"
-          (cd dist && python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &)
-          sleep 2
+          # server locale con Node (python3 sul runner Intel non rispondeva in tempo), poi attesa che risponda
+          node -e 'const fs=require("fs");require("http").createServer((q,r)=>fs.createReadStream("dist"+decodeURIComponent(q.url)).on("error",()=>{r.statusCode=404;r.end()}).pipe(r)).listen(8765,"127.0.0.1")' &
+          for i in $(seq 1 30); do curl -fsI "http://127.0.0.1:8765/$(basename dist/*.tar.xz)" >/dev/null && break; sleep 1; done
+          curl -fsI "http://127.0.0.1:8765/$(basename dist/*.tar.xz)"
           npm ci
           export OS_ENGINE_STRUMENTI="$RUNNER_TEMP/strumenti"
           export OS_ENGINE_FFMPEG_MAC_URL="http://127.0.0.1:8765/$(basename dist/*.tar.xz)"
