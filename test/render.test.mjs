@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { decodificaPng } from '../render/png-media.mjs';
 import { codificatoreH264, ETICHETTE_BT709, ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
-import { confrontaCartelle, esclusione, fotogrammiConfrontabili, piattaforma, soglia } from './ssim.mjs';
+import { confrontaCartelle, esclusione, fotogrammiConfrontabili, piattaforma, soglia, sogliaScheda } from './ssim.mjs';
 import { apriComposizione, attendi, processiAttivi } from './aiuto.mjs';
 
 const SHOTCRAFT = path.resolve('test/scene/shotcraft/radice.tsx');
@@ -33,12 +33,13 @@ function sonda(file) {
 
 // Render di tutti (o alcuni) i fotogrammi di una scena shotcraft e confronto SSIM con i riferimenti Remotion.
 // Restituisce il controllo della soglia da eseguire dopo: così si misurano (e si stampano) tutte le scene anche se una fallisce.
-async function fedelta(t, scena, fotogrammi, caso) {
+// `grafica` e `sogliaDi`: il test con la scheda grafica rende con grafica 'auto' e usa le soglie della scheda.
+async function fedelta(t, scena, fotogrammi, caso, { grafica, sogliaDi = soglia } = {}) {
   const cartella = temporanea(`fedelta-${scena}`);
   const pub = pubVuota();
   try {
     const inizio = Date.now();
-    await renderFotogrammi({ ingresso: SHOTCRAFT, composizione: scena, fotogrammi, cartella, publicDir: pub });
+    await renderFotogrammi({ ingresso: SHOTCRAFT, composizione: scena, fotogrammi, cartella, publicDir: pub, ...(grafica ? { grafica } : {}) });
     const secondi = (Date.now() - inizio) / 1000;
     const rif = temporanea(`rif-${scena}`);
     try {
@@ -65,7 +66,7 @@ async function fedelta(t, scena, fotogrammi, caso) {
         t.diagnostic(x);
         console.log(x);
       }
-      return () => assert.ok(minimo >= soglia(caso), `${testo} < soglia ${soglia(caso)}`);
+      return () => assert.ok(minimo >= sogliaDi(caso), `${testo} < soglia ${sogliaDi(caso)}`);
     } finally {
       cancella(rif);
     }
@@ -85,6 +86,30 @@ test('fedeltà paper e icone', async (t) => {
 
 test('fedeltà drone col mosso', { skip: PESANTI }, async (t) => {
   (await fedelta(t, 'drone', intervallo(10), 'mosso'))();
+});
+
+// Con la scheda grafica (piani/2026-12-02-scheda-grafica-design.md §5.6): solo Windows e solo se il PC ne ha una.
+test('fedeltà con la scheda grafica', { skip: PESANTI || (process.platform !== 'win32' && 'non Windows: la scheda si usa solo su Windows') }, async (t) => {
+  const dir = temporanea('scheda');
+  let g;
+  try {
+    const png = await renderFotogrammi({ ingresso: SHOTCRAFT, composizione: 'paper', fotogrammi: [0], cartella: dir, publicDir: dir, grafica: 'auto' });
+    g = png.grafica;
+  } finally {
+    cancella(dir);
+  }
+  if (g.tipo !== 'scheda') return t.skip(`nessuna scheda grafica su questo PC (${g.nome})`);
+  if (sogliaScheda('shotcraft') === null || sogliaScheda('mosso') === null) {
+    return t.skip('soglie della scheda non ancora misurate: piani/prompt-prova-windows-scheda-soglie.md');
+  }
+  t.diagnostic(`grafica: ${g.nome}`);
+  const opzioni = { grafica: 'auto', sogliaDi: sogliaScheda };
+  const controlli = [
+    await fedelta(t, 'paper', intervallo(numeroRiferimenti('paper')), 'shotcraft', opzioni),
+    await fedelta(t, 'icone', intervallo(numeroRiferimenti('icone')), 'shotcraft', opzioni),
+    await fedelta(t, 'drone', intervallo(10), 'mosso', opzioni),
+  ];
+  for (const controlla of controlli) controlla();
 });
 
 test('scala 0.5', async () => {
