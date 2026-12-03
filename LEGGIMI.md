@@ -15,6 +15,8 @@ npm run strumenti
 
 Nei progetti che usano os-engine come dipendenza, al posto di `npm run strumenti` si esegue `npx os-engine-strumenti`.
 
+Per installarlo in un altro progetto senza git (e senza scaricare i circa 360 MB dell'archivio del tag, che contiene anche i riferimenti dei test) si usa il **pacchetto leggero** allegato a ogni rilascio `v<versione>`: `npm install https://github.com/r-liciotti/os-engine/releases/download/v<versione>/os-engine-<versione>.tgz` (circa 4 MB; è il risultato di `npm pack`, cioè solo i `files` di `package.json`). Lo pubblica il job `pacchetto` di `test.yml` sui tag `v*`, dopo i test su Mac e Windows; il test `test/pacchetto.test.mjs` controlla che contenga tutto ciò che serve a render e strumenti.
+
 Alla fine lo strumento esegue anche la [prova del PC](#prova-del-pc) (al massimo circa 90 secondi), solo la prima volta e quando cambia qualcosa che conta: chi lo lancia da un agente con un tempo massimo per comando lo tenga sopra i 2 minuti.
 
 ## Uso
