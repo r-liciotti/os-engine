@@ -1,6 +1,9 @@
 // Grafica del render su Windows: gradini dedicata → integrata → processore (piani/2026-12-02-scheda-grafica-design.md §5.1, §5.2).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import { avviaConGrafica, eProcessore, ESPRESSIONE_NOME, gradini, leggiNome, modoGrafica, schedeViste } from '../render/grafica.mjs';
 
 test('modoGrafica: auto predefinito, processore sotto test, errori chiari', () => {
@@ -94,8 +97,8 @@ test('avviaConGrafica: SwiftShader alla dedicata scende', async () => {
 });
 
 test('avviaConGrafica: errore d\'avvio scende e non ferma', async () => {
-  // dedicata: il secondo avvio fallisce (il primo era partito); integrata: fallisce il primo
-  const f = finti({ nomi: { processore: [SWIFT, SWIFT] }, erroriAvvio: { dedicata: [1], integrata: [0] } });
+  // dedicata: il Chrome di prova dà la scheda, poi il secondo avvio fallisce; integrata: fallisce quello di prova
+  const f = finti({ nomi: { dedicata: [NVIDIA], processore: [SWIFT, SWIFT] }, erroriAvvio: { dedicata: [1], integrata: [0] } });
   const { chrome, grafica } = await avviaConGrafica({ processi: 2, priorita: 'bassa', gradini: WINDOWS, avvia: f.avvia, leggi: f.leggi });
   assert.equal(grafica.gradino, 'processore');
   assert.equal(grafica.tipo, 'processore');
@@ -151,5 +154,53 @@ test('avviaConGrafica con Chrome vero: nome letto, schede viste', async () => {
     assert.equal(await leggiNome(chrome[0]), grafica.nome);
   } finally {
     await Promise.all(chrome.map((c) => c.chiudi()));
+  }
+});
+
+// ---------- Correzioni della revisione finale ----------
+test('avviaConGrafica: un solo Chrome di prova per gradino scartato', async () => {
+  const f = finti({ nomi: { dedicata: [SWIFT], integrata: [SWIFT], processore: [SWIFT, SWIFT, SWIFT, SWIFT] } });
+  const { chrome } = await avviaConGrafica({ processi: 4, priorita: 'bassa', gradini: WINDOWS, avvia: f.avvia, leggi: f.leggi });
+  assert.equal(f.avviati.filter((c) => c.gradino === 'dedicata').length, 1);
+  assert.equal(f.avviati.filter((c) => c.gradino === 'integrata').length, 1);
+  assert.equal(chrome.length, 4);
+});
+
+test('avviaConGrafica: errori dei gradini senza percorsi della cartella utente', async () => {
+  const percorso = path.join(os.homedir(), 'Mario Rossì', 'chrome-headless-shell.exe');
+  const f = finti({ nomi: { processore: [SWIFT] }, erroriAvvio: { dedicata: [0], integrata: [0] } });
+  const avvia = async (o) => {
+    try {
+      return await f.avvia(o);
+    } catch (e) {
+      throw new Error(`${e.message}: ${percorso}`);
+    }
+  };
+  const { grafica } = await avviaConGrafica({ processi: 1, priorita: 'bassa', gradini: WINDOWS, avvia, leggi: f.leggi });
+  for (const t of grafica.tentativi.filter((x) => x.errore)) {
+    assert.ok(!t.errore.includes(os.homedir()) && !t.errore.includes('Mario'), t.errore);
+    assert.match(t.errore, /chrome-headless-shell\.exe/);
+  }
+});
+
+test('avviaConGrafica: se fallisce anche l\'ultimo gradino l\'errore porta i tentativi', async () => {
+  const f = finti({ erroriAvvio: { dedicata: [0], integrata: [0], processore: [0] } });
+  const e = await avviaConGrafica({ processi: 1, priorita: 'bassa', gradini: WINDOWS, avvia: f.avvia, leggi: f.leggi }).catch((x) => x);
+  assert.ok(e instanceof Error);
+  assert.deepEqual(e.tentativi.map((t) => t.esito), ['errore', 'errore', 'errore']);
+});
+
+test('leggiNome e schedeViste: un Chrome che non risponde non blocca', async () => {
+  const server = http.createServer(() => {}); // accetta e non risponde mai
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const porta = server.address().port;
+  try {
+    const inizio = Date.now();
+    await assert.rejects(leggiNome({ porta }, { limiteMs: 300 }));
+    assert.deepEqual(await schedeViste({ porta }, { limiteMs: 300 }), []);
+    assert.ok(Date.now() - inizio < 5000);
+  } finally {
+    server.closeAllConnections();
+    server.close();
   }
 });

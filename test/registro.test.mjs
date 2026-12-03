@@ -74,3 +74,26 @@ test('scriviRegistro: cartella non creabile, nessuna eccezione', () => {
   fs.writeFileSync(file, 'x');
   assert.doesNotThrow(() => scriviRegistro({ n: 1 }, { cartella: path.join(file, 'sotto') }));
 });
+
+// ---------- Correzioni della revisione finale ----------
+test('ripulisciMessaggio: indirizzi file:// codificati', () => {
+  const r = ripulisciMessaggio('at avvia (file:///C:/Users/Niccol%C3%B2%20Rossi/AppData/Local/Temp/os-engine/x/bundle.js:13092:13)', { casa: 'C:\\Users\\Niccolò Rossi' });
+  assert.ok(!r.includes('Niccol') && !r.includes('Rossi') && !r.includes('AppData'), r);
+  assert.match(r, /bundle\.js:13092:13\)$/);
+  const mac = ripulisciMessaggio('file:///Users/mario/Video%20corsi/foto.png non trovata', { casa: '/Users/mario' });
+  assert.ok(!mac.includes('mario') && !mac.includes('Video'), mac);
+  assert.match(mac, /foto\.png non trovata/);
+});
+
+test('ripulisciMessaggio: cartelle con un punto nel nome', () => {
+  const a = ripulisciMessaggio('C:\\Users\\Niccolò Rossi\\Corsi\\Corso v1.2 Sicurezza\\video finale.mp4', { casa: 'C:\\Users\\Niccolò Rossi' });
+  assert.ok(!a.includes('Sicurezza') && !a.includes('Corsi'), a);
+  assert.match(a, /video finale\.mp4$/);
+  const b = ripulisciMessaggio('D:\\Clienti\\Rossi e figli.srl clienti\\scene\\radice.tsx', { casa: '/Users/x' });
+  assert.equal(b, 'radice.tsx');
+});
+
+test('ripulisciMessaggio: virgolette chiudono il percorso', () => {
+  const r = ripulisciMessaggio("Cannot find module '/Users/mario/a b/x.mjs' imported from /Users/mario/c/y.mjs", { casa: '/Users/mario' });
+  assert.equal(r, "Cannot find module '~/x.mjs' imported from ~/y.mjs");
+});

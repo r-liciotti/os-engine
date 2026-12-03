@@ -456,7 +456,8 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
         ...improntaPc(),
         chrome: ripulisciMessaggio(improntaPc().chrome), // con OS_ENGINE_CHROME è un percorso
         schedeViste: viste,
-        tentativi: grafica?.tentativi ?? [],
+        // se anche l'ultimo gradino non parte, i tentativi arrivano con l'errore (grafica.mjs)
+        tentativi: grafica?.tentativi ?? erroreRender?.tentativi ?? [],
         grafica: grafica && { gradino: grafica.gradino, nome: grafica.nome, tipo: grafica.tipo, nomi: grafica.nomi, cambiata: grafica.cambiata, nomeFinale: grafica.nomeFinale ?? null },
         parallelo: p.parallelo,
         fotogrammi: misure.disegnati ?? fotogrammi ?? null,

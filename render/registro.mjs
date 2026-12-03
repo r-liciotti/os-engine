@@ -17,20 +17,22 @@ const NOME_FILE = /^(.*?\.[A-Za-z0-9]{1,8})(?=[\s:,;)"'\]]|$)/;
 const SEPARATORE = /[\\/]/;
 
 // Fine del percorso che inizia in `i` (dopo il prefisso lungo `lp`): restituisce { fine, file } dove `file` è il nome
-// del file (o null) e `fine` l'indice dove il testo riprende. I nomi di cartella possono avere spazi e accenti: il
-// percorso finisce al primo pezzo che contiene un nome di file, o a fine riga.
+// del file (o null) e `fine` l'indice dove il testo riprende. I nomi di cartella possono avere spazi, accenti e punti
+// («Corso v1.2 Sicurezza»): il nome del file si cerca solo nell'ultimo pezzo, quello dopo cui non c'è un separatore.
+// Virgolette e fine riga chiudono il percorso. Un ultimo pezzo senza estensione si toglie fino a fine riga: meglio
+// perdere testo che lasciare il nome di una cartella.
+const CHIUSURA = /["'\n]/;
 function finePercorso(testo, i, lp) {
   let j = i + lp;
   for (;;) {
     let k = j;
-    while (k < testo.length && !SEPARATORE.test(testo[k]) && testo[k] !== '\n') k++;
-    const pezzo = testo.slice(j, k);
-    const m = NOME_FILE.exec(pezzo);
-    if (m && (k >= testo.length || !SEPARATORE.test(testo[k]) || m[1].length < pezzo.length)) {
-      return { fine: j + m[1].length, file: m[1] };
+    while (k < testo.length && !SEPARATORE.test(testo[k]) && !CHIUSURA.test(testo[k])) k++;
+    if (k < testo.length && SEPARATORE.test(testo[k])) {
+      j = k + 1;
+      continue;
     }
-    if (k >= testo.length || testo[k] === '\n') return { fine: k, file: null };
-    j = k + 1;
+    const m = NOME_FILE.exec(testo.slice(j, k));
+    return m ? { fine: j + m[1].length, file: m[1] } : { fine: k, file: null };
   }
 }
 
@@ -43,6 +45,15 @@ export function ripulisciMessaggio(testo, { casa = os.homedir(), lavoro = null }
   if (lavoro) {
     for (const forma of new Set([lavoro, lavoro.replaceAll('\\', '/'), lavoro.replaceAll('/', '\\')])) t = t.split(forma).join('<cartella>');
   }
+  // Indirizzi file:// (pile di chiamate della pagina): decodificati e ripuliti come percorsi.
+  t = t.replace(/file:\/\/[^\s"'()]+/g, (url) => {
+    let p = url.slice('file://'.length);
+    try {
+      p = decodeURIComponent(p);
+    } catch {}
+    if (/^\/[A-Za-z]:\//.test(p)) p = p.slice(1);
+    return ripulisciMessaggio(p, { casa, lavoro });
+  });
   const casaN = casa ? normalizza(casa) : null;
   let uscita = '';
   let da = 0;

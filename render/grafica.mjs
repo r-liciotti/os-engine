@@ -5,6 +5,7 @@
 // Mai --ignore-gpu-blocklist: la lista dei driver difettosi di Chrome protegge i PC dei clienti.
 
 import { avviaChrome } from './chrome.mjs';
+import { ripulisciMessaggio } from './registro.mjs';
 
 const MODI = ['auto', 'processore'];
 
@@ -58,24 +59,29 @@ function chiamaDevTools(url, method, params = {}) {
   });
 }
 
+// Limite di ogni richiesta HTTP a Chrome (le chiamate DevTools hanno già il loro): un Chrome bloccato da un driver
+// difettoso non deve fermare un gradino, né un render già finito alla rilettura del nome.
+const LIMITE_MS = 10000;
+const chiedi = (url, limiteMs, opzioni = {}) => fetch(url, { ...opzioni, signal: AbortSignal.timeout(limiteMs) });
+
 // Nome WebGL letto in una scheda temporanea di un Chrome di avviaChrome; null se Chrome non lo dà.
-export async function leggiNome({ porta }) {
+export async function leggiNome({ porta }, { limiteMs = LIMITE_MS } = {}) {
   const base = `http://127.0.0.1:${porta}`;
-  const scheda = await (await fetch(`${base}/json/new?about:blank`, { method: 'PUT' })).json();
+  const scheda = await (await chiedi(`${base}/json/new?about:blank`, limiteMs, { method: 'PUT' })).json();
   try {
     const r = await chiamaDevTools(scheda.webSocketDebuggerUrl, 'Runtime.evaluate', { expression: ESPRESSIONE_NOME, returnByValue: true });
     return r.result?.value ?? null;
   } finally {
     try {
-      await fetch(`${base}/json/close/${scheda.id}`);
+      await chiedi(`${base}/json/close/${scheda.id}`, limiteMs);
     } catch {}
   }
 }
 
 // Schede grafiche viste da Chrome (SystemInfo.getInfo): [{ produttore, modello, driver }]; [] se non disponibili.
-export async function schedeViste({ porta }) {
+export async function schedeViste({ porta }, { limiteMs = LIMITE_MS } = {}) {
   try {
-    const versione = await (await fetch(`http://127.0.0.1:${porta}/json/version`)).json();
+    const versione = await (await chiedi(`http://127.0.0.1:${porta}/json/version`, limiteMs)).json();
     const info = await chiamaDevTools(versione.webSocketDebuggerUrl, 'SystemInfo.getInfo');
     return (info.gpu?.devices ?? []).map((d) => ({
       produttore: String(d.vendorString || d.vendorId || ''),
@@ -88,40 +94,55 @@ export async function schedeViste({ porta }) {
 }
 
 const chiudiTutti = (chrome) => Promise.allSettled(chrome.map((c) => c.chiudi()));
-const messaggio = (e) => (e instanceof Error ? e.message : String(e));
+// Gli errori finiscono nel registro della macchina: senza percorsi (registro.mjs).
+const messaggio = (e) => ripulisciMessaggio(e instanceof Error ? e.message : String(e));
 
-// Avvia `processi` Chrome scendendo di gradino finché il primo non disegna con una scheda (l'ultimo gradino si tiene
-// sempre). Un errore d'avvio o di lettura a un gradino intermedio fa scendere, mai fallire il render; all'ultimo
-// gradino un errore d'avvio si propaga (come prima) e uno di lettura lascia il nome null.
+// Avvia `processi` Chrome scendendo di gradino. A ogni gradino parte un solo Chrome di prova: se disegna col processore
+// (e il gradino non è l'ultimo) si chiude e si scende; altrimenti partono gli altri con le stesse opzioni. Un errore
+// d'avvio o di lettura a un gradino intermedio fa scendere, mai fallire il render; all'ultimo gradino un errore d'avvio
+// si propaga (come prima, con i tentativi in `errore.tentativi`) e uno di lettura lascia il nome null.
 // Restituisce { chrome, grafica: { gradino, nome, tipo: 'scheda' | 'processore' | 'misto', nomi, tentativi } }.
 export async function avviaConGrafica({ processi, priorita, gradini: elenco, avvia = avviaChrome, leggi = leggiNome }) {
   const tentativi = [];
   for (const [i, g] of elenco.entries()) {
     const ultimo = i === elenco.length - 1;
-    const avviati = await Promise.allSettled(Array.from({ length: processi }, () => avvia({ flagAggiuntivi: g.flag, priorita })));
-    const chrome = avviati.filter((a) => a.status === 'fulfilled').map((a) => a.value);
-    const fallito = avviati.find((a) => a.status === 'rejected');
-    if (fallito) {
+    const chrome = [];
+    const scendi = async (esito, dati) => {
       await chiudiTutti(chrome);
-      if (ultimo) throw fallito.reason;
-      tentativi.push({ gradino: g.nome, esito: 'errore', errore: messaggio(fallito.reason) });
+      tentativi.push({ gradino: g.nome, esito, ...dati });
+    };
+    const avviaN = async (n) => {
+      const avviati = await Promise.allSettled(Array.from({ length: n }, () => avvia({ flagAggiuntivi: g.flag, priorita })));
+      chrome.push(...avviati.filter((a) => a.status === 'fulfilled').map((a) => a.value));
+      const fallito = avviati.find((a) => a.status === 'rejected');
+      if (fallito) throw fallito.reason;
+    };
+    const leggiTutti = (lista) => Promise.all(lista.map((c) => (ultimo ? leggi(c).catch(() => null) : leggi(c))));
+    try {
+      await avviaN(1);
+    } catch (e) {
+      await scendi('errore', { errore: messaggio(e) });
+      if (ultimo) throw Object.assign(e, { tentativi });
       continue;
     }
     let nomi;
     try {
-      nomi = await Promise.all(chrome.map((c) => leggi(c)));
+      nomi = await leggiTutti(chrome);
     } catch (e) {
-      if (!ultimo) {
-        await chiudiTutti(chrome);
-        tentativi.push({ gradino: g.nome, esito: 'errore', errore: messaggio(e) });
-        continue;
-      }
-      nomi = await Promise.all(chrome.map((c) => leggi(c).catch(() => null)));
+      await scendi('errore', { errore: messaggio(e) });
+      continue;
     }
     const [nome] = nomi;
     if (!ultimo && eProcessore(nome)) {
-      await chiudiTutti(chrome);
-      tentativi.push({ gradino: g.nome, esito: 'processore', nome });
+      await scendi('processore', { nome });
+      continue;
+    }
+    try {
+      await avviaN(processi - 1);
+      nomi.push(...(await leggiTutti(chrome.slice(1))));
+    } catch (e) {
+      await scendi('errore', { errore: messaggio(e) });
+      if (ultimo) throw Object.assign(e, { tentativi });
       continue;
     }
     const tipo = eProcessore(nome) ? 'processore' : nomi.every((n) => !eProcessore(n)) ? 'scheda' : 'misto';
