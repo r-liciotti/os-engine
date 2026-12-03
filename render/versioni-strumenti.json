@@ -14,11 +14,11 @@
     "rilascio": "ffmpeg-mac-9.0.3",
     "x64": {
       "url": "https://github.com/r-liciotti/os-engine/releases/download/ffmpeg-mac-9.0.3/ffmpeg-9.0.3-macos-x64.tar.xz",
-      "sha256": "a05ef7dc4805ed64302112dded1ba9df5e57d562302648217382df6696591dcf"
+      "sha256": "51c0443a8ee9d50bf25fbdd7ef436457287055069bb01d0784e192cc52b6354c"
     },
     "arm64": {
       "url": "https://github.com/r-liciotti/os-engine/releases/download/ffmpeg-mac-9.0.3/ffmpeg-9.0.3-macos-arm64.tar.xz",
-      "sha256": ""
+      "sha256": "3faff46de68c2e5ff3bb16586da7366c0a3c5db491f04bd49fe148820456925e"
     }
   },
   "ffmpegMac": {
