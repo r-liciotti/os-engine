@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { configurazioneValida, improntaPc, scriviConfigurazione, VERSIONE_PROVA } from './parallelo.mjs';
+import { ripulisciMessaggio, scriviRegistro } from './registro.mjs';
 import { renderVideo } from './render.mjs';
 import { cartellaStrumenti } from './strumenti.mjs';
 
@@ -105,14 +106,17 @@ export async function eseguiProvaPc({ cartella = cartellaStrumenti(), suRiga = (
   const lavoro = path.join(os.tmpdir(), 'os-engine', `prova-pc-${process.pid}`);
   fs.mkdirSync(lavoro, { recursive: true });
   let n = 0;
+  // Grafica dell'ultimo render della prova: salvata con la scelta (piani/2026-12-02-scheda-grafica-design.md §5.3).
+  let grafica = null;
   const rendi = async ({ processi, schede, fotogrammi }) => {
     const inizio = performance.now();
     const uscita = path.join(lavoro, `prova-${++n}.mp4`);
-    const r = await render({ ingresso: SCENA, composizione: 'ProvaPc', props: { fotogrammi }, uscita, publicDir: lavoro, processi, schede, attesaS: ATTESA_S, priorita: 'bassa' });
+    const r = await render({ ingresso: SCENA, composizione: 'ProvaPc', props: { fotogrammi }, uscita, publicDir: lavoro, processi, schede, attesaS: ATTESA_S, priorita: 'bassa', registro: false });
+    if (r.grafica) grafica = { gradino: r.grafica.gradino, nome: r.grafica.nome, tipo: r.grafica.tipo };
     fs.rmSync(uscita, { force: true });
     return { fps: fotogrammi / r.misure.fasi.fotogrammi, secondi: (performance.now() - inizio) / 1000 };
   };
-  const salva = (conf) => scriviConfigurazione({ ...base, ...conf, data: new Date().toISOString() }, cartella);
+  const salva = (conf) => scriviConfigurazione({ ...base, ...conf, ...(grafica ? { grafica } : {}), data: new Date().toISOString() }, cartella);
 
   suRiga(`prova del PC: circa ${limiteS} secondi (processi Chrome e schede più veloci su questo computer)`);
   let esito;
@@ -148,6 +152,12 @@ export async function eseguiProvaPc({ cartella = cartellaStrumenti(), suRiga = (
     fs.rmSync(lavoro, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
   salva(esito);
+  // Una riga nel registro della macchina per tutta la prova (i suoi render non ne scrivono).
+  scriviRegistro({
+    data: new Date().toISOString(), tipo: 'prova', esito: esito.esito, ...(esito.errore ? { errore: ripulisciMessaggio(esito.errore) } : {}),
+    ...impronta, chrome: ripulisciMessaggio(impronta.chrome), scelta: esito.scelta ?? null, grafica, misure: esito.misure,
+    secondi: (performance.now() - t0) / 1000,
+  }, { cartella });
   const secondi = Math.round((performance.now() - t0) / 1000);
   if (esito.esito === 'fallita') {
     suRiga(`prova del PC non riuscita (${esito.errore.split('\n')[0]}): i render useranno la stima dai core; riprova con --prova`);

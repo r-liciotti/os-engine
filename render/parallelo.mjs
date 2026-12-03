@@ -11,7 +11,9 @@ import path from 'node:path';
 import { cartellaStrumenti, rinominaSync, versioniStrumenti } from './strumenti.mjs';
 
 // Da alzare quando cambiano la prova o la regola di scelta: le configurazioni salvate prima non valgono più.
-export const VERSIONE_PROVA = 1;
+// 2: la prova misura con la grafica dei render (piani/2026-12-02-scheda-grafica-design.md §5.3); le prove di prima
+// erano col processore e con la scheda la scelta migliore cambia.
+export const VERSIONE_PROVA = 2;
 export const FILE_CONFIGURAZIONE = 'configurazione-pc.json';
 export const PREDEFINITI = { schede: 4, processi: 1 };
 
@@ -81,10 +83,14 @@ export function scegliParallelo({ schede, processi, fotogrammi } = {}, opzioni =
     const conf = 'configurazione' in opzioni ? opzioni.configurazione : leggiConfigurazione();
     if (conf?.esito === 'riuscita' && configurazioneValida(conf, opzioni.impronta ?? improntaPc())) {
       scelta = { schede: conf.scelta.schede, processi: conf.scelta.processi, origine: 'prova' };
+      if (conf.grafica) scelta.graficaProva = conf.grafica;
     } else {
       scelta = { ...stima(opzioni.coreLogici), origine: 'stima' };
     }
     if (fotogrammi != null) scelta.schede = Math.min(scelta.schede, fotogrammi);
   }
-  return { processi: Math.min(scelta.processi, scelta.schede), schede: scelta.schede, origine: scelta.origine };
+  const r = { processi: Math.min(scelta.processi, scelta.schede), schede: scelta.schede, origine: scelta.origine };
+  // grafica con cui è stata fatta la prova: il riepilogo suggerisce di rifarla se i render ne usano un'altra
+  if (scelta.graficaProva) r.graficaProva = scelta.graficaProva;
+  return r;
 }

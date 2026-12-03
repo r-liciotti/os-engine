@@ -1012,7 +1012,10 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
             `  fasi (s): ${Object.entries(m.fasi).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ')}\n` +
             rigaMisure +
             `${r.pezzi ? `  pezzi: ${r.pezzi.riusati} riusati dalla cache, ${r.pezzi.rifatti} rifatti\n` : ''}` +
-            rigaGrafica(r.grafica),
+            rigaGrafica(r.grafica) +
+            (origine === 'prova' && r.parallelo.graficaProva && r.parallelo.graficaProva.nome !== r.grafica.nome
+              ? `  la prova del PC è stata fatta con un'altra grafica (${r.parallelo.graficaProva.nome}): rifalla con npx os-engine-strumenti --prova\n`
+              : ''),
         );
       }
     }

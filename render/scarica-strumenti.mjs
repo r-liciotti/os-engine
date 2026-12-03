@@ -15,6 +15,7 @@ import path from 'node:path';
 import { costruisciFfmpegMac } from './costruisci-ffmpeg-mac.mjs';
 import { verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { improntaPc, leggiConfigurazione } from './parallelo.mjs';
+import { FILE_REGISTRO } from './registro.mjs';
 import { scaricaSuoni } from './suoni.mjs';
 import { eseguiProvaPc, provaDaFare, provaSaltata } from './prova-pc.mjs';
 import { cartellaStrumenti, eseguibile, rinomina, scaricaVerificato, versioniStrumenti } from './strumenti.mjs';
@@ -122,6 +123,8 @@ async function provaDelPc(cartella) {
 const cartella = cartellaStrumenti();
 fs.mkdirSync(cartella, { recursive: true });
 console.log(`[strumenti] cartella: ${cartella}`);
+// da farsi mandare da chi ha problemi di render: non contiene percorsi né nomi di corsi
+console.log(`[strumenti] registro dei render: ${path.join(cartella, FILE_REGISTRO)}`);
 try {
   await preparaChrome(cartella);
   await preparaFfmpeg(cartella);

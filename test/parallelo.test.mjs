@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { percorsoChrome } from '../render/chrome.mjs';
 import { percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
-import { FILE_CONFIGURAZIONE, improntaPc, leggiConfigurazione, scegliParallelo, scriviConfigurazione, stima, VERSIONE_PROVA } from '../render/parallelo.mjs';
+import { configurazioneValida, FILE_CONFIGURAZIONE, improntaPc, leggiConfigurazione, scegliParallelo, scriviConfigurazione, stima, VERSIONE_PROVA } from '../render/parallelo.mjs';
 import { renderVideo } from '../render/render.mjs';
 
 const SCENE = path.resolve('test/scene/Render.tsx');
@@ -152,4 +152,15 @@ test('libreria sotto node --test: predefiniti', async () => {
   } finally {
     cancella(dir);
   }
+});
+
+test('versione 2 della prova: le configurazioni misurate senza grafica non valgono', () => {
+  assert.equal(VERSIONE_PROVA, 2);
+  assert.equal(configurazioneValida({ ...configurazione({ processi: 2, schede: 4 }), versioneProva: 1 }, IMPRONTA), false);
+});
+
+test('scegliParallelo: la grafica della prova, se salvata', () => {
+  const g = { gradino: 'dedicata', nome: 'NVIDIA X', tipo: 'scheda' };
+  const r = scegliParallelo({}, conPc(configurazione({ processi: 2, schede: 4 }, { grafica: g })));
+  assert.deepEqual(r, { processi: 2, schede: 4, origine: 'prova', graficaProva: g });
 });
