@@ -24,14 +24,14 @@ jobs:
           key: strumenti-${{ runner.os }}-${{ hashFiles('render/versioni-strumenti.json') }}
       - run: npm ci
       - run: npm run strumenti -- --senza-suoni --senza-prova
-      - name: 10 ripetizioni dei test di priorità bassa
+      - name: 30 ripetizioni dei test di priorità bassa
         run: |
           falliti=0
-          for i in $(seq 1 10); do
+          for i in $(seq 1 30); do
             if node --test --test-name-pattern="priorità bassa: Chrome" test/priorita.test.mjs > out-$i.txt 2>&1; then
               echo "giro $i: ok $(grep -h campione out-$i.txt)"
             else
               falliti=$((falliti+1)); echo "giro $i: FALLITO"; grep -E "✖|priorità [0-9]|AssertionError|campione" out-$i.txt | head -12
             fi
           done
-          echo "FALLITI: $falliti su 10"
+          echo "FALLITI: $falliti su 30"

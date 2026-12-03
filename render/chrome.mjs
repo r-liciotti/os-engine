@@ -168,7 +168,10 @@ export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale' } 
   }
 
   let chiusura = null;
+  let guardia = null;
   const chiudi = () => {
+    clearTimeout(guardia);
+    guardia = null;
     chiusura ??= (async () => {
       if (proc.pid && proc.exitCode === null && proc.signalCode === null) {
         await termina(proc.pid);
@@ -198,11 +201,29 @@ export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale' } 
   }
   const c = { porta, profilo, chiudi };
   // Su Windows il processo GPU di Chrome si porta da sé a «sopra il normale» appena parte (gpu_main.cc di Chromium),
-  // quindi non eredita la priorità bassa: lo si abbassa qui, quando è già partito. Se non riesce il render va avanti.
+  // quindi non eredita la priorità bassa: lo si abbassa qui. Una volta sola non basta: il processo GPU può partire dopo
+  // (alla prima scheda) o ripartire, e allora restava «sopra il normale» per tutto il render (CI Windows, 3/12/2026:
+  // `--type=gpu-process` a priorità normale o più alta in 3 esecuzioni su 4). Su Windows quindi una guardia ripete il
+  // controllo finché Chrome è aperto: ogni GUARDIA_FITTA_MS nei primi GUARDIA_FITTA_VOLTE giri, poi ogni GUARDIA_MS.
+  // Ogni giro è una richiesta DevTools (SystemInfo.getProcessInfo). Gli errori non fermano il render.
   if (priorita === 'bassa') {
     try {
       await abbassaGpu(c);
     } catch {}
+    if (process.platform === 'win32') {
+      let giri = 0;
+      const prossimo = () => {
+        guardia = setTimeout(async () => {
+          try {
+            await abbassaGpu(c);
+          } catch {}
+          giri++;
+          if (guardia) prossimo();
+        }, giri < GUARDIA_FITTA_VOLTE ? GUARDIA_FITTA_MS : GUARDIA_MS);
+        guardia.unref();
+      };
+      prossimo();
+    }
   }
   return c;
 }
@@ -232,6 +253,10 @@ export async function elencoProcessi({ porta, profilo }) {
     ws.close();
   }
 }
+
+const GUARDIA_FITTA_MS = 250;
+const GUARDIA_FITTA_VOLTE = 20; // i primi 5 secondi
+const GUARDIA_MS = 2000;
 
 // Porta i processi GPU di un Chrome di avviaChrome a priorità bassa (mai più alta di com'è già).
 export async function abbassaGpu(c) {
