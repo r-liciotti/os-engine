@@ -66,9 +66,9 @@ test('esclusioni: solo icone su Windows, da f121', () => {
   for (const scena of ['paper', 'drone']) assert.deepEqual(fotogrammiConfrontabili(scena, tutti), tutti);
 });
 
-test('sogliaScheda: null finché non misurata o fuori da Windows', () => {
-  assert.equal(sogliaScheda('shotcraft', 'win32-x64'), null);
-  assert.equal(sogliaScheda('mosso', 'win32-x64'), null);
+test('sogliaScheda: misurata su Windows, null fuori', () => {
+  assert.equal(sogliaScheda('shotcraft', 'win32-x64'), 0.98167);
+  assert.equal(sogliaScheda('mosso', 'win32-x64'), 0.98118);
   assert.equal(sogliaScheda('shotcraft', 'darwin-x64'), null);
   assert.throws(() => sogliaScheda('sconosciuto', 'win32-x64'), /Caso di soglia sconosciuto/);
 });

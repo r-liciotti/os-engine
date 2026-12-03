@@ -130,7 +130,10 @@ export function soglia(caso) {
 // NVIDIA e Intel (piani/prompt-prova-windows-scheda-soglie.md): minimo dei due − 0,005, come shotcraft qui sopra.
 // Il 02/12, prima del motore con la grafica: icone senza f121+ 0,98690 (NVIDIA) e 0,98667 (Intel), drone 0,98618 e 0,98621.
 const SOGLIE_SCHEDA = {
-  'win32-x64': { shotcraft: NON_MISURATA, mosso: NON_MISURATA },
+  // piani/risultati-windows-scheda-soglie.md (03/12, os-engine 0.3.0, i9-11900H): NVIDIA RTX 3050 Ti paper 0,992897,
+  // icone f0-f120 0,986899, drone f0-f9 0,986185; Intel UHD paper 0,992899, icone 0,986672, drone 0,986210.
+  // shotcraft = 0,986672 − 0,005; mosso = 0,986185 − 0,005 (arrotondate per difetto a 5 decimali).
+  'win32-x64': { shotcraft: 0.98167, mosso: 0.98118 },
 };
 const CASI_SCHEDA = ['shotcraft', 'mosso'];
 

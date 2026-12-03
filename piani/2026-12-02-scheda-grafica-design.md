@@ -47,6 +47,9 @@ Anti-obiettivi (sarebbe un fallimento anche se funziona):
 - Opzioni di Chrome misurate su Windows: `--enable-gpu --use-angle=d3d11` basta, anche senza `--ignore-gpu-blocklist`;
   con due schede `--force_high_performance_gpu` dà la dedicata. **Non verificato**: un'opzione che chieda apposta
   l'integrata su un PC che ha anche la dedicata (Chromium ha `--force_low_power_gpu`). Riccardo lo prova il 03/12.
+  **Esito del 03/12** (`piani/risultati-windows-integrata.md` sul ramo `gpu-windows`): `--force_low_power_gpu` dà
+  la Intel in 3 giri su 3, quindi il gradino `integrata` resta. Soglie con la scheda misurate lo stesso giorno
+  (`piani/risultati-windows-scheda-soglie.md`): `shotcraft` 0,98167, `mosso` 0,98118.
 - La lista dei driver difettosi di Chrome resta rispettata: niente `--ignore-gpu-blocklist`.
 - La prova del PC (`render/prova-pc.mjs`) resta sotto i 90 secondi.
 
