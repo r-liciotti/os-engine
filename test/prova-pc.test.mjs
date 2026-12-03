@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { configurazioneValida, improntaPc, leggiConfigurazione, VERSIONE_PROVA } from '../render/parallelo.mjs';
 import { eseguiProvaPc, provaDaFare, provaPc, provaSaltata, regolaScelta } from '../render/prova-pc.mjs';
+import { FILE_REGISTRO } from '../render/registro.mjs';
 import { renderFotogrammi } from '../render/render.mjs';
 import { cartellaStrumenti } from '../render/strumenti.mjs';
 
@@ -194,4 +195,30 @@ test('os-engine-strumenti con CI: prova saltata', () => {
   assert.doesNotMatch(r.stdout, /prova del PC: circa/);
   assert.match(r.stdout, /pronto\./);
   assert.equal(fs.statSync(conf, { throwIfNoEntry: false })?.mtimeMs ?? null, prima);
+});
+
+// Prova del PC con la grafica (piani/2026-12-02-scheda-grafica-design.md §5.3, §5.4).
+test('eseguiProvaPc: grafica salvata, registro con una sola riga di prova', async () => {
+  const cartella = temporanea('prova-grafica');
+  const chiamate = [];
+  const grafica = { gradino: 'dedicata', nome: 'NVIDIA X', tipo: 'scheda', cambiata: false };
+  const render = async (o) => {
+    chiamate.push(o);
+    return { misure: { fasi: { fotogrammi: o.props.fotogrammi / 10 } }, grafica };
+  };
+  try {
+    await eseguiProvaPc({ cartella, limiteS: 1000, suRiga: () => {}, render });
+    const conf = leggiConfigurazione(cartella);
+    assert.deepEqual(conf.grafica, { gradino: 'dedicata', nome: 'NVIDIA X', tipo: 'scheda' });
+    assert.ok(chiamate.length >= 2);
+    for (const o of chiamate) assert.equal(o.registro, false);
+    const righe = fs.readFileSync(path.join(cartella, FILE_REGISTRO), 'utf8').split('\n').filter(Boolean).map((x) => JSON.parse(x));
+    assert.equal(righe.length, 1);
+    assert.equal(righe[0].tipo, 'prova');
+    assert.equal(righe[0].esito, 'riuscita');
+    assert.deepEqual(righe[0].grafica, conf.grafica);
+    assert.deepEqual(righe[0].scelta, conf.scelta);
+  } finally {
+    cancella(cartella);
+  }
 });

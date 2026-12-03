@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { confrontaCartelle, esclusione, fotogrammiConfrontabili, piattaforma, soglia, trovaFfmpeg } from './ssim.mjs';
+import { confrontaCartelle, esclusione, fotogrammiConfrontabili, piattaforma, soglia, sogliaScheda, trovaFfmpeg } from './ssim.mjs';
 
 const RADICE = path.resolve(import.meta.dirname, '..');
 const paper = path.join(RADICE, 'test', 'riferimenti', 'paper');
@@ -64,4 +64,11 @@ test('esclusioni: solo icone su Windows, da f121', () => {
     assert.deepEqual(fotogrammiConfrontabili('icone', tutti), tutti);
   }
   for (const scena of ['paper', 'drone']) assert.deepEqual(fotogrammiConfrontabili(scena, tutti), tutti);
+});
+
+test('sogliaScheda: misurata su Windows, null fuori', () => {
+  assert.equal(sogliaScheda('shotcraft', 'win32-x64'), 0.98167);
+  assert.equal(sogliaScheda('mosso', 'win32-x64'), 0.98118);
+  assert.equal(sogliaScheda('shotcraft', 'darwin-x64'), null);
+  assert.throws(() => sogliaScheda('sconosciuto', 'win32-x64'), /Caso di soglia sconosciuto/);
 });

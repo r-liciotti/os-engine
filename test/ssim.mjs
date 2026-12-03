@@ -125,6 +125,24 @@ export function soglia(caso) {
   return tabella[caso];
 }
 
+// Soglie dei render con la scheda grafica (piani/2026-12-02-scheda-grafica-design.md §5.6): i pixel della scheda sono
+// leggermente diversi da quelli del processore, su cui sono misurate le SOGLIE. Si misurano sul PC Windows di prova con
+// NVIDIA e Intel (piani/prompt-prova-windows-scheda-soglie.md): minimo dei due − 0,005, come shotcraft qui sopra.
+// Il 02/12, prima del motore con la grafica: icone senza f121+ 0,98690 (NVIDIA) e 0,98667 (Intel), drone 0,98618 e 0,98621.
+const SOGLIE_SCHEDA = {
+  // piani/risultati-windows-scheda-soglie.md (03/12, os-engine 0.3.0, i9-11900H): NVIDIA RTX 3050 Ti paper 0,992897,
+  // icone f0-f120 0,986899, drone f0-f9 0,986185; Intel UHD paper 0,992899, icone 0,986672, drone 0,986210.
+  // shotcraft = 0,986672 − 0,005; mosso = 0,986185 − 0,005 (arrotondate per difetto a 5 decimali).
+  'win32-x64': { shotcraft: 0.98167, mosso: 0.98118 },
+};
+const CASI_SCHEDA = ['shotcraft', 'mosso'];
+
+// Soglia con la scheda grafica, oppure null se non misurata (il test con la scheda salta, non fallisce).
+export function sogliaScheda(caso, p = piattaforma()) {
+  if (!CASI_SCHEDA.includes(caso)) throw new Error(`Caso di soglia sconosciuto: ${caso}`);
+  return SOGLIE_SCHEDA[p]?.[caso] ?? null;
+}
+
 // Esclusione dei fotogrammi di una scena sulla piattaforma corrente: { daFotogramma, motivo } oppure null.
 export function esclusione(scena) {
   return ESCLUSIONI[piattaforma()]?.[scena] ?? null;

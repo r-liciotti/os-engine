@@ -180,6 +180,16 @@ Si usa un rilascio di **fine mese** di BtbN (`autobuild-AAAA-MM-31-…` o l'ulti
 
 Aggiorna `versione`, `url` e `sha256` in `ffmpegMac` di `render/versioni-strumenti.json` (lo SHA-256 si calcola con `shasum -a 256` sull'archivio scaricato), poi `npm run strumenti` e `npm test`.
 
+## Scheda grafica e registro dei render
+
+Su Windows Chrome headless disegna col processore (SwiftShader) se non gli si chiede la scheda. Dalla 0.3.0 ogni render prova da solo, in quest'ordine, la **scheda dedicata**, la **grafica integrata** e infine il **processore**, e tiene il primo gradino in cui Chrome usa davvero una scheda (lo dice il nome WebGL letto dalla pagina). Nessuna misura di velocità: anche una scheda che non fa prima libera il processore. Mac e Linux restano come prima. Il progetto è in `piani/2026-12-02-scheda-grafica-design.md`.
+
+- Il riepilogo del render ha una riga `grafica:` con il nome della grafica usata e il gradino; con `--avanzamento json` lo stesso dato è nel campo `grafica` dell'evento `fine`.
+- Con la scheda i pixel sono quasi uguali ma non identici a quelli del processore: la grafica entra nella chiave della cache dei pezzi, così un video non mescola mai pezzi delle due. Dopo l'aggiornamento alla 0.3.0 i pezzi si rifanno una volta.
+- `OS_ENGINE_GRAFICA=processore` (o l'opzione `grafica: 'processore'` di `renderVideo` e `renderFotogrammi`) obbliga a usare il processore, per esempio con un driver che dà problemi. Valori ammessi: `auto` (predefinito) e `processore`. Sotto `node --test` il predefinito è `processore`.
+- La prova del PC (versione 2) misura processi e schede con la grafica dei render e la salva; se la grafica cambia (driver o scheda nuovi) il riepilogo suggerisce di rifarla con `npx os-engine-strumenti --prova`.
+- **Registro dei render**: `registro-render.jsonl` nella cartella degli strumenti (`os-engine-strumenti` stampa dov'è), una riga per render con PC, schede viste da Chrome, gradini provati, grafica usata, processi e schede, tempi ed esito. Non contiene percorsi né nomi di corsi (gli errori sono ripuliti): è il file da farsi mandare da un cliente che ha problemi di render. Tiene le ultime 200 righe.
+
 ## Test
 
 ```
