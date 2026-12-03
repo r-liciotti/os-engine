@@ -122,5 +122,16 @@ jobs:
             cat dist/*.sha256
             echo '```'
           } > note.md
-          gh release create "$TAG" dist/*.tar.xz dist/*.sha256 dist/sorgenti-* \
-            --target "${{ github.sha }}" --title "FFmpeg $versione per macOS" --notes-file note.md --latest=false
+          # Bozza, poi un file alla volta con nuovi tentativi, poi pubblicazione. Con tutti i file in un solo
+          # `gh release create` il caricamento in parallelo dava HTTP 404 su sorgenti-ffmpeg-*.tar.xz (due volte su due,
+          # 3/12/2026) e gh cancellava la bozza; lo stesso file caricato da solo passava.
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --draft --verify-tag --title "FFmpeg $versione per macOS" --notes-file note.md
+          for f in dist/*.tar.xz dist/*.sha256 dist/sorgenti-*; do
+            for tentativo in 1 2 3 4 5; do
+              gh release upload "$TAG" "$f" --clobber && break
+              [ "$tentativo" = 5 ] && exit 1
+              sleep $((tentativo * 10))
+            done
+          done
+          gh release edit "$TAG" --draft=false --latest=false
