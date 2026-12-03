@@ -79,3 +79,42 @@ jobs:
         env:
           OS_ENGINE_PESANTI: ${{ inputs.pesanti && '1' || '' }}
         run: npm run ${{ inputs.pesanti && 'test:pesanti' || 'test' }}
+
+  # Pacchetto leggero per i progetti che installano os-engine da un URL (per esempio la skill videocorsi):
+  # `npm pack` (solo i `files` di package.json, ~4 MB invece dei ~360 MB dell'archivio del tag), allegato al rilascio
+  # del tag come os-engine-<versione>.tgz. Solo sui tag v* e solo se i test sono passati su Mac e Windows.
+  # Si installa con: npm install https://github.com/<proprietario>/os-engine/releases/download/v<versione>/os-engine-<versione>.tgz
+  pacchetto:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Tag uguale alla versione di package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${{ github.ref_name }}"
+
+      - name: npm pack
+        run: |
+          npm pack --ignore-scripts
+          ls -la os-engine-*.tgz
+          sha256sum os-engine-*.tgz | tee os-engine-pacchetto.sha256
+
+      - name: Allega al rilascio del tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          tgz=$(ls os-engine-*.tgz)
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "os-engine ${TAG#v}" \
+              --notes "Pacchetto npm: \`npm install ${{ github.server_url }}/${{ github.repository }}/releases/download/$TAG/$tgz\` (SHA-256 nel file .sha256)."
+          fi
+          gh release upload "$TAG" "$tgz" os-engine-pacchetto.sha256 --clobber

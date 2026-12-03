@@ -77,7 +77,7 @@ test('scaricaSuoni: scarica, salta i presenti, continua dopo un errore', async (
     assert.equal(primo.presenti, 0);
     assert.deepEqual(primo.mancanti.map((m) => m.id), ['sfx/prova/mancante', 'sfx/prova/sha-sbagliato']);
     assert.match(primo.mancanti[0].errore, /404/);
-    assert.match(primo.mancanti[1].errore, /SHA-256 diverso/);
+    assert.match(primo.mancanti[1].errore, /SHA-256 non corrisponde/);
     assert.equal(righe.length, 3);
     const file = path.join(cartellaSuoni(cartella), 'sfx', 'prova', 'buono.mp3');
     assert.deepEqual(fs.readFileSync(file), buono);

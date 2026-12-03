@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Prepara gli strumenti esterni del motore in cartellaStrumenti():
 // - Chrome (chrome-headless-shell) con @puppeteer/browsers, su Mac e Windows;
-// - FFmpeg LGPL: su Windows lo zip già pronto di BtbN/FFmpeg-Builds, su Mac compilato dai sorgenti;
+// - FFmpeg LGPL: su Windows lo zip già pronto di BtbN/FFmpeg-Builds, su Mac l'archivio già pronto del rilascio di
+//   os-engine (ffmpeg-mac.mjs); con OS_ENGINE_FFMPEG_DAI_SORGENTI=1 sul Mac si compila dai sorgenti (servono gli strumenti di Xcode);
 // - i suoni di catalogo/suoni.json in <cartella>/suoni (un errore non fa fallire lo strumento);
 // - la prova del PC (prova-pc.mjs, al massimo circa 90 s): processi Chrome e schede, salvati in configurazione-pc.json.
 // Uso: npx os-engine-strumenti [--prova | --senza-prova] [--senza-suoni]   (oppure npm run strumenti nel repository).
@@ -14,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { costruisciFfmpegMac } from './costruisci-ffmpeg-mac.mjs';
 import { verificaLicenzaFfmpeg } from './ffmpeg.mjs';
+import { scaricaFfmpegMac, sceltaFfmpegMac } from './ffmpeg-mac.mjs';
 import { improntaPc, leggiConfigurazione } from './parallelo.mjs';
 import { FILE_REGISTRO } from './registro.mjs';
 import { scaricaSuoni } from './suoni.mjs';
@@ -60,9 +62,20 @@ async function scaricaFfmpegWindows(cartella) {
   }
 }
 
-async function preparaFfmpeg(cartella) {
+// Cosa si installa, scritto in <cartella>/ffmpeg/versione-os-engine.json: se cambia, FFmpeg si rifà.
+// Sul Mac l'archivio pronto si riconosce dallo SHA-256 (non dall'URL, che OS_ENGINE_FFMPEG_MAC_URL può cambiare).
+function ffmpegAtteso() {
   const v = versioniStrumenti();
-  const attesa = JSON.stringify(process.platform === 'win32' ? v.ffmpegWindows : { arch: process.arch, ...v.ffmpegMac });
+  if (process.platform === 'win32') return { attesa: v.ffmpegWindows };
+  const scelta = sceltaFfmpegMac();
+  if (scelta.modo === 'compila') return { scelta, attesa: { arch: process.arch, ...v.ffmpegMac } };
+  return { scelta, attesa: { arch: scelta.arch, versione: scelta.versione, sha256: scelta.sha256 } };
+}
+
+async function preparaFfmpeg(cartella) {
+  if (!['win32', 'darwin'].includes(process.platform)) throw new Error(`Sistema non supportato: ${process.platform}`);
+  const { scelta, attesa: datiAttesi } = ffmpegAtteso();
+  const attesa = JSON.stringify(datiAttesi);
   const fileVersione = path.join(cartella, 'ffmpeg', VERSIONE_INSTALLATA);
   const pronto =
     fs.existsSync(fileVersione) &&
@@ -73,8 +86,10 @@ async function preparaFfmpeg(cartella) {
     return;
   }
   if (process.platform === 'win32') await scaricaFfmpegWindows(cartella);
-  else if (process.platform === 'darwin') await costruisciFfmpegMac({ cartella });
-  else throw new Error(`Sistema non supportato: ${process.platform}`);
+  else if (scelta.modo === 'compila') {
+    console.log('[strumenti] FFmpeg per macOS: compilo dai sorgenti (OS_ENGINE_FFMPEG_DAI_SORGENTI=1)');
+    await costruisciFfmpegMac({ cartella });
+  } else await scaricaFfmpegMac({ cartella, ...scelta });
   fs.writeFileSync(fileVersione, attesa);
   console.log(`[strumenti] FFmpeg: ${path.join(cartella, 'ffmpeg', 'bin')}`);
 }

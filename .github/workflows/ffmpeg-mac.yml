@@ -1,0 +1,137 @@
+name: ffmpeg-mac
+
+# Compila FFmpeg LGPL per macOS (Intel x64 e Apple arm64) con la stessa ricetta di render/costruisci-ffmpeg-mac.mjs
+# e, se si indica un rilascio, lo pubblica come rilascio di GitHub insieme ai sorgenti di FFmpeg e LAME (LGPL).
+# Parte in due modi:
+# - push di un tag ffmpeg-mac-<versione> (git tag ffmpeg-mac-9.0.3 && git push origin ffmpeg-mac-9.0.3): compila e crea il
+#   rilascio con quel nome. Funziona da qualsiasi ramo, anche prima che questo file sia su main;
+# - a mano, solo quando questo file è su main: gh workflow run ffmpeg-mac.yml --ref <ramo> [-f rilascio=ffmpeg-mac-<versione>];
+#   senza `rilascio` gli archivi restano solo come artefatti dell'esecuzione (per provarli).
+# Procedura completa in LEGGIMI.md, «Aggiornare FFmpeg per Mac».
+on:
+  push:
+    tags: ['ffmpeg-mac-*']
+  workflow_dispatch:
+    inputs:
+      rilascio:
+        description: "Tag del rilascio da creare (es. ffmpeg-mac-9.0.3); vuoto = solo artefatti"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  compila:
+    name: compila (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: macos-15-intel
+          - arch: arm64
+            runner: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Architettura di Node
+        run: test "$(node -p process.arch)" = "${{ matrix.arch }}"
+
+      # Nessuna dipendenza npm serve a compilare: si evita npm ci (lo script usa solo moduli di Node e del repository).
+      - name: Compila e impacchetta
+        run: node sviluppo/pacchetto-ffmpeg-mac.mjs --uscita dist
+
+      # Prova dell'archivio come lo vede un cliente: scaricato da os-engine-strumenti con lo SHA-256 appena calcolato,
+      # in una shell senza Homebrew né strumenti di sviluppo nel PATH, poi i test del motore con quell'FFmpeg.
+      - name: Prova dell'archivio
+        run: |
+          set -euo pipefail
+          SHA=$(cut -d' ' -f1 dist/*.tar.xz.sha256)
+          node -e '
+            const fs = require("fs"); const p = "render/versioni-strumenti.json";
+            const v = JSON.parse(fs.readFileSync(p)); v.ffmpegMacPronto[process.argv[1]].sha256 = process.argv[2];
+            fs.writeFileSync(p, JSON.stringify(v, null, 2) + "\n");' "${{ matrix.arch }}" "$SHA"
+          # server locale con Node (python3 sul runner Intel non rispondeva in tempo), poi attesa che risponda
+          node -e 'const fs=require("fs");require("http").createServer((q,r)=>fs.createReadStream("dist"+decodeURIComponent(q.url)).on("error",()=>{r.statusCode=404;r.end()}).pipe(r)).listen(8765,"127.0.0.1")' &
+          for i in $(seq 1 30); do curl -fsI "http://127.0.0.1:8765/$(basename dist/*.tar.xz)" >/dev/null && break; sleep 1; done
+          curl -fsI "http://127.0.0.1:8765/$(basename dist/*.tar.xz)"
+          npm ci
+          export OS_ENGINE_STRUMENTI="$RUNNER_TEMP/strumenti"
+          export OS_ENGINE_FFMPEG_MAC_URL="http://127.0.0.1:8765/$(basename dist/*.tar.xz)"
+          env -i HOME="$RUNNER_TEMP/casa" PATH="$(dirname "$(which node)"):/usr/bin:/bin" CI=1 \
+            OS_ENGINE_STRUMENTI="$OS_ENGINE_STRUMENTI" OS_ENGINE_FFMPEG_MAC_URL="$OS_ENGINE_FFMPEG_MAC_URL" \
+            node render/scarica-strumenti.mjs --senza-suoni
+          npm test
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-mac-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+
+  rilascio:
+    if: github.event_name == 'push' || inputs.rilascio != ''
+    needs: compila
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      # LGPL: i sorgenti di ciò che si ridistribuisce stanno accanto ai binari, verificati con gli SHA-256 della ricetta.
+      - name: Sorgenti di FFmpeg e LAME
+        run: |
+          set -euo pipefail
+          for comp in ffmpeg lame libvpx; do
+            url=$(jq -r ".ffmpegMac.$comp.url" render/versioni-strumenti.json)
+            sha=$(jq -r ".ffmpegMac.$comp.sha256" render/versioni-strumenti.json)
+            ver=$(jq -r ".ffmpegMac.$comp.versione" render/versioni-strumenti.json)
+            nome="sorgenti-$comp-$ver.$(basename "$url" | sed -E 's/.*\.(tar\.(gz|xz|bz2))$/\1/')"
+            curl -fsSL -o "dist/$nome" "$url"
+            echo "$sha  dist/$nome" | sha256sum -c -
+          done
+          ls -la dist
+          cat dist/*.sha256
+
+      - name: Crea il rilascio
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.rilascio }}
+        run: |
+          set -euo pipefail
+          versione=$(jq -r .ffmpegMac.ffmpeg.versione render/versioni-strumenti.json)
+          {
+            echo "FFmpeg $versione LGPL-2.1-or-later per macOS (Intel x64 e Apple arm64), compilato da questo repository"
+            echo "con \`sviluppo/pacchetto-ffmpeg-mac.mjs\` (esecuzione ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}, commit ${{ github.sha }})."
+            echo "Lo scarica \`npx os-engine-strumenti\` sui Mac. Contiene libvpx (BSD-3-Clause) e LAME (LGPL-2.0-or-later) collegate staticamente;"
+            echo "i sorgenti esatti usati sono allegati (\`sorgenti-*\`). Dettagli in SORGENTI.md dentro ogni archivio e in LICENZE-TERZE-PARTI.md."
+            echo
+            echo "SHA-256:"
+            echo '```'
+            cat dist/*.sha256
+            echo '```'
+          } > note.md
+          # Bozza, poi un file alla volta con nuovi tentativi, poi pubblicazione. Con tutti i file in un solo
+          # `gh release create` il caricamento in parallelo dava HTTP 404 su sorgenti-ffmpeg-*.tar.xz (due volte su due,
+          # 3/12/2026) e gh cancellava la bozza; lo stesso file caricato da solo passava.
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --draft --verify-tag --title "FFmpeg $versione per macOS" --notes-file note.md
+          for f in dist/*.tar.xz dist/*.sha256 dist/sorgenti-*; do
+            for tentativo in 1 2 3 4 5; do
+              gh release upload "$TAG" "$f" --clobber && break
+              [ "$tentativo" = 5 ] && exit 1
+              sleep $((tentativo * 10))
+            done
+          done
+          gh release edit "$TAG" --draft=false --latest=false

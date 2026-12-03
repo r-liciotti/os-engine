@@ -37,6 +37,14 @@ function librerieEstranee(file) {
     .filter((l) => l && !l.startsWith('/usr/lib/') && !l.startsWith('/System/Library/'));
 }
 
+// Versione minima di macOS scritta nell'eseguibile (LC_BUILD_VERSION, campo minos), per esempio '12.0'.
+export function macosMinimoDi(file) {
+  const testo = execFileSync('/usr/bin/otool', ['-l', file], { encoding: 'utf8', maxBuffer: 64 * 1024 ** 2 });
+  const m = testo.match(/cmd LC_BUILD_VERSION[\s\S]*?minos (\S+)/) ?? testo.match(/cmd LC_VERSION_MIN_MACOSX[\s\S]*?version (\S+)/);
+  if (!m) throw new Error(`versione minima di macOS non trovata in ${file}`);
+  return m[1];
+}
+
 // Compila e installa ffmpeg e ffprobe in <cartella>/ffmpeg/bin. Restituisce la cartella di FFmpeg.
 export async function costruisciFfmpegMac({ cartella = cartellaStrumenti() } = {}) {
   if (process.platform !== 'darwin') throw new Error('costruisciFfmpegMac funziona solo su macOS');
@@ -51,7 +59,15 @@ export async function costruisciFfmpegMac({ cartella = cartellaStrumenti() } = {
   // libvpx e LAME si installano qui; FFmpeg le prende solo da qui.
   const prefissoLib = path.join(lavoro, 'librerie');
   // Solo le nostre librerie per pkg-config: niente librerie di altre installazioni (es. /usr/local).
-  const env = { ...process.env, PKG_CONFIG_LIBDIR: path.join(prefissoLib, 'lib', 'pkgconfig'), PKG_CONFIG_PATH: '' };
+  // MACOSX_DEPLOYMENT_TARGET: clang compila per il macOS minimo di versioni-strumenti.json e non per quello della
+  // macchina che compila (serve all'archivio già pronto, che gira sui Mac dei clienti). libvpx per i target darwin20 e
+  // successivi non aggiunge un suo -mmacosx-version-min, quindi vale la variabile anche per lei.
+  const env = {
+    ...process.env,
+    PKG_CONFIG_LIBDIR: path.join(prefissoLib, 'lib', 'pkgconfig'),
+    PKG_CONFIG_PATH: '',
+    MACOSX_DEPLOYMENT_TARGET: v.macosMinimo,
+  };
 
   try {
     // 1. nasm (solo Mac Intel): in <cartella>/nasm/bin, poi in testa al PATH per libvpx e FFmpeg.
@@ -103,6 +119,8 @@ export async function costruisciFfmpegMac({ cartella = cartellaStrumenti() } = {
     for (const nome of ['ffmpeg', 'ffprobe']) {
       const estranee = librerieEstranee(path.join(prefissoFf, 'bin', nome));
       if (estranee.length) throw new Error(`${nome} è collegato a librerie esterne a macOS: ${estranee.join(', ')}`);
+      const minimo = macosMinimoDi(path.join(prefissoFf, 'bin', nome));
+      if (minimo !== v.macosMinimo) throw new Error(`${nome} richiede macOS ${minimo}, atteso ${v.macosMinimo}`);
     }
 
     // 5. Solo gli eseguibili e le licenze nella cartella degli strumenti.
