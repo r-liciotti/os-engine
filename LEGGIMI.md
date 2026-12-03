@@ -184,10 +184,10 @@ La ricetta è `ffmpegMac` di `render/versioni-strumenti.json` (versioni, URL e S
 
 1. aggiorna `ffmpegMac` (lo SHA-256 di un sorgente si calcola con `shasum -a 256` sull'archivio scaricato) e prova il ripiego in locale: `OS_ENGINE_FFMPEG_DAI_SORGENTI=1 npm run strumenti` e `npm test`;
 2. porta `ffmpegMacPronto.versione` e `rilascio` (`ffmpeg-mac-<versione>`, con un suffisso come `-2` se si ricompila la stessa versione) alla nuova versione, con gli URL corrispondenti; il test `versioni-strumenti.json: archivio pronto coerente` controlla che combacino;
-3. fai il push del ramo ed esegui il workflow: `gh workflow run ffmpeg-mac.yml --ref <ramo> -f rilascio=ffmpeg-mac-<versione>`. Compila su `macos-15-intel` e `macos-15` (arm64), controlla che FFmpeg abbia tutto ciò che il motore usa (`sviluppo/pacchetto-ffmpeg-mac.mjs`, elenco `RICHIESTI`) e che giri da macOS 12, lo prova come un cliente (shell senza Homebrew, poi `npm test`) e crea il rilascio con i due archivi, i loro `.sha256` e i sorgenti di FFmpeg, LAME e libvpx (non come «ultimo rilascio»);
+3. fai il push del ramo e poi del tag del rilascio, che avvia il workflow `ffmpeg-mac.yml`: `git tag ffmpeg-mac-<versione> && git push origin ffmpeg-mac-<versione>` (con il workflow su `main` si può anche lanciare a mano: `gh workflow run ffmpeg-mac.yml --ref <ramo> -f rilascio=ffmpeg-mac-<versione>`). Compila su `macos-15-intel` e `macos-15` (arm64), controlla che FFmpeg abbia tutto ciò che il motore usa (`sviluppo/pacchetto-ffmpeg-mac.mjs`, elenco `RICHIESTI`) e che giri da macOS 12, lo prova come un cliente (shell senza Homebrew, poi `npm test`) e crea il rilascio con i due archivi, i loro `.sha256` e i sorgenti di FFmpeg, LAME e libvpx (non come «ultimo rilascio»);
 4. copia i due SHA-256 (nelle note del rilascio o nei file `.sha256`) in `ffmpegMacPronto.x64.sha256` e `ffmpegMacPronto.arm64.sha256`, aggiorna `LICENZE-TERZE-PARTI.md` ed esegui `npm run strumenti` e `npm test`.
 
-Senza `-f rilascio=…` il workflow lascia gli archivi solo come artefatti dell'esecuzione, per provarli. In locale lo stesso archivio si fa con `node sviluppo/pacchetto-ffmpeg-mac.mjs --uscita dist` (servono gli strumenti di Xcode).
+Lanciato a mano senza `-f rilascio=…` il workflow lascia gli archivi solo come artefatti dell'esecuzione, per provarli. In locale lo stesso archivio si fa con `node sviluppo/pacchetto-ffmpeg-mac.mjs --uscita dist` (servono gli strumenti di Xcode).
 
 ## Scheda grafica e registro dei render
 

@@ -2,10 +2,15 @@ name: ffmpeg-mac
 
 # Compila FFmpeg LGPL per macOS (Intel x64 e Apple arm64) con la stessa ricetta di render/costruisci-ffmpeg-mac.mjs
 # e, se si indica un rilascio, lo pubblica come rilascio di GitHub insieme ai sorgenti di FFmpeg e LAME (LGPL).
-# Solo a mano: gh workflow run ffmpeg-mac.yml --ref <ramo> [-f rilascio=ffmpeg-mac-<versione>]
-# Senza `rilascio` gli archivi restano solo come artefatti dell'esecuzione (per provarli).
+# Parte in due modi:
+# - push di un tag ffmpeg-mac-<versione> (git tag ffmpeg-mac-9.0.3 && git push origin ffmpeg-mac-9.0.3): compila e crea il
+#   rilascio con quel nome. Funziona da qualsiasi ramo, anche prima che questo file sia su main;
+# - a mano, solo quando questo file è su main: gh workflow run ffmpeg-mac.yml --ref <ramo> [-f rilascio=ffmpeg-mac-<versione>];
+#   senza `rilascio` gli archivi restano solo come artefatti dell'esecuzione (per provarli).
 # Procedura completa in LEGGIMI.md, «Aggiornare FFmpeg per Mac».
 on:
+  push:
+    tags: ['ffmpeg-mac-*']
   workflow_dispatch:
     inputs:
       rilascio:
@@ -69,7 +74,7 @@ jobs:
           if-no-files-found: error
 
   rilascio:
-    if: inputs.rilascio != ''
+    if: github.event_name == 'push' || inputs.rilascio != ''
     needs: compila
     runs-on: ubuntu-latest
     permissions:
@@ -100,7 +105,7 @@ jobs:
       - name: Crea il rilascio
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.rilascio }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.rilascio }}
         run: |
           set -euo pipefail
           versione=$(jq -r .ffmpegMac.ffmpeg.versione render/versioni-strumenti.json)
