@@ -24,12 +24,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { avviaChrome, pulisciOrfani } from './chrome.mjs';
+import { pulisciOrfani } from './chrome.mjs';
 import { compila } from './compila.mjs';
 import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, percorsoFfprobe, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { mediaCampioni } from './media-campioni.mjs';
+import { avviaConGrafica, gradini, leggiNome, modoGrafica, schedeViste } from './grafica.mjs';
 import { creaMedia } from './png-media.mjs';
-import { scegliParallelo } from './parallelo.mjs';
+import { improntaPc, scegliParallelo } from './parallelo.mjs';
+import { ripulisciMessaggio, scriviRegistro } from './registro.mjs';
 import { apriCache, chiavePezzo, controllaPezzi } from './pezzi.mjs';
 import { controllaPriorita, eseguiConPriorita, processoVivo, rinomina, versioniStrumenti } from './strumenti.mjs';
 
@@ -209,7 +211,9 @@ function attesaPredefinita() {
 
 // Schede e processi: quelli dati dal chiamante, altrimenti configurazione del PC o stima (parallelo.mjs); `fotogrammi`
 // (renderFotogrammi): quanti fotogrammi servono.
-function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala = 1, schede, processi, attesaS, priorita = 'bassa' }, { fotogrammi } = {}) {
+// `grafica`: 'auto' o 'processore' (piani/2026-12-02-scheda-grafica-design.md §5.2), altrimenti OS_ENGINE_GRAFICA.
+// `registro: false`: nessuna riga nel registro della macchina (la prova del PC scrive la sua).
+function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala = 1, schede, processi, attesaS, priorita = 'bassa', grafica, registro = true }, { fotogrammi } = {}) {
   if (!ingresso) throw new Error('ingresso mancante: il file delle scene che chiama registerRoot');
   if (!composizione || typeof composizione !== 'string') throw new Error('composizione mancante: l\'id di una <Composition>');
   if (props === null || typeof props !== 'object' || Array.isArray(props)) throw new Error('props deve essere un oggetto');
@@ -220,8 +224,12 @@ function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala 
   attesaS ??= attesaPredefinita();
   controllaNumero('attesaS', attesaS, false);
   controllaPriorita(priorita);
+  const modo = modoGrafica(grafica ?? process.env.OS_ENGINE_GRAFICA);
   return {
     priorita,
+    gradini: gradini({ modo }),
+    // Registro solo fuori da node --test: i test non sporcano il registro dell'utente.
+    registro: registro !== false && !process.env.NODE_TEST_CONTEXT,
     attesaMs: attesaS * 1000,
     ingresso: path.resolve(ingresso),
     composizione,
@@ -241,8 +249,14 @@ function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala 
 const QUALITA_JPEG = 95;
 
 // `formato`: formato degli screenshot, 'png' (fotogrammi) o 'jpeg' (video).
-async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'png', fotogrammi } = {}) {
+// `tipo`: 'video' o 'fotogrammi', per il registro della macchina.
+async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'png', fotogrammi, tipo = 'fotogrammi' } = {}) {
   const p = parametriComuni(parametri, { fotogrammi });
+  const inizioRender = Date.now();
+  let grafica = null;
+  let viste = [];
+  let esito = null;
+  let erroreRender = null;
   let segnalaInterruzione;
   // interrotto: si risolve alla prima interruzione (errore o segnale), per svegliare chi aspetta.
   const controllo = { errore: null, connessioni: [], figli: new Set(), attesaMs: p.attesaMs, priorita: p.priorita, interrotto: new Promise((r) => { segnalaInterruzione = r; }) };
@@ -289,12 +303,11 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     fermo();
     fase('compilazione');
 
-    for (let i = 0; i < p.processi; i++) chrome.push(avviaChrome({ priorita: p.priorita }));
-    const avviati = await Promise.allSettled(chrome);
-    chrome.length = 0;
-    for (const a of avviati) if (a.status === 'fulfilled') chrome.push(a.value);
-    const fallito = avviati.find((a) => a.status === 'rejected');
-    if (fallito) throw fallito.reason;
+    // Grafica a gradini (grafica.mjs): su Windows dedicata → integrata → processore, altrove come prima.
+    const avvio = await avviaConGrafica({ processi: p.processi, priorita: p.priorita, gradini: p.gradini });
+    chrome.push(...avvio.chrome);
+    grafica = { ...avvio.grafica, cambiata: false };
+    if (p.registro) viste = await schedeViste(chrome[0]);
     fermo();
     fase('avvio Chrome');
 
@@ -399,9 +412,24 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     // (Audio si registra a ogni disegno). Per le tracce di un pezzo.
     const azzeraTracceAudio = () => Promise.all(schede.map((s) => s.valuta('window.__audio = []; true')));
 
-    return await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props, parallelo: p.parallelo });
+    // Nella chiave dei pezzi: il nome della scheda solo se tutti i processi la usano, altrimenti 'processore'.
+    const graficaCache = grafica.tipo === 'scheda' ? grafica.nome : 'processore';
+    const risultato = await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props, parallelo: p.parallelo, graficaCache });
+    // Una scheda che si blocca a metà fa tornare Chrome al processore: il render è giusto, lo si registra soltanto.
+    try {
+      const finale = await leggiNome(chrome[0]);
+      if (finale !== grafica.nome) Object.assign(grafica, { cambiata: true, nomeFinale: finale });
+    } catch {}
+    const g = { gradino: grafica.gradino, nome: grafica.nome, tipo: grafica.tipo, cambiata: grafica.cambiata };
+    esito = 'riuscito';
+    if (Array.isArray(risultato)) {
+      Object.defineProperty(risultato, 'grafica', { value: g, enumerable: false });
+      return risultato;
+    }
+    return { ...risultato, grafica: g };
   } catch (e) {
-    throw controllo.errore ?? e;
+    erroreRender = controllo.errore ?? e;
+    throw erroreRender;
   } finally {
     for (const c of controllo.connessioni) c.chiudi();
     const uscite = [...controllo.figli].map((figlio) => {
@@ -418,6 +446,24 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     try {
       aPulizia();
     } catch {}
+    if (p.registro) {
+      scriviRegistro({
+        data: new Date().toISOString(),
+        tipo,
+        esito: esito ?? 'fallito',
+        ...(esito ? {} : { errore: ripulisciMessaggio(erroreRender?.message ?? String(erroreRender), { lavoro: dir }) }),
+        motore: leggiVersioneMotore(),
+        ...improntaPc(),
+        chrome: ripulisciMessaggio(improntaPc().chrome), // con OS_ENGINE_CHROME è un percorso
+        schedeViste: viste,
+        tentativi: grafica?.tentativi ?? [],
+        grafica: grafica && { gradino: grafica.gradino, nome: grafica.nome, tipo: grafica.tipo, nomi: grafica.nomi, cambiata: grafica.cambiata, nomeFinale: grafica.nomeFinale ?? null },
+        parallelo: p.parallelo,
+        fotogrammi: misure.disegnati ?? fotogrammi ?? null,
+        secondi: (Date.now() - inizioRender) / 1000,
+        fasi: misure.fasi,
+      });
+    }
     if (dir) cancellaCartella(dir);
     deregistra(render);
     segnalaFine();
@@ -527,7 +573,7 @@ let versioneMotore;
 const leggiVersioneMotore = () => (versioneMotore ??= JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
 
 // Ciò che il motore sa da sé e che cambia pixel o codifica di un pezzo: entra nella chiave di ogni pezzo (chiavePezzo).
-export function contestoCache({ composizione, props, larghezza, altezza, fps, durata, scala, mbit }) {
+export function contestoCache({ composizione, props, larghezza, altezza, fps, durata, scala, mbit, grafica }) {
   return {
     motore: leggiVersioneMotore(),
     strumenti: versioniStrumenti(),
@@ -545,6 +591,8 @@ export function contestoCache({ composizione, props, larghezza, altezza, fps, du
     durata,
     scala,
     codifica: [...codificatoreH264(fps, { mbit }), FILTRO_BT709, ...ETICHETTE_BT709],
+    // scheda o processore disegnano pixel leggermente diversi: un video non mescola pezzi delle due
+    grafica,
   };
 }
 
@@ -583,7 +631,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
   // Il blocco della cache si toglie sempre, anche se il render fallisce prima di partire.
   return conRender(
     parametri,
-    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, parallelo }) => {
+    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, parallelo, graficaCache }) => {
       const larghezza = Math.round(info.width * scala);
       const altezza = Math.round(info.height * scala);
       if (larghezza % 2 || altezza % 2) {
@@ -691,7 +739,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
         fase('fotogrammi');
         tracce = await tracceAudio();
       } else {
-        const contesto = contestoCache({ composizione, props, larghezza, altezza, fps: info.fps, durata: info.durationInFrames, scala, mbit });
+        const contesto = contestoCache({ composizione, props, larghezza, altezza, fps: info.fps, durata: info.durationInFrames, scala, mbit, grafica: graficaCache });
         const voci = pezzi.map((p) => {
           const chiave = chiavePezzo(p, contesto);
           return { da: p.da, a: p.a, chiave, salvato: cartellaCache.pezzo(chiave) };
@@ -784,7 +832,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
       return { ...risultato, pezzi: { riusati: risultatoPezzi.riusati, rifatti: risultatoPezzi.rifatti } };
     },
     cancellaParziali,
-    { formato: 'jpeg' },
+    { formato: 'jpeg', tipo: 'video' },
   ).finally(() => cartellaCache?.chiudi());
 }
 
@@ -912,6 +960,11 @@ function stampante(scena, json) {
   return { stampa, ultimo: () => ultimo };
 }
 
+// Riga del riepilogo sulla grafica (piani/2026-12-02-scheda-grafica-design.md §5.5).
+const rigaGrafica = (g) =>
+  `  grafica: ${g.nome ?? 'sconosciuta'} (${g.tipo}, gradino ${g.gradino})\n` +
+  (g.cambiata ? '  la grafica è cambiata durante il render (tornata al processore?): vedi il registro dei render\n' : '');
+
 const ORIGINI = { chiamante: 'scelti a mano', prova: 'prova del PC', stima: 'stima dai core', predefinito: 'predefiniti' };
 
 export async function rigaDiComando(argv = process.argv.slice(2)) {
@@ -958,7 +1011,8 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
             (origine === 'stima' ? '  configurazione del PC non ancora provata: esegui npx os-engine-strumenti\n' : '') +
             `  fasi (s): ${Object.entries(m.fasi).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ')}\n` +
             rigaMisure +
-            `${r.pezzi ? `  pezzi: ${r.pezzi.riusati} riusati dalla cache, ${r.pezzi.rifatti} rifatti\n` : ''}`,
+            `${r.pezzi ? `  pezzi: ${r.pezzi.riusati} riusati dalla cache, ${r.pezzi.rifatti} rifatti\n` : ''}` +
+            rigaGrafica(r.grafica),
         );
       }
     }

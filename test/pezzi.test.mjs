@@ -127,6 +127,15 @@ test('contestoCache: durata della composizione e versione del sistema nella chia
   assert.notEqual(chiavePezzo(p, { ...ctx, sistemaVersione: 'altro' }), chiavePezzo(p, ctx));
 });
 
+test('contestoCache: la grafica entra nella chiave', () => {
+  const base = { composizione: 'X', props: {}, larghezza: 1920, altezza: 1080, fps: 30, durata: 150, scala: 1, mbit: 1 };
+  const p = { impronta: 'a', da: 0, a: 50 };
+  const processore = contestoCache({ ...base, grafica: 'processore' });
+  const scheda = contestoCache({ ...base, grafica: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Ti Laptop GPU)' });
+  assert.equal(processore.grafica, 'processore');
+  assert.notEqual(chiavePezzo(p, processore), chiavePezzo(p, scheda));
+});
+
 // Un file che non si riesce a cancellare (qui: cartella in sola lettura; su Windows: antivirus, file ancora aperto)
 // non deve far fallire la pulizia dopo un render riuscito, né la chiusura.
 test('apriCache: pulizia e chiusura non falliscono se un file non si cancella', {
