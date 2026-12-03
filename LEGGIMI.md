@@ -148,6 +148,7 @@ import { elencoSuoni, cartellaSuoni, percorsoSuono, suonoPresente, scaricaSuoni 
 - `OS_ENGINE_STRUMENTI`: cartella degli strumenti (vedi sotto). Su Windows le app impacchettate MSIX, come Claude desktop, vedono un'altra `%LOCALAPPDATA%`: se il render non trova Chrome o FFmpeg pur avendo eseguito `npx os-engine-strumenti`, eseguirlo nello stesso utente e terminale del render oppure impostare `OS_ENGINE_STRUMENTI` sulla stessa cartella.
 - `OS_ENGINE_ATTESA_S`: limite predefinito delle chiamate a Chrome (vedi `--attesa`).
 - `OS_ENGINE_CHROME`, `OS_ENGINE_FFMPEG`, `OS_ENGINE_FFPROBE`: altri eseguibili (vedi sotto).
+- `OS_ENGINE_FFMPEG_MAC_URL`: indirizzo alternativo dell'archivio di FFmpeg per Mac (lo SHA-256 non cambia); `OS_ENGINE_FFMPEG_DAI_SORGENTI=1`: sul Mac compila FFmpeg dai sorgenti invece di scaricarlo (vedi sotto).
 
 ## Strumenti esterni: Chrome e FFmpeg
 
@@ -161,7 +162,8 @@ import { elencoSuoni, cartellaSuoni, percorsoSuono, suonoPresente, scaricaSuoni 
 - **Chrome**: `chrome-headless-shell` 149.0.7790.0 scaricato con `@puppeteer/browsers`, su Mac (Intel e Apple Silicon) e Windows x64.
 - **FFmpeg LGPL** (mai GPL, mai `nonfree`, senza x264; l'H.264 lo fa l'encoder del sistema: `h264_videotoolbox` a 1 Mbit/s su Mac (opzione `--mbit`; sui Mac Intel VideoToolbox non ha la qualità costante), `h264_mf` a qualità costante 95 su Windows, dove `-b:v` non ha effetto; in entrambi i casi un fotogramma chiave ogni 2 secondi, colori convertiti con la matrice BT.709 ed etichettati BT.709 nel file, indice `moov` all'inizio per la riproduzione progressiva sul web):
   - **Windows**: zip `-lgpl` già pronto di [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds), verificato con lo SHA-256.
-  - **Mac**: compilato dai sorgenti ufficiali (`render/costruisci-ffmpeg-mac.mjs`): libvpx e LAME (encoder MP3) statiche e FFmpeg con VideoToolbox; sui Mac Intel prima anche `nasm`. Servono gli strumenti da riga di comando di Xcode (`xcode-select --install`), non Homebrew. Su un Mac Intel richiede circa 20–25 minuti, una volta sola.
+  - **Mac** (Intel x64 e Apple arm64): archivio `.tar.xz` già pronto (circa 19 MB) allegato al rilascio `ffmpeg-mac-<versione>` di questo repository, verificato con lo SHA-256 di `ffmpegMacPronto` e scompattato con `/usr/bin/tar` (`render/ffmpeg-mac.mjs`). Non servono gli strumenti di Xcode, pkg-config né Homebrew, e il Mac non mostra finestre: Node e `tar` non mettono l'attributo di quarantena, quindi Gatekeeper non interviene. L'archivio lo produce il workflow `ffmpeg-mac.yml` con la stessa ricetta del ripiego qui sotto (libvpx e LAME statiche, FFmpeg con VideoToolbox, da macOS 12.0). `OS_ENGINE_FFMPEG_MAC_URL` scarica l'archivio da un altro indirizzo (una copia), ma lo SHA-256 resta quello fissato nel file.
+  - **Mac, ripiego dai sorgenti**: con `OS_ENGINE_FFMPEG_DAI_SORGENTI=1` FFmpeg si compila sul posto dai sorgenti ufficiali (`render/costruisci-ffmpeg-mac.mjs`; sui Mac Intel prima anche `nasm`). Servono gli strumenti da riga di comando di Xcode (`xcode-select --install`), non Homebrew. Su un Mac Intel richiede circa 10–25 minuti.
 
 Versioni, URL, SHA-256 e opzioni di compilazione sono tutti in `render/versioni-strumenti.json`; la cache della CI dipende da quel file.
 
@@ -176,9 +178,16 @@ Si usa un rilascio di **fine mese** di BtbN (`autobuild-AAAA-MM-31-…` o l'ulti
 3. aggiorna `ffmpegWindows` (`versione`, `rilascio`, `url`, `sha256`) in `render/versioni-strumenti.json` e la riga di FFmpeg in `LICENZE-TERZE-PARTI.md`;
 4. esegui i test su Windows (la CI lo fa): il test `FFmpeg LGPL` verifica che `-buildconf` non contenga `--enable-gpl` né `--enable-nonfree`.
 
-### Aggiornare FFmpeg, libvpx, LAME o nasm per Mac
+### Aggiornare FFmpeg per Mac (archivio già pronto)
 
-Aggiorna `versione`, `url` e `sha256` in `ffmpegMac` di `render/versioni-strumenti.json` (lo SHA-256 si calcola con `shasum -a 256` sull'archivio scaricato), poi `npm run strumenti` e `npm test`.
+La ricetta è `ffmpegMac` di `render/versioni-strumenti.json` (versioni, URL e SHA-256 dei sorgenti di FFmpeg, libvpx, LAME e nasm, opzioni di configure, `macosMinimo`); `ffmpegMacPronto` dice dove sta l'archivio compilato e il suo SHA-256. Per cambiare versione o opzioni:
+
+1. aggiorna `ffmpegMac` (lo SHA-256 di un sorgente si calcola con `shasum -a 256` sull'archivio scaricato) e prova il ripiego in locale: `OS_ENGINE_FFMPEG_DAI_SORGENTI=1 npm run strumenti` e `npm test`;
+2. porta `ffmpegMacPronto.versione` e `rilascio` (`ffmpeg-mac-<versione>`, con un suffisso come `-2` se si ricompila la stessa versione) alla nuova versione, con gli URL corrispondenti; il test `versioni-strumenti.json: archivio pronto coerente` controlla che combacino;
+3. fai il push del ramo ed esegui il workflow: `gh workflow run ffmpeg-mac.yml --ref <ramo> -f rilascio=ffmpeg-mac-<versione>`. Compila su `macos-15-intel` e `macos-15` (arm64), controlla che FFmpeg abbia tutto ciò che il motore usa (`sviluppo/pacchetto-ffmpeg-mac.mjs`, elenco `RICHIESTI`) e che giri da macOS 12, lo prova come un cliente (shell senza Homebrew, poi `npm test`) e crea il rilascio con i due archivi, i loro `.sha256` e i sorgenti di FFmpeg, LAME e libvpx (non come «ultimo rilascio»);
+4. copia i due SHA-256 (nelle note del rilascio o nei file `.sha256`) in `ffmpegMacPronto.x64.sha256` e `ffmpegMacPronto.arm64.sha256`, aggiorna `LICENZE-TERZE-PARTI.md` ed esegui `npm run strumenti` e `npm test`.
+
+Senza `-f rilascio=…` il workflow lascia gli archivi solo come artefatti dell'esecuzione, per provarli. In locale lo stesso archivio si fa con `node sviluppo/pacchetto-ffmpeg-mac.mjs --uscita dist` (servono gli strumenti di Xcode).
 
 ## Scheda grafica e registro dei render
 

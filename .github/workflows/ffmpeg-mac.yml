@@ -1,0 +1,119 @@
+name: ffmpeg-mac
+
+# Compila FFmpeg LGPL per macOS (Intel x64 e Apple arm64) con la stessa ricetta di render/costruisci-ffmpeg-mac.mjs
+# e, se si indica un rilascio, lo pubblica come rilascio di GitHub insieme ai sorgenti di FFmpeg e LAME (LGPL).
+# Solo a mano: gh workflow run ffmpeg-mac.yml --ref <ramo> [-f rilascio=ffmpeg-mac-<versione>]
+# Senza `rilascio` gli archivi restano solo come artefatti dell'esecuzione (per provarli).
+# Procedura completa in LEGGIMI.md, «Aggiornare FFmpeg per Mac».
+on:
+  workflow_dispatch:
+    inputs:
+      rilascio:
+        description: "Tag del rilascio da creare (es. ffmpeg-mac-9.0.3); vuoto = solo artefatti"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  compila:
+    name: compila (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: macos-15-intel
+          - arch: arm64
+            runner: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Architettura di Node
+        run: test "$(node -p process.arch)" = "${{ matrix.arch }}"
+
+      # Nessuna dipendenza npm serve a compilare: si evita npm ci (lo script usa solo moduli di Node e del repository).
+      - name: Compila e impacchetta
+        run: node sviluppo/pacchetto-ffmpeg-mac.mjs --uscita dist
+
+      # Prova dell'archivio come lo vede un cliente: scaricato da os-engine-strumenti con lo SHA-256 appena calcolato,
+      # in una shell senza Homebrew né strumenti di sviluppo nel PATH, poi i test del motore con quell'FFmpeg.
+      - name: Prova dell'archivio
+        run: |
+          set -euo pipefail
+          SHA=$(cut -d' ' -f1 dist/*.tar.xz.sha256)
+          node -e '
+            const fs = require("fs"); const p = "render/versioni-strumenti.json";
+            const v = JSON.parse(fs.readFileSync(p)); v.ffmpegMacPronto[process.argv[1]].sha256 = process.argv[2];
+            fs.writeFileSync(p, JSON.stringify(v, null, 2) + "\n");' "${{ matrix.arch }}" "$SHA"
+          (cd dist && python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2
+          npm ci
+          export OS_ENGINE_STRUMENTI="$RUNNER_TEMP/strumenti"
+          export OS_ENGINE_FFMPEG_MAC_URL="http://127.0.0.1:8765/$(basename dist/*.tar.xz)"
+          env -i HOME="$RUNNER_TEMP/casa" PATH="$(dirname "$(which node)"):/usr/bin:/bin" CI=1 \
+            OS_ENGINE_STRUMENTI="$OS_ENGINE_STRUMENTI" OS_ENGINE_FFMPEG_MAC_URL="$OS_ENGINE_FFMPEG_MAC_URL" \
+            node render/scarica-strumenti.mjs --senza-suoni
+          npm test
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-mac-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+
+  rilascio:
+    if: inputs.rilascio != ''
+    needs: compila
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      # LGPL: i sorgenti di ciò che si ridistribuisce stanno accanto ai binari, verificati con gli SHA-256 della ricetta.
+      - name: Sorgenti di FFmpeg e LAME
+        run: |
+          set -euo pipefail
+          for comp in ffmpeg lame libvpx; do
+            url=$(jq -r ".ffmpegMac.$comp.url" render/versioni-strumenti.json)
+            sha=$(jq -r ".ffmpegMac.$comp.sha256" render/versioni-strumenti.json)
+            ver=$(jq -r ".ffmpegMac.$comp.versione" render/versioni-strumenti.json)
+            nome="sorgenti-$comp-$ver.$(basename "$url" | sed -E 's/.*\.(tar\.(gz|xz|bz2))$/\1/')"
+            curl -fsSL -o "dist/$nome" "$url"
+            echo "$sha  dist/$nome" | sha256sum -c -
+          done
+          ls -la dist
+          cat dist/*.sha256
+
+      - name: Crea il rilascio
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.rilascio }}
+        run: |
+          set -euo pipefail
+          versione=$(jq -r .ffmpegMac.ffmpeg.versione render/versioni-strumenti.json)
+          {
+            echo "FFmpeg $versione LGPL-2.1-or-later per macOS (Intel x64 e Apple arm64), compilato da questo repository"
+            echo "con \`sviluppo/pacchetto-ffmpeg-mac.mjs\` (esecuzione ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}, commit ${{ github.sha }})."
+            echo "Lo scarica \`npx os-engine-strumenti\` sui Mac. Contiene libvpx (BSD-3-Clause) e LAME (LGPL-2.0-or-later) collegate staticamente;"
+            echo "i sorgenti esatti usati sono allegati (\`sorgenti-*\`). Dettagli in SORGENTI.md dentro ogni archivio e in LICENZE-TERZE-PARTI.md."
+            echo
+            echo "SHA-256:"
+            echo '```'
+            cat dist/*.sha256
+            echo '```'
+          } > note.md
+          gh release create "$TAG" dist/*.tar.xz dist/*.sha256 dist/sorgenti-* \
+            --target "${{ github.sha }}" --title "FFmpeg $versione per macOS" --notes-file note.md --latest=false

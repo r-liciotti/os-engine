@@ -34,23 +34,40 @@ export const STRUMENTO_MANCANTE =
   `${COMANDO_STRUMENTI} nello stesso utente/terminale in cui esegui il render, oppure imposta OS_ENGINE_STRUMENTI sulla cartella in cui l'hai eseguito`;
 
 // Scarica `url` in `destinazione` e verifica lo SHA-256 atteso; se non corrisponde cancella il file e lancia un errore.
-export async function scaricaVerificato(url, sha256, destinazione) {
+// `cosa` (facoltativo) dà un nome al file nei messaggi d'errore, per esempio 'FFmpeg per macOS'.
+export async function scaricaVerificato(url, sha256, destinazione, cosa = 'file') {
   fs.mkdirSync(path.dirname(destinazione), { recursive: true });
-  const risposta = await fetch(url, { redirect: 'follow' });
-  if (!risposta.ok || !risposta.body) {
+  const aggiorna = 'Se il file non esiste più, aggiorna render/versioni-strumenti.json come spiegato in LEGGIMI.md.';
+  let risposta;
+  try {
+    risposta = await fetch(url, { redirect: 'follow' });
+  } catch (e) {
+    // fetch dà solo «fetch failed»: la causa vera (DNS, connessione rifiutata, certificato) è in e.cause.
+    const causa = e.cause?.code ?? e.cause?.message ?? e.message;
     throw new Error(
-      `Download non riuscito (${risposta.status} ${risposta.statusText}): ${url}\n` +
-      `Se il file non esiste più, aggiorna render/versioni-strumenti.json come spiegato in LEGGIMI.md.`,
+      `Download di ${cosa} non riuscito, server irraggiungibile (${causa}): ${url}\n` +
+      `Controlla la connessione a Internet (e un eventuale proxy o firewall) e riesegui il comando.`,
     );
+  }
+  if (!risposta.ok || !risposta.body) {
+    throw new Error(`Download di ${cosa} non riuscito (${risposta.status} ${risposta.statusText}): ${url}\n${aggiorna}`);
   }
   const hash = createHash('sha256');
   const corpo = Readable.fromWeb(risposta.body);
   corpo.on('data', (d) => hash.update(d));
-  await pipeline(corpo, fs.createWriteStream(destinazione));
+  try {
+    await pipeline(corpo, fs.createWriteStream(destinazione));
+  } catch (e) {
+    fs.rmSync(destinazione, { force: true });
+    throw new Error(`Download di ${cosa} interrotto (${e.cause?.code ?? e.code ?? e.message}): ${url}\nRiesegui il comando.`);
+  }
   const ottenuto = hash.digest('hex');
   if (ottenuto !== sha256) {
     fs.rmSync(destinazione, { force: true });
-    throw new Error(`SHA-256 diverso per ${url}\natteso:   ${sha256}\nottenuto: ${ottenuto}`);
+    throw new Error(
+      `${cosa} scaricato è corrotto o diverso da quello atteso (SHA-256 non corrisponde): ${url}\n` +
+      `atteso:   ${sha256}\nottenuto: ${ottenuto}\nRiesegui il comando; se l'errore resta, il file sul server è cambiato.`,
+    );
   }
   return destinazione;
 }
