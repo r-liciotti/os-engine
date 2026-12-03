@@ -15,6 +15,8 @@ const RIGA_DI_COMANDO = path.resolve('render/render.mjs');
 const temporanea = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-${nome}-`));
 const cancella = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 const GRADINO_ATTESO = process.platform === 'win32' ? 'processore' : 'predefinita';
+// Nome WebGL: una stringa, oppure null dove Chrome non ha WebGL (runner macOS della CI).
+const nomeValido = (n) => n === null || (typeof n === 'string' && n.length > 0);
 
 test('render sotto test: grafica col processore nel risultato', async () => {
   const dir = temporanea('grafica-video');
@@ -22,7 +24,7 @@ test('render sotto test: grafica col processore nel risultato', async () => {
     const r = await renderVideo({ ingresso: SCENE, composizione: 'SenzaAudio', uscita: path.join(dir, 'v.mp4'), publicDir: dir });
     assert.equal(r.grafica.gradino, GRADINO_ATTESO);
     assert.equal(r.grafica.cambiata, false);
-    assert.equal(typeof r.grafica.nome, 'string');
+    assert.ok(nomeValido(r.grafica.nome), String(r.grafica.nome));
     assert.ok(['scheda', 'processore', 'misto'].includes(r.grafica.tipo));
     const png = await renderFotogrammi({ ingresso: SCENE, composizione: 'SenzaAudio', fotogrammi: [0, 1], cartella: path.join(dir, 'png'), publicDir: dir });
     assert.deepEqual(png, [path.join(dir, 'png', 'f00000.png'), path.join(dir, 'png', 'f00001.png')]);
@@ -68,7 +70,7 @@ test('riga di comando: riepilogo con la grafica e una riga nel registro, senza p
     for (const k of ['cpu', 'coreLogici', 'ramGB', 'sistema', 'sistemaVersione', 'arch', 'chrome']) assert.ok(k in riga, k);
     assert.ok(Array.isArray(riga.schedeViste));
     assert.ok(Array.isArray(riga.tentativi) && riga.tentativi.length >= 1);
-    assert.equal(typeof riga.grafica.nome, 'string');
+    assert.ok(nomeValido(riga.grafica.nome), String(riga.grafica.nome));
     assert.equal(typeof riga.parallelo.processi, 'number');
     assert.equal(riga.fotogrammi, 60);
     assert.equal(typeof riga.secondi, 'number');

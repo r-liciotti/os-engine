@@ -146,8 +146,9 @@ test('avviaConGrafica con Chrome vero: nome letto, schede viste', async () => {
   const { chrome, grafica } = await avviaConGrafica({ processi: 1, priorita: 'normale', gradini: gradini({ modo: 'processore' }) });
   try {
     assert.equal(chrome.length, 1);
-    assert.equal(typeof grafica.nome, 'string');
-    assert.ok(grafica.nome.length > 0);
+    // Il nome è null dove Chrome non ha WebGL (runner macOS della CI): allora il render conta come processore.
+    if (grafica.nome === null) assert.equal(grafica.tipo, 'processore');
+    else assert.ok(typeof grafica.nome === 'string' && grafica.nome.length > 0, String(grafica.nome));
     const viste = await schedeViste(chrome[0]);
     assert.ok(Array.isArray(viste));
     for (const s of viste) assert.deepEqual(Object.keys(s).sort(), ['driver', 'modello', 'produttore']);
