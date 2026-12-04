@@ -256,3 +256,17 @@ test('stimaDurata: legge anche i file con fine riga Windows (CRLF)', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('stimaDurata: legge anche i file tradotti in italiano', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'os-engine-italiano-'));
+  try {
+    const scheda = path.join(dir, 'scheda.md');
+    assert.equal(stimaDurata('// Impatto\n// 30fps, in tutto 126f\n\nimport x from "y";\n', scheda), 126);
+    fs.writeFileSync(scheda, 'name: x\ndurata: demo 165f\naltro: y\n');
+    assert.equal(stimaDurata('import x from "y";\n', scheda), 165);
+    fs.writeFileSync(scheda, 'name: x\ndurata: in tutto 140f\n');
+    assert.equal(stimaDurata('import x from "y";\n', scheda), 140);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

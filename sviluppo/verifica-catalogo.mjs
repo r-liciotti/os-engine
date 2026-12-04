@@ -31,17 +31,18 @@ function* tsxSotto(cartella) {
 
 const maiuscolo = (nome) => nome.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toUpperCase();
 
-// Durata di un file senza costante <NOME>_DURATION: dal commento in testa al file («30fps，共 130f»),
-// poi dalla riga «时长:» della scheda («demo 165f», «全程 158f»); altrimenti DURATA_PREDEFINITA.
+// Durata di un file senza costante <NOME>_DURATION: dal commento in testa al file («30fps, in tutto 130f»,
+// nell'originale cinese «30fps，共 130f»), poi dalla riga «durata:» della scheda («demo 165f», «in tutto 158f»;
+// nell'originale «时长:», «全程 158f»); altrimenti DURATA_PREDEFINITA.
 export function stimaDurata(testo, scheda) {
   const righe = testo.split(/\r?\n/); // anche file con fine riga Windows (checkout con autocrlf)
   const fine = righe.findIndex((r) => !/^\s*(\/\/.*)?$/.test(r));
   const testa = righe.slice(0, fine === -1 ? righe.length : fine).join('\n');
-  const m = /(?:共|全程)\s*(\d+)\s*f\b|\d+\s*fps\s*[，,]\s*(\d+)\s*f\b/.exec(testa);
+  const m = /(?:共|全程|in tutto)\s*(\d+)\s*f\b|\d+\s*fps\s*[，,]\s*(\d+)\s*f\b/.exec(testa);
   if (m) return Number(m[1] ?? m[2]);
   if (fs.existsSync(scheda)) {
-    const riga = fs.readFileSync(scheda, 'utf8').split(/\r?\n/).find((r) => /^时长\s*[:：]/.test(r)) ?? '';
-    const s = /(?:demo|全程)\s*(\d+)\s*f\b/.exec(riga);
+    const riga = fs.readFileSync(scheda, 'utf8').split(/\r?\n/).find((r) => /^(?:时长|durata)\s*[:：]/.test(r)) ?? '';
+    const s = /(?:demo|全程|in tutto)\s*(\d+)\s*f\b/.exec(riga);
     if (s) return Number(s[1]);
   }
   return DURATA_PREDEFINITA;
