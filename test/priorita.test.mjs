@@ -9,7 +9,7 @@ import { abbassaGpu, avviaChrome, elencoProcessi } from '../render/chrome.mjs';
 import { ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { eseguiConPriorita } from '../render/strumenti.mjs';
-import { alberoProcessi, etichettaPriorita, pausa, prioritaGrezza, prioritaProcesso, processiAttivi } from './aiuto.mjs';
+import { alberoProcessi, discendenti, etichettaPriorita, pausa, prioritaGrezza, prioritaProcesso, processiAttivi } from './aiuto.mjs';
 
 const SCENE = path.resolve('test/scene/Render.tsx');
 const RIGA_DI_COMANDO = path.resolve('render/render.mjs');
@@ -61,6 +61,25 @@ async function prioritaChrome(attesa, opzioni) {
     await c.chiudi();
   }
 }
+
+// Su Windows ParentProcessId resta quello di creazione anche quando il padre è uscito, e il pid si riusa: smss esce
+// subito dopo l'avvio e csrss, wininit e da lì services e svchost restano «figli» di un pid che Chrome può riavere.
+// Un processo è figlio solo se è nato dopo il padre (CI Windows, run 47325849624: ~110 processi di sistema).
+test('discendenti: un pid riusato non adotta i processi nati prima', () => {
+  const tutti = [
+    { pid: 764, ppid: 640, avvio: 100, comando: 'csrss.exe' },
+    { pid: 860, ppid: 640, avvio: 110, comando: 'wininit.exe' },
+    { pid: 980, ppid: 860, avvio: 120, comando: 'services.exe' },
+    { pid: 640, ppid: 5000, avvio: 900, comando: 'chrome.exe --type=renderer' },
+    { pid: 5000, ppid: 1, avvio: 800, comando: 'chrome.exe --user-data-dir=profilo' },
+    { pid: 5100, ppid: 5000, avvio: 810, comando: 'chrome.exe --type=gpu-process' },
+    { pid: 7000, ppid: 640, avvio: 950, comando: 'figlio vero della scheda' },
+  ];
+  assert.deepEqual(discendenti(tutti, 5000).map((p) => p.pid).sort(), [5000, 5100, 640, 7000].sort());
+  assert.deepEqual(discendenti(tutti, 640).map((p) => p.pid), [640, 7000]);
+  // senza orario di avvio (Mac: il padre morto lascia i figli a launchd, ppid affidabile) conta solo ppid
+  assert.deepEqual(discendenti(tutti.map(({ avvio, ...p }) => p), 640).map((p) => p.pid), [764, 860, 980, 640, 7000]);
+});
 
 test('avviaChrome priorità bassa: Chrome e i suoi processi', async () => {
   await prioritaChrome('bassa', { priorita: 'bassa' });
