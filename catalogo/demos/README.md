@@ -1,15 +1,11 @@
-# demos/ — 镜头卡参考实现源码
+# demos/ — sorgenti delle implementazioni di riferimento delle schede di inquadratura
 
-多数镜头卡会在“参考实现”中指向本目录；必须先读卡片，再按其明确路径定位准确的
-demo 文件，不能只凭卡名假设目录结构。这里的组件是调校过的 Remotion 实现——
-**用卡先读准确源码**（SKILL.md 理念 5）。
+Molte schede di inquadratura rimandano a questa cartella nella sezione «Implementazione di riferimento»; bisogna prima leggere la scheda e poi individuare, dal percorso esplicito che indica, il file demo esatto, senza presumere la struttura delle cartelle dal solo nome della scheda. I componenti qui sono implementazioni Remotion rifinite — **quando si usa una scheda si legge prima il sorgente esatto** (principio 5 di SKILL.md).
 
-`_legacy/` 仅为工作台旧工程保留已下架镜头，不属于当前镜头库，也不供新片选卡；
-它不参与素材库、画廊与样片冒烟扫描，兼容说明见 [`_legacy/README.md`](_legacy/README.md)。
+`_legacy/` è conservata solo per le vecchie inquadrature ritirate dei progetti del banco di lavoro: non fa parte della libreria di inquadrature attuale, e non serve a scegliere schede per nuovi video; non partecipa alla libreria di materiali, alla galleria né alla scansione smoke dei video di esempio; le note di compatibilità sono in [`_legacy/README.md`](_legacy/README.md).
 
-使用方式：copy 需要的 .tsx 进你的 Remotion 项目（30fps / 1920×1080），
-注册成 Composition 即可跑。每个组件都 `export const <Stem>: React.FC` 并同时导出
-`<大写蛇形>_DURATION`（30fps 帧数），注册时直接用：
+Come si usa: si copiano i .tsx che servono nel proprio progetto Remotion (30fps / 1920×1080) e li si registra come Composition, e funzionano. Ogni componente fa `export const <Stem>: React.FC` ed esporta anche
+`<NOME_IN_MAIUSCOLO_CON_UNDERSCORE>_DURATION` (numero di fotogrammi a 30fps), da usare direttamente nella registrazione:
 
 ```tsx
 import { BlurSlide, BLUR_SLIDE_DURATION } from './blur-slide/BlurSlide';
@@ -17,104 +13,100 @@ import { BlurSlide, BLUR_SLIDE_DURATION } from './blur-slide/BlurSlide';
   durationInFrames={BLUR_SLIDE_DURATION} fps={30} width={1920} height={1080} />
 ```
 
-动画全部是帧的纯函数（无真随机 / 无 Date），逐帧确定性渲染。2026-10 全库做过两轮改版对照，
-每个镜头由作者在原版 / 第一版（质感打磨）/ 第二版（成片级重设计）里择一落版，并去掉了 66 个镜头
-（决策记录 `shot-polish/decisions.json`）。随后做了品牌替换：画面里出现的 logo / 品牌名统一是
-video-shotcraft，合适的文案换成它的宣传语——拿去给自己的产品用时，把 `Brand.tsx` 的件换成你的标志与文案即可。
+Le animazioni sono tutte funzioni pure dei fotogrammi (niente casualità vera / niente Date), con render deterministico fotogramma per fotogramma. Nell'ottobre 2026 sull'intera libreria sono stati fatti due giri di rifacimento con confronto: per ogni inquadratura l'autore ha scelto la versione definitiva tra originale / prima versione (rifinitura della resa) / seconda versione (riprogettazione a livello di video finito), e sono state eliminate 66 inquadrature
+(registro delle decisioni `shot-polish/decisions.json`). In seguito è stata fatta la sostituzione del brand: i logo / nomi di brand che compaiono nell'immagine sono uniformemente video-shotcraft, e dove adatto il testo è stato sostituito con il suo slogan — per usarli con il proprio prodotto basta sostituire i pezzi di `Brand.tsx` con il proprio marchio e i propri testi.
 
-共享依赖（copy demo 时把用到的一并带上并改 import 路径）：
+Dipendenze condivise (quando si copia una demo si portano dietro quelle usate e si correggono i percorsi di import):
 
-- `_fixtures/Brand.tsx` — video-shotcraft 品牌件：「镜刻」标志 `<ShotcraftMark>`（可分段描出）、字标
-  `<ShotcraftWordmark>`、品牌色 `BRAND`、宣传文案库 `PITCH`（规范见 `assets/brand/BRAND.md`）。仅依赖 react。
-- `_fixtures/Look.tsx` — 第二轮的视觉系统：8 套调色板 `LOOKS`（暗场 midnight / aurora / ember / graphite / lime，
-  亮场 paper / porcelain / sand）、字号阶梯 `TYPE` 与 `type()`、带主光/余光/地平线光带/暗角/颗粒的
-  舞台 `<Stage>`、透视网格地面 `<GridFloor>`、确定性浮尘 `<Dust>`、单次扫光 `<Sheen>`、
-  逐字/词/行揭示 `<TextReveal>`、`stagger` / `springAt` / `glow`。第二版 demo 都 import 它；依赖 `./Polish`。
-- `_fixtures/Polish.tsx` — 质感工具件：贝塞尔缓动 `EASE` / `ramp` / `mix` / `velocity`、按速度的方向性模糊
-  `SpeedBlur`、`softShadow` / `hairline` / `surface` 材质 helper、`Grain` / `Vignette` / `Backdrop`。仅依赖 remotion + react。
-- `_fixtures/Fixtures.tsx` — 假 UI 场景件（FakeDashboard / Card / TitleBlock / G 调色板），侧栏/顶栏是
-  video-shotcraft 标志与名字（依赖 `./Brand`）。第一版 / 原版落版的 demo 里有二十来个在用。
-- `_fixtures/Motion.tsx` — 480×270 设计坐标的 `DesignStage` + E 缓动表 / seg / lerp / rand / useT。
-  原版 / 第一版落版的 Motion 系 demo 在用（fracture、bezier-source-converge-merge、radial-wave 等十几个）。
-- `_fixtures/PageCam2D.tsx` — 2.5D 页面相机（与 template 的 PageCam 同款坐标数学，self-contained）。
-  spotlight-hero-card / type-and-filter / row-embed / list-stack-press / outro-group-photo-launch 在用。
-- `_textures/` — 真实页面截图与 `live-layout.json`。用到 `staticFile('textures/live/xxx.png')` 的 demo
-  （crash-zoom-punch 两式 / depth-layer-moves / shot-transitions 急刹甩镜 / speed-ramp-freeze 定格标注 /
+- `_fixtures/Brand.tsx` — i pezzi del brand video-shotcraft: il marchio «Jingke» `<ShotcraftMark>` (si può tracciare a segmenti), il wordmark
+  `<ShotcraftWordmark>`, il colore del brand `BRAND`, la libreria di testi promozionali `PITCH` (specifiche in `assets/brand/BRAND.md`). Dipende solo da react.
+- `_fixtures/Look.tsx` — il sistema visivo del secondo giro: 8 palette `LOOKS` (scena scura midnight / aurora / ember / graphite / lime,
+  scena chiara paper / porcelain / sand), la scala dei corpi di carattere `TYPE` e `type()`, il palcoscenico `<Stage>` con luce principale / luce di rimbalzo / fascia di luce all'orizzonte / vignettatura / grana, il pavimento a griglia prospettica `<GridFloor>`, il pulviscolo deterministico `<Dust>`, lo sweep luminoso singolo `<Sheen>`,
+  la rivelazione per lettera / parola / riga `<TextReveal>`, `stagger` / `springAt` / `glow`. Le demo della seconda versione lo importano tutte; dipende da `./Polish`.
+- `_fixtures/Polish.tsx` — strumenti per la resa: easing di Bézier `EASE` / `ramp` / `mix` / `velocity`, sfocatura direzionale in base alla velocità
+  `SpeedBlur`, helper di materiale `softShadow` / `hairline` / `surface`, `Grain` / `Vignette` / `Backdrop`. Dipende solo da remotion + react.
+- `_fixtures/Fixtures.tsx` — pezzi di scena UI finta (FakeDashboard / Card / TitleBlock / tavolozza G), con la barra laterale / la barra superiore
+  che mostrano il marchio e il nome di video-shotcraft (dipende da `./Brand`). Una ventina di demo nelle versioni prima / originale definitive lo usano.
+- `_fixtures/Motion.tsx` — `DesignStage` in coordinate di design 480×270 + tabella di easing E / seg / lerp / rand / useT.
+  Lo usano le demo della famiglia Motion nelle versioni originale / prima definitive (fracture, bezier-source-converge-merge, radial-wave e una dozzina di altre).
+- `_fixtures/PageCam2D.tsx` — camera di pagina 2.5D (stessa matematica delle coordinate del PageCam del template, autosufficiente).
+  Lo usano spotlight-hero-card / type-and-filter / row-embed / list-stack-press / outro-group-photo-launch.
+- `_textures/` — screenshot di pagine reali e `live-layout.json`. Le demo che usano `staticFile('textures/live/xxx.png')`
+  (le due varianti di crash-zoom-punch / depth-layer-moves / la variante frenata brusca + whip pan di shot-transitions / l'annotazione su fermo-immagine di speed-ramp-freeze /
   spotlight-hero-card / type-and-filter / deck-deal-flyin / row-embed / list-stack-press /
-  document-typewriter-reveal / page-waterfall-wall / outro-group-photo-launch）要求把 `_textures/` 下的同名文件
-  复制到你项目的 `public/textures/live/`。截图代表"产品既有页面"（审美准则 Q1）；页头站名已改成
-  video-shotcraft 标志 + 字标（周报页标题为 Shotcraft Weekly），其余页面内容未动。
+  document-typewriter-reveal / page-waterfall-wall / outro-group-photo-launch) richiedono di copiare i file con lo stesso nome da `_textures/`
+  in `public/textures/live/` del proprio progetto. Gli screenshot rappresentano «pagine esistenti del prodotto» (criterio estetico Q1); il nome del sito nell'intestazione di pagina è stato cambiato in marchio + wordmark di
+  video-shotcraft (il titolo della pagina del report settimanale è Shotcraft Weekly), il resto del contenuto delle pagine non è stato toccato.
 
-个别 demo 用到 `@remotion/motion-blur`（CameraMotionBlur），需
-`npm i @remotion/motion-blur`。名单（4 个文件 / 4 张卡）：
+Alcune demo usano `@remotion/motion-blur` (CameraMotionBlur), che richiede
+`npm i @remotion/motion-blur`. Elenco (4 file / 4 schede):
 
 - `camera/space-camera-moves/DroneDiveLanding.tsx`
 - `opening/crane-rise-reveal/CraneRiseReveal.tsx`
 - `opening/fracture/Fracture.tsx`
 - `opening/magician-card-flourish/MagicianCardFlourish.tsx`
 
-其余快速运动一律用按速度量自算的方向模糊（`SpeedBlur` 或局部实现）——CameraMotionBlur 多重采样
-代价高，且在近静止帧会把画面整体染灰/染黄。
+Tutti gli altri movimenti rapidi usano una sfocatura direzionale calcolata da sé in base alla velocità misurata (`SpeedBlur` o un'implementazione locale) — il multicampionamento di CameraMotionBlur è costoso e, sui fotogrammi quasi fermi, tinge l'intera immagine di grigio / di giallo.
 
-字体：只用系统字体栈（SF / Helvetica Neue / Iowan Old Style / Avenir Next Condensed / Futura 等 macOS 自带字），
-不依赖 `@remotion/google-fonts`。少数 demo 按本机 SF Pro 实测写死了字宽 / 字心坐标（如 letter-drop-physics、
-letterform-zoom、beat-step-list-theme-cycle、pill-chip-slot-cycle-handled），换字体或字号要按注释重测；
-可变字重动画（font-weight-pump）依赖系统可变字体，没有时退化为阶梯字重。
+Font: si usa solo lo stack di font di sistema (SF / Helvetica Neue / Iowan Old Style / Avenir Next Condensed / Futura ecc., i font inclusi in macOS),
+senza dipendere da `@remotion/google-fonts`. Alcune demo hanno larghezze di carattere / coordinate dei centri dei caratteri fissate in base a misure con SF Pro sulla macchina locale (come letter-drop-physics,
+letterform-zoom, beat-step-list-theme-cycle, pill-chip-slot-cycle-handled): se si cambiano font o corpo vanno rimisurate seguendo i commenti;
+l'animazione a peso variabile (font-weight-pump) dipende dal font variabile di sistema, e in sua assenza degrada a pesi a scalini.
 
-## 真实视频素材（ClipCard，assets/lib/ClipCard.tsx）
+## Materiale video reale (ClipCard, assets/lib/ClipCard.tsx)
 
-库内 152 张镜头卡原本都假设主体是 DOM/SVG 生成物或页面截图，没有一张能
-直接承载真实 mp4 素材。`assets/lib/ClipCard` 补上这个形态：把一段视频包进
-圆角"卡片"，让为矩形卡元素调校过的运镜骨架（spotlight-hero-card /
-magician-card-flourish / neon-frame-orbit-drop / quad-split-parallel-scenes）
-原样驱动真实 footage。copy `assets/lib/ClipCard.tsx` 进项目即可用。
+Le 152 schede di inquadratura della libreria presupponevano originariamente che il soggetto fosse un prodotto di DOM/SVG o uno screenshot di pagina, e nessuna poteva
+portare direttamente materiale mp4 reale. `assets/lib/ClipCard` colma questa forma: avvolge un video in una «scheda» con angoli arrotondati,
+in modo che gli scheletri di movimento di camera tarati per gli elementi di scheda rettangolari (spotlight-hero-card /
+magician-card-flourish / neon-frame-orbit-drop / quad-split-parallel-scenes)
+pilotino così com'è il footage reale. Basta copiare `assets/lib/ClipCard.tsx` nel progetto per usarlo.
 
 ```tsx
 import { ClipCard } from './assets/lib/ClipCard';
 
-// 素材放 public/clips/demo.mp4；素材短于镜头时传 loopDurationInFrames 开启
-// 交叉淡化循环（OffthreadVideo 无 loop prop，播完会冻结）
+// Il materiale va in public/clips/demo.mp4; se il materiale è più breve dell'inquadratura si passa loopDurationInFrames per attivare
+// il loop con dissolvenza incrociata (OffthreadVideo non ha la prop loop, a fine riproduzione si congela)
 <ClipCard src="clips/demo.mp4" size={560} caption="AI generated"
   loopDurationInFrames={60} durationInFrames={120} />
 ```
 
-| 参数 | 默认 | 说明 |
+| Parametro | Default | Descrizione |
 |------|------|------|
-| `src` | 必填 | public/ 下视频路径（staticFile 解析） |
-| `caption` / `captionSize` | 无 / 17 | 卡片下方 mono 副行；小卡片/远机位 captionSize 提到 ≥32px（Q11） |
-| `size` / `radius` | 560 / 20 | 卡片边长（方形素材）/ 圆角 |
-| `muted` | true | `false` 时循环交叉淡化音频互补，不叠双全量音轨 |
-| `startFrom` | 0 | 从视频第几帧开始播（修剪） |
-| `loopDurationInFrames` | 无 | 视频可播放长度（合成帧）→ 开启循环 |
-| `loopCrossfadeInFrames` | 8 | 循环层重叠淡化帧数 |
-| `durationInFrames` | Composition 时长 | 包围 shot 时长——**务必传**，否则短 shot 嵌长工程会生成不可见层 |
+| `src` | obbligatorio | Percorso del video sotto public/ (risolto da staticFile) |
+| `caption` / `captionSize` | nessuna / 17 | Riga secondaria mono sotto la scheda; per schede piccole / camera lontana alzare captionSize a ≥32px (Q11) |
+| `size` / `radius` | 560 / 20 | Lato della scheda (per materiale quadrato) / raggio degli angoli |
+| `muted` | true | Con `false` l'audio delle dissolvenze incrociate del loop è complementare, senza sovrapporre due tracce a volume pieno |
+| `startFrom` | 0 | Da quale fotogramma del video iniziare a riprodurre (taglio) |
+| `loopDurationInFrames` | nessuna | Lunghezza riproducibile del video (in fotogrammi della composizione) → attiva il loop |
+| `loopCrossfadeInFrames` | 8 | Fotogrammi di sovrapposizione / dissolvenza dei livelli del loop |
+| `durationInFrames` | Durata della Composition | Durata dell'inquadratura che lo contiene — **va sempre passata**, altrimenti incorporando un'inquadratura breve in un progetto lungo si generano livelli invisibili |
 
-已知坑：
-- `durationInFrames` 不传时层数按 Composition 总时长算（短 shot 长工程问题）。
-- `startFrom` ≥ 可播放长度、或 step < crossfade 时自动回退单层播放（不循环）。
-- 循环素材建议 30fps、方形（运镜骨架按方形卡片标定）。
+Insidie note:
+- Se `durationInFrames` non viene passato, il numero di livelli si calcola sulla durata totale della Composition (problema dell'inquadratura breve nel progetto lungo).
+- Se `startFrom` ≥ lunghezza riproducibile, oppure step < crossfade, si ripiega automaticamente sulla riproduzione a livello singolo (senza loop).
+- Per i materiali in loop si consigliano 30fps e quadrato (gli scheletri di movimento di camera sono tarati su schede quadrate).
 
-参考 demo：`demos/ui-entrance/clipcard-looping/ClipCardLooping.tsx`
-（回归三场景：muted=false 循环、startFrom>0+循环、短 Sequence 长 Composition）。
+Demo di riferimento: `demos/ui-entrance/clipcard-looping/ClipCardLooping.tsx`
+(tre scene di regressione: muted=false con loop, startFrom>0 + loop, Sequence breve in una Composition lunga).
 
-## 测试与验证
+## Test e verifica
 
-1. **类型编译**（`pr-checks.yml` verify job）：`find demos -name '*.tsx'`
-   全部走 `tsc --noEmit --strict`。新增 demo 必须能通过严格编译。
-2. **渲染冒烟**（`assets/scripts/smoke-render-demos.py`）：扫描所有带时长
-   导出（`_DURATION` / `_DUR`）的 demo，自动生成 `template/src/smoke-root.tsx`
-   注册全部，逐个 `remotion still` 渲染首帧，断言输出非空、进程不崩——
-   堵住"能编译不能运行"的 demo（如 composition id 非法、运行时 import
-   缺失、纹理缺失）。本地跑全量：
+1. **Compilazione dei tipi** (job verify di `pr-checks.yml`): `find demos -name '*.tsx'`
+   passa tutto per `tsc --noEmit --strict`. Una nuova demo deve superare la compilazione rigorosa.
+2. **Smoke test di render** (`assets/scripts/smoke-render-demos.py`): scansiona tutte le demo che esportano una durata
+   (`_DURATION` / `_DUR`), genera automaticamente `template/src/smoke-root.tsx`
+   che le registra tutte, esegue una a una `remotion still` per renderizzare il primo fotogramma, e verifica che l'output non sia vuoto e che il processo non vada in crash —
+   tappando il caso delle demo «che compilano ma non girano» (per esempio id di composition non valido, import mancante a runtime,
+   texture mancante). Per eseguire in locale tutto:
 
    ```bash
-   # 需要 template 依赖 + motion-blur（CI 里临时装）
+   # Servono le dipendenze di template + motion-blur (in CI si installa temporaneamente)
    cd template && npm ci && npm i --no-save "@remotion/motion-blur@$(node -p "require('./package.json').dependencies.remotion")"
-   cd .. && python3 assets/scripts/smoke-render-demos.py        # 全量
-   python3 assets/scripts/smoke-render-demos.py --subset BlurSlide,GlitchCycle  # 子集
-   python3 assets/scripts/smoke-render-demos.py --list          # 列出可渲染 demo
+   cd .. && python3 assets/scripts/smoke-render-demos.py        # tutto
+   python3 assets/scripts/smoke-render-demos.py --subset BlurSlide,GlitchCycle  # sottoinsieme
+   python3 assets/scripts/smoke-render-demos.py --list          # elenca le demo renderizzabili
    ```
 
-   `--subset` 指向不存在/未找到的 demo 时脚本退出码为 1（明确报错）。
-   需要真实 mp4 素材的 demo（如 ClipCardLooping 用 `public/clips/`）会被跳过
-   并在输出里报告，不阻塞全量。
+   Quando `--subset` punta a una demo inesistente / non trovata lo script esce con codice 1 (errore esplicito).
+   Le demo che richiedono materiale mp4 reale (come ClipCardLooping, che usa `public/clips/`) vengono saltate
+   e segnalate nell'output, senza bloccare l'esecuzione completa.

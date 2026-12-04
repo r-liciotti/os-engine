@@ -1,48 +1,41 @@
 ---
 name: before-after-slider-scrub
-一句话: 前后对比拉杆——"处理前/后"两版叠放，分割杆先猛甩后慢扫，杆过处新版"显影"揭出
-适用: AI 增强/优化/重构类功能的效果对比段落（"用前 vs 用后"一镜讲清）
-时长: 4–5s
-能量: 中（快甩是打击点，慢扫是阅读期）
-标签: interaction
+in breve: Cursore di confronto prima/dopo — le due versioni «prima/dopo il trattamento» sono sovrapposte, la barra divisoria scatta prima con uno strattone e poi scorre lenta, e al suo passaggio la versione nuova si «sviluppa» e si rivela
+quando usarla: Sezioni di confronto per funzioni di AI enhancement, ottimizzazione o refactoring («prima vs dopo» spiegato in una sola inquadratura)
+durata: 4–5s
+energia: media (lo strattone è il punto d'impatto, la scansione lenta è il tempo di lettura)
+tag: interaction
 ---
 
-## 意图
-AI 图像产品发布片的标准对比语法：同一画面"处理前"（低对比灰蒙）
-与"处理后"（清晰版）叠放，带圆手柄的竖分割杆先从左端猛甩到 70%
-（overshoot 回弹）、停一拍，再以约 1/5 的速度慢扫回来让观众看清
-差异——**快甩慢扫的速度对比就是节奏**：快甩宣告"变了"，
-慢扫证明"变在哪"。
+## Intento
+La grammatica standard del confronto nei video di lancio dei prodotti di AI per immagini: la stessa schermata «prima» (a basso contrasto, grigiastra) e «dopo» (versione nitida) sovrapposte, con una barra divisoria verticale dotata di maniglia circolare. La barra parte dal bordo sinistro e scatta fino al 70% (con rimbalzo in overshoot), si ferma per un beat, poi torna indietro a circa 1/5 della velocità, così lo spettatore vede bene la differenza. **Il contrasto di velocità tra strattone e scansione lenta è il ritmo**: lo strattone annuncia «è cambiato», la scansione lenta dimostra «cosa è cambiato».
 
-## 动作阶段
-| 阶段 | 帧段参考 | 内容 |
+## Fasi del movimento
+| Fase | Fotogrammi di riferimento | Contenuto |
 |------|------|------|
-| 1 静置 | f0–14 | 杆停 8%，画面几乎全是"处理前"；f10–14 先向左预备回拉到 6.5% |
-| 2 快甩 | 12f | 8%→76%（out cubic）过冲 |
-| 3 回弹 | 12f | 76%→70% |
-| 4 停顿 | ~18f | 让观众看清 after |
-| 5 慢扫 | ~48f | 70%→40% 二次展示差异 |
-| 6 定格 | 末 ≥40f | 真静止 |
+| 1 Riposo | f0–14 | La barra resta all'8%, l'immagine è quasi tutta «prima»; f10–14 breve richiamo a sinistra fino al 6.5% come preparazione |
+| 2 Strattone | 12f | 8%→76% (out cubic) con overshoot |
+| 3 Rimbalzo | 12f | 76%→70% |
+| 4 Pausa | ~18f | Lascia allo spettatore il tempo di vedere bene il dopo |
+| 5 Scansione lenta | ~48f | 70%→40%, seconda occasione per mostrare la differenza |
+| 6 Fermo immagine | ultimi ≥40f | Immobilità vera |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| 速度比 | 快甩 12f vs 慢扫 48f，约 5:1 | 比例 <3:1 节奏对比不可感 |
-| 揭示 | after 层 clip-path inset 右边界跟随杆 x | 杆和揭示边界错位即穿帮 |
-| 手柄 | 圆形手柄 + 速度差分驱动 scaleX 微拉伸（峰值 1.18），静止自动归 1 | 拉伸给手柄"被甩"的重量感 |
-| before 处理 | 低对比灰蒙版 | before 太难看是自黑，"差"要可信（真实旧版/未优化态） |
-| 角标 | BEFORE/AFTER 角标放内容区 | demo 判例：初版压住侧栏/头像穿帮 |
+## Parametri
+| Parametro | Valore tipico | Come si sente la regolazione |
+|------|------|----------|
+| Rapporto di velocità | strattone 12f contro scansione lenta 48f, circa 5:1 | Con un rapporto <3:1 il contrasto di ritmo non si percepisce |
+| Rivelazione | clip-path inset del livello dopo: il bordo destro segue la x della barra | Se barra e bordo della rivelazione sono sfasati, l'errore si vede subito |
+| Maniglia | maniglia circolare + micro-stiramento scaleX guidato dalla differenza di velocità (picco 1.18), torna a 1 da sola quando si ferma | Lo stiramento dà alla maniglia il peso di qualcosa che è stato «lanciato» |
+| Trattamento del prima | maschera grigiastra a basso contrasto | Un prima troppo brutto è un autogol: il «peggio» deve essere credibile (versione vecchia reale / stato non ottimizzato) |
+| Etichette d'angolo | le etichette BEFORE/AFTER vanno nell'area del contenuto | Caso di riferimento della demo: nella prima versione coprivano barra laterale e avatar, errore evidente |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 两版必须同布局同机位——布局不同读作两个页面，对比失效
-  （theme-switch-moves 同款约束）
-- 实战 before/after 都用真实截图（Q1）：before 是注入旧数据/关闭
-  功能的真实态，不手搓"故意丑"的假 before
-- 慢扫终点停 40% 而非 0%——留一段 after 在画面上定格（结论可见）
-- 声音：快甩一声 whoosh + 回弹轻 tick，慢扫无声或极轻摩擦音（S4）
+## Insidie note
+- La demo è stata tarata e approvata su materiale in scala di grigi/segnaposto: i parametri sono un punto di partenza per la taratura, non una versione definitiva per l'uso reale; al primo uso reale vanno riverificati con materiale vero
+- Le due versioni devono avere lo stesso layout e la stessa posizione di camera: con layout diversi si leggono come due pagine e il confronto non funziona (stesso vincolo di theme-switch-moves)
+- Nell'uso reale sia il prima sia il dopo usano screenshot veri (Q1): il prima è lo stato reale con dati vecchi iniettati o con la funzione disattivata, non un falso prima «volutamente brutto» costruito a mano
+- La scansione lenta si ferma al 40% e non allo 0%: lascia una parte del dopo in fermo immagine (la conclusione resta visibile)
+- Suono: strattone con un whoosh + un tick leggero al rimbalzo; la scansione lenta senza suono o con un lievissimo fruscio di sfregamento (S4)
 
-## 参考实现
+## Implementazione di riferimento
 demos/data/before-after-slider-scrub/
-（BeforeAfterSliderScrub.tsx）
+(BeforeAfterSliderScrub.tsx)

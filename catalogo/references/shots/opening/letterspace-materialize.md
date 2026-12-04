@@ -1,57 +1,57 @@
 ---
 name: letterspace-materialize
-一句话: 大字距字标全字符并行连续描画结晶——所有字母同帧起笔、笔画像手写一样连续生长、同帧齐收成词；氛围底景上的品牌字标显影
-适用: 片尾/片头品牌字标登场（大字距细骨架字标；demo 为 video-shotcraft 全小写）；章节题字；needs 静谧/高级感的收束帧
-时长: 静置 ~15f + 描画 ~50f + 终态静置 ≥30f；全段 3–4s
-能量: 低（静谧仪式感，一次呼吸完成）
-标签: typography、outro
+in breve: wordmark a spaziatura larga cristallizzato con tutti i caratteri disegnati in parallelo e in modo continuo — tutte le lettere iniziano lo stesso fotogramma, i tratti crescono continui come a mano, e chiudono insieme sullo stesso fotogramma componendo la parola; sviluppo del wordmark del brand su uno sfondo d'atmosfera
+quando usarla: comparsa del wordmark di brand a fine o inizio video (wordmark con scheletro sottile e spaziatura larga; la demo è video-shotcraft tutto minuscolo); titoli di capitolo; fotogrammi di chiusura che richiedono quiete/raffinatezza
+durata: quiete ~15f + disegno ~50f + quiete finale ≥30f; segmento 3–4s
+energia: bassa (rito quieto, completato in un solo respiro)
+tag: typography, outro
 ---
 
-## 意图
-字标不是淡入也不是打字机，而是"结晶"：全部字母的笔画同时
-开始连续生长，像一只看不见的手同时写所有字母，同一瞬间齐收
-成词。两个命门：**连续**（笔画必须是连续画出的过程，不许遮罩
-分段——先半截再另半截会被读穿；任何中间帧都该像"写到一半"）；
-**同步**（所有字母同帧起笔、同帧完成——逐字错峰是打字机语义，
-这里是整词一体的仪式感）。
+## Intento
+Il wordmark non entra in dissolvenza né a macchina da scrivere, ma «cristallizza»: i tratti di tutte le lettere
+iniziano a crescere insieme in modo continuo, come una mano invisibile che scrive tutte le lettere insieme, e chiudono nello stesso istante
+componendo la parola. Due punti vitali: la **continuità** (i tratti devono essere un processo di disegno continuo, niente
+suddivisioni con maschera — prima metà del tratto e poi l'altra metà si tradisce subito; ogni fotogramma intermedio deve sembrare «scritto a metà»);
+la **sincronia** (tutte le lettere iniziano e finiscono sullo stesso fotogramma — lo sfalsamento lettera per lettera è la semantica della macchina da scrivere,
+qui conta la ritualità di una parola unica).
 
-## 动效核心
-- 每个字符用骨架笔画 SVG path（单线条字形），pathLength 归一 +
-  strokeDashoffset 从 1→0 连续描画
-- 全字符共享同一进度 p：同帧起笔、pathLength 归一保证不同笔画
-  长度的字母同帧齐收（不做 per-char delay/jitter）
-- 字形比例：方正略宽（字面宽高比 ≈1.07，实测判例：竖长字形被
-  裁"太竖长"）；细笔画+大字距（letterSpacing ≈0.6em）。demo 字标是
-  video-shotcraft（品牌规范要求全小写）：几何小写单线体，字碗为正圆，
-  64 高视框里基线 59 / x 高 22 / 升部 5，整体 ×1.3 放大、笔画反向缩放保持 5.5px
-- 描画曲线：整体 ease-in-out，中段略快首尾略缓（起笔收笔的手感）
-- 底景：氛围渐变/实拍空镜（暮色山景类），字标是画面唯一动作
+## Cuore del movimento
+- Ogni carattere usa un path SVG a tratti scheletro (glifo a linea singola), pathLength normalizzato +
+  strokeDashoffset da 1→0 per un disegno continuo
+- Tutti i caratteri condividono lo stesso progresso p: stesso fotogramma di inizio, e il pathLength normalizzato garantisce che lettere con
+  tratti di lunghezza diversa chiudano insieme sullo stesso fotogramma (niente delay/jitter per carattere)
+- Proporzioni dei glifi: quadrate, leggermente larghe (rapporto larghezza/altezza della faccia ≈1.07, caso di riferimento misurato: glifi allungati in verticale
+  sono stati bocciati come «troppo verticali»); tratto sottile + spaziatura larga (letterSpacing ≈0.6em). Il wordmark della demo è
+  video-shotcraft (le linee guida del brand richiedono tutto minuscolo): minuscolo geometrico a linea singola, occhielli perfettamente circolari,
+  nella cornice di 64 di altezza linea di base 59 / altezza della x 22 / ascendente 5, il tutto ingrandito ×1.3 con lo spessore del tratto compensato in senso inverso per restare a 5.5px
+- Curva di disegno: ease-in-out complessivo, un po' più veloce a metà e più lento all'inizio e alla fine (la sensazione di attacco e stacco della penna)
+- Sfondo: gradiente d'atmosfera/ripresa reale di un'inquadratura vuota (tipo paesaggio montano al crepuscolo), il wordmark è l'unica azione dell'immagine
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
 |------|--------|----------|
-| 描画时长 | ~50f（f16 起 f68 收 @30fps） | <30f 读不出"画"的过程；>80f 拖 |
-| 同步性 | 全字符同帧起收、零错峰 | 判例：逐字错峰版被裁"所有字母是在同一个时间完成书写" |
-| 连续性 | pathLength 连续生长、无分段跳变 | 判例：遮罩分段版被裁"应该是连续的笔画画出来" |
-| 字形 | 骨架单线、字面宽高比 ~1.07、笔画细 | 竖长（比 <0.8）被裁；粗笔画丢结晶感 |
-| 字距 | ~0.6em | 大字距是本卡身份；<0.3em 改用普通描画卡 |
-| 终态静置 | ≥30f | 结晶完成后必须让观众读一次整词 |
+| Durata del disegno | ~50f (inizio f16, chiusura f68 @30fps) | <30f non si legge il processo del «disegnare»; >80f si trascina |
+| Sincronia | tutti i caratteri iniziano e chiudono sullo stesso fotogramma, sfalsamento zero | Caso di riferimento: la versione con sfalsamento lettera per lettera è stata bocciata con «tutte le lettere devono completarsi di scrivere nello stesso tempo» |
+| Continuità | pathLength cresce in modo continuo, senza salti a segmenti | Caso di riferimento: la versione con maschera a segmenti è stata bocciata con «dev'essere disegnato come tratti continui» |
+| Glifo | scheletro a linea singola, rapporto larghezza/altezza della faccia ~1.07, tratto sottile | Allungato in verticale (rapporto <0.8) bocciato; un tratto spesso perde la sensazione di cristallizzazione |
+| Spaziatura | ~0.6em | La spaziatura larga è l'identità di questa scheda; <0.3em si passa alla scheda di disegno ordinario |
+| Quiete finale | ≥30f | Completata la cristallizzazione, bisogna far leggere una volta l'intera parola |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 draw-svg-trace 分工：那张是通用描画（图标/插画/单元素）；
-  本卡命门是**全字符同步**的整词结晶仪式，且限品牌字标语境
-- 与 type-assembly-moves 分工：那张是字块组装（位移拼合）；
-  本卡笔画从无到有生长，字符不位移
-- 骨架字形需手绘 path（现成字体轮廓是双线勾边，描画观感不同）；
-  demo 的 13 个小写字形（v i d e o - s h t c r a f）每个带自己的宽度 w，
-  实战优先复用 demo 里的字形库；多子笔画字母（i 的点、t/f 的横）按
-  描画顺序排在路径末尾，pathLength 归一后仍同帧齐收
-- 原片（superhuman-promo）底景是实拍暮色山景+水面倒影；demo 为
-  渐变近似，实战建议用实拍/AI 生成空镜
+## Insidie note
+- La demo è stata messa a punto su materiale in scala di grigi/segnaposto: i parametri sono un punto di partenza, non una versione definitiva per l'uso reale;
+  al primo uso reale vanno riverificati con materiale vero
+- Divisione dei compiti con draw-svg-trace: quella scheda è il disegno generico (icone/illustrazioni/singolo elemento);
+  il punto vitale di questa è la cristallizzazione rituale dell'intera parola con **sincronia di tutti i caratteri**, e solo nel contesto del wordmark di brand
+- Divisione dei compiti con type-assembly-moves: quella scheda è l'assemblaggio di blocchi di testo (composizione per spostamento);
+  qui i tratti crescono dal nulla e i caratteri non si spostano
+- I glifi scheletro richiedono path disegnati a mano (i contorni dei font esistenti sono a doppia linea di bordo, e l'effetto del disegno è diverso);
+  i 13 glifi minuscoli della demo (v i d e o - s h t c r a f) hanno ciascuno la propria larghezza w,
+  nell'uso reale conviene riutilizzare prima la libreria di glifi della demo; le lettere a più sotto-tratti (il punto della i, la barra di t/f) vanno
+  messe in fondo al path secondo l'ordine di disegno, e dopo la normalizzazione di pathLength chiudono comunque sullo stesso fotogramma
+- Lo sfondo dell'originale (superhuman-promo) è un paesaggio di montagne al crepuscolo ripreso dal vero + riflesso sull'acqua; la demo
+  lo approssima con un gradiente, per l'uso reale si consiglia un'inquadratura vuota ripresa dal vero/generata con AI
 
-## 参考实现
+## Implementazione di riferimento
 demos/opening/letterspace-materialize/
-（LetterspaceMaterialize.tsx）
-原片出处：superhuman-promo.mp4 ≈4.5–6.5s
+(LetterspaceMaterialize.tsx)
+Video originale: superhuman-promo.mp4 ≈4.5–6.5s

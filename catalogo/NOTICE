@@ -8,7 +8,10 @@ Copyright 2026 Wei Yihao, licenza Apache License 2.0 (testo integrale nel file L
 Modifiche rispetto all'originale (Apache-2.0, sezione 4b):
   - Nei file .tsx e .ts delle demo le importazioni da 'remotion' e da '@remotion/motion-blur'
     sono state riscritte in importazioni da 'os-engine' (unite in una sola riga quando ce n'erano due).
-    Il resto del codice, le schede (.md) e i file di dati sono come nell'originale.
+    Il resto del codice e i file di dati sono come nell'originale.
+  - Traduzione in italiano (2026-12-04): le schede e le guide (.md) e i commenti delle demo (.tsx e .ts)
+    sono stati tradotti dal cinese all'italiano. Il codice delle demo non è cambiato: nemmeno i testi
+    mostrati a schermo, che restano come nell'originale.
   - Non sono stati copiati: demos/_legacy (versioni superate delle demo), demos/ui-entrance/clipcard-looping
     (importa componenti di montaggio non inclusi), template/ (spot "Ink Press"), assets/ (componenti di
     montaggio, effetti sonori e musica), gli altri file di video-shotcraft (README, agents, workbench, ecc.)

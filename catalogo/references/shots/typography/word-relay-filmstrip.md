@@ -1,57 +1,57 @@
 ---
 name: word-relay-filmstrip
-一句话: 左列黑白相间等高页面卡步进滚动（焦点卡全亮、邻卡离焦压暗）、右侧衬线大词原位接力（名词恒定+动词轮换）——切词瞬间才滚动一格，词块垂直中心与当前页面卡中点精确对齐
-适用: "一个主体 × 多种能力"的枚举段（Shotcraft frames/builds/ships…）；作品集/案例流展示；产品多场景巡礼
-时长: 每词期 ~1.5–2s × 3–4 词；demo 180f（6s）
-能量: 中低（编辑部气质，节奏靠切词的"咔哒"感）
-标签: ui-entrance
+in breve: la colonna sinistra di schede di pagina di altezza uguale a bianco e nero alternati scorre a passi (la scheda a fuoco tutta luminosa, le schede vicine sfocate e scurite), a destra la grande parola serif si passa il testimone sul posto (sostantivo costante + verbo che ruota) — si scorre di una posizione solo nell'istante del cambio di parola, con il centro verticale del blocco di parola allineato con precisione al punto medio della scheda di pagina corrente
+quando usarla: paragrafi di enumerazione del tipo «un soggetto × molte capacità» (Shotcraft frames/builds/ships…); presentazione di portfolio/flusso di casi; giro di più scenari di un prodotto
+durata: ogni periodo di parola ~1.5–2s × 3–4 parole; demo 180f (6s)
+energia: medio-bassa (atmosfera da redazione, il ritmo dipende dal «clic» del cambio di parola)
+tag: ui-entrance
 ---
 
-## 意图
-左边是证据（页面截图胶片），右边是论点（大词）：动词换一次，
-胶片就步进一格给出新证据——文字与画面互为注脚。命门是**步进制**：
-左列平时完全静止，只在切词瞬间滚动一格（滚动=换证据的机械动作），
-持续滚动会让左列沦为背景装饰、切词失去"咔哒"感。第二命门是
-**对齐**：大词块垂直中心必须与当前页面卡中点精确对齐（像素级），
-歪了整个版式的"编辑部严谨感"就塌了。
+## Intento
+A sinistra c'è la prova (la pellicola di screenshot delle pagine), a destra la tesi (la grande parola): a ogni cambio di verbo
+la pellicola avanza di una posizione dando una nuova prova — testo e immagine si fanno note l'uno all'altra. Il punto vitale è il **passo a passo**:
+la colonna sinistra di norma è completamente ferma, e scorre di una posizione solo nell'istante del cambio di parola (scorrere = l'azione meccanica del cambiare prova),
+uno scorrimento continuo fa della colonna sinistra una decorazione di sfondo e il cambio di parola perde il «clic». Il secondo punto vitale è
+l'**allineamento**: il centro verticale del blocco della grande parola deve essere allineato con precisione (a livello di pixel) al punto medio della scheda di pagina corrente,
+se è storto crolla l'«rigore da redazione» di tutta l'impaginazione.
 
-## 动效核心
-- 舞台：graphite 近单色暗场 + 金色点缀；左列：等高页面卡（940×530，间距 105）纵向排列，
-  黑白（深浅）强制相间以显滚动步进；切词窗口内 18f 不对称 in-out（EASE.swift）滚动恰好一卡高，
-  其余时间零位移，快段叠纵向运动模糊
-- 景深：按离焦点距离 `dist = |卡顶 - 275| / 635`，邻卡压暗 `0.68·dist`、缩到 0.94、虚化 ≤3px——
-  步进时新证据"对焦"进来
-- 右侧：衬线体（Didot 类，140px）两行——主体名词「Shotcraft」正体次级墨恒定，动词斜体白字原位接力：
-  旧词 10f 灰化 → 切点起 8f ease-in 从遮罩上沿升出（先出），新词切点 +7f 起逐字母从遮罩下沿升起
-  （1.2f 错峰，金色句点最后到，后进），先出后进不许叠影（判例：v2 叠影"resebuilds"被抓）
-- 金色引线：从焦点卡右缘指向词块中线 y=540，切词起 6f 收回、切点 +10f 后 16f 重画；
-  词块上方 mono 序号 01/03、下方 32px 证据注脚随动词同步接力
-- 对齐：词块两行各一个 154px 行盒，`top = 540 - 154`，总高中心 = 当前卡顶 + 卡高/2 = y540@1080p
-  （精确到个位像素）
-- 滚动与切词同步：滚动起点=旧词开始灰化，滚动终点=新词落稳
+## Cuore del movimento
+- Palco: scena buia graphite quasi monocromatica + tocchi dorati; colonna sinistra: schede di pagina di altezza uguale (940×530, passo 105) disposte in verticale,
+  bianco e nero (chiaro e scuro) forzatamente alternati per mostrare il passo dello scorrimento; nella finestra del cambio di parola, in 18f di in-out asimmetrico (EASE.swift) si scorre esattamente l'altezza di una scheda,
+  il resto del tempo spostamento zero, nel tratto rapido si somma motion blur verticale
+- Profondità di campo: in base alla distanza dal punto a fuoco `dist = |cima della scheda - 275| / 635`, le schede vicine vengono scurite di `0.68·dist`, ridotte a 0.94, sfocate ≤3px —
+  durante il passo la nuova prova «mette a fuoco» entrando
+- Lato destro: font serif (tipo Didot, 140px) su due righe — il sostantivo del soggetto «Shotcraft» in tondo con inchiostro secondario costante, il verbo in corsivo bianco passa il testimone sul posto:
+  la vecchia parola 10f di ingrigimento → dal punto di cambio 8f ease-in sale uscendo dal bordo superiore della maschera (esce prima), la nuova parola dal punto di cambio +7f sale lettera per lettera dal bordo inferiore della maschera
+  (sfalsamento 1.2f, il punto dorato arriva per ultimo, entra dopo), prima esce e poi entra, non sono ammesse immagini doppie (caso di riferimento: nella v2 è stata scoperta l'immagine doppia «resebuilds»)
+- Linea guida dorata: dal bordo destro della scheda a fuoco punta alla linea centrale del blocco di parola y=540, dal cambio di parola si ritira in 6f, dal punto di cambio +10f si ridisegna in 16f;
+  sopra il blocco di parola il numero mono 01/03, sotto la nota di prova da 32px passano il testimone in sincrono con il verbo
+- Allineamento: ognuna delle due righe del blocco di parola ha un line box da 154px, `top = 540 - 154`, il centro dell'altezza totale = cima della scheda corrente + altezza della scheda/2 = y540@1080p
+  (preciso al pixel unitario)
+- Scorrimento e cambio di parola in sincrono: punto di partenza dello scorrimento = la vecchia parola inizia a ingrigire, punto finale dello scorrimento = la nuova parola si è assestata
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 页面卡 | 等高（530px@1080p）、黑白相间、约半屏宽 | 不等高/同色系读不出步进；卡太窄失去"证据"分量 |
-| 词期 | ~45–60f/词 | <40f 读不完词+胶片看不清；词期不必均匀 |
-| 滚动窗口 | ~16–18f 不对称 in-out，恰一卡高 | 持续滚动=命门违例；滚过头/不足读作机械故障 |
-| 词接力 | 旧词灰化后 8f 升出 → 切点 +7f 新词逐字母升起（16f/字母，1.2f 错峰） | 同帧交叉必叠影；间隙 >10f 读作断片 |
-| 垂直对齐 | 词块中心=当前卡中点（像素级） | 用户单点意见"文字高度和中间的页面中点要对齐"；差 >8px 可感 |
-| 字体 | 衬线 Didot 类、动词斜体白字 / 名词正体次级墨 | 无衬线会丢"编辑部"气质；动词要比名词亮，它才是换的那一个 |
-| 邻卡离焦 | 压暗 0.68·dist、缩 6%、虚化 ≤3px | 不压暗则邻卡和焦点卡抢戏；虚化 >5px 读不出是页面 |
+| schede di pagina | altezza uguale (530px@1080p), bianco e nero alternati, larghe circa mezzo schermo | altezze diverse/stessa gamma di colore non fanno leggere il passo; schede troppo strette perdono il peso della «prova» |
+| periodo della parola | ~45–60f/parola | <40f non si fa in tempo a leggere la parola e la pellicola non si vede bene; il periodo della parola non deve essere uniforme |
+| finestra di scorrimento | ~16–18f in-out asimmetrico, esattamente l'altezza di una scheda | uno scorrimento continuo = violazione del punto vitale; scorrere troppo/troppo poco si legge come un guasto meccanico |
+| passaggio di testimone tra parole | dopo l'ingrigimento della vecchia parola 8f di uscita → dal punto di cambio +7f la nuova parola sale lettera per lettera (16f/lettera, sfalsamento 1.2f) | un incrocio nello stesso fotogramma produce di sicuro un'immagine doppia; un intervallo >10f si legge come un frammento mancante |
+| allineamento verticale | centro del blocco di parola = punto medio della scheda corrente (a livello di pixel) | parere puntuale dell'utente «l'altezza del testo e il punto medio della pagina al centro devono essere allineati»; una differenza >8px si percepisce |
+| carattere | serif tipo Didot, verbo in corsivo bianco / sostantivo in tondo con inchiostro secondario | un sans-serif perde l'atmosfera da «redazione»; il verbo deve essere più luminoso del sostantivo, perché è quello che cambia |
+| sfocatura delle schede vicine | scurite di 0.68·dist, ridotte del 6%, sfocate ≤3px | senza scurirle le schede vicine competono con quella a fuoco; sfocatura >5px non si riconosce più che sono pagine |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 text-column-converge 分工：那张是左右对峙合拢的揭晓戏；
-  本卡是纵向证据流+原位接力，无合拢无揭晓
-- 与 pill-slot-cycle 分工：那张是胶囊槽位轮换 UI 元素；
-  本卡是版式级的图文对位系统
-- 实战素材：页面卡应使用真实截图（demo 为手搓假页面——分镜脚本 / 渲染流水线 / 成片 PR 评审，每个动词停在
-  与之对应的证据卡上，残余差距已知）；截图亮度要人工分档保证相间可读
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- divisione dei compiti con text-column-converge: quella è la scena di rivelazione con il confronto destra-sinistra che si chiude;
+  questa scheda è un flusso verticale di prove + passaggio di testimone sul posto, senza chiusura e senza rivelazione
+- divisione dei compiti con pill-slot-cycle: quella è la rotazione di un elemento UI a capsula in uno slot;
+  questa scheda è un sistema di corrispondenza testo-immagine a livello di impaginazione
+- materiale per l'uso reale: le schede di pagina dovrebbero usare screenshot veri (la demo usa pagine finte fatte a mano — sceneggiatura dello storyboard / pipeline di render / revisione PR del video finito, ogni verbo si ferma
+  sulla scheda di prova corrispondente, il divario residuo è noto); la luminosità degli screenshot va graduata a mano per garantire la leggibilità dell'alternanza
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/word-relay-filmstrip/
-（WordRelayFilmstrip.tsx）
-原片出处：perplexity-promo.mp4 ≈76–90s
+(WordRelayFilmstrip.tsx)
+Video originale: perplexity-promo.mp4 ≈76–90s

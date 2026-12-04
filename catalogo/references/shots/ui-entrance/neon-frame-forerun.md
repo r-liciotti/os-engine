@@ -1,55 +1,55 @@
 ---
 name: neon-frame-forerun
-一句话: 强透视直角霓虹框自左缘两头奔画先行成型，页面在框内由暗转亮，同时框内组件/文字从 3D 上空带同形软影错峰贴落、随页面点亮同步完成贴合，背景霓虹群（demo 为同形框纵深回声隧道）终段熄灭让位
-适用: 暗场品牌片里给 UI 面板做"登场仪式"（框先到、内容后落）；功能区首次亮相；霓虹/赛博调性的段落开场
-时长: 框奔画 ~0.7s + 点亮&贴落 ~2.7s + 背景熄灭收束 ~1s；全段 4–4.7s（demo 140f）
-能量: 中高（三层动作叠进，但都服务同一次登场）
-标签: effects
+in breve: Una cornice neon ad angolo retto in forte prospettiva si traccia di corsa da due estremità del bordo sinistro e prende forma per prima; all'interno della cornice la pagina passa dal buio alla luce, mentre componenti/testi dall'alto in 3D si posano con stagger insieme a ombre morbide della stessa forma, completando l'aderenza in sincronia con l'accensione della pagina; il gruppo di neon di sfondo (nella demo un tunnel di echi in profondità di cornici della stessa forma) si spegne nel tratto finale lasciando spazio
+quando usarla: nei video di marca su fondo scuro, come «cerimonia di ingresso» di un pannello UI (prima arriva la cornice, poi cade il contenuto); prima apparizione di un'area funzionale; aperture di sezione con tono neon/cyber
+durata: cornice in corsa ~0.7s + accensione e posa ~2.7s + spegnimento dello sfondo e chiusura ~1s; intero tratto 4–4.7s (demo 140f)
+energia: medio-alta (tre livelli di azione sovrapposti, ma tutti al servizio di un'unica entrata)
+tag: effects
 ---
 
-## 意图
-先立框后填肉：霓虹线框像跑道灯一样两头奔画圈出位置，宣告
-"这里要出现东西"；页面在框内由暗转亮的同时，组件从空中带影
-贴落——观众看见界面被"安放"进框里。三层动作（框奔画/页面点亮/
-组件贴落）必须**同步咬合**：贴落进程与点亮进程同步推进、稍滞后
-收尾，框光最终并入面板辉光。背景霓虹管群终段熄灭，把亮度让给
-主角完成收束。
+## Intento
+Prima si erige la cornice, poi si riempie la carne: la cornice neon corre da due estremità come le luci di una pista a delimitare il posto, annunciando
+«qui comparirà qualcosa»; mentre la pagina passa dal buio alla luce dentro la cornice, i componenti si posano dall'aria con la loro ombra
+— lo spettatore vede l'interfaccia «collocata» nella cornice. I tre livelli di azione (cornice in corsa / accensione della pagina /
+posa dei componenti) devono **incastrarsi in sincronia**: il progresso della posa avanza in sincronia con quello dell'accensione e si chiude con un lieve ritardo,
+e la luce della cornice alla fine si fonde nel bagliore del pannello. Il gruppo di tubi neon di sfondo si spegne nel tratto finale, cedendo luminosità
+al protagonista per completare la chiusura.
 
-## 动效核心
-- 霓虹框：强透视直角框，自左缘中点两颗白热亮头上下分头奔画（20f，swift 起步快、
-  在右缘中点制动相撞并闪一下）；灯管用四层描边叠辉光（宽软晕 / 中晕 / 色芯 / 白热芯），
-  不用模糊滤镜，便宜且锐；成型后芯线退成发丝、框光并入面板 rim 辉光
-- 页面点亮：框合拢后页面才从黑里浮出（16–30f），再由暗转亮（24–84f smooth），
-  同时一层冷紫暗罩自左缘向右退去，读作"霓虹把页面点亮"
-- 组件贴落：**真 3D 悬空**——面板与组件都在 preserve-3d 里，组件 translateZ 120–170px，
-  面板上落同形剪影软影（越高越大越虚越淡、偏向右下）；亮度用叶子节点 brightness，
-  不在 3D 父级上加 filter/opacity（会把 3D 压平）。每件 24f 加速下落 + 软着陆，
-  落点 54→104f 按"侧栏自上而下 → 主区自上而下"错峰（先密后疏），比点亮晚 ~20f 收尾
-- 背景：同一个框在纵深里的 5 层回声（translateZ 递退、逐层放大）组成霓虹隧道，
-  框合拢后由近到远逐层"打火"（荧光管启辉的确定性闪烁）；终段中段先熄、两端后熄（94–118f）
-- 机位：rotateY −30° → −12°（0–96f EASE.out 长减速），hold 段再极缓转 1.5°
+## Cuore del movimento
+- Cornice neon: cornice ad angolo retto in forte prospettiva, da due teste incandescenti bianche al centro del bordo sinistro che corrono in alto e in basso separatamente (20f, partenza rapida swift,
+  frenata e collisione al centro del bordo destro con un lampo); il tubo di luce è fatto di quattro strati di tratto con bagliore (alone largo e morbido / alone medio / nucleo colorato / nucleo incandescente bianco),
+  senza filtri di sfocatura, economico e nitido; a formazione completata la linea del nucleo si riduce a un filo sottile e la luce della cornice si fonde nel bagliore rim del pannello
+- Accensione della pagina: solo dopo la chiusura della cornice la pagina emerge dal nero (16–30f), poi passa dal buio alla luce (24–84f smooth),
+  e contemporaneamente un velo scuro viola freddo si ritira dal bordo sinistro verso destra, e si legge come «il neon accende la pagina»
+- Posa dei componenti: **vera sospensione 3D** — pannello e componenti stanno in preserve-3d, i componenti con translateZ 120–170px,
+  sul pannello cade un'ombra morbida a sagoma della stessa forma (più alto = più grande, più sfocata, più pallida, spostata in basso a destra); la luminosità usa brightness sui nodi foglia,
+  senza applicare filter/opacity al genitore 3D (appiattirebbe il 3D). Ogni elemento cade in 24f con accelerazione + atterraggio morbido,
+  i punti di atterraggio 54→104f con stagger «barra laterale dall'alto verso il basso → area principale dall'alto verso il basso» (prima fitto poi rado), e si chiude ~20f dopo l'accensione
+- Sfondo: 5 strati di eco della stessa cornice in profondità (translateZ che arretra, ingrandimento strato per strato) formano un tunnel neon,
+  dopo la chiusura della cornice gli strati si «accendono» dal vicino al lontano (sfarfallio deterministico di avvio dei tubi fluorescenti); nel tratto finale prima si spengono quelli di mezzo e poi le due estremità (94–118f)
+- Camera: rotateY −30° → −12° (0–96f EASE.out con lunga decelerazione), nel tratto di hold ruota ancora lentissimo di 1.5°
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 框奔画 | 20f 两头对奔（swift） | 单头描画读作画图；>30f 观众等不及内容 |
-| 悬浮高度 | translateZ 120–170px、影随高度收敛 | 判例：高度过小+启动过早=影子不可感（v3 第 1 轮返工加大 1.7x 并延后） |
-| 贴落窗口 | 每件 24f；落点 54→104f，比点亮晚 ~20f 收尾 | 贴落先于点亮完＝黑屋子里落家具；滞后太多读作两段戏 |
-| 错峰 | 错开起点、下落重叠并行（EASE.out 分布，先密后疏） | 串行等待被裁（掉落节奏通用判例） |
-| 背景熄灭 | 中亮尾熄，每层 6f 闪烁熄灭、层间隔 7f | 不熄灭主角不突出；同帧全熄读作断电 |
-| 贴落粒度 | 卡/行级（品牌、4 项导航、问候、3 张数字卡、4 行任务） | 粒度越细越贵；元素越少每件越大越好读 |
+| Cornice in corsa | 20f, due teste che corrono incontro (swift) | Il tracciamento con una testa sola si legge come disegnare; >30f lo spettatore non vede l'ora del contenuto |
+| Altezza di sospensione | translateZ 120–170px, ombra che converge con l'altezza | Caso di riferimento: altezza troppo piccola + partenza troppo precoce = ombra non percepibile (v3, primo giro di rifacimento, ingrandita 1.7x e ritardata) |
+| Finestra di posa | 24f ciascuno; punti di atterraggio 54→104f, chiusura ~20f dopo l'accensione | Posa che finisce prima dell'accensione = mobili che cadono in una casa buia; troppo ritardo si legge come due scene |
+| Stagger | partenze sfalsate, cadute in parallelo sovrapposte (distribuzione EASE.out, prima fitto poi rado) | L'attesa in serie è stata scartata (caso di riferimento generale sul ritmo di caduta) |
+| Spegnimento dello sfondo | accesi al centro, spenti in coda, ogni strato 6f di sfarfallio fino allo spegnimento, 7f tra uno strato e l'altro | Senza spegnimento il protagonista non risalta; lo spegnimento totale nello stesso fotogramma si legge come blackout |
+| Granularità della posa | livello scheda/riga (marchio, 4 voci di navigazione, saluto, 3 schede numeriche, 4 righe di attività) | Più la granularità è fine più costa; meno elementi ci sono, più ciascuno è grande e leggibile meglio |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 悬空贴落=clickup 语言核心签名（已验证的口味信号），本卡
-  与 graze-face-tour 共用 FloatWrap 模式——影子不可感等于没做
-- 与 brand-frame-snap 分工：那张是品牌框咔哒定位的
-  节拍戏；本卡是框先行+内容贴落的登场仪式，框只是序幕
-- 衍生方向备忘：视角旋转变体（镜头左→右弧线旋转+同时贴落）
-  曾被裁"改改再看"（要求所有组件同时贴落），已收敛进 neon-frame-orbit-drop 卡
+## Insidie note
+- La demo è stata tarata e approvata su materiale in scala di grigi/segnaposto: i parametri sono un punto di partenza per la taratura e non una versione definitiva di produzione,
+  al primo uso reale vanno riverificati con il materiale vero
+- La posa in sospensione = firma centrale del linguaggio clickup (segnale di gusto già verificato), questa scheda
+  condivide con graze-face-tour il pattern FloatWrap — ombra non percepibile equivale a non averla fatta
+- Divisione dei compiti con brand-frame-snap: quella è
+  un gioco di ritmo del posizionamento a scatto della cornice di marca; questa scheda è una cerimonia di ingresso cornice in anticipo + contenuto che si posa, e la cornice è solo il prologo
+- Appunto su una direzione derivata: la variante con rotazione del punto di vista (camera con rotazione ad arco da sinistra a destra + posa simultanea)
+  è stata bocciata con «modifica e rivedi» (richiesta: tutti i componenti si posano insieme), ed è confluita nella scheda neon-frame-orbit-drop
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/neon-frame-forerun/
-（NeonFrameForerun.tsx）
-原片出处：clickup-30.mp4
+(NeonFrameForerun.tsx)
+Video originale: clickup-30.mp4

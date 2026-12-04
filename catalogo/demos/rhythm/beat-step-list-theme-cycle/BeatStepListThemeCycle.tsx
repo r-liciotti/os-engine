@@ -1,70 +1,70 @@
-// beat-step-list-theme-cycle（bear 22.3–24.6s）——三通道节拍器：形容词列表逐拍上移一行、
-// 视口中央固定胶囊"接住"新词并换色、整场底色同拍跟换；行 / 色 / 场锁同一个拍点。
+// beat-step-list-theme-cycle (bear 22.3–24.6s) — metronomo a tre canali: la lista di aggettivi sale di una riga a ogni battito,
+// la capsula fissa al centro del viewport «afferra» la parola nuova e cambia colore, il colore di fondo dell'intera scena cambia sullo stesso battito; riga / colore / scena bloccati sullo stesso punto di battito.
 //
-// 第二轮重设计（look = custom「五套深场换肤」·video-shotcraft 的主题预设片）：
-// - 版式改成一句话：左侧静止的细体「Make it」(132px / 300) + 右侧 960px 胶囊里的形容词 (132px)，
-//   读作"Make it modern → playful → expressive → BOLD → yours."，最后一拍落在口号上。
-// - 每个主题 = 胶囊色 + 场底色 + 胶囊上的字色 + **选中词的字体气质**（无衬线 / 圆体 / 衬线斜体 /
-//   全大写 Futura），一拍里同时跳——换肤读作"同一产品多种气质"，而不只是换颜色。
-// - 胶囊是一面"透镜"：胶囊外是统一的暗白无衬线列表，胶囊里是同一列表的裁切副本（深色字 + 主题字体），
-//   词越过胶囊边缘才换色换字体，跳变中不会出现"还没进胶囊就先变黑"的穿帮；胶囊宽度跟着选中词
-//   的实测字宽走（同一个 tInBeat 插值），不再是一条一半空着的长条。
-// - 场不是平涂：底色 + 胶囊同色相大光晕（跟同一时钟换色）+ 左上冷白主光 + 暗角 + 颗粒；
-//   列表按离视口中心的行距衰减透明度 / 字号 / 虚化（滚轮景深），拍头跳变带竖向运动模糊。
-// - 元素层的第四路回声：右上「THEME 03 / 05」计数、左下五枚色票，都挂同一个 beat 整数换态。
+// Seconda rimessa a punto (look = custom «cinque set di cambio d'aspetto su fondo scuro» · il filmato dei preset di tema di video-shotcraft):
+// - L'impaginazione diventa una frase: a sinistra «Make it» fermo in carattere sottile (132px / 300) + a destra l'aggettivo (132px) dentro una capsula da 960px,
+//   che si legge come "Make it modern → playful → expressive → BOLD → yours.", l'ultimo battito cade sullo slogan.
+// - Ogni tema = colore della capsula + colore di fondo della scena + colore del testo sulla capsula + **carattere della parola selezionata** (sans serif / arrotondato / serif corsivo /
+//   Futura tutto maiuscolo), che saltano tutti insieme in un battito — il cambio di aspetto si legge come «lo stesso prodotto con più caratteri» e non solo come un cambio di colore.
+// - La capsula è una «lente»: fuori dalla capsula c'è la lista uniforme in sans serif bianco spento, dentro la capsula una copia ritagliata della stessa lista (testo scuro + carattere del tema),
+//   la parola cambia colore e carattere solo quando supera il bordo della capsula, così durante il salto non si vede la sbavatura «diventa nera prima di entrare nella capsula»; la larghezza della capsula segue
+//   la larghezza misurata della parola selezionata (interpolata con lo stesso tInBeat), non è più una lunga striscia mezza vuota.
+// - La scena non è a tinta piatta: colore di fondo + grande alone della stessa tinta della capsula (cambia colore con lo stesso orologio) + luce principale bianco freddo in alto a sinistra + vignettatura + grana;
+//   la lista attenua opacità / corpo / sfocatura in base alla distanza in righe dal centro del viewport (profondità di campo da rotella), e il salto a inizio battito porta con sé un motion blur verticale.
+// - Quarta eco a livello di elemento: il contatore «THEME 03 / 05» in alto a destra e i cinque campioni di colore in basso a sinistra cambiano stato tutti sullo stesso intero di beat.
 //
-// 时间表（30fps，共 140f）：
-//   0–16    入场：「Make it」与列表由虚到实上浮，胶囊横向展开（snappy）
-//   16–30   铺垫静置（极缓推镜 1.0→1.03 全程），观众读清"这是个列表"
-//   30/48/66/84  四拍（BEAT_LEN 18f ≈ 100BPM）：拍头 6f 陡 ease-out 跳变 + squash，其余 12f 静置
-//   84–96   末拍余波：口号行「Your product, in motion.」逐词升起
-//   96–140  hold：停在 "Make it yours." 黄 / 深海军蓝的终态海报
+// Tabella dei tempi (30fps, in tutto 140f):
+//   0–16    ingresso: «Make it» e la lista salgono da sfocati a nitidi, la capsula si espande in orizzontale (snappy)
+//   16–30   preparazione ferma (lentissima spinta di camera 1.0→1.03 per tutto il tempo), lo spettatore capisce che «questa è una lista»
+//   30/48/66/84  quattro battiti (BEAT_LEN 18f ≈ 100BPM): salto con ease-out ripido nei primi 6f del battito + squash, gli altri 12f fermi
+//   84–96   coda dell'ultimo battito: la riga dello slogan «Your product, in motion.» sale parola per parola
+//   96–140  hold: si ferma sul poster finale "Make it yours." giallo / blu marino scuro
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame } from 'os-engine';
 import { FONT, Grain, SpeedBlur, Vignette, mix, ramp, velocity, EASE } from '../../_fixtures/Polish';
 import { SERIF, TextReveal, alpha } from '../../_fixtures/Look';
 import { PITCH, ShotcraftWordmark } from '../../_fixtures/Brand';
 
-export const BEAT_STEP_LIST_THEME_CYCLE_DURATION = 140; // 铺垫 30f + 4 拍 × 18f + 末拍后 hold 38f
+export const BEAT_STEP_LIST_THEME_CYCLE_DURATION = 140; // preparazione 30f + 4 battiti × 18f + hold 38f dopo l'ultimo battito
 
 const ROW_H = 176;
-const FS = 132; // 形容词字号
-const CY = 520; // 视口中心行（略高于画面中线，给底部色票 / 口号留位）
-// 上方垫两行、下方垫两行未选中词：起拍时 modern 在中心，末拍停在 yours. 下面仍有词垫着
+const FS = 132; // corpo degli aggettivi
+const CY = 520; // riga centrale del viewport (leggermente sopra la linea mediana dell'immagine, per lasciare spazio ai campioni di colore / allo slogan in basso)
+// due righe di parole non selezionate di cuscinetto sopra e due sotto: all'inizio modern è al centro, l'ultimo battito si ferma su yours. e sotto restano parole di cuscinetto
 const WORDS = ['minimal', 'clean', 'modern', 'playful', 'expressive', 'bold', 'yours.', 'timeless', 'quiet'];
 const START_IDX = 2; // modern
 
-// 拍点：~0.6s 一拍 = 18 帧
+// punto di battito: ~0.6s a battito = 18 fotogrammi
 const BEAT_LEN = 18;
 const FIRST_BEAT = 30;
 const N_BEATS = 4;
-const JUMP = 6; // 跳变窗：拍头 6f，其余 12f 完全静置
+const JUMP = 6; // finestra di salto: primi 6f del battito, gli altri 12f completamente fermi
 
-// 版式：「Make it」+ 胶囊整体按中位胶囊宽水平居中；胶囊宽度跟着选中词走（同一时钟插值）
+// impaginazione: «Make it» + capsula, nell'insieme centrati in orizzontale sulla larghezza mediana della capsula; la larghezza della capsula segue la parola selezionata (interpolata con lo stesso orologio)
 const PILL_H = 156;
-const PAD_L = 64; // 胶囊内左边距
-const PAD_R = 76; // 右边距略大（视觉居中：小写词右侧有字怀留白）
-const LEAD_W = 470; // 「Make it」占位宽
+const PAD_L = 64; // margine sinistro dentro la capsula
+const PAD_R = 76; // margine destro leggermente più grande (centratura ottica: a destra delle parole in minuscolo c'è lo spazio dell'asta)
+const LEAD_W = 470; // larghezza riservata a «Make it»
 const GAP = 34;
 const MID_PILL = 560;
 const LEFT = (1920 - (LEAD_W + GAP + MID_PILL)) / 2; // 428
 const PILL_X = LEFT + LEAD_W + GAP; // 932
-const WORD_X = PILL_X + PAD_L; // 胶囊内左对齐起点
-const MARGIN = 128; // 角落信息的安全边距
+const WORD_X = PILL_X + PAD_L; // punto di partenza dell'allineamento a sinistra dentro la capsula
+const MARGIN = 128; // margine di sicurezza per le informazioni d'angolo
 
-// 词的排版盒：整行高、左对齐、竖向居中（外层列表与胶囊透镜共用，保证两层逐像素重合）
+// box tipografico della parola: altezza di tutta la riga, allineata a sinistra, centrata in verticale (condiviso dalla lista esterna e dalla lente della capsula, per garantire che i due livelli coincidano pixel per pixel)
 const wordBox: React.CSSProperties = {
   position: 'absolute', top: 0, height: ROW_H, display: 'flex', alignItems: 'center',
   fontSize: FS, lineHeight: 1, letterSpacing: '-0.035em', whiteSpace: 'nowrap', transformOrigin: '0% 50%',
 };
 
-// 主题字体（系统字体栈，Chrome 里 ui-rounded 不生效，圆体用 Arial Rounded；缺字体时回落无衬线）
+// carattere del tema (stack di caratteri di sistema; in Chrome ui-rounded non funziona, l'arrotondato usa Arial Rounded; se il carattere manca si ripiega sul sans serif)
 const ROUNDED = `"Arial Rounded MT Bold", "SF Pro Rounded", ${FONT.sans}`;
 const GEOMETRIC = `Futura, "Avenir Next", ${FONT.sans}`;
 
-// ink = 选中词实测字宽（1080p 渲染帧量得，132px），胶囊宽 = ink + 左右边距
+// ink = larghezza misurata della parola selezionata (misurata su fotogrammi 1080p, 132px), larghezza capsula = ink + margini sinistro e destro
 type Theme = { name: string; pill: string; bg: string; ink: string; inkW: number; font: React.CSSProperties };
-// 起始态 + 四拍；相邻底色同明度不同色相（都 ≈ L6–9 的深场），胶囊色与底色是配好的深浅对
+// stato iniziale + quattro battiti; i fondi adiacenti hanno la stessa luminosità e tinta diversa (tutti fondi scuri ≈ L6–9), il colore della capsula e quello di fondo sono coppie chiaro-scuro abbinate
 const THEMES: Theme[] = [
   { name: 'Bone', pill: '#ece6da', bg: '#15120f', ink: '#17130f', inkW: 425, font: { fontFamily: FONT.sans, fontWeight: 700 } },
   { name: 'Tangerine', pill: '#ff8a3d', bg: '#1d0e17', ink: '#260e03', inkW: 384, font: { fontFamily: ROUNDED, fontWeight: 700, letterSpacing: '-0.03em' } },
@@ -73,7 +73,7 @@ const THEMES: Theme[] = [
   { name: 'Sun', pill: '#ffd43b', bg: '#0f1834', ink: '#1a1404', inkW: 352, font: { fontFamily: FONT.sans, fontWeight: 800 } },
 ];
 
-// 拍内跳变：陡 ease-out（指数 3.2），6 帧内完成
+// salto dentro il battito: ease-out ripido (esponente 3.2), completato in 6 fotogrammi
 const snap = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3.2);
 
 const hex = (a: string) => [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
@@ -86,13 +86,13 @@ const css = (c: number[], a = 1) => (a >= 1 ? `rgb(${c.join(',')})` : `rgba(${c.
 const lighten = (c: number[], k: number) => c.map((v) => Math.round(v + (255 - v) * k));
 const darken = (c: number[], k: number) => c.map((v) => Math.round(v * (1 - k)));
 
-// 一个时钟：已触发拍数 + 拍内进度（跳变只占拍头 JUMP 帧）——三通道全部从这里取值
+// un solo orologio: numero di battiti già scattati + progresso dentro il battito (il salto occupa solo i primi JUMP fotogrammi del battito) — tutti e tre i canali prendono i valori da qui
 const clock = (frame: number) => {
   const raw = (frame - FIRST_BEAT) / BEAT_LEN;
   const beat = Math.min(N_BEATS, Math.max(0, Math.floor(raw) + 1));
   const beatStart = FIRST_BEAT + (beat - 1) * BEAT_LEN;
   const tInBeat = beat === 0 ? 1 : snap((frame - beatStart) / JUMP);
-  const step = beat === 0 ? 0 : beat - 1 + tInBeat; // 连续步进量
+  const step = beat === 0 ? 0 : beat - 1 + tInBeat; // quantità di avanzamento continuo
   return { beat, tInBeat, step, sinceBeat: beat === 0 ? 99 : frame - beatStart };
 };
 
@@ -100,11 +100,11 @@ export const BeatStepListThemeCycle: React.FC = () => {
   const frame = useCurrentFrame();
   const { beat, tInBeat, step, sinceBeat } = clock(frame);
 
-  // 三通道 —— 1) 列表上移一行
+  // tre canali — 1) la lista sale di una riga
   const listY = -step * ROW_H;
-  const vy = velocity((f) => -clock(f).step * ROW_H, frame); // px/帧，喂运动模糊
+  const vy = velocity((f) => -clock(f).step * ROW_H, frame); // px/fotogramma, alimenta il motion blur
 
-  // 2) 胶囊 / 3) 场底色：同一个 tInBeat 逐通道 cross-mix
+  // 2) capsula / 3) colore di fondo della scena: lo stesso tInBeat, cross-mix canale per canale
   const prev = THEMES[Math.max(0, beat - 1)];
   const now = THEMES[beat];
   const mixT = beat === 0 ? 1 : tInBeat;
@@ -113,27 +113,27 @@ export const BeatStepListThemeCycle: React.FC = () => {
   const bgColor = css(bg);
   const pillW = mix(prev.inkW, now.inkW, mixT) + PAD_L + PAD_R;
 
-  // 胶囊落位 squash：竖向 1.14→0.96→1、横向反相 0.97→1.01→1（体积守恒感），随拍头 6f 走完
+  // squash all'atterraggio della capsula: verticale 1.14→0.96→1, orizzontale in controfase 0.97→1.01→1 (senso di volume conservato), completato nei primi 6f del battito
   const sy = beat === 0 ? 1 : interpolate(tInBeat, [0, 0.6, 1], [1.14, 0.96, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const sx = beat === 0 ? 1 : interpolate(tInBeat, [0, 0.6, 1], [0.97, 1.01, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  // 接住瞬间胶囊提亮 + 辉光涨一下，8f 指数收回
+  // nell'istante della presa la capsula si illumina + l'alone cresce per un attimo, rientro esponenziale in 8f
   const hit = beat === 0 ? 0 : Math.exp(-sinceBeat / 3.2);
 
-  // 入场（0–16f）：胶囊横向展开、文字由虚到实
+  // ingresso (0–16f): la capsula si espande in orizzontale, il testo passa da sfocato a nitido
   const open = ramp(frame, 2, 16, EASE.snappy);
   const listIn = ramp(frame, 4, 18, EASE.out);
 
-  // 全程极缓推镜（1.0→1.03，smooth 起止无速度突变）
+  // lentissima spinta di camera per tutto il tempo (1.0→1.03, smooth in partenza e arrivo, nessun salto di velocità)
   const cam = mix(1, 1.03, ramp(frame, 0, BEAT_STEP_LIST_THEME_CYCLE_DURATION, EASE.smooth));
 
-  const listPos = START_IDX + step; // 视口中心对应的连续行号
+  const listPos = START_IDX + step; // numero di riga continuo corrispondente al centro del viewport
 
-  // 末拍余波：口号逐词升起
+  // coda dell'ultimo battito: lo slogan sale parola per parola
   const LAST = FIRST_BEAT + (N_BEATS - 1) * BEAT_LEN;
 
   return (
     <AbsoluteFill style={{ background: bgColor, overflow: 'hidden', fontFamily: FONT.sans }}>
-      {/* 场：左上冷白主光 + 胶囊同色相大光晕（跟同一时钟换色） */}
+      {/* scena: luce principale bianco freddo in alto a sinistra + grande alone della stessa tinta della capsula (cambia colore con lo stesso orologio) */}
       <AbsoluteFill style={{
         background:
           `radial-gradient(ellipse 60% 70% at 62% ${(CY / 1080) * 100}%, ${css(pill, 0.2 + 0.06 * hit)} 0%, ${css(pill, 0.06)} 45%, ${css(pill, 0)} 75%),` +
@@ -141,14 +141,14 @@ export const BeatStepListThemeCycle: React.FC = () => {
       }} />
 
       <AbsoluteFill style={{ transform: `scale(${cam})`, transformOrigin: `${PILL_X}px ${CY}px` }}>
-        {/* 词列表（胶囊外层）：统一的暗白无衬线，按行距衰减；拍头跳变带竖向运动模糊，静置帧不挂滤镜 */}
+        {/* lista di parole (livello esterno alla capsula): sans serif uniforme bianco spento, attenuata in base alla distanza in righe; il salto a inizio battito porta un motion blur verticale, sui fotogrammi fermi non si monta alcun filtro */}
         <SpeedBlur vx={0} vy={vy} amount={0.16} max={9}>
           <div style={{
             position: 'absolute', left: 0, right: 0, top: CY - ROW_H / 2 - START_IDX * ROW_H,
             transform: `translateY(${(listY + (1 - listIn) * 40).toFixed(2)}px)`,
           }}>
             {WORDS.map((w, i) => {
-              const d = Math.abs(i - listPos); // 离视口中心几行（连续值）
+              const d = Math.abs(i - listPos); // a quante righe dal centro del viewport (valore continuo)
               const op = Math.max(0, 0.42 - 0.15 * Math.max(0, d - 1)) * listIn;
               const sc = 1 - Math.min(0.14, 0.05 * Math.max(0, d - 0.5));
               const blur = Math.max(0, d - 1.2) * 3.5 + (1 - listIn) * 10;
@@ -166,8 +166,8 @@ export const BeatStepListThemeCycle: React.FC = () => {
           </div>
         </SpeedBlur>
 
-        {/* 中央固定胶囊 = 透镜：列表在其下滚动，胶囊里是同一列表的裁切副本（深色字 + 该词的主题字体），
-            词越过胶囊边缘的那一刻才换字色 / 字体——视觉上"胶囊跳到下一行接住新词" */}
+        {/* capsula fissa al centro = lente: la lista scorre sotto di lei, dentro la capsula c'è una copia ritagliata della stessa lista (testo scuro + carattere del tema di quella parola),
+            la parola cambia colore / carattere solo nell'istante in cui supera il bordo della capsula — visivamente «la capsula salta alla riga successiva e afferra la parola nuova» */}
         <div style={{
           position: 'absolute', left: PILL_X, top: CY - PILL_H / 2, width: pillW, height: PILL_H,
           transformOrigin: '0% 50%', transform: `scale(${(sx * mix(0.55, 1, open)).toFixed(4)}, ${sy.toFixed(4)})`,
@@ -200,11 +200,11 @@ export const BeatStepListThemeCycle: React.FC = () => {
               })}
             </div>
           </SpeedBlur>
-          {/* 胶囊顶部受光：一条贴着上沿的柔高光，盖在字上让字"在胶囊里" */}
+          {/* luce sulla parte alta della capsula: un'ampia luce morbida attaccata al bordo superiore, sovrapposta al testo perché il testo sembri «dentro la capsula» */}
           <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: PILL_H * 0.45, background: 'linear-gradient(rgba(255,255,255,0.18), rgba(255,255,255,0))', pointerEvents: 'none' }} />
         </div>
 
-        {/* 「Make it」：静止的锚，细体 + 右对齐贴着胶囊 */}
+        {/* «Make it»: ancora ferma, carattere sottile + allineato a destra, attaccato alla capsula */}
         <div style={{
           position: 'absolute', left: LEFT, width: LEAD_W, top: CY - FS * 0.62, textAlign: 'right',
           fontSize: FS, fontWeight: 300, letterSpacing: '-0.035em', lineHeight: 1.2, color: 'rgba(255,255,255,0.94)',
@@ -214,11 +214,11 @@ export const BeatStepListThemeCycle: React.FC = () => {
         </div>
       </AbsoluteFill>
 
-      {/* 视口上下羽化：颜色跟 bgColor 实时同步，换场不穿帮 */}
+      {/* sfumatura sopra e sotto il viewport: il colore è sincronizzato in tempo reale con bgColor, al cambio di scena non si tradisce */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 300, background: `linear-gradient(${bgColor} 34%, ${css(bg, 0)})` }} />
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 330, background: `linear-gradient(${css(bg, 0)}, ${bgColor} 62%)` }} />
 
-      {/* 顶栏：品牌 + 主题计数（挂同一个整数拍，拍头 6f 竖向滚一格） */}
+      {/* barra superiore: marchio + contatore del tema (agganciato allo stesso intero di battito, nei primi 6f del battito scorre in verticale di una posizione) */}
       <div style={{ position: 'absolute', left: MARGIN, top: 96, opacity: ramp(frame, 0, 12, EASE.out) }}>
         <ShotcraftWordmark size={30} markScale={1.6} gap={14} tone="dark" />
       </div>
@@ -235,7 +235,7 @@ export const BeatStepListThemeCycle: React.FC = () => {
         <span style={{ fontFamily: FONT.mono, fontSize: 32, color: 'rgba(255,255,255,0.4)' }}>/ 05</span>
       </div>
 
-      {/* 左下：五枚色票，当前主题放大 + 描圈（整数拍换态，拍头 6f 弹到位） */}
+      {/* in basso a sinistra: cinque campioni di colore, il tema corrente ingrandito + cerchiato (cambio di stato a battito intero, nei primi 6f del battito rimbalza in posizione) */}
       <div style={{ position: 'absolute', left: MARGIN, top: 900, display: 'flex', alignItems: 'center', gap: 22 }}>
         {THEMES.map((t, k) => {
           const cur = k === beat;
@@ -255,7 +255,7 @@ export const BeatStepListThemeCycle: React.FC = () => {
         }}>{now.name}</span>
       </div>
 
-      {/* 末拍余波：口号逐词升起，右下对齐胶囊右沿 */}
+      {/* coda dell'ultimo battito: lo slogan sale parola per parola, allineato a destra con il bordo destro della capsula */}
       <div style={{
         position: 'absolute', right: MARGIN, top: 896, fontSize: 40, fontWeight: 500,
         color: 'rgba(255,255,255,0.72)', letterSpacing: '-0.015em', whiteSpace: 'nowrap',

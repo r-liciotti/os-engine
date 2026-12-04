@@ -1,49 +1,49 @@
 ---
 name: radial-wave
-一句话: 17×9 圆点阵列按到波源的欧氏距离错峰点亮，每点 scale 过冲到 1.5 再落回常亮，第一道波扫完后第二道亮蓝脉冲从外圈反向收拢回中心
-适用: 产品/品牌开场的"系统上电"一拍；也用作数据网格、节点地图、覆盖范围类叙事的建立镜头
-时长: 约 3.8s（114f@30fps）
-能量: 中高（起手爆发一次，波前过后转为常亮低能量底子）
+in breve: Una griglia di 17×9 punti si accende con stagger in base alla distanza euclidea dalla sorgente dell'onda, ogni punto fa overshoot di scale fino a 1.5 e poi torna allo stato sempre acceso; dopo che la prima onda ha finito di passare, una seconda onda di impulso blu brillante si richiude dal cerchio esterno verso il centro
+quando usarla: il momento «il sistema si accende» nelle aperture di prodotto/marca; usata anche come inquadratura di apertura per narrazioni su griglie di dati, mappe di nodi, copertura
+durata: circa 3.8s (114f@30fps)
+energia: medio-alta (un'esplosione alla partenza, poi dopo il fronte d'onda resta una base sempre accesa a bassa energia)
 ---
 
-## 意图
-把"很多点同时存在"这件静态事实，改写成"能量从一个源头扩散到全体"的动态事实。观众
-看到的不是一张点阵图，而是一次通电：中心先亮，亮度像水波推过去，走完之后整张阵列
-留在常亮态——为下一拍要放的内容铺好底。第二道反向波是回执，告诉观众这个系统会回应。
+## Intento
+Il fatto statico «molti punti esistono contemporaneamente» viene riscritto come fatto dinamico «l'energia si diffonde da un'unica sorgente a tutti». Lo spettatore
+non vede una griglia di punti, ma un'accensione: prima si illumina il centro, la luminosità si propaga come un'onda d'acqua e, al termine, l'intera griglia
+resta nello stato sempre acceso — preparando il terreno per il contenuto che verrà dopo. La seconda onda, inversa, è una conferma: dice allo spettatore che questo sistema risponde.
 
-## 动效核心
-- 阵列 17×9 共 153 点，dot 用百分比定位（`left:(c+0.5)/COLS`），因此改变行列数不需要
-  重算坐标；每点预存归一化距离 `dist = hypot(c-cx, r-cy) / maxD`（maxD = hypot(8,4)）
-- 第一道波：`seg(t, dist*0.35, dist*0.35+0.18, E.outCubic)`——起点由距离线性推迟（最外
-  圈延后 0.35），单点自己的行程恒定 0.18；波前是"起点错峰"而不是变速
-- 每点的 scale 不是简单 0→1，而是 `w1*(1+0.5*sin(w1*π))`：中途鼓到约 1.5 再收回 1，
-  正弦包络让过冲发生在行程正中而非落位时
-- 第二道波：`seg(t, 0.62+(1-dist)*0.25, +0.15)` 把偏移量反号（外圈先动），取
-  `sin(w2*π)` 做纯脉冲，叠加 0.8 的 scale 增量与 0.25 的透明度增量，走完不留状态
-- 脉冲峰值处（`pulse2 > 0.3`）硬切成 `#b9f2ff` 并挂 `0 0 12px #7fd8ff` 光晕——只有第二
-  道波带发光，第一道波全程是 `#6c8cff` 常色，两道波在视觉上不会混成一件事
+## Cuore del movimento
+- La griglia 17×9 ha 153 punti in tutto; i punti sono posizionati con percentuali (`left:(c+0.5)/COLS`), quindi cambiare il numero di righe e colonne non richiede di
+  ricalcolare le coordinate; di ogni punto si memorizza in anticipo la distanza normalizzata `dist = hypot(c-cx, r-cy) / maxD` (maxD = hypot(8,4))
+- Prima onda: `seg(t, dist*0.35, dist*0.35+0.18, E.outCubic)` — la partenza è ritardata linearmente dalla distanza (il cerchio più esterno
+  è ritardato di 0.35), la corsa di un singolo punto è costante, 0.18; il fronte d'onda è uno «stagger delle partenze» e non una variazione di velocità
+- Lo scale di ogni punto non è un semplice 0→1, ma `w1*(1+0.5*sin(w1*π))`: a metà corsa si gonfia fino a circa 1.5 e poi rientra a 1,
+  l'inviluppo sinusoidale fa avvenire l'overshoot al centro della corsa e non all'assestamento
+- Seconda onda: `seg(t, 0.62+(1-dist)*0.25, +0.15)` inverte il segno dello sfasamento (si muove prima il cerchio esterno), si prende
+  `sin(w2*π)` come impulso puro, si sovrappone un incremento di scale di 0.8 e un incremento di opacità di 0.25, e a fine corsa non lascia stato
+- Al picco dell'impulso (`pulse2 > 0.3`) si passa di netto a `#b9f2ff` con alone `0 0 12px #7fd8ff` — solo la seconda
+  onda ha bagliore, la prima onda è per tutto il tempo del colore fisso `#6c8cff`, quindi le due onde non si confondono visivamente in un'unica cosa
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 阵列规模 | COLS=17 / ROWS=9（153 点） | 点数决定波前的"分辨率"；<8 列时距离分档太粗，波读作三四圈同心环在跳 |
-| 波速系数 | `dist*0.35` | 这个 0.35 就是波速倒数：调大波走得慢、拖尾长；>0.5 时最外圈要等到全片过半才亮 |
-| 单点行程 | 0.18（≈21f） | 决定波前的厚度；<0.1 波前锐利像扫描线，>0.3 全场几乎同时亮，扩散感消失 |
-| 过冲幅度 | `1+0.5*sin(w1*π)` → 峰值 1.5 | 系数 0.5 是"弹一下"的量；去掉正弦项就是平淡的 0→1 淡入，>0.8 点会互相咬边 |
-| 第二道波 | 起点 `0.62+(1-dist)*0.25`，窗 0.15，幅度 0.8 | 0.62 是两波之间的呼吸；提前到 0.5 以下会和第一道波尾巴叠在一起读作一团乱闪 |
-| 常亮底 | `opacity = 0.25 + w1*0.5 + pulse2*0.25` | 0.25 是未点亮点的存在感；调到 0 则波前之外一片黑，阵列的"规模"交代不出来 |
-| 高亮阈值 | `pulse2 > 0.3` 切色 + 光晕 | 阈值越低发光段越长；这是硬切不是渐变，阈值贴近 0 时会看到明显的开关跳变 |
+| Dimensione della griglia | COLS=17 / ROWS=9 (153 punti) | Il numero di punti determina la «risoluzione» del fronte d'onda; con <8 colonne le fasce di distanza sono troppo grossolane e l'onda si legge come tre o quattro anelli concentrici che saltano |
+| Coefficiente di velocità dell'onda | `dist*0.35` | Questo 0.35 è l'inverso della velocità dell'onda: più grande, più l'onda va lenta e la coda è lunga; con >0.5 il cerchio più esterno deve aspettare oltre metà video per accendersi |
+| Corsa del singolo punto | 0.18 (≈21f) | Determina lo spessore del fronte d'onda; <0.1 il fronte è netto come una linea di scansione, >0.3 tutto il campo si accende quasi insieme e la sensazione di diffusione scompare |
+| Ampiezza dell'overshoot | `1+0.5*sin(w1*π)` → picco 1.5 | Il coefficiente 0.5 è la quantità di «un rimbalzo»; togliendo il termine seno resta una piatta dissolvenza 0→1, con >0.8 i punti si mordono i bordi a vicenda |
+| Seconda onda | partenza `0.62+(1-dist)*0.25`, finestra 0.15, ampiezza 0.8 | 0.62 è il respiro tra le due onde; anticipandolo sotto 0.5 si sovrappone alla coda della prima onda e si legge come un lampeggiamento confuso |
+| Base sempre accesa | `opacity = 0.25 + w1*0.5 + pulse2*0.25` | 0.25 è la presenza dei punti non accesi; portandolo a 0 fuori dal fronte d'onda è tutto nero e non si riesce a comunicare la «scala» della griglia |
+| Soglia di evidenziazione | `pulse2 > 0.3` cambio di colore + alone | Più la soglia è bassa, più è lungo il tratto di bagliore; è un cambio netto e non un gradiente, con la soglia vicina a 0 si vede un evidente salto on/off |
 
-## 已知坑
-- 波源写死在几何中心（`cx=(COLS-1)/2, cy=(ROWS-1)/2`）。要改成从角落或某个"节点"起波，
-  必须同时改 cx/cy 与 maxD，否则归一化距离 >1，最外圈的起点会被推到 t=1 之外永不点亮
-- 末帧不完全静止：中心点（dist=0）的第二道波窗是 0.87→1.02，t=1 时才走到 87%，
-  `pulse2≈0.41` 仍在高亮。要做循环或干净收尾，得把第二道波起点压到 0.85 以内
-- dot 的 `width:10px` 与 `margin:-5px` 是绑定的一对（靠负 margin 居中），改点径必须同步改
-  margin，否则整阵列会朝右下偏半个点径
-- 颜色只有两档（常色 `#6c8cff` / 峰值 `#b9f2ff`），换品牌色要改这两处加光晕色共三处；
-  背景 `#0a0b10` 是发光的前提，白底上这套亮度脉冲基本看不见
+## Insidie note
+- La sorgente dell'onda è scritta fissa al centro geometrico (`cx=(COLS-1)/2, cy=(ROWS-1)/2`). Per far partire l'onda da un angolo o da un certo «nodo»,
+  bisogna cambiare insieme cx/cy e maxD, altrimenti la distanza normalizzata è >1 e la partenza del cerchio più esterno viene spinta oltre t=1 e non si accende mai
+- L'ultimo fotogramma non è completamente fermo: la finestra della seconda onda del punto centrale (dist=0) è 0.87→1.02, a t=1 è arrivata solo all'87%,
+  e `pulse2≈0.41` è ancora in evidenza. Per fare un loop o una chiusura pulita bisogna comprimere la partenza della seconda onda entro 0.85
+- `width:10px` e `margin:-5px` del dot sono una coppia vincolata (centrato con margin negativo), cambiando il diametro del punto bisogna cambiare in parallelo il
+  margin, altrimenti l'intera griglia si sposta in basso a destra di mezzo diametro
+- I colori sono solo due livelli (colore fisso `#6c8cff` / picco `#b9f2ff`); per cambiare il colore di marca vanno cambiati questi due più il colore dell'alone, in tutto tre punti;
+  lo sfondo `#0a0b10` è la premessa del bagliore, su fondo bianco questo impulso di luminosità è praticamente invisibile
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/radial-wave/
-（RadialWave.tsx）
+(RadialWave.tsx)

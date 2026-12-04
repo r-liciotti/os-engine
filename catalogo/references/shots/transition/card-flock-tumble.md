@@ -1,63 +1,41 @@
 ---
 name: card-flock-tumble
-一句话: 三张 UI 页卡从侧棱薄边 3D 翻飞成阶梯站定（全程清晰、样条连续丝滑），站定后保持慢转不停，快速收束吸入中心，炸出单个湍流烟雾环扩散，巨字横贯收场
-适用: 能量高潮段（功能页群→品牌口号的爆点转场）；霓虹/极光暗场调性；"多页面能力"收束成一句话的段落
-时长: 翻飞 ~1.5s + 慢转展示 ~0.3s + 收束 0.3s + 烟环+巨字 ~2s；全段 4.5s
-能量: 极高（全片能量顶点用）
+in breve: tre card di pagine UI volano in 3D dal bordo laterale sottile fino a fermarsi a scalinata (sempre nitide, sulla spline continua, fluidissime); da ferme continuano a ruotare lentamente senza fermarsi, poi si raccolgono rapidamente risucchiate al centro, fanno esplodere un singolo anello di fumo turbolento che si espande, e chiude una scritta gigante che attraversa lo schermo
+quando usarla: segmento di picco d'energia (transizione esplosiva dal gruppo di pagine funzione allo slogan del brand); tono da campo scuro neon/aurora; passaggio in cui le «capacità multi-pagina» si condensano in una sola frase
+durata: volo ~1.5s + rotazione lenta in mostra ~0.3s + raccolta 0.3s + anello di fumo + scritta gigante ~2s; segmento intero 4.5s
+energia: altissima (da usare come vertice di energia di tutto il video)
 ---
 
-## 意图
-三张页卡像被甩出的扑克在 3D 空间翻飞列队，站定亮相后被瞬间
-吸入中心，炸出一圈烟雾环，品牌巨字穿环而出——"能力展示→能量
-坍缩→口号爆发"一气呵成。命门有三：**丝滑**（侧棱→翻飞→站定
-一条 Catmull-Rom 样条导数连续，分段插值的顿挫会被读出来）、
-**不许停**（站定后保持低角速度慢转到收束，静止段被裁"不要停住，
-保持旋转"——高潮段没有静帧）、**全程清晰**（motion blur/景深糊
-全删，被裁"不要加模糊效果"）。
+## Intento
+Tre card di pagina volano in 3D come carte da gioco lanciate e si mettono in fila, si presentano da ferme e poi vengono risucchiate in un istante al centro, facendo esplodere un anello di fumo; la scritta gigante del brand esce attraverso l'anello — «mostra delle capacità → collasso di energia → esplosione dello slogan» in un unico respiro. Tre punti decisivi: **fluidità** (bordo laterale → volo → posizione finale su una sola spline Catmull-Rom con derivata continua; gli scatti di un'interpolazione a tratti vengono notati), **non fermarsi mai** (da ferme le card mantengono una rotazione lenta a bassa velocità angolare fino alla raccolta; un tratto statico è stato bocciato con «non fermarti, continua a ruotare» — nel segmento di picco non ci sono fermo immagine), **nitidezza totale** (motion blur/sfocatura di profondità eliminati del tutto, bocciati con «non aggiungere effetti di sfocatura»).
 
-## 动效核心
-- 翻飞：三卡各自 k0（近 90° 侧棱薄边）→k1（翻飞中段）→k2（阶梯
-  站定）Catmull-Rom 样条，Easing.out(cubic) 驱动，~44f
-- 站定慢转：idle 漂移 ry +0.34°/f、rx -0.1°/f、rz +0.05°/f（14f
-  平方缓入避免与样条衔接顿挫），到收束时刻不停
-- 收束：10f Easing.in(quad) 从慢转姿态直接加速吸入中心缩小，
-  透明度前 60% 满格（"吸入"运动要清晰可读）
-- 闪核：吸入到点同一帧（70f）中心一团白热核 + 全屏 12% 微曝，6f
-  指数衰减，环从闪核里长出——补上收束与巨字之间的能量断档；只用
-  径向光，不画几何描边环、不加粒子（两者都在判例里被裁过）
-- 烟雾环：**单个**（多圈被裁），feTurbulence 三组位移（絮边/亮斑/
-  暗斑）+ 顶部奶桃 → 粉 → 紫渐变（aurora 色带），screen 叠加——破碎絮边、
-  明暗斑块、减速外扩缓慢长大、衰减极慢驻留，中心无水面光；粒子零残留
-- 巨字：收束后 4f（74f）就"砸"进来——14f snappy 从 1.22 缩到 1、字距
-  由 +0.06em 收到 −0.025em，之后极缓长大不停；实心白热芯→淡紫竖向
-  渐变填充 + 粉紫双层泛光（落地瞬间更亮再回落），282px 斜体横贯约 80%
-  画宽；环心内上方眉题（demo：video-shotcraft 标志描出 + 小写字标）、
-  下方 44px 标语（品牌短句）错峰升起，尾帧是发布海报
-- 背景：两行 300px 单色淡紫描边字墙反向缓移 + 卡后一团极光主光托起
-  卡片群；收束时字墙随吸入向心收缩淡出。卡片群与收束点、环心、巨字
-  共用一个中心（画面中心下移 30px）
+## Cuore del movimento
+- Volo: ciascuna delle tre card segue una spline Catmull-Rom k0 (bordo sottile vicino a 90°) → k1 (metà del volo) → k2 (posizione finale a scalinata), guidata da Easing.out(cubic), ~44f
+- Rotazione lenta da ferme: deriva idle ry +0.34°/f, rx -0.1°/f, rz +0.05°/f (ingresso con quadrato su 14f per evitare lo scatto nel raccordo con la spline), che non si ferma fino all'istante della raccolta
+- Raccolta: 10f con Easing.in(quad), dalla posa di rotazione lenta accelera direttamente verso il centro rimpicciolendosi, con opacità piena per il primo 60% (il movimento di «risucchio» deve essere chiaramente leggibile)
+- Nucleo di flash: nello stesso fotogramma in cui il risucchio arriva al punto (70f), un grumo bianco incandescente al centro + una micro-sovraesposizione del 12% su tutto lo schermo, con decadimento esponenziale in 6f, e l'anello nasce dal flash — riempie il vuoto di energia tra la raccolta e la scritta gigante; solo luce radiale, nessun anello geometrico a contorno e nessuna particella (entrambi sono stati bocciati nei casi di riferimento)
+- Anello di fumo: **uno solo** (più anelli sono stati bocciati), feTurbulence con tre gruppi di spostamento (bordo sfilacciato / macchie chiare / macchie scure) + gradiente dall'alto crema-pesca → rosa → viola (banda aurora), sovrapposto in screen — bordo sfilacciato rotto, chiazze chiare e scure, espansione che rallenta e cresce lentamente, decadimento lentissimo con lunga permanenza, nessuna luce da superficie d'acqua al centro; zero residui di particelle
+- Scritta gigante: 4f dopo la raccolta (74f) «piomba» dentro — 14f snappy da 1.22 a 1, la spaziatura delle lettere si stringe da +0.06em a −0.025em, poi cresce lentissimo senza fermarsi; riempimento con gradiente verticale dal nucleo pieno bianco incandescente al lilla tenue + doppio bagliore rosa-viola (più luminoso nell'istante dell'atterraggio, poi cala), 282px in corsivo che attraversa circa l'80% della larghezza dell'immagine; il sopratitolo dentro il centro dell'anello in alto (demo: il logo video-shotcraft tracciato + marchio in minuscolo) e la frase da 44px sotto (breve frase del brand) salgono sfalsati, e l'ultimo fotogramma è il poster di pubblicazione
+- Sfondo: due righe di muro di lettere da 300px a contorno lilla monocromatico che scorrono lentamente in direzione opposta + una luce principale aurora dietro le card che sostiene il gruppo di card; durante la raccolta il muro di lettere si contrae verso il centro con il risucchio e sfuma. Il gruppo di card, il punto di raccolta, il centro dell'anello e la scritta gigante condividono lo stesso centro (centro dell'immagine spostato in basso di 30px)
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 三卡间距/大小 | 大幅重叠成一叠阶梯、scale 1.6–1.74 | 两轮加码判例："再靠近一些，再大些"——阶梯要读作一组不是三张 |
-| 站定慢转 | ry ~0.34°/f 连续 | **不许静止**（判例）；>1°/f 读作还没站定 |
-| 收束时长 | 10f ease-in | 22f 版被裁"要快"；透明度早退=吸入不可读（返工判例） |
-| 烟雾环 | 单圈、湍流絮边、衰减极慢 | 多圈被裁；平滑霓虹圈/粒子版被裁——对照原片密帧做湍流质感 |
-| 模糊 | 全程零 blur | 翻飞/收束加 blur 均被裁 |
-| 样条 | 一条 Catmull-Rom 贯穿 | 分段 lerp 有速度台阶，"丝滑流畅"是裁决原话 |
-| 巨字入场 | 收束到点后 4f、14f snappy 1.22→1 + 字距收拢 | 原版等 14f 才出字，中间一段只有小环的黑场，高潮断气；慢放大（0.7→1 / 34f）读作淡入而不是砸 |
-| 闪核 | 径向白热核 + 全屏 12% 微曝，6f 衰减 | 去掉后环像凭空冒出；加描边亮环立刻廉价（判例同烟雾环） |
+| Distanza/dimensione delle tre card | fortemente sovrapposte in una pila a scalinata, scale 1.6–1.74 | Caso di riferimento di due giri di rilancio: «avvicinale ancora, ingrandiscile ancora» — la scalinata deve leggersi come un gruppo, non come tre card |
+| Rotazione lenta da ferme | ry ~0.34°/f continuo | **Non devono stare ferme** (caso di riferimento); >1°/f si legge come non ancora ferme |
+| Durata della raccolta | 10f ease-in | La versione da 22f è stata bocciata con «deve essere veloce»; l'uscita anticipata dell'opacità = risucchio illeggibile (caso di riferimento di rifacimento) |
+| Anello di fumo | un solo anello, bordo turbolento sfilacciato, decadimento lentissimo | Più anelli sono stati bocciati; la versione con anello neon liscio/particelle è stata bocciata — ricreare la texture turbolenta confrontandosi con i fotogrammi fitti del video originale |
+| Sfocatura | zero blur per tutta la durata | Aggiungere blur al volo/alla raccolta è stato bocciato in entrambi i casi |
+| Spline | una sola Catmull-Rom per tutto il percorso | Il lerp a tratti ha gradini di velocità; «fluido e scorrevole» è la parola testuale del verdetto |
+| Ingresso della scritta gigante | 4f dopo che la raccolta arriva al punto, 14f snappy 1.22→1 + spaziatura che si stringe | La versione originale aspettava 14f prima di far comparire la scritta, e nel mezzo c'era solo un nero con un piccolo anello, il picco restava senza fiato; un ingrandimento lento (0.7→1 / 34f) si legge come dissolvenza, non come un colpo |
+| Nucleo di flash | nucleo bianco incandescente radiale + micro-sovraesposizione 12% su tutto lo schermo, decadimento in 6f | Senza di esso l'anello sembra comparire dal nulla; aggiungere un anello luminoso a contorno lo rende subito dozzinale (caso di riferimento identico a quello dell'anello di fumo) |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 烟雾环质感判例：干净图形环（描边圆/同心波）三轮被裁，最终版
-  feTurbulence 湍流絮边对照原片密帧逐格校——"要一样"；残余差距
-  是噪声场静态（整体旋转+长大），无逐帧湍流滚动，极近看流动感弱
-- 烟雾环是能量坍缩的余波，不是庆祝打击点——禁加粒子礼花
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza della taratura, non la versione definitiva sul campo; al primo uso reale vanno riverificati con materiale vero
+- Caso di riferimento sulla texture dell'anello di fumo: gli anelli grafici puliti (cerchio a contorno/onde concentriche) sono stati bocciati per tre giri; la versione finale, con il bordo sfilacciato turbolento di feTurbulence, è stata tarata fotogramma per fotogramma sui fotogrammi fitti del video originale — «deve essere uguale»; il divario residuo è che il campo di rumore è statico (rotazione complessiva + crescita), senza scorrimento turbolento fotogramma per fotogramma, e a guardare molto da vicino il senso di flusso è debole
+- L'anello di fumo è l'onda lunga del collasso di energia, non un punto di colpo celebrativo — è vietato aggiungere particelle da coriandoli
 
-## 参考实现
+## Implementazione di riferimento
 demos/transition/card-flock-tumble/
-（CardFlockTumble.tsx）
-原片出处：clickup-30.mp4
+(CardFlockTumble.tsx)
+Video originale: clickup-30.mp4

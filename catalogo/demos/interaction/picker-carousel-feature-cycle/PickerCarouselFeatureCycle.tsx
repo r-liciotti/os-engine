@@ -1,13 +1,13 @@
-// picker-carousel-feature-cycle — Picker Carousel 功能名吸附轮播（motion-lab 定稿转原生 Remotion）
-// 移动端风竖向选择器：焦点药丸不动、内容穿过它，每项停靠 0.45s 且带明显 outQuint
-// 减速吸附 + 4–5 帧静止；按到中心距离分层控制 opacity/字号/灰度，落定时药丸做
-// scaleY 1→1.06→1 极轻呼吸，左外侧固定方形 AI 徽标。
-// 设计坐标 480×270（DesignStage 等比放大），参数表数值以此坐标系标定。
-// 质感升级：纸面底加一处柔和顶光 + 极弱暗角颗粒；unicode 杂牌符号换成同一套 1.5 描边线性图标
-// （焦点行图标用唯一强调色）；药丸补顶沿内高光 + 两层软影；走位快段给列表纵向速度拖影
-// （吸附减速段自动归零）；AI 徽标改深色渐变 + 内高光 + 小星芒。时间轴与参数表数值不变。
-// 品牌轮：7 条占位功能名换成 video-shotcraft 的真实功能（镜头配方卡 → 实拍 → 运镜 → 踩点 → 音效 →
-// 工作台 → 渲染），图标同套重画；左侧 "AI" 徽标换成深底 app 图标里的「镜刻」标志。
+// picker-carousel-feature-cycle — Picker Carousel, carosello ad aggancio dei nomi di funzione (versione definitiva di motion-lab portata in Remotion nativo)
+// Selettore verticale in stile mobile: la pillola di focus resta ferma e il contenuto le scorre attraverso, ogni voce sosta 0.45s con una decelerazione outQuint ben visibile
+// per l'aggancio + 4–5 fotogrammi di quiete; opacity/dimensione del testo/grigio controllati a livelli in base alla distanza dal centro, all'assestamento la pillola fa un
+// respiro leggerissimo di scaleY 1→1.06→1, a sinistra all'esterno un badge AI quadrato fisso.
+// Coordinate di progetto 480×270 (DesignStage ingrandisce in proporzione), i valori della tabella dei parametri sono tarati su questo sistema di coordinate.
+// Miglioramento della resa: al fondo di carta si aggiunge una luce dall'alto morbida + una vignettatura debolissima con grana; i simboli unicode di marche varie sono sostituiti da un unico set di icone lineari con tratto 1.5
+// (l'icona della riga di focus usa l'unico colore d'accento); la pillola ha un highlight interno sul bordo superiore + due strati di ombra morbida; nei tratti veloci di movimento la lista ha una scia di velocità verticale
+// (azzerata automaticamente nel tratto di decelerazione dell'aggancio); il badge AI diventa gradiente scuro + highlight interno + una piccola scintilla. Asse dei tempi e valori della tabella dei parametri invariati.
+// Giro di marca: i 7 nomi di funzione segnaposto sostituiti con le vere funzioni di video-shotcraft (schede di ricetta d'inquadratura → ripresa reale → movimenti di camera → sincronizzazione sul beat → effetti sonori →
+// banco di lavoro → render), icone ridisegnate nello stesso set; il badge "AI" a sinistra sostituito dal logo «Jingke» nell'icona dell'app a fondo scuro.
 import React from 'react';
 import { DesignStage, E, lerp, seg, useT } from '../../_fixtures/Motion';
 import { FONT, Grain, SpeedBlur, Vignette } from '../../_fixtures/Polish';
@@ -18,7 +18,7 @@ export const PICKER_CAROUSEL_FEATURE_CYCLE_DURATION = 108; // 3600ms @30fps
 const PAPER = '#F3F3F1';
 const INK = '#111113';
 const MID = '#8A8A8F';
-const ROW_H = 34; // 单行高度
+const ROW_H = 34; // altezza di una singola riga
 const ITEMS = [
   'Shot recipe cards',
   'Real page captures',
@@ -29,7 +29,7 @@ const ITEMS = [
   'Remotion render',
 ];
 const ACCENT = '#5b63d3';
-// 16 网格线性图标（与 ITEMS 一一对应）：配方卡 / 截图取景 / 摄影机 / 节拍 / 扬声器 / 调参滑杆 / 渲染播放
+// 16 icone lineari su griglia (in corrispondenza biunivoca con ITEMS): scheda di ricetta / cattura di screenshot / cinepresa / beat / altoparlante / slider di regolazione / riproduzione di render
 const ICONS: string[][] = [
   ['M4 2.5h8c.55 0 1 .45 1 1v9c0 .55-.45 1-1 1H4c-.55 0-1-.45-1-1v-9c0-.55.45-1 1-1z', 'M5.75 5.75h4.5', 'M5.75 8h4.5', 'M5.75 10.25h2.5'],
   ['M2.5 5.5v-3h3', 'M10.5 2.5h3v3', 'M13.5 10.5v3h-3', 'M5.5 13.5h-3v-3', 'M5.5 6h5v4h-5z'],
@@ -46,19 +46,19 @@ const Icon: React.FC<{ d: string[]; color: string }> = ({ d, color }) => (
     ))}
   </svg>
 );
-const STEPS = 5; // 五次吸附推进
-const HOLD = 5 / 14; // 每步末段静止占比（≈4–5 帧不动）
+const STEPS = 5; // cinque agganci in successione
+const HOLD = 5 / 14; // quota di quiete alla fine di ogni passo (≈4–5 fotogrammi fermi)
 
 export const PickerCarouselFeatureCycle: React.FC = () => {
   const t = useT();
 
-  // 主时间轴：t∈[0.05,0.95] 均分 5 步；步内前 (1-HOLD) 用 outQuint 吸附，末段静止
+  // asse dei tempi principale: t∈[0.05,0.95] diviso in 5 passi uguali; nella parte iniziale (1-HOLD) del passo aggancio con outQuint, nella parte finale quiete
   const g = seg(t, 0.05, 0.95) * STEPS;
   const step = Math.min(STEPS - 1, Math.floor(g));
   const local = Math.min(1, g - step);
   const mv = E.outQuint(Math.min(1, local / (1 - HOLD)));
   const pos = step + mv;
-  // 列表纵向速度（设计 px/帧）：走位快段给一点竖向拖影，减速吸附与静止段自动归零
+  // velocità verticale della lista (px di progetto/fotogramma): nei tratti veloci di movimento un po' di scia verticale, nei tratti di decelerazione dell'aggancio e di quiete si azzera da sola
   const posAt = (tt: number) => {
     const gg = seg(tt, 0.05, 0.95) * STEPS;
     const st = Math.min(STEPS - 1, Math.floor(gg));
@@ -68,13 +68,13 @@ export const PickerCarouselFeatureCycle: React.FC = () => {
   const dt = 0.5 / (PICKER_CAROUSEL_FEATURE_CYCLE_DURATION - 1);
   const vy = -(posAt(t + dt) - posAt(t - dt)) * ROW_H;
 
-  // 落定呼吸：吸附完成进入 HOLD 后，药丸 scaleY 1→1.06→1 极轻脉冲
+  // respiro all'assestamento: quando l'aggancio è completo ed entra in HOLD, la pillola ha una pulsazione leggerissima di scaleY 1→1.06→1
   const land = Math.max(0, (local - (1 - HOLD)) / HOLD);
   const breath = land > 0 ? Math.sin(Math.min(1, land / 0.6) * Math.PI) * 0.06 : 0;
 
   return (
     <DesignStage bg={PAPER} raster="zoom">
-      {/* 纸面底 —— 与原采集页 paper() 容器一致 */}
+      {/* fondo di carta — coerente con il contenitore paper() della pagina di acquisizione originale */}
       <div
         style={{
           position: 'absolute',
@@ -84,7 +84,7 @@ export const PickerCarouselFeatureCycle: React.FC = () => {
           fontFamily: FONT.sans,
         }}
       >
-        {/* 药丸身后的一抹落地光：把"焦点行"从纸面上托起来（只在中心一处） */}
+        {/* un'impronta di luce di atterraggio dietro la pillola: solleva la «riga di focus» dalla carta (in un solo punto, al centro) */}
         <div
           style={{
             position: 'absolute',
@@ -96,7 +96,7 @@ export const PickerCarouselFeatureCycle: React.FC = () => {
             opacity: seg(t, 0, 0.05),
           }}
         />
-        {/* 选择器视口：300×(34×5) 居中，整体在开头 5% 内淡入 */}
+        {/* viewport del selettore: 300×(34×5) al centro, nel primo 5% compare in dissolvenza nel suo insieme */}
         <div
           style={{
             position: 'absolute',
@@ -107,13 +107,13 @@ export const PickerCarouselFeatureCycle: React.FC = () => {
             transform: 'translate(-50%,-50%)',
             overflow: 'hidden',
             opacity: seg(t, 0, 0.05),
-            // 上下各 26% 渐隐：改用 alpha 遮罩（不再叠纸色色块），底色是渐变也不会露出边界带
+            // dissolvenza del 26% sopra e sotto: si usa una maschera alpha (non si sovrappongono più blocchi del colore della carta), anche se lo sfondo è un gradiente non compaiono bande di confine
             WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 26%, #000 74%, transparent 100%)',
             maskImage: 'linear-gradient(180deg, transparent 0%, #000 26%, #000 74%, transparent 100%)',
           }}
         >
-          {/* 焦点药丸：位置不动，仅落定时 scaleY 呼吸。
-              原采集页是 content-box，带 1px 边框需显式声明，否则高度差 2px */}
+          {/* pillola di focus: la posizione non si muove, solo all'assestamento respira in scaleY.
+              la pagina di acquisizione originale è content-box, con il bordo da 1px va dichiarato esplicitamente, altrimenti l'altezza differisce di 2px */}
           <div
             style={{
               position: 'absolute',
@@ -125,12 +125,12 @@ export const PickerCarouselFeatureCycle: React.FC = () => {
               borderRadius: 999,
               background: 'linear-gradient(180deg, #ffffff 0%, #fbfbfa 100%)',
               border: '1px solid #E3E3E6',
-              // 顶沿内高光 + 近地实影 + 远地虚影（主光在上）
+              // highlight interno sul bordo superiore + ombra nitida vicina al suolo + ombra sfumata lontana dal suolo (luce principale dall'alto)
               boxShadow: 'inset 0 1px 0 rgba(255,255,255,1), 0 0.5px 1px rgba(16,18,24,.06), 0 3px 9px -2px rgba(16,18,24,.09), 0 10px 22px -10px rgba(16,18,24,.12)',
               transform: `scaleY(${1 + breath})`,
             }}
           />
-          {/* 内容列：整列 translateY 穿过焦点药丸；快段带纵向速度拖影 */}
+          {/* colonna del contenuto: l'intera colonna con translateY attraversa la pillola di focus; nei tratti veloci porta una scia di velocità verticale */}
           <SpeedBlur vx={0} vy={vy} amount={0.06} max={0.8}>
           <div
             style={{
@@ -142,7 +142,7 @@ export const PickerCarouselFeatureCycle: React.FC = () => {
             }}
           >
             {ITEMS.map((txt, i) => {
-              // 按到中心距离分层：透明度两段线性、字号 17→14、颜色三档灰度
+              // livelli in base alla distanza dal centro: trasparenza lineare in due tratti, dimensione del testo 17→14, colore a tre gradazioni di grigio
               const d = Math.abs(i - pos);
               const k2 = Math.min(2, d);
               const o = k2 <= 1 ? lerp(k2, 1, 0.55) : lerp(k2 - 1, 0.55, 0.18);
@@ -163,7 +163,7 @@ export const PickerCarouselFeatureCycle: React.FC = () => {
                     opacity: o,
                   }}
                 >
-                  {/* 图标仅在贴近焦点时浮现（d<0.625 内可见），焦点行用唯一强调色 */}
+                  {/* l'icona emerge solo vicino al focus (visibile entro d<0.625), la riga di focus usa l'unico colore d'accento */}
                   <span style={{ opacity: Math.max(0, 1 - d * 1.6), marginTop: 0.5 }}>
                     <Icon d={ICONS[i]} color={ACCENT} />
                   </span>
@@ -174,7 +174,7 @@ export const PickerCarouselFeatureCycle: React.FC = () => {
           </div>
           </SpeedBlur>
         </div>
-        {/* 左外侧固定 app 图标：深色方形圆角里放 video-shotcraft「镜刻」标志（反白版），开头略滞后淡入 */}
+        {/* icona dell'app fissa a sinistra all'esterno: dentro un quadrato scuro con angoli arrotondati il logo «Jingke» di video-shotcraft (versione bianco su scuro), compare in dissolvenza con un leggero ritardo all'inizio */}
         <div
           style={{
             position: 'absolute',

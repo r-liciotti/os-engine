@@ -1,51 +1,46 @@
 ---
 name: chip-grid-single-select-blackout
-一句话: 五个选项 chip 以 3+2 居中排布逐个淡入；选中帧先插一帧灰色按压块，紧接数帧内底色变墨黑、文字变白并做 1→1.04→1 极轻回弹，其余 chip 淡到 18% 但位置锁死；随后余项归零，黑 chip 上移收窄，下方升起结算价格
-适用: 单选/套餐/档位选择的交互演示；"选了它之后会怎样"的因果镜头；价格/参数结算类链路
-时长: 约5.5s（165f@30fps）
-能量: 中低（唯一的爆点是那一帧灰闪，其余都在收）
+in breve: cinque chip di opzione compaiono in dissolvenza uno alla volta, disposti 3+2 al centro; nel fotogramma della selezione si inserisce prima un fotogramma di blocco di pressione grigio, poi in pochi fotogrammi lo sfondo diventa nero inchiostro, il testo diventa bianco e il chip fa un rimbalzo leggerissimo 1→1.04→1, mentre gli altri chip sfumano al 18% ma con la posizione bloccata; poi le opzioni restanti vanno a zero, il chip nero sale restringendosi e sotto sale il prezzo di riepilogo
+quando usarla: dimostrazioni interattive di scelta singola / piano / livello; inquadrature causali del tipo «cosa succede dopo che l'ho scelto»; catene di calcolo di prezzo/parametri
+durata: circa 5.5s (165f@30fps)
+energia: medio-bassa (l'unico picco è quel fotogramma di lampo grigio, tutto il resto è un ritirarsi)
 ---
 
-## 意图
-一帧灰闪 + 三帧反黑，是把真实 UI 的 `:active → :selected` 两级状态
-拆开演。观众看到的是"手指按下"再"系统确认"，而不是一次渐变。其余
-chip 降到 18% 而**位置绝不移动**：一旦重排，观众会以为页面刷新了，
-"单选"的语义就丢了。
+## Intento
+Un fotogramma di lampo grigio + tre fotogrammi di inversione al nero significano separare in scena i due stati di una UI reale, `:active → :selected`. Lo spettatore vede «il dito che preme» e poi «il sistema che conferma», non una sola sfumatura. Gli altri chip scendono al 18% ma **la posizione non si muove mai**: se si riordinassero, lo spettatore penserebbe che la pagina si è ricaricata e la semantica di «scelta singola» andrebbe persa.
 
-## 动效核心
-- 5 个 chip 分 3+2 两行居中（1080p 原生：高 96、圆角 48、gap 22、36px 字，固定宽 346/364/476/236/330），
-  8f 起按 3f 间隔 snappy 升起；上方眉题 + 84px 问句先到
-- 光标 26–54f 从右下走 swift 弧线移到目标 chip（因果预告），56f 按下
-- **1 帧按压灰闪**：仅 FS=56 这一帧，`rgba(120,128,146,.5)` 覆盖层
-- **反黑**：57→62f linear（5 帧）驱动背景 白→墨黑 `#0b1020`、描边、文字 墨→白，同时 ✓ 从 0 宽长出
-- **按压回弹**：`sc = 1 + sin(pr·π)*0.04`，pr 走 57→66f——正弦保证起止都精确回到 1
-- **余项降级**：57→66f outQuad 把 opacity 压到 18%，`transform` 恒为 `none`
-- 主角光：反黑后 chip 底下亮一圈极淡钴蓝落地光（只给主角一次），阴影随抬升变深变大
-- **收束**：101f 起（选中后≈1.5s）余项 9f 归零；黑 chip 18f smooth 上移到 y=330、scale→0.88、
-  横向回中线（几何由固定宽算出，不运行时测量）；问句同时上移淡出让位
-- 结算：108f 原价 $42.00 升起 → 118f 一道划线划掉并退灰 → 116f 起现价 $34.44 逐字升起（180px）
-  → 128f 钴蓝「Save 18% · billed $413.28 yearly」overshoot 弹出；134–165f hold
+## Cuore del movimento
+- 5 chip disposti in 2 righe 3+2 centrate (1080p nativo: altezza 96, raggio degli angoli 48, gap 22, testo a 36px, larghezze fisse 346/364/476/236/330); a partire da 8f salgono con intervallo di 3f in snappy; prima arrivano il sopratitolo e la domanda a 84px
+- Il cursore dal basso a destra, in 26–54f, si sposta con un arco swift sul chip bersaglio (anticipazione causale), a 56f preme
+- **1 fotogramma di lampo di pressione grigio**: solo il fotogramma FS=56, un overlay `rgba(120,128,146,.5)`
+- **Inversione al nero**: da 57 a 62f linear (5 fotogrammi) porta lo sfondo da bianco a nero inchiostro `#0b1020`, il bordo e il testo da inchiostro a bianco, e nello stesso tempo la ✓ cresce da larghezza 0
+- **Rimbalzo di pressione**: `sc = 1 + sin(pr·π)*0.04`, con pr che va da 57 a 66f — il seno garantisce che inizio e fine tornino esattamente a 1
+- **Declassamento delle altre opzioni**: da 57 a 66f outQuad porta l'opacity al 18%, `transform` resta sempre `none`
+- Luce del protagonista: dopo l'inversione al nero, sotto il chip si accende un leggerissimo alone di atterraggio blu cobalto (solo una volta, solo per il protagonista), l'ombra diventa più scura e più ampia con il sollevamento
+- **Chiusura**: da 101f (≈1.5s dopo la selezione) le altre opzioni vanno a zero in 9f; il chip nero sale in 18f smooth fino a y=330, scale→0.88, e torna orizzontalmente sulla linea mediana (geometria calcolata dalle larghezze fisse, non misurata a runtime); nello stesso tempo la domanda sale e sfuma per far posto
+- Riepilogo: a 108f sale il prezzo originale $42.00 → a 118f una linea lo barra e lo fa scolorire in grigio → da 116f il prezzo attuale $34.44 sale carattere per carattere (180px)
+  → a 128f la «Save 18% · billed $413.28 yearly» blu cobalto compare con overshoot; hold 134–165f
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 入场 | 8f 起、间隔 3f、各 16f snappy | 5 个 chip 在 1s 内铺完，把时间留给选中段 |
-| 选中时刻 | FS = 56f（约全片 1/3） | 前段读题、后段看结果；早于 40f 观众还没读完选项 |
-| 灰闪 | 1 帧，rgba(120,128,146,.5) | **就一帧**：给 2 帧以上就读作 hover 高亮，不是按下 |
-| 反黑 | 57→62f linear（5f） | linear 是故意的：加 ease 会让"变黑"这件事有过程感，太软 |
-| 按压回弹 | 1 + sin(pr·π)·0.04，跨 9f | 0.04 是极轻；到 0.1 就成了弹跳按钮，抢戏 |
-| 余项降级 | 降到 18%，位置 transform:none | **位置锁死是命门**：降到 18% 仍在原位，才读作"没被选中"而非"消失了" |
-| 收束时刻 | 101f（选中后≈1.5s）起，18f smooth in-out | 1.5s 是让观众看清选中态的最短驻留；缩到 0.5s 就赶 |
-| 上移收窄 | 到 y=330、scale→0.88，横向补回中线 | 不补中线的话上移后会偏在左边，读作"被拖走"；缩过 0.85 字低于 32px |
-| 结算顺序 | 原价 → 划线 → 现价 → 省额胶囊，间隔 8–10f | 先给旧价再划掉，观众才读得到"变便宜了"的因果 |
+| ingresso | da 8f, intervallo 3f, ciascuno 16f snappy | I 5 chip si dispongono entro 1s, lasciando il tempo alla fase di selezione |
+| momento della selezione | FS = 56f (circa 1/3 del video) | La parte iniziale serve a leggere la domanda, quella finale a vedere il risultato; prima di 40f lo spettatore non ha ancora finito di leggere le opzioni |
+| lampo grigio | 1 fotogramma, rgba(120,128,146,.5) | **Un solo fotogramma**: con 2 o più si legge come un highlight di hover e non come una pressione |
+| inversione al nero | da 57 a 62f linear (5f) | linear è voluto: con un ease il «diventare nero» avrebbe un processo percepibile, troppo morbido |
+| rimbalzo di pressione | 1 + sin(pr·π)·0.04, in 9f | 0.04 è leggerissimo; a 0.1 diventa un pulsante che rimbalza e ruba la scena |
+| declassamento delle altre opzioni | scende al 18%, posizione transform:none | **La posizione bloccata è il punto vitale**: al 18% ma ancora al suo posto si legge come «non selezionato» e non come «scomparso» |
+| momento della chiusura | da 101f (≈1.5s dopo la selezione), 18f smooth in-out | 1.5s è la permanenza minima per far vedere bene lo stato di selezione; ridotta a 0.5s sembra frettoloso |
+| salita e restringimento | fino a y=330, scale→0.88, con ritorno sulla linea mediana in orizzontale | Senza il ritorno sulla linea mediana, dopo la salita finisce spostato a sinistra e si legge come «trascinato via»; riducendo oltre 0.85 il testo scende sotto 32px |
+| ordine del riepilogo | prezzo originale → barratura → prezzo attuale → capsula del risparmio, intervallo 8–10f | Prima si dà il vecchio prezzo e poi lo si barra, così lo spettatore legge la causalità del «è diventato più economico» |
 
-## 已知坑
-- 选中 chip 的回中线位移由固定 chip 宽算出（不运行时测量 offsetWidth）——改文案时要同步改宽度表，
-  否则字溢出或上移后偏离中线
-- 其余 chip 的 `transform` 必须显式写 `'none'`，不能靠 flex 自动重排，否则余项归零时会横向滑动
-- 占位内容：5 条计费周期选项名（Annual billing … Nonprofit rate）+ 结算「$42.00 → $34.44/mo、Save 18%」，
-  落地全部替换；选项名过长会撑破固定宽（第三条 "Two-year commitment" 是长名压力测试）
+## Insidie note
+- Lo spostamento sulla linea mediana del chip selezionato si calcola dalla larghezza fissa dei chip (senza misurare offsetWidth a runtime) — quando cambi il testo aggiorna anche la tabella delle larghezze,
+  altrimenti il testo trabocca o, dopo la salita, si allontana dalla linea mediana
+- Il `transform` degli altri chip va scritto esplicitamente `'none'`, non ci si può affidare al riordino automatico del flex, altrimenti quando le opzioni vanno a zero scivolano in orizzontale
+- Contenuto segnaposto: i nomi delle 5 opzioni di ciclo di fatturazione (Annual billing … Nonprofit rate) + il riepilogo «$42.00 → $34.44/mo, Save 18%»,
+  in produzione vanno sostituiti tutti; nomi di opzione troppo lunghi fanno saltare la larghezza fissa (la terza, "Two-year commitment", è un test di stress con nome lungo)
 
-## 参考实现
+## Implementazione di riferimento
 demos/interaction/chip-grid-single-select-blackout/
-（ChipGridSingleSelectBlackout.tsx）
+(ChipGridSingleSelectBlackout.tsx)

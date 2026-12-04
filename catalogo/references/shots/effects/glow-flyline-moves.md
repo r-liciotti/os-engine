@@ -1,53 +1,53 @@
 ---
 name: glow-flyline-moves
-一句话: 暗场光斑与飞线三式——glow-orb-ambient 光斑底噪、flyline-arc 飞线连接、orb-flyline-relay 同帧共振组合
-适用: 全片唯一暗场段落的氛围与数据叙事：铺底噪用 A、讲数据流向用 B、要背景给前景搭腔用 C；Linear 官网味
-时长: A 170f（~5.7s）/ B 140f（~4.7s）/ C 165f（5.5s）
-能量: A 低（底噪级）/ B 中 / C 中高
-标签: data
+in breve: macchie di luce e linee di volo su scena scura, tre varianti — glow-orb-ambient rumore di fondo di macchie di luce, flyline-arc collegamento con linea di volo, orb-flyline-relay combinazione con risonanza nello stesso fotogramma
+quando usarla: atmosfera e narrazione dei dati nell'unico segmento su scena scura del video: A per stendere il rumore di fondo, B per raccontare il flusso dei dati, C quando lo sfondo deve rispondere al primo piano; sapore del sito di Linear
+durata: A 170f (~5.7s) / B 140f (~4.7s) / C 165f (5.5s)
+energia: A bassa (livello di rumore di fondo) / B media / C medio-alta
+tag: data
 ---
 
-## 意图
-这是库内第一张整卡住在**暗场**的卡。白底提亮不可见判例反过来读就是：
-要玩光，先去暗场。A 是空间的呼吸——深色底三团大光斑有机漂移，从中央
-磨砂玻璃卡背后游过、颜色透过玻璃染进卡面，卡缘随最近光斑靠近而泛光，
-背景不再是死的；B 是数据的动词——发光弧线从 A 卡"打"到 B 卡，
-亮点头领跑、渐隐光尾，落点描边脉冲点亮，指标关联第一次有了方向；C 是 A+B 的焊接——飞线落点帧邻近光斑同帧涨亮一拍，
-氛围层与事件层**同帧共振**，互相搭腔而非各演各的（组合命门：拆开共振帧
-就退化成两张卡并置）。
+## Intento
+È la prima scheda della libreria che vive interamente su **scena scura**. Il caso di riferimento «sullo sfondo bianco l'illuminazione non si vede», letto al contrario, dice:
+per giocare con la luce, vai prima su scena scura. A è il respiro dello spazio — su fondo scuro tre grandi macchie di luce derivano in modo organico, passano
+dietro la card centrale di vetro smerigliato, il colore filtra attraverso il vetro e tinge la superficie della card, il bordo della card si illumina quando la macchia più vicina si avvicina,
+lo sfondo non è più morto; B è il verbo dei dati — un arco luminoso «colpisce» dalla card A alla card B,
+il punto luminoso in testa fa da apripista con una coda di luce che sfuma, nel punto di arrivo il contorno pulsa e si accende, e il collegamento tra metriche per la prima volta ha una direzione; C è la saldatura di A+B — nel fotogramma di arrivo della linea di volo la macchia di luce vicina si intensifica nello stesso fotogramma per un battito,
+il livello atmosfera e il livello evento **risuonano nello stesso fotogramma**, si rispondono a vicenda invece di recitare ciascuno per sé (il punto vitale della combinazione: se separi il fotogramma di risonanza
+degenera in due card affiancate).
 
-## 三式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 3 varianti
+| Variante | Come si realizza | Quando usarla |
 |----|------|------|
-| A glow-orb-ambient | 三团 760–1200px 多段径向渐变光斑（screen 叠加，不做实时 blur），双正弦漂移；中央 1100×600 磨砂玻璃卡（backdrop 模糊 + 提饱和）让光斑透色；卡缘辉光按光斑距离 [240,760]px→[1,0] 加权取 max 驱动 + 朝主导光斑的定向轮廓光 | 暗场段落铺底；卡呼吸感 |
-| B flyline-arc | 暗场 dashboard 压暗当底，卡心到卡心的手写 bezier 100 段采样，22f out-cubic 生长；光头 + 彗尾条件挂载领跑，段 opacity 按离头距离渐隐、到站 10f 抹匀；起点锚亮起、落点节点常驻；落点卡描边脉冲 + 冲击环，可接力 | 数据流向/指标关联；dashboard 叙事 |
-| C orb-flyline-relay | A+B 焊接：三颗玻璃节点各配一团背后光斑，光斑 surge 与节点点亮共用落点帧常量，涨亮 1+1.6×surge 并放大 12%、5f 起升 15f 消散；飞线到站后消散成细点虚线 | 暗场高光段；三站接力收束 |
+| A glow-orb-ambient | tre macchie di luce da 760–1200px con gradienti radiali a più stadi (sovrapposizione screen, senza blur in tempo reale), deriva a doppia sinusoide; una card di vetro smerigliato centrale 1100×600 (blur del backdrop + saturazione aumentata) fa trasparire il colore delle macchie; il bagliore del bordo della card è pilotato dal max pesato in base alla distanza della macchia [240,760]px→[1,0] + luce di contorno direzionale verso la macchia dominante | stendere il fondo nei segmenti su scena scura; sensazione di card che respira |
+| B flyline-arc | dashboard su scena scura oscurato come fondo, bezier tracciata a mano da centro card a centro card campionata in 100 segmenti, cresce in 22f out-cubic; testa luminosa + coda di cometa montate in modo condizionale come apripista, l'opacity dei segmenti sfuma in base alla distanza dalla testa, all'arrivo in 10f si uniforma; l'ancora di partenza si accende, il nodo di arrivo resta fisso; il contorno della card di arrivo pulsa + anello d'urto, può passare il testimone | flusso dei dati/collegamento tra metriche; narrazione con dashboard |
+| C orb-flyline-relay | saldatura A+B: tre nodi di vetro, ciascuno con una macchia di luce dietro, il surge della macchia e l'accensione del nodo condividono la costante del fotogramma di arrivo, si intensifica a 1+1.6×surge e si ingrandisce del 12%, sale in 5f e si dissolve in 15f; dopo l'arrivo la linea di volo si dissolve in una sottile linea tratteggiata di puntini | segmento di forte luminosità su scena scura; chiusura a staffetta su tre tappe |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| A 光斑 | 潮青 / 深海蓝 / 珊瑚，峰值 0.55/0.5/0.42；漂移振幅 280–300px、周期 96–150f 交叉不等 | 同周期漂移读作整体晃动不是"有机" |
-| A 玻璃卡 | backdrop blur 44px + saturate 1.5；祖先不能带 filter / opacity<1 | 祖先成为 backdrop root 时玻璃里看不到光斑（入场淡入放在玻璃层自身） |
-| A 卡缘辉光 | box-shadow 0→90px 主导光斑色 0.32 + 1.5px 定向渐变轮廓光 | 无辉光光斑与卡互不认识 |
-| A 收敛 | 115–145f out-sine 收敛冻结（振幅 60/π，起始斜率 = 1 速度连续），末 25f 真静止 | 硬停一帧读作卡死；缓动收敛才有真静止 |
-| B 线体 | 暗场版（demo）：白芯 3.5px butt 分段 + 7px/18px 两层靛蓝辉光；浅底版：白线 4.5px + 9px 深色衬底 | 浅底无衬底白线直接消失（判例）；分段用圆头会在渐隐尾叠出珠串 |
-| B 光头 | 白点 r7 + r40 halo + 9 点彗尾，仅生长期条件挂载 | opacity 到 0 不算摘罩，永不真静止 |
-| B 脉冲 | 描边扩散 out-cubic 6f / 消散 12f 到残余 0.25；暗场版提亮（强调色描边 + 外辉光 + 极淡卡面提亮）+ 14f 冲击环；f86 后全静止 | 白底禁提亮——浅底版用加深罩 0.16 替代 |
-| C 共振 | 落点帧同帧起 surge（同一常量 LIT_B / LIT_C）；节点 8f 亮到 1 + 描边脉冲残余 0.35 + 20f 冲击环 | 错 2f 以上共振读不出"搭腔" |
-| C 时间轴 | 动作 f98 前结束、光斑 110–140f 收敛冻结，末 25f 真静止 | 氛围层最后冻，事件层先收 |
+| Macchie di A | turchese / blu oceano profondo / corallo, picchi 0.55/0.5/0.42; ampiezza di deriva 280–300px, periodi 96–150f incrociati e diversi | una deriva con lo stesso periodo si legge come oscillazione d'insieme e non come «organica» |
+| Card di vetro di A | backdrop blur 44px + saturate 1.5; gli antenati non devono avere filter / opacity<1 | quando un antenato diventa backdrop root nel vetro non si vedono le macchie (la dissolvenza d'ingresso va messa sul layer di vetro stesso) |
+| Bagliore del bordo della card di A | box-shadow 0→90px nel colore della macchia dominante 0.32 + luce di contorno a gradiente direzionale da 1.5px | senza bagliore, macchie e card non si «riconoscono» |
+| Convergenza di A | convergenza out-sine in 115–145f fino al congelamento (ampiezza 60/π, pendenza iniziale = 1 velocità continua), negli ultimi 25f vera immobilità | un arresto secco di un fotogramma si legge come blocco; solo la convergenza con easing dà una vera immobilità |
+| Corpo della linea di B | versione scena scura (demo): nucleo bianco da 3.5px a segmenti butt + due layer di bagliore indaco da 7px/18px; versione fondo chiaro: linea bianca 4.5px + base scura da 9px | su fondo chiaro la linea bianca senza base sparisce direttamente (caso di riferimento); usando terminazioni arrotondate per i segmenti si ottiene un effetto collana di perle nella coda che sfuma |
+| Testa luminosa di B | punto bianco r7 + alone r40 + coda di cometa a 9 punti, montata in modo condizionale solo durante la crescita | opacity a 0 non vale come togliere la maschera, non si arriva mai a una vera immobilità |
+| Impulso di B | espansione del contorno out-cubic 6f / dissolvenza 12f fino a un residuo di 0.25; versione scena scura con schiarimento (contorno nel colore di accento + bagliore esterno + schiarimento leggerissimo della superficie della card) + anello d'urto 14f; dopo f86 tutto fermo | sul fondo bianco vietato schiarire — la versione su fondo chiaro usa al suo posto una maschera di scurimento 0.16 |
+| Risonanza di C | il surge parte nello stesso fotogramma di arrivo (stessa costante LIT_B / LIT_C); il nodo in 8f arriva a 1 + residuo dell'impulso del contorno 0.35 + anello d'urto 20f | uno sfasamento di oltre 2f fa sì che la risonanza non si legga come «risposta» |
+| Linea temporale di C | l'azione finisce prima di f98, le macchie convergono e si congelano in 110–140f, negli ultimi 25f vera immobilità | il livello atmosfera si congela per ultimo, il livello eventi si chiude per primo |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 暗场段与纸墨浅底主视觉切换成本高——全片暗场段 ≤1 段，进出
-  用 shot-transitions 藏切族垫，别生切明暗
-- 光斑漂移末段**必须**缓动收敛到静止再冻结——匀速漂移直接 clamp
-  是一次可见的急刹（A 式 out-sine 收敛判例）
-- 实战品牌色版：光斑用品牌色对（如蓝紫），灰阶参数只保证明度关系，
-  色相对比要重调
-- B 接力线 ≥3 条时改用 C——纯飞线连打读作大屏模板，共振才有作者感
-- 声音：B/C 每次落点一声轻打点，A 无声（sound-design §4.5）
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza della taratura e non la versione definitiva per la produzione,
+  la prima volta in produzione vanno ricontrollati su materiale reale
+- Passare dal segmento su scena scura al visual principale chiaro tipo carta e inchiostro ha un costo alto — nel video al massimo 1 segmento su scena scura, per entrare e uscire
+  usa la famiglia di tagli nascosti di shot-transitions come cuscinetto, non fare un taglio netto tra chiaro e scuro
+- La parte finale della deriva delle macchie **deve** convergere con easing fino all'immobilità prima di congelarsi — una deriva a velocità costante bloccata direttamente con clamp
+  è una frenata brusca visibile (caso di riferimento della convergenza out-sine della variante A)
+- Versione con i colori di brand in produzione: le macchie usano una coppia di colori di brand (per esempio blu e viola), i parametri in scala di grigi garantiscono solo i rapporti di luminosità,
+  il contrasto di tinta va ritarato
+- Con ≥3 linee a staffetta in B passa a C — linee di volo che colpiscono di seguito si leggono come template da maxischermo, solo la risonanza dà il senso dell'autore
+- Suono: B/C a ogni punto di arrivo un leggero colpetto, A senza suono (sound-design §4.5)
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/glow-flyline-moves/
-（FlylineArc.tsx / GlowOrbAmbient.tsx / OrbFlylineRelay.tsx）
+(FlylineArc.tsx / GlowOrbAmbient.tsx / OrbFlylineRelay.tsx)

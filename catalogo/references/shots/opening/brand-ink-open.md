@@ -1,36 +1,36 @@
 ---
 name: brand-ink-open
-一句话: 墨线十字准星描画→字标逐字压印→打字机副标→满一秒静止再上浮消散
-适用: 品牌开场；任何"先立名号再进产品"的片头
-时长: 约 2.8s（83f）
-能量: 低（起步位，为后续镜头留爬升空间）
-标签: typography
+in breve: mirino a croce disegnato a tratto d'inchiostro → wordmark impresso lettera per lettera → sottotitolo a macchina da scrivere → un secondo intero di quiete, poi sale e si dissolve
+quando usarla: apertura di marca; qualsiasi sigla iniziale del tipo «prima il nome, poi il prodotto»
+durata: circa 2,8s (83f)
+energia: bassa (posizione di partenza, lascia margine di crescita alle inquadrature successive)
+tag: typography
 ---
 
-## 意图
-第一拍先给品牌记忆点：观众在任何产品画面出现之前，先看清并记住名字。安静、纸墨质感、有一个完整的静止时刻。
+## Intento
+Il primo beat regala subito il punto di memoria del brand: prima che compaia qualsiasi schermata di prodotto, lo spettatore deve vedere bene e ricordare il nome. Atmosfera calma, resa carta e inchiostro, con un momento di quiete completo.
 
-## 动效核心
-- SVG 十字准星笔画描画（pathLength dashoffset），先竖后横，画完淡出
-- 字标逐字 letterpress：scale 从大压到 1 + blur→0，字底强调色（模板片为琥珀）glint 短划闪过
-- kicker 副标打字机逐字符出现，强调色块光标周期闪烁
-- lockup 完整静止满 1 秒，然后整体上浮 + 缩小 + 淡出，交棒 dashboard
+## Cuore del movimento
+- Tratto SVG del mirino a croce disegnato (pathLength dashoffset): prima la verticale, poi l'orizzontale; a disegno finito sfuma
+- Wordmark con effetto letterpress lettera per lettera: scale che passa da grande a 1 come una pressa + blur→0; sotto le lettere un breve glint in colore d'accento (nel video modello è ambra) che le attraversa
+- Il sottotitolo kicker compare a macchina da scrivere carattere per carattere, con un cursore a blocco in colore d'accento che lampeggia a intervalli regolari
+- Il lockup resta del tutto fermo per 1 secondo pieno, poi sale tutto insieme + si rimpicciolisce + sfuma, passando il testimone alla dashboard
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
 |------|--------|----------|
-| 准星描画 | 竖线 0→9f、横线 8→18f，24→34f 淡出 | 描画完必须淡出，残留准星会和字标抢焦点 |
-| 字标逐字 | 第 i 字 delay=10+i·3、12f；scale 1.6→1（origin center bottom）+ blur 6px→0 | "opacity+位移/scale+blur→0"是全片入场三件套定式，缺 blur 会显得硬 |
-| kicker 打字机 | 0.7f/字符（28 起 ~43.4 完），光标 2f 周期闪、74f 停闪 | 0.7f/字符只适用于装饰性小字；正文交互打字要 3f/字符（对照 type-and-filter，用户嫌快返工过） |
-| 品牌 hold | 46→76 帧整整 1 秒 | 硬底线：用户两轮点名"出现后延长停留1秒"（R1）；短于 1s 必返工 |
-| 退场 | 7f 上浮 40px + 缩 12% + 淡出 | 退场快于入场——观众已读完，拖长反而泄气 |
+| Disegno del mirino | verticale 0→9f, orizzontale 8→18f, dissolvenza 24→34f | A disegno finito deve sfumare: un mirino residuo si contende il fuoco con il wordmark |
+| Wordmark lettera per lettera | lettera i: delay=10+i·3, 12f; scale 1.6→1 (origin center bottom) + blur 6px→0 | «opacity + spostamento/scale + blur→0» è la terna fissa di ingresso di tutto il video; senza blur l'effetto risulta duro |
+| Kicker a macchina da scrivere | 0.7f/carattere (da 28 a ~43.4), cursore che lampeggia con periodo di 2f, fermo dal fotogramma 74 | 0.7f/carattere va bene solo per testo piccolo decorativo; per la digitazione interattiva del testo vero servono 3f/carattere (confronta type-and-filter: all'utente sembrava troppo veloce e l'ha fatto rifare) |
+| Hold del brand | fotogrammi 46→76, un secondo esatto | Soglia inderogabile: l'utente ha chiesto per due volte «dopo che compare, prolunga la sosta di 1 secondo» (R1); sotto 1s va rifatto |
+| Uscita | 7f: sale di 40px + rimpicciolisce del 12% + sfuma | L'uscita è più veloce dell'ingresso: lo spettatore ha già letto, allungarla fa perdere tensione |
 
-## 声音
-品牌落定钉 transition-soft（模板片钉在 f12），brand→dashboard 运镜钉 whoosh-fast（f78）。SFX 逐拍钉帧、声明式表管理（S2）；音色走电影系词汇，不用游戏 UI tap（S1）。
+## Suono
+Sul brand che si assesta si aggancia transition-soft (nel video modello al fotogramma 12); sul movimento di camera brand→dashboard si aggancia whoosh-fast (f78). Gli SFX vengono agganciati beat per beat ai fotogrammi e gestiti con una tabella dichiarativa (S2); il timbro segue un lessico cinematografico, non i tap da UI di gioco (S1).
 
-## 已知坑
-- hold 要给的是 wordmark 落定时刻，不是普通字卡/内容卡（R1）——曾把 hold 错加给普通内容卡后很快回滚；指代含糊的"停留"反馈先确认对象再动手（P3）
-- 开场能量必须低起步：全片能量曲线低开→中段推进→outro 峰值，开场炫技会压死后面的爬升（对照 Q8 的能量曲线要求）
+## Insidie note
+- L'hold va dato al momento in cui il wordmark si assesta, non a una normale scheda di testo o di contenuto (R1): una volta l'hold è stato aggiunto per errore a una normale scheda di contenuto ed è stato presto annullato; davanti a un feedback ambiguo come «sosta più lunga», prima si conferma a quale elemento si riferisce e solo dopo si interviene (P3)
+- L'apertura deve partire con energia bassa: la curva di energia dell'intero video è bassa in apertura → progressione a metà → picco nell'outro, e un'apertura virtuosistica schiaccia la crescita successiva (confronta il requisito sulla curva di energia di Q8)
 
-## 参考实现
-demos/typography/brand-ink-open/BrandInkOpen.tsx（原 template/src/aifl/live/SceneOpen.tsx 帧 0–83 段）
+## Implementazione di riferimento
+demos/typography/brand-ink-open/BrandInkOpen.tsx (dal segmento fotogrammi 0–83 di template/src/aifl/live/SceneOpen.tsx, originale)

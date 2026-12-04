@@ -1,26 +1,26 @@
-// magician-card-flourish —— 魔术师甩牌：蓝色星芒闪现，卡片从光里被"变"出来，
-// 极速自旋弧线飞向镜头，到位瞬间硬定格，定格后一次 sheen 扫光。
+// magician-card-flourish — il prestigiatore lancia la carta: una stella blu lampeggia, la carta viene «fatta apparire» dalla luce,
+// vola verso la camera su un arco in rotazione velocissima, si ferma di colpo nell'istante in cui arriva, e dopo l'arresto passa una volta lo sheen.
 //
-// 第二轮重设计（午夜蓝 · 发布会邀请函）：
-// - look = midnight。卡片不再是白底小字海报，而是一张深海军蓝的 video-shotcraft「Launch Film」首映票：
-//   中心徽记 = video-shotcraft 标志，托在开场星芒"留在卡上"的同心细环 + 交叉针线上，大字 Launch / Film +
-//   场次编号；卡面有一层随自旋角变色的全息箔（飞行中流光、定格即冻结）。卡背是纹章 + 标志。
-// - 构图：卡片落在画面左 1/3（cx=700，卡高 ≈ 86% 画高），右侧留给一组 video-shotcraft 宣传文案——
-//   定格后才逐行揭示，hold 段有内容在走、画面像一张完整的邀请海报。
-// - 星芒（用户逐轮定值，保留）：X 形对角针状光束 + 中心小亮点/辉光/放射短刺，9f 内转 90°。
-//   闪光点 = 卡片落点：观众先看到光在哪，卡就从哪"变"出来，绕一圈弧线再回到这里定格。
-// - 弹射：slow-in（前 14% 时间只走 6%）→ 斜率跳变踢出 → cubic ease-out 弧线减速；
-//   沿卡片对角线轴自旋 13 整圈，后 60% 角速度 2.4 次幂衰减；整圈数保证定格恰为正面。
-// - 定格 = 全量冻结零回弹（魔术感）。落定瞬间：一圈蓝色光脉冲从卡边向外扩散（"啪"的一下）、
-//   卡后背光亮起、舞台主光从暗到亮；8f 后 sheen 斜带扫过一次（裁进圆角，Q4）。
+// Secondo giro di riprogettazione (blu mezzanotte · invito a una presentazione):
+// - look = midnight. La carta non è più un poster a fondo bianco con testo piccolo, ma un biglietto di prima di video-shotcraft «Launch Film» blu navy profondo:
+//   stemma centrale = logo di video-shotcraft, poggiato su un anello sottile concentrico + linee ad ago incrociate della stella di apertura «che resta sulla carta», titolo grande Launch / Film +
+//   numero di proiezione; sulla faccia della carta c'è uno strato di lamina olografica che cambia colore con l'angolo di rotazione (luce che scorre in volo, congelata all'arresto). Il retro è uno stemma + logo.
+// - Composizione: la carta cade a un terzo sinistro del quadro (cx=700, altezza della carta ≈ 86% dell'altezza del quadro), la destra è lasciata a un gruppo di testi promozionali di video-shotcraft —
+//   rivelati riga per riga solo dopo l'arresto, nel segmento di hold c'è contenuto in movimento e l'immagine sembra un poster d'invito completo.
+// - Stella (valori fissati dall'utente giro dopo giro, mantenuti): raggi aghiformi diagonali a X + puntino luminoso centrale/alone/spine radiali corte, ruota di 90° in 9f.
+//   Punto del lampo = punto di atterraggio della carta: lo spettatore vede prima dov'è la luce, e la carta viene «fatta apparire» proprio da lì, descrive un arco e torna qui per fermarsi.
+// - Sparo: slow-in (nel primo 14% del tempo percorre solo il 6%) → salto di pendenza che calcia → arco con decelerazione cubic ease-out;
+//   rotazione di 13 giri interi attorno all'asse diagonale della carta, nel restante 60% la velocità angolare si smorza con potenza 2.4; il numero intero di giri garantisce che l'arresto sia esattamente di fronte.
+// - Arresto = congelamento totale senza rimbalzo (sensazione di magia). Nell'istante dell'assestamento: un anello di impulso di luce blu si espande dal bordo della carta (un «clac»),
+//   si accende la retroilluminazione dietro la carta, la luce principale del palco va dal buio alla luce; 8f dopo una banda obliqua sheen passa una volta (ritagliata negli angoli arrotondati, Q4).
 //
-// 时间表（30fps，共 156f）：
-//   0–9     星芒闪现（9f，渐亮 2.5f → 微闪 → 坍缩，转 90°）；舞台压暗只留一点冷光
-//   9–57    飞行 48f：slow-in 7f → 弹射 → 弧线减速；CameraMotionBlur 只包飞行段
-//   57      硬定格；光脉冲 57–79、背光与舞台光 53–85 亮起
-//   65–91   sheen 扫光一次（26f）
-//   62–100  右侧文案：眉题字距收拢 63 → 标题两行升起 67/74 → 副文逐词 86
-//   104–156 hold：背光极缓呼吸、浮尘漂移，最后 ~1.7s 是一张完整邀请海报
+// Tabella dei tempi (30fps, in tutto 156f):
+//   0–9     la stella lampeggia (9f, accensione progressiva 2.5f → lieve lampo → collasso, ruota di 90°); il palco si scurisce lasciando solo un po' di luce fredda
+//   9–57    volo 48f: slow-in 7f → sparo → arco con decelerazione; CameraMotionBlur avvolge solo il segmento di volo
+//   57      arresto secco; impulso di luce 57–79, retroilluminazione e luce del palco si accendono 53–85
+//   65–91   lo sheen passa una volta (26f)
+//   62–100  testo a destra: sopratitolo con spaziatura che si stringe 63 → le due righe del titolo salgono 67/74 → testo secondario parola per parola 86
+//   104–156 hold: la retroilluminazione respira lentissimamente, il pulviscolo deriva, gli ultimi ~1.7s sono un poster d'invito completo
 import React, { useId } from 'react';
 import { AbsoluteFill, useCurrentFrame, interpolate, Easing, CameraMotionBlur } from 'os-engine';
 import { EASE, FONT, ramp } from '../../_fixtures/Polish';
@@ -31,28 +31,28 @@ const L = LOOKS.midnight;
 
 const CARD_W = 380;
 const CARD_H = 540;
-// 对角线轴（卡片自身对角线方向，归一化）
+// Asse diagonale (direzione della diagonale della carta stessa, normalizzata)
 const AX = CARD_W / Math.hypot(CARD_W, CARD_H);
 const AY = CARD_H / Math.hypot(CARD_W, CARD_H);
 
-// —— 时间轴（30fps / 156 帧）——
+// — Linea temporale (30fps / 156 fotogrammi) —
 export const MAGICIAN_CARD_FLOURISH_DURATION = 156;
-const TAKEOFF = 9; // 开场光效 0.3s（9f）后卡片才起飞
-const FLASH_END = 12; // 闪光尾焰完全消失（坍缩略拖 3 帧）
-const FLIGHT = 48; // 飞行帧数
-const LAND = TAKEOFF + FLIGHT; // f=57 硬定格
-const SHEEN_START = LAND + 8; // 定格稳住 8 帧后开始扫光
-const SHEEN_DUR = 26; // 扫光时长（一次性）
-const TURNS = 13; // 飞行总圈数（整数→定格瞬间恰好正面朝镜头）
-const FINAL_SCALE = 1.72; // 终态：卡高 540×1.72≈929 ≈ 86% 画面高
-const CX = 700; // 落点（= 闪光点）
+const TAKEOFF = 9; // La carta decolla solo dopo l'effetto di luce di apertura di 0.3s (9f)
+const FLASH_END = 12; // La coda del lampo sparisce del tutto (il collasso si trascina per altri 3 fotogrammi)
+const FLIGHT = 48; // Numero di fotogrammi di volo
+const LAND = TAKEOFF + FLIGHT; // f=57 arresto secco
+const SHEEN_START = LAND + 8; // Dopo 8 fotogrammi di stabilità dell'arresto parte lo sheen
+const SHEEN_DUR = 26; // Durata dello sheen (una sola volta)
+const TURNS = 13; // Numero totale di giri in volo (intero → nell'istante dell'arresto è esattamente di fronte alla camera)
+const FINAL_SCALE = 1.72; // Stato finale: altezza della carta 540×1.72≈929 ≈ 86% dell'altezza del quadro
+const CX = 700; // Punto di atterraggio (= punto del lampo)
 const CY = 540;
-const TEXT_X = 1130; // 右侧文案左缘
+const TEXT_X = 1130; // Bordo sinistro del testo a destra
 
-// 卡片正面：380×540 设计坐标；外层按 ×FINAL_SCALE 布局后用 zoom 栅格化（定格帧原生锐利，Q2）
+// Fronte della carta: coordinate di design 380×540; l'esterno è impaginato con ×FINAL_SCALE e poi rasterizzato con zoom (il fotogramma di arresto è nitido per natura, Q2)
 const CardFace: React.FC<{ theta: number }> = ({ theta }) => {
   const gid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  // 全息箔：色相随自旋角滚动（飞行中流光，定格后 theta 冻结 → 静止）
+  // Lamina olografica: la tinta scorre con l'angolo di rotazione (luce che scorre in volo, dopo l'arresto theta è congelato → ferma)
   const holo = (theta * 0.9) % 360;
   return (
     <div style={{
@@ -62,19 +62,19 @@ const CardFace: React.FC<{ theta: number }> = ({ theta }) => {
       boxShadow: 'inset 0 0 0 1px rgba(170,200,255,0.16), inset 0 1px 0 rgba(255,255,255,0.22)',
       display: 'flex', flexDirection: 'column',
     }}>
-      {/* 全息箔：只在徽记区上方一抹，screen 叠加 */}
+      {/* Lamina olografica: solo una pennellata sopra l'area dello stemma, sovrapposizione screen */}
       <div style={{
         position: 'absolute', inset: 0, mixBlendMode: 'screen', opacity: 0.28,
         background: `conic-gradient(from ${holo}deg at 50% 40%, rgba(91,140,255,0.0), rgba(62,230,208,0.5), rgba(91,140,255,0.0), rgba(167,139,250,0.45), rgba(91,140,255,0.0))`,
         WebkitMaskImage: 'radial-gradient(ellipse 70% 46% at 50% 40%, #000 0%, transparent 75%)',
       }} />
-      {/* 品牌行 */}
+      {/* Riga del brand */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
         <ShotcraftMark size={22} tone="dark" />
         <div style={{ fontFamily: BRAND.font, fontSize: 14, fontWeight: 700, letterSpacing: '0.03em' }}>{BRAND.name}</div>
         <div style={{ marginLeft: 'auto', fontFamily: FONT.mono, fontSize: 11, color: L.ink2, letterSpacing: '0.04em' }}>SC 01 · TAKE 01</div>
       </div>
-      {/* 徽记：同心细环 + 交叉针线（开场星芒的"化石"）+ video-shotcraft 标志（标志本身不加光，背后的光晕是舞台光） */}
+      {/* Stemma: anello sottile concentrico + linee ad ago incrociate (il «fossile» della stella di apertura) + logo di video-shotcraft (il logo stesso non ha luce aggiunta, l'alone dietro è la luce del palco) */}
       <div style={{ flex: 1, position: 'relative' }}>
         <svg viewBox="-190 -150 380 300" width={332} height={262} style={{ position: 'absolute', left: 0, top: 6 }}>
           <defs>
@@ -88,7 +88,7 @@ const CardFace: React.FC<{ theta: number }> = ({ theta }) => {
             </linearGradient>
           </defs>
           <circle r={130} fill={`url(#halo${gid})`} />
-          {/* 环与针线都从标志外缘（≈56 单位）往外起：标志是开口取景框，线不许从开口里穿过去 */}
+          {/* Anello e linee ad ago partono dal bordo esterno del logo (≈56 unità) verso l'esterno: il logo è un riquadro con apertura, le linee non devono attraversare l'apertura */}
           {[68, 94, 120].map((r, i) => (
             <circle key={r} r={r} fill="none" stroke={`rgba(170,200,255,${0.18 - i * 0.04})`} strokeWidth={0.8} />
           ))}
@@ -96,16 +96,16 @@ const CardFace: React.FC<{ theta: number }> = ({ theta }) => {
             <path key={d} transform={`rotate(${d})`} d={`M 62 -0.9 L ${i % 2 ? 110 : 180} 0 L 62 0.9 Z`} fill={`url(#ray${gid})`} />
           ))}
         </svg>
-        {/* 标志压在 svg 中心（svg 332×262 @ top 6，viewBox 原点在中心 → 屏幕中心 (166, 137)） */}
+        {/* Il logo poggia sul centro dello svg (svg 332×262 @ top 6, l'origine del viewBox è al centro → centro dello schermo (166, 137)) */}
         <ShotcraftMark size={112} tone="dark" style={{ position: 'absolute', left: 166 - 56, top: 6 + 131 - 56 }} />
       </div>
-      {/* 标题 */}
+      {/* Titolo */}
       <div style={{ position: 'relative' }}>
         <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.24em', color: L.accent, marginBottom: 8 }}>PREMIERE · REEL 01</div>
         <div style={{ fontSize: 58, fontWeight: 760, letterSpacing: '-0.045em', lineHeight: 0.92 }}>Launch</div>
         <div style={{ fontSize: 58, fontWeight: 300, letterSpacing: '-0.04em', lineHeight: 0.98, color: '#c9d6f5' }}>Film</div>
       </div>
-      {/* 底部票根行 */}
+      {/* Riga del talloncino in basso */}
       <div style={{
         position: 'relative', display: 'flex', alignItems: 'center', marginTop: 18, paddingTop: 12,
         borderTop: '1px dashed rgba(170,200,255,0.22)', fontFamily: FONT.mono, fontSize: 11, color: L.ink2, letterSpacing: '0.06em',
@@ -117,7 +117,7 @@ const CardFace: React.FC<{ theta: number }> = ({ theta }) => {
   );
 };
 
-// 卡背：深海军蓝 + 细纹章 + 中心 video-shotcraft 标志
+// Retro della carta: blu navy profondo + sottile stemma + logo di video-shotcraft al centro
 const CardBack: React.FC = () => (
   <div style={{
     position: 'absolute', inset: 0, borderRadius: 24, overflow: 'hidden',
@@ -139,8 +139,8 @@ const CardBack: React.FC = () => (
   </div>
 );
 
-// —— 开场星芒（用户参考图 IMG_2505 逐轮收敛的形态，保留）——
-// X 形对角针状光束（长轴 840 / 短轴 420）+ 中心小亮点 + 蓝辉光 + 放射短刺；9f 内转 90°。
+// — Stella di apertura (forma convergita giro dopo giro sull'immagine di riferimento dell'utente IMG_2505, mantenuta) —
+// Raggi aghiformi diagonali a X (asse lungo 840 / asse corto 420) + puntino luminoso centrale + alone blu + spine radiali corte; ruota di 90° in 9f.
 const SpawnFlash: React.FC<{ f: number }> = ({ f }) => {
   const SPIKE_ID = `mcf-needle-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   if (f > FLASH_END) return null;
@@ -198,19 +198,19 @@ const SpawnFlash: React.FC<{ f: number }> = ({ f }) => {
   );
 };
 
-// 飞行状态（帧的纯函数；定格后 tEff=1 全量冻结）
+// Stato del volo (funzione pura del fotogramma; dopo l'arresto tEff=1 congelato del tutto)
 const flight = (f: number) => {
   const tEff = Math.min(1, Math.max(0, (f - TAKEOFF) / FLIGHT));
-  // 自旋：前 40% 近匀速极快，之后 2.4 次幂衰减；spinP(1)=1 → 整圈 → 定格正面
+  // Rotazione: nel primo 40% quasi uniforme e velocissima, poi smorzamento con potenza 2.4; spinP(1)=1 → giri interi → arresto di fronte
   const spinP = tEff < 0.4 ? tEff * 1.55 : 0.62 + 0.38 * (1 - Math.pow(1 - (tEff - 0.4) / 0.6, 2.4));
   const theta = TURNS * 360 * Math.min(1, spinP);
-  // 行程：slow-in（前 14% 时间 6% 行程）→ 弹射 → cubic ease-out 减速
+  // Corsa: slow-in (primo 14% del tempo il 6% della corsa) → sparo → decelerazione cubic ease-out
   const tp = tEff < 0.14 ? 0.06 * (tEff / 0.14) ** 2 : 0.06 + 0.94 * (1 - Math.pow(1 - (tEff - 0.14) / 0.86, 3));
-  // 弧线：从落点出发向右上荡出（经过日后文案的位置），再收回落点
+  // Arco: parte dal punto di atterraggio, oscilla in alto a destra (passando per la posizione del futuro testo) e poi rientra nel punto di atterraggio
   const arc = Math.sin(tp * Math.PI);
   const cx = CX + arc * 470;
   const cy = CY - arc * 230;
-  // 纵深：真透视 scale=F/(F+z)，z 从极远推近到 0
+  // Profondità: vera prospettiva scale=F/(F+z), z passa da lontanissimo a 0
   const FOCAL = 900;
   const z = 14000 * (1 - tp);
   const scale = FINAL_SCALE * (FOCAL / (FOCAL + z));
@@ -237,21 +237,21 @@ const Card: React.FC = () => {
         <div style={{
           width: '100%', height: '100%', position: 'relative', borderRadius: R,
           transform: `perspective(${1300 * FINAL_SCALE}px) rotate3d(${AX}, ${AY}, 0, ${theta}deg)`, transformOrigin: '50% 50%',
-          // 定格后：深色带色相的两层投影 + 一圈极淡的蓝色轮廓光
+          // Dopo l'arresto: due strati di ombra scura con tinta + un anello di luce di contorno blu leggerissima
           boxShadow: landed
             ? `0 40px 90px -20px rgba(0,2,10,0.9), 0 12px 30px rgba(0,2,10,0.6), 0 0 0 1px rgba(140,175,255,0.18), 0 0 80px ${alpha(L.accent, 0.22)}`
-            : `0 0 70px ${alpha(L.accent, 0.55)}, 0 0 0 1px rgba(160,195,255,0.35)`, // 飞行中：卡还带着变出来时的光（被运动模糊拖成光尾）
+            : `0 0 70px ${alpha(L.accent, 0.55)}, 0 0 0 1px rgba(160,195,255,0.35)`, // In volo: la carta porta ancora la luce di quando è stata fatta apparire (trascinata dal motion blur in una coda di luce)
         }}>
           <div style={{ position: 'absolute', inset: 0, zoom: FINAL_SCALE }}>
             <CardFace theta={theta} />
             <div style={{ opacity: facingBack ? 1 : 0, position: 'absolute', inset: 0 }}><CardBack /></div>
           </div>
-          {/* 转动中的动态侧光（贴在卡面上）；定格后随 theta 冻结 */}
+          {/* Luce laterale dinamica durante la rotazione (aderente alla faccia della carta); dopo l'arresto si congela con theta */}
           <div style={{
             position: 'absolute', inset: 0, borderRadius: R, pointerEvents: 'none', mixBlendMode: 'screen',
             background: `linear-gradient(${115 + sin * 30}deg, rgba(255,255,255,0) 30%, rgba(200,220,255,${0.08 + 0.16 * Math.abs(sin)}) 50%, rgba(255,255,255,0) 70%)`,
           }} />
-          {/* 定格后的一次性 sheen：斜高光带左→右（裁进圆角，Q4） */}
+          {/* Sheen una tantum dopo l'arresto: banda obliqua di riflesso da sinistra → destra (ritagliata negli angoli arrotondati, Q4) */}
           {sheenOn && (
             <div style={{ position: 'absolute', inset: 0, borderRadius: R, overflow: 'hidden', pointerEvents: 'none' }}>
               <div style={{
@@ -267,7 +267,7 @@ const Card: React.FC = () => {
   );
 };
 
-// 落定瞬间的光脉冲：一圈与卡同形的圆角框从卡边向外扩散并淡出（一次）
+// Impulso di luce all'assestamento: una cornice ad angoli arrotondati della stessa forma della carta si espande dal bordo della carta e sfuma (una volta)
 const LandPulse: React.FC = () => {
   const f = useCurrentFrame();
   if (f < LAND || f > LAND + 24) return null;
@@ -284,7 +284,7 @@ const LandPulse: React.FC = () => {
   );
 };
 
-// 右侧文案：定格后才出现（眉题字距收拢 → 标题两行升起 → 副文逐词）
+// Testo a destra: compare solo dopo l'arresto (sopratitolo con spaziatura che si stringe → le due righe del titolo salgono → testo secondario parola per parola)
 const Copy: React.FC = () => {
   const f = useCurrentFrame();
   const rule = ramp(f, 62, 22, EASE.snappy);
@@ -309,13 +309,13 @@ const TYPE_LABEL = 24;
 export const MagicianCardFlourish: React.FC = () => {
   const f = useCurrentFrame();
   const moving = f >= TAKEOFF && f <= LAND;
-  // 舞台光：闪光时压暗（让星芒成为唯一光源），落定前后亮起，hold 段极缓呼吸
+  // Luce del palco: scurita durante il lampo (perché la stella sia l'unica fonte di luce), si accende intorno all'assestamento, nell'hold respira lentissimamente
   const lit = ramp(f, LAND - 6, 30, EASE.out);
   const back = lit * (1 + 0.06 * Math.sin((f - LAND) / 16));
   return (
     <AbsoluteFill style={{ background: L.bg[2] }}>
       <Stage look={L} keyLight={{ x: CX / 1920, y: 0.1 }} fill={null} intensity={0.25 + 0.75 * lit} vignette={0.6}>
-        {/* 卡后背光：落定后亮起的一团蓝光 */}
+        {/* Retroilluminazione dietro la carta: una massa di luce blu che si accende dopo l'assestamento */}
         <div style={{
           position: 'absolute', left: CX - 620, top: CY - 560, width: 1240, height: 1120, opacity: back,
           background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${alpha(L.light, 0.38)} 0%, ${alpha(L.light, 0.1)} 42%, ${alpha(L.light, 0)} 70%)`,
@@ -331,7 +331,7 @@ export const MagicianCardFlourish: React.FC = () => {
       )}
       <LandPulse />
       <Copy />
-      {/* 闪光层独立于 CameraMotionBlur（细针光束旋转会被采样拆成条纹分身） */}
+      {/* Lo strato del lampo è indipendente da CameraMotionBlur (la rotazione dei raggi aghiformi sottili verrebbe scomposta dal campionamento in copie a strisce) */}
       <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
         <SpawnFlash f={f} />
       </div>

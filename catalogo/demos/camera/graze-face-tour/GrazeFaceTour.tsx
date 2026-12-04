@@ -1,23 +1,23 @@
-// graze-face-tour v3 —— 源片 clickup-30.mp4 约 28.5–33s：
-// 相机大倾角贴着 UI 表面游走特写，三段接力：侧栏树 → 顶部 tab 条 → 列表行。
-// v2（用户意见）：页面文字初始悬浮在界面上空（3D 抬高），空中时在 UI 面上
-// 投模糊同形软影；随镜头推进先后落贴回界面，影子随高度收敛消失。
-// v3 质感升级：
-// - 灰阶骨架 UI（Helvetica 回退、5px 粗边框图标、CSS 三角）→ 出版级浅色产品 UI：系统字体栈、
-//   字重层级、统一线性 SVG 图标、3px 发丝线（界面按 ~2.7x 排版，等效 1px）、单一靛紫强调色
-//   （选中行 / List 视图 / 徽标），与霓虹缘光同色系。
-// - 品牌轮：界面就是 video-shotcraft 的工作区——侧栏标志 + 字标、活动 tab 的标志图标，
-//   树 / 卡片 / 任务行的内容换成镜头配方卡、分镜、渲染队列（行数与文字长度按原版保持）。
-// - 运镜不再"段段刹停"：中段匀速巡航、首段缓起、末段缓落，交叉淡化窗口里相机继续外推
-//   （旧版淡化期 t 被钳住 = 每次接力都有 7f 静止），并带 ±1° 的缓慢滚转，持续"低飞"。
-// - 同形软影改纯色压暗（不再是灰字重影），落地瞬间收成贴地接触影；背景霓虹框改发光描边、
-//   随相机反向视差漂移；暗角改带色相的深色，不再把亮面 UI 压成脏灰；加暗场颗粒。
+// graze-face-tour v3 — video sorgente clickup-30.mp4 circa 28.5–33s:
+// la camera, con forte inclinazione, percorre in primo piano la superficie della UI, tre tratti a staffetta: albero della barra laterale → barra delle tab in alto → righe dell'elenco.
+// v2 (parere dell'utente): il testo della pagina all'inizio fluttua sopra l'interfaccia (sollevato in 3D), mentre è in aria proietta sulla superficie della UI
+// un'ombra morbida sfocata della stessa forma; con l'avanzare della camera atterra sull'interfaccia uno dopo l'altro, l'ombra si riduce con l'altezza fino a sparire.
+// v3 salto di qualità:
+// - UI scheletro in scala di grigi (fallback Helvetica, icone con bordo spesso 5px, triangoli CSS) → UI di prodotto chiara di livello editoriale: stack di font di sistema,
+//   gerarchia dei pesi, icone SVG lineari uniformi, fili sottili da 3px (l'interfaccia è impaginata a ~2.7x, equivalente a 1px), un unico colore di accento indaco-viola
+//   (riga selezionata / vista List / badge), della stessa famiglia cromatica della luce di bordo neon.
+// - Giro sul marchio: l'interfaccia è l'area di lavoro di video-shotcraft — logo + wordmark nella barra laterale, icona del logo nella tab attiva,
+//   il contenuto dell'albero / delle card / delle righe di attività è sostituito da schede di ricette di inquadratura, storyboard, coda di render (numero di righe e lunghezza dei testi come nell'originale).
+// - La camera non «frena a ogni tratto»: tratto centrale a crociera uniforme, partenza dolce nel primo tratto, arrivo dolce nell'ultimo, durante la finestra di dissolvenza incrociata la camera continua a estrapolare
+//   (nella vecchia versione il tempo t durante la dissolvenza era bloccato = a ogni staffetta 7f di immobilità), con un lento rollio di ±1° per mantenere il «volo a bassa quota».
+// - L'ombra morbida della stessa forma diventa un oscuramento a tinta unita (non più l'immagine fantasma del testo grigio), all'atterraggio si stringe in ombra di contatto sul piano; le cornici neon di sfondo diventano contorni luminosi,
+//   derivano con parallasse inversa rispetto alla camera; la vignettatura diventa un colore scuro con tinta, senza più schiacciare l'interfaccia chiara in un grigio sporco; si aggiunge grana sul fondale scuro.
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { FONT, Grain, Vignette, bezier } from '../../_fixtures/Polish';
 import { ShotcraftMark, ShotcraftWordmark } from '../../_fixtures/Brand';
 
-export const GRAZE_FACE_TOUR_DURATION = 150; // 三段 × 50f
+export const GRAZE_FACE_TOUR_DURATION = 150; // Tre tratti × 50f
 
 const INK = '#17181c';
 const INK2 = '#5d6068';
@@ -29,11 +29,11 @@ const ACC = '#7457f5';
 const ACC_SOFT = 'rgba(116,87,245,0.11)';
 const SANS = FONT.sans;
 
-const easeFall = bezier(0.5, 0.05, 0.6, 1); // 加速下落、末端软着陆
+const easeFall = bezier(0.5, 0.05, 0.6, 1); // Caduta accelerata, atterraggio morbido alla fine
 
-/* ---------- 悬浮 + 同形软影 ----------
- * h=悬浮高度(px)。文字整体向上（屏幕上-左）抬起，原位置留一份纯色压暗的同形投影：
- * 高处影大、糊、淡、偏移远；h→0 时收成贴地接触影并消失。 */
+/* ---------- Fluttuazione + ombra morbida della stessa forma ----------
+ * h=altezza di fluttuazione(px). Il testo intero si solleva verso l'alto (sullo schermo in alto a sinistra), nella posizione originale resta un'ombra della stessa forma oscurata a tinta unita:
+ * in alto l'ombra è grande, sfocata, leggera, molto spostata; con h→0 si stringe in ombra di contatto sul piano e sparisce. */
 const FloatWrap: React.FC<{ h: number; children: React.ReactNode }> = ({ h, children }) => (
   <div style={{ position: 'relative' }}>
     {h > 1.5 && (
@@ -49,14 +49,14 @@ const FloatWrap: React.FC<{ h: number; children: React.ReactNode }> = ({ h, chil
   </div>
 );
 
-/* 每行的悬浮高度：land = 该行贴回完成的段内时刻(0..1)，之前从 H 高度加速落下 */
+/* Altezza di fluttuazione di ogni riga: land = istante all'interno del tratto in cui la riga completa l'atterraggio (0..1), prima cade accelerando dall'altezza H */
 const liftOf = (t: number, land: number, H = 120) => {
   const FALL = 0.34;
   const p = Math.min(1, Math.max(0, (t - (land - FALL)) / FALL));
   return (1 - easeFall(p)) * H;
 };
 
-/* ---------- 线性图标（24 视框，界面按 ~2.7x 排版，描边 1.7 ≈ 屏幕 4px） ---------- */
+/* ---------- Icone lineari (riquadro 24, interfaccia impaginata a ~2.7x, tratto 1.7 ≈ 4px a schermo) ---------- */
 type IconName = 'doc' | 'folder' | 'more' | 'chevR' | 'chevD' | 'home' | 'inbox' | 'building' | 'users'
   | 'target' | 'search' | 'list' | 'grid' | 'square' | 'dot';
 const PATHS: Record<IconName, string> = {
@@ -85,7 +85,7 @@ const Icon: React.FC<{ name: IconName; size?: number; color?: string; sw?: numbe
   </svg>
 );
 
-/* 空间徽标：低饱和色块 + 字母 */
+/* Badge dello spazio: blocco di colore a bassa saturazione + lettera */
 const SpaceChip: React.FC<{ letter: string; hue: string }> = ({ letter, hue }) => (
   <div style={{
     width: 60, height: 60, borderRadius: 16, background: hue, flex: 'none',
@@ -161,8 +161,8 @@ const ViewSwitch: React.FC<{ size: number }> = ({ size }) => (
   </div>
 );
 
-/* 场景 A：侧栏 SPACES 树 + 右侧 Recent 卡
- * 树行/卡片按镜头行进方向（自上而下）先后从空中落贴回界面 */
+/* Scena A: albero SPACES della barra laterale + card Recent a destra
+ * le righe dell'albero/le card atterrano dall'aria sull'interfaccia una dopo l'altra secondo la direzione di avanzamento della camera (dall'alto in basso) */
 const SceneTree: React.FC<{ t?: number }> = ({ t = 1 }) => {
   const L = (i: number, n = 14) => liftOf(t, 0.22 + (i / n) * 0.62, 130);
   const rows: [number, string, RowIcon, string | undefined, string | undefined][] = [
@@ -226,8 +226,8 @@ const SceneTree: React.FC<{ t?: number }> = ({ t = 1 }) => {
   );
 };
 
-/* 场景 B：顶部 tab 条 + 左上侧栏导航
- * tab 条、video-shotcraft 字标、Home 行、侧栏项先后从空中贴落 */
+/* Scena B: barra delle tab in alto + navigazione della barra laterale in alto a sinistra
+ * la barra delle tab, il wordmark video-shotcraft, la riga Home, le voci della barra laterale atterrano dall'aria una dopo l'altra */
 const NAV: [IconName, string][] = [['inbox', 'Inbox'], ['building', 'Company'], ['users', 'People & Teams'], ['target', 'Goals'], ['doc', 'Docs']];
 const SceneTopNav: React.FC<{ t?: number }> = ({ t = 1 }) => (
   <div style={{ width: 3000, height: 2100, background: SURF, borderRadius: 48 }}>
@@ -317,7 +317,7 @@ const SceneTopNav: React.FC<{ t?: number }> = ({ t = 1 }) => (
   </div>
 );
 
-/* 场景 C：列表行（TODAY / TASK NAME 区）——Todo 头/TODAY 徽章/任务行自上而下先后贴落 */
+/* Scena C: righe dell'elenco (area TODAY / TASK NAME) — l'intestazione Todo/il badge TODAY/le righe delle attività atterrano una dopo l'altra dall'alto in basso */
 const TASKS = [
   { n: 'Render launch film', who: '#8a7cf0', due: 'Today', p: 0.72 },
   { n: 'Add shot: crash zoom', who: '#4fb39a', due: 'Today', p: 0.45 },
@@ -375,15 +375,15 @@ const SceneListRows: React.FC<{ t?: number }> = ({ t = 1 }) => (
   </div>
 );
 
-/* ---------- 3D 摄影 ---------- */
+/* ---------- Ripresa 3D ---------- */
 
 type Cam = {
   rx: number; ry: number; rz: number; scale: number;
   x: [number, number]; y: [number, number];
 };
 
-// 巡航曲线：首段缓起（前 30% 二次加速接匀速）、末段缓落、中段匀速；u 超出 [0,1]（交叉淡化
-// 窗口）时按端点斜率线性外推，相机在淡化里继续飞，接力处不再刹停
+// Curva di crociera: partenza dolce nel primo tratto (primo 30% accelerazione quadratica che si raccorda alla velocità uniforme), arrivo dolce nell'ultimo, tratto centrale uniforme; u fuori da [0,1] (finestra
+// di dissolvenza incrociata) si estrapola linearmente con la pendenza dell'estremo, la camera continua a volare durante la dissolvenza, alla staffetta non frena più
 const cruise = (u: number, first: boolean, last: boolean) => {
   const A = 0.3;
   const k = 1 / (1 - (first ? A / 2 : 0) - (last ? A / 2 : 0));
@@ -398,7 +398,7 @@ const Plane: React.FC<{
 }> = ({ cam, p, edge = 'left', children }) => {
   const x = cam.x[0] + (cam.x[1] - cam.x[0]) * p;
   const y = cam.y[0] + (cam.y[1] - cam.y[0]) * p;
-  const roll = cam.rz + (p - 0.5) * 2; // ±1° 缓慢滚转
+  const roll = cam.rz + (p - 0.5) * 2; // Rollio lento di ±1°
   return (
     <AbsoluteFill style={{ perspective: 1050, perspectiveOrigin: '50% 46%' }}>
       <div style={{
@@ -408,7 +408,7 @@ const Plane: React.FC<{
       }}>
         <div style={{ position: 'absolute', transform: `translate3d(${x}px, ${y}px, 0)` }}>
           <div style={{ position: 'relative', transform: 'translate(-50%, -50%)' }}>
-            {/* 屏幕边缘霓虹缘光：外晕 + 贴边细亮线 */}
+            {/* Luce di bordo neon dello schermo: alone esterno + sottile linea luminosa a filo bordo */}
             {edge === 'left' ? (
               <>
                 <div style={{
@@ -435,7 +435,7 @@ const Plane: React.FC<{
               </>
             )}
             {children}
-            {/* 远端压暗：贴面透视里远处渐暗（比 v2 轻，亮面不发脏） */}
+            {/* Oscuramento della parte lontana: nella prospettiva radente il lontano si fa gradualmente scuro (più leggero di v2, l'interfaccia chiara non si sporca) */}
             <div style={{
               position: 'absolute', inset: 0,
               background: edge === 'left'
@@ -450,7 +450,7 @@ const Plane: React.FC<{
   );
 };
 
-/* 背景霓虹框（暗场道具）：发光细描边，随镜头行进反向视差漂移 */
+/* Cornice neon di sfondo (oggetto di scena del fondale scuro): contorno sottile luminoso, deriva con parallasse inversa con l'avanzare della camera */
 const NeonRects: React.FC<{ drift: number }> = ({ drift }) => {
   const box = (c: string, a: number): React.CSSProperties => ({
     position: 'absolute', borderRadius: 32, border: `3px solid ${c}`, opacity: a,
@@ -465,26 +465,26 @@ const NeonRects: React.FC<{ drift: number }> = ({ drift }) => {
   );
 };
 
-// 平移目标以内容坐标 (cx,cy) 给出：translate = (W/2-cx, H/2-cy)
+// Il bersaglio di traslazione è dato in coordinate del contenuto (cx,cy): translate = (W/2-cx, H/2-cy)
 const SEGS: { cam: Cam; edge: 'left' | 'top'; render: (t: number) => React.ReactNode }[] = [
   {
-    // 侧栏树：从树顶（SPACES 附近）贴面滑到树底（Components/Patterns/Tokens）
+    // Albero della barra laterale: dalla cima dell'albero (vicino a SPACES) scivola radente alla superficie fino al fondo (Components/Patterns/Tokens)
     cam: { rx: 12, ry: 30, rz: -6, scale: 0.95, x: [1450 - 950, 1450 - 880], y: [1200 - 1050, 1200 - 1850] },
     edge: 'left', render: (t) => <SceneTree t={t} />,
   },
   {
-    // 顶栏 tab 条 → 右区 Home 大标题
+    // Barra delle tab in alto → titolone Home dell'area destra
     cam: { rx: 20, ry: -20, rz: 6, scale: 0.95, x: [1500 - 800, 1500 - 2000], y: [1050 - 350, 1050 - 800] },
     edge: 'top', render: (t) => <SceneTopNav t={t} />,
   },
   {
-    // 列表行：沿 TASK NAME 行右扫
+    // Righe dell'elenco: scansione verso destra lungo la riga TASK NAME
     cam: { rx: 14, ry: 28, rz: -5, scale: 1.05, x: [1450 - 900, 1450 - 680], y: [1100 - 620, 1100 - 1240] },
     edge: 'left', render: (t) => <SceneListRows t={t} />,
   },
 ];
 
-const SEG_LEN = 50; // 每段 50 帧，总 150
+const SEG_LEN = 50; // Ogni tratto 50 fotogrammi, totale 150
 const FADE = 7;
 
 const Stage: React.FC = () => {
@@ -495,10 +495,10 @@ const Stage: React.FC = () => {
         const start = i * SEG_LEN;
         const local = frame - start;
         if (local < -FADE || local > SEG_LEN + FADE) return null;
-        const u = local / SEG_LEN; // 不钳：淡化窗口里相机继续外推
-        const t = Math.min(1, Math.max(0, u)); // 内容（贴落进度）照旧钳位
+        const u = local / SEG_LEN; // Non limitato: durante la finestra di dissolvenza la camera continua a estrapolare
+        const t = Math.min(1, Math.max(0, u)); // Il contenuto (avanzamento dell'atterraggio) resta limitato come prima
         const p = cruise(u, i === 0, i === SEGS.length - 1);
-        // 相邻段交叉淡化：后段在边界前 [-FADE,0] 淡入、前段在 [SEG_LEN-FADE, SEG_LEN] 淡出，边界帧无纯黑
+        // Dissolvenza incrociata tra tratti adiacenti: il tratto successivo entra in dissolvenza in [-FADE,0] prima del confine, quello precedente esce in [SEG_LEN-FADE, SEG_LEN], nel fotogramma di confine non c'è nero puro
         const fadeIn = i === 0 ? 1 : Math.min(1, Math.max(0, (local + FADE) / FADE));
         const fadeOut = i === SEGS.length - 1 ? 1 : Math.min(1, Math.max(0, (SEG_LEN - local) / FADE));
         return (
@@ -514,19 +514,19 @@ const Stage: React.FC = () => {
 
 export const GrazeFaceTour: React.FC = () => {
   const frame = useCurrentFrame();
-  // 浅景深焦点带：焦点椭圆随段落平滑移动（段间 10f 过渡，不跳）
+  // Banda di fuoco a profondità di campo ridotta: l'ellisse di fuoco si sposta con fluidità con il tratto (transizione di 10f tra i tratti, senza salti)
   const FX = [44, 40, 46];
   const FY = [46, 40, 50];
   const k1 = Math.min(1, Math.max(0, (frame - SEG_LEN + 5) / 10));
   const k2 = Math.min(1, Math.max(0, (frame - 2 * SEG_LEN + 5) / 10));
-  const kk = k1 + k2; // 0→1→2：段 A→B→C 的焦点
+  const kk = k1 + k2; // 0→1→2: il fuoco dei tratti A→B→C
   const lerpArr = (a: number[]) => (kk <= 1 ? a[0] + (a[1] - a[0]) * kk : a[1] + (a[2] - a[1]) * (kk - 1));
   const focusX = lerpArr(FX);
   const focusY = lerpArr(FY);
   return (
     <AbsoluteFill style={{ background: '#07060c' }}>
       <Stage />
-      {/* 屏幕空间浅景深：焦点带外整体模糊 */}
+      {/* Profondità di campo ridotta nello spazio dello schermo: fuori dalla banda di fuoco tutto è sfocato */}
       <AbsoluteFill style={{
         filter: 'blur(15px)',
         WebkitMaskImage: `radial-gradient(ellipse 58% 52% at ${focusX}% ${focusY}%, transparent 34%, rgba(0,0,0,0.85) 72%, black 92%)`,
@@ -534,7 +534,7 @@ export const GrazeFaceTour: React.FC = () => {
       }}>
         <Stage />
       </AbsoluteFill>
-      {/* 带色相的暗角（不再把亮面压成灰）+ 暗场颗粒 */}
+      {/* Vignettatura con tinta (non schiaccia più l'interfaccia chiara in grigio) + grana sul fondale scuro */}
       <Vignette strength={0.62} inner={0.42} color="#06040e" cx={focusX / 100} cy={focusY / 100} />
       <Grain opacity={0.06} blend="soft-light" />
     </AbsoluteFill>

@@ -1,54 +1,54 @@
-// glitch-displace｜噪声置换撕裂——整页被切成 16 条不等高横条，各条在 ±70px 内高速左右错位抖动，
-// 抖动最猛时硬切到下一页，再抖几帧归位。条带系撕裂：每条内容完整，读作"信号跳变"而不是"页面碎了"。
+// glitch-displace｜strappo con spostamento a rumore — l'intera pagina viene tagliata in 16 strisce orizzontali di altezze disuguali, e ciascuna striscia ad alta velocità trema sfasandosi a destra e sinistra entro ±70px,
+// nel momento di tremolio più violento si fa il taglio netto sulla pagina successiva, e dopo qualche altro fotogramma di tremolio si riallinea. Strappo a strisce: ogni striscia ha il contenuto integro, e si legge come «salto di segnale» e non come «la pagina è andata in pezzi».
 //
-// 第二轮重设计（暗场发布控制台 · "上线那一下"）：
-// - look = midnight（深蓝夜 · 电光蓝 · 青绿点缀），等宽技术感版式。A/B 是同一块发布控制台的两态：
-//   A「Rolling out Shotcraft」进度卡在 99%、18 个区域格亮了 17 个、日志在滚；
-//   B「Shotcraft is live.」18/18 全亮青绿、p95 延迟大数字、三项上线指标。两页网格完全一致，
-//   撕裂扫过时读作"系统状态瞬间跳变"——故障语义正好服务"上线切换"。顶栏是 video-shotcraft 的
-//   镜刻标志 + 字标（剪影重影里标志随页面一起单色化）；版本号 4.0.0 只是控制台示意值。
-// - 撕裂的专业讲究：条带不等高（最窄约最宽 1/3）；按条分"能量"（约两成不动、三成满幅、其余轻颤），
-//   位移值过一道指数推向两端；重影改成双色剪影（同一页内容的青绿 / 电光蓝单色副本，±12px 错开、screen 叠加），
-//   挂在条带里随条一起错位——比灰阶明暗重影更"信号"；错位条上沿 1px 亮线 = 撕口切边；
-//   撕裂期另有 2 根全宽扫描亮线逐帧跳位 + 信号颗粒；切点帧曝光抬升 + 整屏 1.6% 冲击放大掩护硬切。
-// - 预备：30–31f 两条细条先轻颤 ±12px（前兆），进度条同时卡在 99%——观众先"感到不对"。
-// - 页面底是每页自带的不透明渐变 + 点阵（条带必须不透明才不叠影）；暗角和颗粒只在最上层画一次。
+// Seconda rielaborazione (console di rilascio su campo scuro · «il momento della messa online»):
+// - look = midnight (notte blu profondo · blu elettrico · tocchi verde acqua), impaginato monospazio dal sapore tecnico. A/B sono due stati della stessa console di rilascio:
+//   A scheda di avanzamento «Rolling out Shotcraft» al 99%, 17 caselle di zona su 18 accese, il log che scorre;
+//   B «Shotcraft is live.» 18/18 tutte accese in verde acqua, grande numero della latenza p95, tre metriche di messa online. Le griglie delle due pagine sono identiche,
+//   e quando lo strappo spazza lo schermo si legge come «lo stato del sistema salta all'istante» — la semantica di guasto serve esattamente il «cambio di messa online». La barra superiore è il
+//   marchio dell'inquadratura di video-shotcraft + marchio-parola (nel ghosting a sagoma il marchio diventa monocromatico insieme alla pagina); il numero di versione 4.0.0 è solo un valore indicativo della console.
+// - cura professionale dello strappo: strisce di altezze disuguali (la più stretta circa 1/3 della più larga); energia ripartita per striscia (circa due decimi ferme, tre decimi a piena ampiezza, le altre con un lieve tremito),
+//   i valori di spostamento passano per un esponente che li spinge agli estremi; il ghosting diventa una doppia sagoma a due colori (copie monocromatiche verde acqua / blu elettrico dello stesso contenuto della pagina, sfalsate di ±12px, sovrapposte in screen),
+//   appese dentro la striscia e sfasate insieme ad essa — più «segnale» del ghosting chiaroscuro in scala di grigi; linea luminosa di 1px sul bordo superiore della striscia sfasata = bordo di taglio dello strappo;
+//   durante lo strappo ci sono anche 2 linee di scansione luminose a tutta larghezza che saltano di posizione a ogni fotogramma + grana di segnale; nel fotogramma del punto di taglio esposizione sollevata + ingrandimento d'impatto dell'1.6% su tutto lo schermo coprono il taglio netto.
+// - preparazione: a 30–31f due strisce sottili tremano prima leggermente ±12px (presagio), mentre la barra di avanzamento resta ferma al 99% — lo spettatore prima «sente che c'è qualcosa che non va».
+// - il fondo della pagina è un gradiente opaco + griglia di punti propri di ogni pagina (le strisce devono essere opache per non sovrapporsi come ombre residue); vignettatura e grana si disegnano una sola volta nel livello più alto.
 //
-// 时间表（30fps，共 135f）：
-//   0–40    A 态：进度 86%→99%（ease-out 越走越慢），区域格逐个点亮，日志三行错峰升起；整屏极缓推进
-//   30–31   前兆 2f
-//   44–60   撕裂 16f：44–47 out-cubic 冲起 → 平台 → 54 硬切 B（藏在满幅抖动里）→ 54–60 线性消散归位
-//   60      摘罩：条带 / 重影 / 扫描线全部条件卸载，直出裸 B
-//   58–100  余波：区域格一道青绿波从左到右扫过（stagger）、p95 从 58→41ms 计数、三项指标错峰升起
-//   100–135 hold 35f：整屏推进收尾，Live 信号点每 40f 一次脉冲
+// Tabella dei tempi (30fps, in tutto 135f):
+//   0–40    stato A: avanzamento 86%→99% (ease-out sempre più lento), le caselle di zona si accendono una a una, tre righe di log salgono sfalsate; avanzamento lentissimo dell'intero schermo
+//   30–31   presagio 2f
+//   44–60   strappo 16f: 44–47 slancio out-cubic → plateau → 54 taglio netto su B (nascosto nel tremolio a piena ampiezza) → 54–60 dissipazione lineare e riallineamento
+//   60      togliere la maschera: strisce / ghosting / linee di scansione smontati tutti condizionalmente, la B nuda esce diretta
+//   58–100  onda lunga: sulle caselle di zona passa da sinistra a destra un'onda verde acqua (stagger), p95 conta da 58→41ms, tre metriche salgono sfalsate
+//   100–135 hold 35f: avanzamento dell'intero schermo in chiusura, il punto di segnale Live fa un impulso ogni 40f
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, Grain, Vignette, ramp } from '../../_fixtures/Polish';
 import { LOOKS, alpha, glow, type } from '../../_fixtures/Look';
 import { BRAND, ShotcraftMark } from '../../_fixtures/Brand';
 
-export const GLITCH_DISPLACE_DURATION = 135; // A 44 + 撕裂 16 + 余波/静止 75
+export const GLITCH_DISPLACE_DURATION = 135; // A 44 + strappo 16 + onda lunga/fermo 75
 
 const M = LOOKS.midnight;
 const W = 1920;
 const H = 1080;
-const PAD = 120; // 安全边
+const PAD = 120; // Margine di sicurezza
 const STRIPS = 16;
-const AMP = 70; // 峰值条带错位（一眼可见的撕裂档）
-const GHOST = 12; // 双色剪影错位 px
-const PRE = [30, 31]; // 前兆帧
+const AMP = 70; // Sfasamento delle strisce al picco (livello di strappo visibile a colpo d'occhio)
+const GHOST = 12; // Sfasamento della sagoma a due colori in px
+const PRE = [30, 31]; // Fotogrammi del presagio
 const TEAR_IN = 44;
-const CUT = 54; // 硬切：满幅抖动中
-const TEAR_OUT = 60; // 摘罩
+const CUT = 54; // Taglio netto: nel pieno del tremolio a piena ampiezza
+const TEAR_OUT = 60; // Togliere la maschera
 const CELLS = 18;
 
-// 库内标准伪随机
+// Pseudocasuale standard della libreria
 const h = (n: number) => {
   const s = Math.sin(n * 127.3) * 43758.5453;
   return s - Math.floor(s);
 };
 
-// 16 条不等高条带：权重 0.45–1.35 归一化到 1080，最后一条吃掉余数
+// 16 strisce di altezze disuguali: pesi 0.45–1.35 normalizzati a 1080, l'ultima assorbe il resto
 const BANDS = (() => {
   const w = Array.from({ length: STRIPS }, (_, i) => 0.45 + h(i * 13 + 5) * 0.9);
   const sum = w.reduce((a, b) => a + b, 0);
@@ -61,14 +61,14 @@ const BANDS = (() => {
   });
 })();
 
-// 每条的「能量」：约两成静止、三成满幅、其余轻颤（固定，不随帧变）
+// «Energia» di ciascuna striscia: circa due decimi ferme, tre decimi a piena ampiezza, le altre con un lieve tremito (fissa, non cambia con i fotogrammi)
 const ENERGY = BANDS.map((_, i) => {
   const r = h(i * 7 + 101);
   return r < 0.2 ? 0 : r > 0.68 ? 1 : 0.18 + r * 0.35;
 });
 
-// ───────────── 页面（A / B 两态同网格） ─────────────
-// tint 给定时只画内容剪影（单色、透明底），用作撕裂重影
+// ───────────── Pagina (A / B due stati con la stessa griglia) ─────────────
+// Quando tint è dato si disegna solo la sagoma del contenuto (monocromatica, fondo trasparente), da usare come ghosting dello strappo
 type Tone = { bg: boolean; ink: string; ink2: string; ink3: string; accent: string; teal: string; line: string; cell: string };
 const toneOf = (tint?: string): Tone =>
   tint
@@ -86,7 +86,7 @@ const STATS = [
   { v: '2m 14s', l: 'global propagation' },
 ];
 
-// 曲线数据（0–1，越大越高）
+// Dati della curva (0–1, più grande più alto)
 const TRAFFIC = [0.02, 0.03, 0.05, 0.08, 0.14, 0.22, 0.33, 0.45, 0.58, 0.7, 0.8, 0.88, 0.93, 0.96, 0.98];
 const LATENCY = [0.92, 0.9, 0.86, 0.88, 0.8, 0.72, 0.66, 0.56, 0.5, 0.42, 0.36, 0.3, 0.27, 0.25, 0.24];
 const CH = { x: 820, y: 318, w: 560, h: 220 };
@@ -97,7 +97,7 @@ const Chart: React.FC<{ live: boolean; f: number; prog: number; T: Tone }> = ({ 
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
   const v = live ? LATENCY : TRAFFIC;
   const c = live ? T.teal : T.accent;
-  // A 画到进度处；B 切后 24f 从左画满
+  // A disegnata fino al punto di avanzamento; B dopo il taglio si disegna per intero da sinistra in 24f
   const drawn = live ? 0.35 + 0.65 * ramp(f, CUT + 2, 24, EASE.out) : 0.25 + 0.75 * ((prog - 0.86) / 0.13);
   const d = linePath(v);
   const n = v.length - 1;
@@ -131,7 +131,7 @@ const Chart: React.FC<{ live: boolean; f: number; prog: number; T: Tone }> = ({ 
 const Page: React.FC<{ s: 'A' | 'B'; f: number; tint?: string }> = ({ s, f, tint }) => {
   const T = toneOf(tint);
   const live = s === 'B';
-  // A：进度 86 → 99（ease-out 越走越慢，卡在 99）
+  // A: avanzamento 86 → 99 (ease-out sempre più lento, si ferma al 99)
   const prog = 0.86 + 0.13 * ramp(f, 0, 40, EASE.out);
   const lit = live ? CELLS : Math.min(CELLS - 1, Math.floor(prog * CELLS + 0.4));
   // B：p95 58 → 41ms
@@ -144,13 +144,13 @@ const Page: React.FC<{ s: 'A' | 'B'; f: number; tint?: string }> = ({ s, f, tint
       {T.bg && (
         <>
           <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${M.bg[0]} 0%, ${M.bg[1]} 55%, ${M.bg[2]} 100%)` }} />
-          {/* 主光：A 冷灰蓝、B 电光蓝通电 */}
+          {/* Luce principale: A grigio-blu freddo, B blu elettrico acceso */}
           <div style={{
             position: 'absolute', inset: 0,
             background: `radial-gradient(ellipse 62% 70% at 22% 18%, ${alpha(live ? M.light : '#3a4a72', live ? 0.42 : 0.3)} 0%, ${alpha(M.light, 0)} 70%), ` +
               `radial-gradient(ellipse 60% 34% at 70% 104%, ${alpha(live ? M.accent2 : '#2a3a60', live ? 0.2 : 0.14)} 0%, rgba(0,0,0,0) 72%)`,
           }} />
-          {/* 点阵：静止的背景纹理，条带错位时连背景也读得出撕裂 */}
+          {/* Griglia di punti: texture di sfondo ferma, quando le strisce si sfasano anche lo sfondo lascia leggere lo strappo */}
           <div style={{
             position: 'absolute', inset: 0, opacity: 0.55,
             backgroundImage: `radial-gradient(circle, ${alpha(M.ink2, 0.16)} 1.4px, rgba(0,0,0,0) 1.8px)`,
@@ -159,9 +159,9 @@ const Page: React.FC<{ s: 'A' | 'B'; f: number; tint?: string }> = ({ s, f, tint
         </>
       )}
 
-      {/* 顶栏 */}
+      {/* Barra superiore */}
       <div style={{ position: 'absolute', left: PAD, top: 76, display: 'flex', alignItems: 'center', gap: 20 }}>
-        {/* 品牌标志：正片用暗底反白版；剪影重影（tint）里随页面一起画成单色 */}
+        {/* Marchio del brand: nel film si usa la versione in bianco su fondo scuro; nel ghosting a sagoma (tint) viene disegnato monocromatico insieme alla pagina */}
         <ShotcraftMark size={48} tone="dark" frameColor={tint} cutColor={tint} />
         <span style={{ fontFamily: BRAND.font, fontSize: 38, fontWeight: 700, letterSpacing: '0.03em', color: T.ink }}>{BRAND.name}</span>
         <span style={{ ...type(34, 450), color: T.ink3 }}>/</span>
@@ -184,7 +184,7 @@ const Page: React.FC<{ s: 'A' | 'B'; f: number; tint?: string }> = ({ s, f, tint
         {live ? 'LIVE · prod' : 'DEPLOYING · prod'}
       </div>
 
-      {/* 眉题 + 主标题 */}
+      {/* Sopratitolo + titolo principale */}
       <div style={{ position: 'absolute', left: PAD, top: 248, fontFamily: FONT.mono, fontSize: 30, fontWeight: 600, letterSpacing: '0.06em', color: markC }}>
         {live ? 'RELEASE 4.0.0 · 18 OF 18 REGIONS' : 'RELEASE 4.0.0 · BUILD 2047'}
       </div>
@@ -196,10 +196,10 @@ const Page: React.FC<{ s: 'A' | 'B'; f: number; tint?: string }> = ({ s, f, tint
         </span>
       </div>
 
-      {/* 中区曲线：A 流量切换爬升（随进度画出）/ B 延迟下探；填满标题与大数字之间的空当 */}
+      {/* Curva della zona centrale: A salita del cambio di traffico (si disegna con l'avanzamento) / B discesa della latenza; riempie lo spazio vuoto tra il titolo e il grande numero */}
       <Chart live={live} f={f} prog={prog} T={T} />
 
-      {/* 右侧大数字：A 进度 / B p95 延迟 */}
+      {/* Grande numero a destra: A avanzamento / B latenza p95 */}
       <div style={{ position: 'absolute', right: PAD, top: 300, textAlign: 'right' }}>
         <div style={{ fontFamily: FONT.mono, fontSize: 196, fontWeight: 600, letterSpacing: '-0.05em', lineHeight: 1, color: T.ink, fontVariantNumeric: 'tabular-nums' }}>
           {live ? <>{p95}<span style={{ fontSize: 84, color: T.ink2, letterSpacing: '-0.02em' }}>ms</span></> : <>{Math.floor(prog * 100)}<span style={{ fontSize: 84, color: T.ink2 }}>%</span></>}
@@ -207,12 +207,12 @@ const Page: React.FC<{ s: 'A' | 'B'; f: number; tint?: string }> = ({ s, f, tint
         <div style={{ ...type(34, 500), color: T.ink2, marginTop: 14 }}>{live ? 'p95 latency, global' : 'traffic shifted'}</div>
       </div>
 
-      {/* 18 区域格 */}
+      {/* 18 caselle di zona */}
       <div style={{ position: 'absolute', left: PAD, right: PAD, top: 628, display: 'flex', gap: 12 }}>
         {Array.from({ length: CELLS }, (_, i) => {
           const on = i < lit;
           const waiting = !live && i === lit;
-          // B：一道青绿波从左扫到右
+          // B: un'onda verde acqua spazza da sinistra a destra
           const wave = live ? ramp(f, CUT + 6 + i * 1.3, 6, EASE.out) * (1 - ramp(f, CUT + 12 + i * 1.3, 16, EASE.out)) : 0;
           const c = live ? T.teal : T.accent;
           const blink = waiting ? 0.35 + 0.35 * Math.sin(f / 3.2) : 0;
@@ -228,7 +228,7 @@ const Page: React.FC<{ s: 'A' | 'B'; f: number; tint?: string }> = ({ s, f, tint
         })}
       </div>
 
-      {/* 下部：A 日志 / B 三项指标 */}
+      {/* Parte bassa: A log / B tre metriche */}
       {!live ? (
         <div style={{ position: 'absolute', left: PAD, right: PAD, top: 772 }}>
           {LOGS.map((l, i) => {
@@ -260,7 +260,7 @@ const Page: React.FC<{ s: 'A' | 'B'; f: number; tint?: string }> = ({ s, f, tint
         </div>
       )}
 
-      {/* 页脚：纹理小字 */}
+      {/* Piè di pagina: piccolo testo di texture */}
       <div style={{
         position: 'absolute', left: PAD, right: PAD, bottom: 64, display: 'flex', justifyContent: 'space-between',
         fontFamily: FONT.mono, fontSize: 22, letterSpacing: '0.08em', color: T.ink3, opacity: 0.8,
@@ -278,12 +278,12 @@ export const GlitchDisplace: React.FC = () => {
   const precursor = PRE.includes(frame);
   const tearing = frame >= TEAR_IN && frame < TEAR_OUT;
 
-  // 整屏极缓推进 1 → 1.018（对称 in-out，起止无速度突变）+ 切点冲击放大 1.6%（5f 收回）
+  // Avanzamento lentissimo dell'intero schermo 1 → 1.018 (in-out simmetrico, senza scatti di velocità all'inizio e alla fine) + ingrandimento d'impatto 1.6% nel punto di taglio (rientra in 5f)
   const push = 1 + 0.018 * ramp(frame, 0, 135, EASE.smooth);
   const kick = frame >= CUT ? 0.016 * (1 - ramp(frame, CUT, 6, EASE.out)) : 0.006 * ramp(frame, TEAR_IN, CUT - TEAR_IN, EASE.exit);
   const zoom = push + kick;
 
-  // 幅度包络：44–47 out-cubic 冲起 → 平台 → 54–60 线性消散
+  // Inviluppo dell'ampiezza: 44–47 slancio out-cubic → plateau → 54–60 dissipazione lineare
   const rise = ramp(frame, TEAR_IN, 3, (t) => 1 - Math.pow(1 - t, 3));
   const decay = 1 - ramp(frame, CUT, TEAR_OUT - CUT, EASE.linear);
   const env = tearing ? Math.min(rise, decay) : 0;
@@ -301,7 +301,7 @@ export const GlitchDisplace: React.FC = () => {
   });
   const active = precursor || tearing;
 
-  // 扫描亮线：撕裂期每帧 2 根随机高度的全宽细线
+  // Linee di scansione luminose: durante lo strappo, a ogni fotogramma 2 linee sottili a tutta larghezza di altezza casuale
   const scans = tearing
     ? [0, 1].map((k) => ({ y: Math.floor(h(frame * 13 + k * 71) * H), a: (0.25 + 0.55 * h(frame * 5 + k)) * env, w: 1 + Math.floor(h(frame + k * 9) * 3) }))
     : [];
@@ -312,7 +312,7 @@ export const GlitchDisplace: React.FC = () => {
         position: 'absolute', inset: 0, transform: `scale(${zoom.toFixed(5)})`,
         filter: exposure > 1 ? `brightness(${exposure})` : undefined,
       }}>
-        {/* 底：完整页（静止条直接露出它；摘罩后只剩它） */}
+        {/* Fondo: la pagina intera (le strisce ferme lasciano vedere direttamente questa; dopo aver tolto la maschera resta solo lei) */}
         <Page s={s} f={frame} />
 
         {active &&
@@ -332,7 +332,7 @@ export const GlitchDisplace: React.FC = () => {
                     </>
                   )}
                 </div>
-                {/* 撕口切边：上沿亮线、下沿暗线 */}
+                {/* Bordo di taglio: linea luminosa sul bordo superiore, linea scura sul bordo inferiore */}
                 <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 1.5, background: alpha('#dfe8ff', 0.5), opacity: Math.max(0, Math.min(1, (Math.abs(st.dx) - 25) / 30)) }} />
                 <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'linear-gradient(180deg, rgba(0,2,10,0) 0%, rgba(0,2,10,0.75) 100%)', opacity: Math.min(1, Math.abs(st.dx) / 30) }} />
               </div>

@@ -1,50 +1,39 @@
 ---
 name: promo-energy-arc
-一句话: 全片能量骨架——低开品牌 → 单主角立传 → 字卡呼吸间隔的功能爬升段 → 发布会峰值收场
-适用: 30–60s 多功能 web 产品宣传片的默认全片结构（分镜阶段先填骨架再挑卡）
-段数: 4 段位 + 2–4 张呼吸字卡
+in breve: scheletro di energia dell'intero video — apertura bassa con il brand → un solo protagonista → tratto di salita delle funzioni con schede di testo che fanno respirare → chiusura al picco da conferenza di lancio
+quando usarla: struttura di default dell'intero video per video promozionali di prodotto web multifunzione di 30–60s (nella fase di storyboard si compila prima lo scheletro, poi si scelgono le schede)
+segmenti: 4 segmenti + 2–4 schede di testo di respiro
 ---
 
-## 意图
+## Intento
 
-把散落在 R1–R3/Q5/Q8/P4 的节奏规则合成一条可直接填空的全片曲线。
-模板片成片（1085f）与两次独立复现（各 900f）三次成表均收敛到同一
-骨架——它是默认项，不是令：逐项目可有意识偏离，偏离写进项目 spec。
+Fondere in un'unica curva dell'intero video, da compilare direttamente, le regole di ritmo sparse in R1–R3/Q5/Q8/P4. Il video finito del modello (1085f) e due riproduzioni indipendenti (900f ciascuna) hanno convergito, nelle tre tabelle, sullo stesso scheletro — è un'impostazione di default, non un decreto: ogni progetto può discostarsene consapevolmente, scrivendo lo scostamento nella spec del progetto.
 
-## 段位表
+## Tabella dei segmenti
 
-| 段位 | 时长占比 | 能量 | 职责 | 候选配方卡 |
+| Segmento | Quota di durata | Energia | Compito | Schede di ricetta candidate |
 |------|----------|------|------|------------|
-| ① 品牌开场 | 8–12%（30s 片）；开场+立传合计可达 20%（模板片） | 低 | 字标压印 + hold ≥1s（R1），交棒产品页面 | brand-ink-open |
-| ② 单主角立传 | 12–15% | 中（质感最高、节奏最慢） | 一个主角、一条完整动作弧 ≥3s（Q5/R3），立出产品原子单位 | spotlight-hero-card（+aesthetic-rules.md Q2 高清 rasterize 技法） |
-| ③ 功能爬升段 | 55–65% | 中高⇄低交替 | 每镜绑一个独特功能、一种手法只当一次主角（P4）；镜与镜之间按需插呼吸字卡 | deck-deal-flyin / type-and-filter / list-stack-press / row-embed / document-typewriter-reveal |
-| ④ 发布会收场 | 13–16% | 峰值（全片最高） | 已展示功能各出代表元素合影围住字标（Q8），sign-off hold ≥1s（R1） | outro-group-photo-launch |
+| ① Apertura del brand | 8–12% (video da 30s); apertura + presentazione del protagonista insieme possono arrivare al 20% (video modello) | bassa | Wordmark impresso + hold ≥1s (R1), passaggio del testimone alla pagina di prodotto | brand-ink-open |
+| ② Il protagonista unico | 12–15% | media (resa più alta, ritmo più lento) | Un protagonista, un arco di azione completo ≥3s (Q5/R3), che stabilisce l'unità atomica del prodotto | spotlight-hero-card (+ tecnica di rasterizzazione ad alta definizione di aesthetic-rules.md Q2) |
+| ③ Tratto di salita delle funzioni | 55–65% | medio-alta ⇄ bassa alternate | Ogni inquadratura lega una funzione distinta, e una tecnica è protagonista una sola volta (P4); tra un'inquadratura e l'altra si inseriscono schede di testo di respiro secondo necessità | deck-deal-flyin / type-and-filter / list-stack-press / row-embed / document-typewriter-reveal |
+| ④ Chiusura da conferenza di lancio | 13–16% | picco (il più alto dell'intero video) | Ogni funzione già mostrata manda un elemento rappresentativo a fare la foto di gruppo attorno al wordmark (Q8), sign-off hold ≥1s (R1) | outro-group-photo-launch |
 
-呼吸字卡（paper-title-card）规则：每 1–2 个功能镜头后插一张，单张
-50–55f（≈1.8s），全片 2–4 张；重要功能出场前用作引导字卡（C2）。
-模板片 10 镜里字卡占 4 席，两次复现各 2 席——密度按功能镜头数取。
+Regola delle schede di testo di respiro (paper-title-card): se ne inserisce una ogni 1–2 inquadrature di funzione, ciascuna di 50–55f (≈1.8s), 2–4 in tutto il video; prima che compaia una funzione importante si usa come scheda introduttiva (C2). Nelle 10 inquadrature del video modello le schede di testo occupano 4 posti, e le due riproduzioni ne hanno 2 ciascuna — la densità si decide in base al numero di inquadrature di funzione.
 
-## 填空流程（替代 ad-hoc 推导）
+## Procedura di compilazione (al posto della deduzione ad hoc)
 
-1. 列产品功能清单（P4），数出功能镜头数 N。
-2. 按段位表分配总帧数：先扣 ①②④ 与字卡的预算，剩余给 ③ 均分。
-   每镜预算内**先划走 hold/rest 帧**（R1 落定 ≥30f、批量收尾 15f，R3）
-   再排动效——不是排完动效再找空隙。
-3. ③ 段能量交替：高能量镜（发牌/堆叠）与稳节奏镜（交互/读字段）
-   间隔排列，信息密度最高的镜头（文档/报告类）放在峰值收场之前——
-   模板片与两次复现均把文档/报告类镜头排在倒数第 2–3 位。
-4. 逐槽位扫 shots/ frontmatter 挑卡，选中的卡读全文。
-5. 镜头排定后逐接缝选转场式（shot-transitions 技法卡三式选型），
-   写进分镜表"关键动效"列——转场帧从相邻镜头预算划走。
+1. Si elenca l'insieme delle funzioni del prodotto (P4) e si conta il numero N di inquadrature di funzione.
+2. Si distribuisce il totale dei fotogrammi secondo la tabella dei segmenti: si sottrae prima il budget di ①②④ e delle schede di testo, e il resto va a ③ in parti uguali. Dentro il budget di ogni inquadratura **si riservano prima i fotogrammi di hold/rest** (assestamento di R1 ≥30f, chiusura dei movimenti in blocco 15f, R3) e poi si dispongono i movimenti — non si dispongono i movimenti per poi cercare gli spazi vuoti.
+3. L'energia del segmento ③ si alterna: inquadrature ad alta energia (distribuzione di carte / impilamento) e inquadrature a ritmo stabile (interazione / lettura dei campi) si dispongono a intervalli, e l'inquadratura con la maggiore densità di informazione (di tipo documento / report) va prima della chiusura al picco — il video modello e le due riproduzioni hanno tutti messo l'inquadratura di tipo documento / report al penultimo o terzultimo posto.
+4. Si scorrono slot per slot i frontmatter di shots/ per scegliere le schede, e di quelle scelte si legge il testo per intero.
+5. Una volta fissate le inquadrature, si sceglie per ogni giunzione la variante di transizione (le tre varianti da scegliere della scheda tecnica shot-transitions) e la si scrive nella colonna «movimento chiave» della tabella dello storyboard — i fotogrammi di transizione si sottraggono al budget delle inquadrature adiacenti.
 
-## 已知坑
+## Insidie note
 
-- 骨架当风格令全局硬套：段位占比是模板片单例实证（标注：单例判例），
-  15s 短片或单功能产品应大胆合并段位，但 ①hold/④峰值两端不可省。
-- ③ 段只堆高能量镜：连续高能量读作嘈杂，交替与字卡就是节奏本身。
-- 呼吸字卡写成第二遍 tagline：字卡与 outro 文案重复即删（P4 判例：
-  outro tagline 去重）。
+- Applicare lo scheletro in blocco come un decreto di stile: le quote dei segmenti sono un riscontro su un singolo esempio, il video modello (nota: caso di riferimento singolo); un video breve da 15s o un prodotto con una sola funzione può fondere i segmenti senza timore, ma i due estremi, ①hold e ④picco, non si possono omettere.
+- Nel segmento ③ accumulare solo inquadrature ad alta energia: un'alta energia continua si legge come rumore, e l'alternanza e le schede di testo sono il ritmo stesso.
+- Scrivere la scheda di testo di respiro come una seconda tagline: se una scheda di testo ripete il testo dell'outro, si cancella (caso di riferimento di P4: deduplicazione della tagline dell'outro).
 
-## 参考实现
+## Implementazione di riferimento
 
-template/src/aifl/Main.tsx AIFL_SHOTS 段位表（sum=1085f）。
+template/src/aifl/Main.tsx, tabella dei segmenti di AIFL_SHOTS (sum=1085f).

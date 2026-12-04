@@ -1,26 +1,26 @@
-// document-typewriter-reveal —— 整页真排版文档在光标后自己"写"出来、侧栏跟进、历史条目逐个落入轨道
-// （第二轮重设计 · 极光暗场 · 悬浮应用窗）
-// 手法不变：内容块两两一对按节拍被"写"出（页面底色遮罩右锚收窄，强调色笔尖骑在揭示前沿，永远只有一个笔尖）；
-// 人名标题写完后长出强调色底；左右双栏随后自上而下揭开；尾段 6 条历史周报逐条落入左栏。
+// document-typewriter-reveal — un documento a pagina intera con vera impaginazione si «scrive» da solo dietro il cursore, la barra laterale segue, le voci della cronologia cadono una a una nella pista
+// (secondo giro di riprogettazione · fondo scuro aurora · finestra di app sospesa)
+// Tecnica invariata: i blocchi di contenuto a coppie vengono «scritti» a ritmo (la maschera del colore di fondo della pagina si restringe ancorata a destra, la punta nel colore d'accento cavalca il fronte di rivelazione, c'è sempre una sola punta);
+// dopo aver scritto il titolo con il nome cresce il fondo nel colore d'accento; le due colonne a sinistra e a destra vengono poi scoperte dall'alto verso il basso; nel tratto finale 6 rapporti settimanali storici cadono uno a uno nella colonna di sinistra.
 //
-// 设计决定
-// - look = aurora（紫夜 + 紫/粉光）。真实周报页面截图保留（Q1），但不再铺满全屏：它是一扇悬浮在紫夜舞台上的
-//   应用窗口——圆角、发丝亮边、背后一圈紫色背光、脚下的长投影；暖白纸面在冷紫夜里像一盏灯。
-// - 相机（单调 Hermite 样条，起止无速度突变）：开场 1.42x 斜侧（rotY −18°）特写标题，窗口左上角与舞台光同时入画；
-//   笔尖往下写时相机一路后撤、把斜侧角收小，到全窗（双栏完整入画，Q10）；最后微俯、上移让出底部给一行标语。
-// - 笔尖：深紫 3px caret + 同色柔光；人名标题的强调底改成极光紫 multiply（只染纸不洗字）。
-// - 收尾标语「From screenshot / to showreel.」（video-shotcraft 宣传句：真实截图被拍成镜头）——第二段强调色，底部左对齐窗口左缘。
-//   截图纹理与历史条目是被拍摄的文档本身（与纹理里烤入的条目对齐），保持原样。
+// Decisioni di progetto
+// - look = aurora (notte viola + luce viola/rosa). Il vero screenshot della pagina del rapporto settimanale è conservato (Q1), ma non riempie più tutto lo schermo: è una finestra di
+//   applicazione sospesa sul palcoscenico di notte viola — angoli arrotondati, bordo sottile luminoso, un anello di retroilluminazione viola dietro, una lunga ombra proiettata ai piedi; la carta bianco caldo nella notte viola fredda sembra una lampada.
+// - camera (spline di Hermite monotona, nessuno scatto di velocità a inizio e fine): in apertura 1.42x obliqua di lato (rotY −18°) primo piano sul titolo, l'angolo in alto a sinistra della finestra e la luce del palcoscenico entrano in quadro insieme;
+//   mentre la punta scrive verso il basso la camera arretra per tutto il tempo restringendo l'angolo obliquo, fino all'intera finestra (le due colonne interamente in quadro, Q10); infine leggermente dall'alto e verso l'alto per lasciare in basso lo spazio per una riga di slogan.
+// - punta: caret viola scuro da 3px + lo stesso alone morbido; il fondo di enfasi del titolo con il nome diventa viola aurora multiply (tinge la carta senza lavare il testo).
+// - slogan finale «From screenshot / to showreel.» (frase promozionale di video-shotcraft: lo screenshot vero diventa inquadratura) — la seconda parte nel colore d'accento, in basso allineata al bordo sinistro della finestra.
+//   la texture dello screenshot e le voci della cronologia sono il documento stesso ripreso (allineate con le voci incorporate nella texture), restano invariate.
 //
-// 时间表（30fps，共 150f）
-//   0–8     标题特写已在画面（窗口 + 光），笔尖在标题起点
-//   8–58    写入：20 块两两一对，第 g 对 cue = 8 + 4.4g，每块 9f（in-out），最后一对 ~57f 写完
-//   0–64    相机后撤：1.42x 斜侧 → 0.86x 全窗
-//   54/62   左 / 右栏自上而下揭开（10f）+ 内缘强调线生长后淡去
-//   66–100  历史周报 6 条逐条落入左栏（每 5f 一条，9f 轻弹跳 + 空中影）
-//   70–104  相机微俯上移到海报位（0.74x）
-//   100–126 标语逐词升起
-//   126–150 hold：0.8% 极缓推近，光的呼吸
+// Tabella dei tempi (30fps, in tutto 150f)
+//   0–8     primo piano del titolo già in scena (finestra + luce), la punta è all'inizio del titolo
+//   8–58    scrittura: 20 blocchi a coppie, cue della coppia g = 8 + 4.4g, ogni blocco 9f (in-out), l'ultima coppia finisce di scriversi a ~57f
+//   0–64    la camera arretra: 1.42x obliqua → 0.86x intera finestra
+//   54/62   la colonna sinistra / destra viene scoperta dall'alto verso il basso (10f) + la linea di enfasi sul bordo interno cresce e poi svanisce
+//   66–100  6 rapporti settimanali storici cadono uno a uno nella colonna sinistra (uno ogni 5f, 9f di leggero rimbalzo + ombra in aria)
+//   70–104  la camera leggermente dall'alto sale alla posizione da poster (0.74x)
+//   100–126 lo slogan sale parola per parola
+//   126–150 hold: zoom lentissimo dello 0.8%, respiro della luce
 import React from 'react';
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, Easing } from 'os-engine';
 import { EASE, FONT, ramp } from '../../_fixtures/Polish';
@@ -37,12 +37,12 @@ const rightRail = layout.wbr.rightRail;
 const PAGE_W = 1920;
 const PAGE_H = layout.wbr.pageH;
 
-const PAPER = '#fefcf9'; // 纹理纸面实测色
-const CARET = '#7a4dff'; // 深一档的极光紫：暖白纸上要看得见
+const PAPER = '#fefcf9'; // Colore misurato della carta della texture
+const CARET = '#7a4dff'; // Viola aurora di un livello più scuro: deve vedersi sulla carta bianco caldo
 const WASH = 'rgba(196,170,255,0.4)';
 const SANS = 'ui-sans-serif, system-ui, -apple-system, sans-serif';
 
-// ───────────── 相机 ─────────────
+// ───────────── Camera ─────────────
 type Cam = { cx: number; cy: number; zoom: number; rotX: number; rotY: number; sx: number; sy: number };
 type Key = Cam & { frame: number };
 const ANCHORS: Key[] = [
@@ -75,10 +75,10 @@ const hermite = (xs: number[], ys: number[]) => {
 };
 const CURVES = Object.fromEntries(PARAMS.map((p) => [p, hermite(ANCHORS.map((k) => k.frame), ANCHORS.map((k) => k[p]))])) as Record<keyof Cam, (x: number) => number>;
 const camAt = (f: number): Cam => Object.fromEntries(PARAMS.map((p) => [p, CURVES[p](f)])) as Cam;
-// 相机层：缩放走布局级 zoom（Q2），把页面点 (cx,cy) 送到屏幕 (960+sx, 540+sy)
+// Livello camera: lo zoom usa lo zoom a livello di layout (Q2), porta il punto di pagina (cx,cy) sullo schermo a (960+sx, 540+sy)
 const PERSP = 2200;
 
-// ───────────── 写入节拍 ─────────────
+// ───────────── Ritmo di scrittura ─────────────
 const REVEAL_EASE = Easing.bezier(0.4, 0, 0.6, 1);
 const cueFor = (i: number) => 8 + Math.floor(i / 2) * 4.4;
 const WIPE = 9;
@@ -96,7 +96,7 @@ const WEEK_H = 56;
 const WEEK_CUE = (i: number) => 66 + i * 5;
 const WEEK_DROP = Easing.bezier(0.2, 1.15, 0.3, 1);
 
-// 成员名标题（tag=h2，跳过第一个"Jackie's Download"摘要标题）写完后长出强调底
+// Dopo che il titolo con il nome del membro (tag=h2, saltando il primo titolo di sintesi «Jackie's Download») è scritto cresce il fondo di enfasi
 const memberH2 = new Set<number>();
 {
   let seenH2 = 0;
@@ -109,12 +109,12 @@ export const DocumentTypewriterReveal: React.FC = () => {
   const frame = useCurrentFrame();
   const cam = camAt(frame);
 
-  // 只有一个笔尖：跟最新的、仍在写的块
+  // Una sola punta: segue il blocco più recente ancora in scrittura
   let caretIdx = -1;
   blocks.forEach((_, i) => {
     if (frame >= cueFor(i) && frame <= cueFor(i) + WIPE + 2) caretIdx = i;
   });
-  // 开场 8f 笔尖在标题起点闪烁待命
+  // Nei primi 8f della apertura la punta lampeggia in attesa all'inizio del titolo
   const idleBlink = frame < cueFor(0) ? (Math.floor(frame / 4) % 2 === 0 ? 1 : 0.25) : 0;
 
   const tagIn = ramp(frame, 100, 20, EASE.out);
@@ -125,7 +125,7 @@ export const DocumentTypewriterReveal: React.FC = () => {
         <Dust look={L} count={24} seed={9} drift={0.16} opacity={0.4} />
       </Stage>
 
-      {/* 3D 相机 */}
+      {/* Camera 3D */}
       <AbsoluteFill style={{ transform: `translate(${cam.sx.toFixed(2)}px, ${cam.sy.toFixed(2)}px)` }}>
         <div style={{ position: 'absolute', inset: 0, perspective: `${(PERSP * cam.zoom).toFixed(2)}px`, perspectiveOrigin: '960px 540px' }}>
           <div
@@ -136,7 +136,7 @@ export const DocumentTypewriterReveal: React.FC = () => {
               transformStyle: 'preserve-3d',
             }}
           >
-            {/* 背光：窗口背后的一圈紫光（页面空间，随窗口一起透视） */}
+            {/* Retroilluminazione: un anello di luce viola dietro la finestra (spazio di pagina, ha la prospettiva insieme alla finestra) */}
             <div
               style={{
                 position: 'absolute', left: -220, top: -180, width: PAGE_W + 440, height: PAGE_H + 400, pointerEvents: 'none',
@@ -144,7 +144,7 @@ export const DocumentTypewriterReveal: React.FC = () => {
                 transform: 'translateZ(-40px)',
               }}
             />
-            {/* 应用窗口：真实截图 + 写入遮罩 + 栏位 + 历史条目，全部裁进圆角 */}
+            {/* Finestra di app: vero screenshot + maschera di scrittura + colonne + voci della cronologia, tutto ritagliato dentro gli angoli arrotondati */}
             <div
               style={{
                 position: 'absolute', left: 0, top: 0, width: PAGE_W, height: PAGE_H, borderRadius: 26, overflow: 'hidden',
@@ -167,7 +167,7 @@ export const DocumentTypewriterReveal: React.FC = () => {
                 const nameGrow = memberH2.has(i)
                   ? interpolate(frame, [nameCue, nameCue + 8], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.3, 0, 0.2, 1) })
                   : 0;
-                // 写入中的笔尖只骑在实际文字宽度内（遮罩右侧多盖的空白段不走笔尖）
+                // La punta durante la scrittura cavalca solo dentro la larghezza effettiva del testo (il tratto vuoto coperto in più a destra della maschera non fa camminare la punta)
                 const textRight = p.x + p.w + 6;
                 return (
                   <React.Fragment key={i}>
@@ -191,12 +191,12 @@ export const DocumentTypewriterReveal: React.FC = () => {
                   </React.Fragment>
                 );
               })}
-              {/* 开场待命笔尖 */}
+              {/* Punta di attesa all'apertura */}
               {idleBlink > 0 ? (
                 <div style={{ position: 'absolute', left: blocks[0].x - 4, top: blocks[0].y + 3, width: 3, height: 22, background: CARET, borderRadius: 2, opacity: idleBlink, boxShadow: `0 0 8px ${alpha(CARET, 0.6)}` }} />
               ) : null}
 
-              {/* 双栏揭开：纸面补丁自上而下收走，内缘强调线随揭示生长后淡去 */}
+              {/* Scoperta delle due colonne: la toppa di carta viene ritirata dall'alto verso il basso, la linea di enfasi sul bordo interno cresce con la rivelazione e poi svanisce */}
               {[
                 { rail: leftRail, cue: 54, inner: 'right' as const },
                 { rail: rightRail, cue: 62, inner: 'left' as const },
@@ -213,7 +213,7 @@ export const DocumentTypewriterReveal: React.FC = () => {
                 );
               })}
 
-              {/* 历史周报：从上方逐条落入左栏 */}
+              {/* Rapporti settimanali storici: cadono uno a uno dall'alto nella colonna sinistra */}
               {PAST_WEEKS.map((w, i) => {
                 const cue = WEEK_CUE(i);
                 if (frame < cue) return null;
@@ -238,14 +238,14 @@ export const DocumentTypewriterReveal: React.FC = () => {
                   </div>
                 );
               })}
-              {/* 窗口上沿受光：一道极淡的顶部高光（玻璃感） */}
+              {/* Luce sul bordo superiore della finestra: un leggerissimo riflesso in alto (sensazione di vetro) */}
               <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 3, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent)' }} />
             </div>
           </div>
         </div>
       </AbsoluteFill>
 
-      {/* 收尾标语：底部，左对齐窗口左缘 */}
+      {/* Slogan finale: in basso, allineato al bordo sinistro della finestra */}
       <div style={{ position: 'absolute', left: 250, top: 930, display: 'flex', alignItems: 'baseline', gap: 0, ...type(84, 760), color: L.ink, opacity: tagIn > 0 ? 1 : 0 }}>
         <TextReveal text="From screenshot" by="word" variant="rise" start={100} each={16} gap={3} />
         <TextReveal text="to showreel." by="word" variant="rise" start={108} each={16} gap={3} style={{ color: L.accent, marginLeft: '0.26em' }} />

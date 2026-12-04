@@ -1,9 +1,9 @@
-// paper-title-card —— 一句话逐词 letterpress 压印上纸字卡
-// 章节转场/价值主张呼吸位：单句文案逐词压印入场（scale 大→1 + blur→0），
-// 每句恰一个强调色斜体重点词，强调色下划线 scaleX 收束，尾部整卡淡出。
-// 全片多张字卡统一 50–55f；纸底+中心暖光与纸墨风格产品画面同色系。
-// 参数化：words/sub/subDigits 可换成目标产品文案；subDigits 走 DigitRoll
-// 数字滚动（必须在本卡淡出前落定）。渲染本 demo 前把 text 复制进项目即可。
+// paper-title-card — scheda con una frase pressata sulla carta parola per parola in letterpress
+// Punto di respiro per transizioni di capitolo/proposta di valore: testo di una sola frase che entra a pressione parola per parola (scale grande→1 + blur→0),
+// ogni frase ha esattamente una parola di rilievo in corsivo di colore d'accento, la sottolineatura di colore d'accento si chiude con scaleX, in coda l'intera scheda svanisce.
+// Tutte le schede del video uniformi a 50–55f; fondo carta + luce calda centrale dello stesso gruppo cromatico delle scene di prodotto in stile carta e inchiostro.
+// Parametrizzata: words/sub/subDigits si possono sostituire con il testo del prodotto di destinazione; subDigits passa per DigitRoll
+// rotazione dei numeri (deve assestarsi prima della dissolvenza di questa scheda). Prima di renderizzare questa demo basta copiare text nel progetto.
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame, Easing } from 'os-engine';
 
@@ -12,8 +12,8 @@ export const PAPER_TITLE_CARD_DURATION = 55; // ≈1.8s @30fps
 const SERIF = 'ui-serif, Georgia, "Times New Roman", serif';
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
-// 每句恰好一个 accent：功能名/收益词（C2）
-// br：该词后强制换行（让两行长度接近原版 "All your team’s research, / one place to go." 的分行，避免孤词）
+// Ogni frase ha esattamente un accent: nome di una funzione/parola di beneficio (C2)
+// br: a capo forzato dopo questa parola (perché le due righe abbiano lunghezza vicina a quella dell'originale "All your team’s research, / one place to go.", evitando parole orfane)
 const WORDS: { text: string; accent?: boolean; br?: boolean }[] = [
   { text: 'Direct' },
   { text: 'the' },
@@ -24,12 +24,12 @@ const WORDS: { text: string; accent?: boolean; br?: boolean }[] = [
   { text: 'shoot', accent: true },
   { text: 'it.' },
 ];
-// 副行：video-shotcraft 的渲染队列语境（示意数据）
+// Riga secondaria: contesto della coda di render di video-shotcraft (dati indicativi)
 const SUB = 'shots rendered today';
 const SUB_DIGITS = '12';
 
-// 数字滚动列（odometer 风格，复制自 template DigitRoll，数字带双份拼接保证
-// 任何目标位都有滚感；tabular-nums 防横向抖）
+// Colonna di numeri rotanti (stile odometer, copiata da template DigitRoll, i numeri hanno doppia copia concatenata per garantire
+// la sensazione di scorrimento in qualsiasi posizione di arrivo; tabular-nums evita il tremolio orizzontale)
 const DIGITS = '0123456789';
 const DigitColumn: React.FC<{ ch: string; delay: number; lineH: number; color: string }> = ({ ch, delay, lineH, color }) => {
   const frame = useCurrentFrame();

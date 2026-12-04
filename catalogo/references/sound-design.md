@@ -1,222 +1,222 @@
-# sound-design — 声音设计
+# sound-design — progettazione del suono
 
-来源：模板片（`template/`）声音设计实战。准则编号 S1–S4 见 `references/aesthetic-rules.md`。
+Fonte: esperienza sul campo di progettazione del suono nel video modello (`template/`). I criteri S1–S4 sono in `references/aesthetic-rules.md`.
 
-模板片的声音全部集中在一个文件里管理（`template/src/aifl/Main.tsx`：`SFX[]` 钉帧表），场景组件不含任何音频代码——声音是时间线级资产，不是镜头级资产。
+Tutto il suono del video modello è gestito in un solo file (`template/src/aifl/Main.tsx`: la tabella di aggancio ai fotogrammi `SFX[]`), e i componenti di scena non contengono alcun codice audio: il suono è una risorsa a livello di timeline, non a livello di inquadratura.
 
-## 目录
+## Indice
 
-- 方法
-- BGM 选型
-- SFX 词汇表
-- 对齐技巧
-
----
-
-## 1. 方法
-
-**顺序：画面结构基本锁定 → 先铺 BGM 定能量骨架 → 逐拍钉 SFX。**
-
-1. **BGM 先行，定能量骨架。** 一条 BGM 全片铺底，音量包络用 `interpolate` 做首尾淡入淡出（模板片 `[0, 30, TOTAL-50, TOTAL] → [0, 0.34, 0.34, 0]`，即 1s 淡入、1.7s 淡出）。BGM 音量压在 0.34 左右给 SFX 留 headroom。曲子的能量曲线要和分镜表的能量曲线对得上（低开 → 中段推进 → outro 峰值），候选曲必须垫进成片试听——单听曲子无法判断气质（S1）。BGM 的 `<Audio>` 用布尔 inputProp（如 `bgm`，默认 `true`）包住挂载，SFX 不受该开关影响——配了 BGM 的片子终渲交付固定出两版成片，无 BGM 版从同一时间线渲出：`npx remotion render … --props=props-nobgm.json`（文件内容 `{"bgm":false}`；Windows shell 会剥掉内联 JSON 的双引号，走文件最稳，macOS/Linux 也可内联 `--props='{"bgm":false}'`）。
-2. **词汇表按"片种"选，不按"事件"选（S1）。** 产品宣传片的 SFX 词汇 = whoosh(运镜) / impact(落地) / riser(铺垫) / sparkle(光效，目录 `light/`) / transition(转场)，禁用游戏音包**音色**（合成器 pluck/bloop、卡通弹跳）。模板片第一版按 UI 事件语义选音（click/drop/confirmation），用户一耳朵判死刑"太像游戏了"。
-   **禁的是音色不是动作**：画面真有点击/开关/碎裂就该配它的拟音（模板片自己用 `click-camera.mp3` 并给了全片最高响度 0.6）；但 `sfx/ui/` 需逐个试听——里面既有真实开关拟音也有合成反馈音，后者正属本条排除的质感（取舍表见 3.3）；`sfx/glass/` 是真实碎裂材质音。判别问句见 aesthetic-rules S1。
-3. **SFX 逐拍钉帧、声明式表集中管理（S2）。** SFX 是 `{ from, src, volume }[]` 数组，逐条注释对应的画面动作（"hero card: whoosh up on the pop"），渲染时每条包一个 `<Sequence from={s.from}>`。杜绝凭感觉铺音效。
-4. **通用音之外留"贴画面定制"槽位。** 词汇表定稿后，有辨识度的画面动作仍会要专属拟音（打字揭示配键盘声、逐周落入配 pop）——泛用 swoosh 盖不住这些动作（S4）。
-
-时机教训：模板片的音频工作直到画面改了约 30 轮之后才开始（收尾最后几轮）；有一次把换 BGM 和画面重做混在同一轮改动里，画面随后继续改，SFX 全表报废重钉。**声音永远排在画面锁定之后**（S3），细节见第 4 节。
+- Metodo
+- Scelta della BGM
+- Vocabolario SFX
+- Tecniche di allineamento
 
 ---
 
-## 2. BGM 选型
+## 1. Metodo
 
-### 演进：三易其稿（34 分钟）
+**Ordine: struttura dell'immagine sostanzialmente bloccata → prima si stende la BGM per fissare lo scheletro dell'energia → poi si agganciano gli SFX a ogni beat.**
 
-| 稿 | 曲目 | 来源/授权 | 被换原因 |
+1. **Prima la BGM, per fissare lo scheletro dell'energia.** Una BGM fa da base a tutto il video, e l'inviluppo del volume usa `interpolate` per le dissolvenze in apertura e in chiusura (nel video modello `[0, 30, TOTAL-50, TOTAL] → [0, 0.34, 0.34, 0]`, cioè 1s di fade in e 1,7s di fade out). Il volume della BGM va tenuto intorno a 0.34 per lasciare headroom agli SFX. La curva di energia del brano deve coincidere con quella della tabella dello storyboard (apertura bassa → spinta nella parte centrale → picco dell'outro), e i brani candidati vanno provati sotto il video finito: ascoltare il brano da solo non permette di giudicarne il carattere (S1). L'`<Audio>` della BGM si monta avvolto da un inputProp booleano (come `bgm`, default `true`), mentre gli SFX non sono toccati da questo interruttore: un video con BGM, nel render finale, consegna sempre due versioni del video finito, con la versione senza BGM resa dalla stessa timeline: `npx remotion render … --props=props-nobgm.json` (contenuto del file `{"bgm":false}`; la shell di Windows elimina le virgolette doppie del JSON inline, quindi passare da file è la via più sicura, mentre su macOS/Linux si può anche usare l'inline `--props='{"bgm":false}'`).
+2. **Il vocabolario si sceglie per «genere di video», non per «evento» (S1).** Il vocabolario SFX di un video promozionale di prodotto = whoosh (movimento di camera) / impact (atterraggio) / riser (preparazione) / sparkle (effetto luminoso, cartella `light/`) / transition (transizione); sono vietati i **timbri** dei pacchetti sonori da videogioco (pluck/bloop di sintetizzatore, rimbalzi da cartone animato). Nella prima versione del video modello i suoni erano scelti secondo la semantica degli eventi UI (click/drop/confirmation), e l'utente ha emesso la condanna al primo ascolto: «suona troppo come un gioco».
+   **Si vieta il timbro, non l'azione**: se nell'immagine c'è davvero un click / un interruttore / una rottura, bisogna dargli il suo foley (il video modello stesso usa `click-camera.mp3` con il volume più alto di tutto il video, 0.6); ma `sfx/ui/` va ascoltato file per file: contiene sia foley di veri interruttori sia suoni di feedback sintetici, e questi ultimi sono proprio la resa che questa voce esclude (tabella delle scelte in 3.3); `sfx/glass/` sono suoni di vera rottura di materiale. La domanda per distinguere è in aesthetic-rules S1.
+3. **Gli SFX si agganciano fotogramma per fotogramma, con una tabella dichiarativa centralizzata (S2).** Gli SFX sono un array `{ from, src, volume }[]`, con un commento per ogni riga sull'azione a schermo corrispondente («hero card: whoosh up on the pop»), e nel render ogni riga è avvolta in un `<Sequence from={s.from}>`. Si evita di spargere effetti a sentimento.
+4. **Oltre ai suoni generici, si lascia spazio a slot «su misura per l'immagine».** Una volta fissato il vocabolario, le azioni a schermo ben riconoscibili chiedono comunque un foley dedicato (la rivelazione con digitazione prende il suono di tastiera, la caduta settimana per settimana prende un pop): un whoosh generico non riesce a coprire queste azioni (S4).
+
+Lezione sui tempi: nel video modello il lavoro audio è iniziato solo dopo circa 30 giri di modifiche all'immagine (negli ultimi giri di chiusura); una volta il cambio di BGM è stato mescolato nello stesso giro di modifiche del rifacimento dell'immagine, l'immagine ha continuato a cambiare e l'intera tabella SFX è stata buttata e riagganciata. **Il suono va sempre dopo il blocco dell'immagine** (S3), dettagli nella sezione 4.
+
+---
+
+## 2. Scelta della BGM
+
+### Evoluzione: tre versioni (34 minuti)
+
+| Versione | Brano | Fonte/licenza | Motivo della sostituzione |
 |---|---|---|---|
-| v1 | Kevin MacLeod – *Inspired*（暖色 ambient 钢琴底）；同批还下了备选 *Deliberate Thought*，从未引用 | incompetech，CC-BY | 用户："BGM换个更有节奏感，更激情欢快的"——钢琴 ambient 不够激情 |
-| v2 | Kevin MacLeod – *Life of Riley*（欢快 folk-pop） | incompetech，CC-BY | 用户："这个配乐和音效都太像游戏了。你帮我找那种鼓点强的，节奏感强的"——欢快≠宣传片气质 |
-| v3（定稿） | Mixkit tech-house 鼓底（`bgm-tech-house.mp3`），音量升至 0.34 | Mixkit license | 未再被换，沿用至成片 |
+| v1 | Kevin MacLeod – *Inspired* (base ambient di pianoforte dai toni caldi); nello stesso lotto è stato scaricato anche l'alternativa *Deliberate Thought*, mai usata | incompetech, CC-BY | L'utente: «cambia la BGM, con più senso del ritmo, più passione e allegria» — il pianoforte ambient non era abbastanza appassionato |
+| v2 | Kevin MacLeod – *Life of Riley* (folk-pop allegro) | incompetech, CC-BY | L'utente: «questa musica e questi effetti suonano troppo come un gioco. Cercami un brano con kick forte e ritmo forte» — allegro ≠ carattere da video promozionale |
+| v3 (versione definitiva) | Base di batteria tech-house di Mixkit (`bgm-tech-house.mp3`), volume portato a 0.34 | Mixkit license | Non è più stata cambiata, mantenuta fino al video finito |
 
-v1→v2 只隔 22 分钟就又被否——说明选曲时根本没在成片语境里听。**候选曲必须垫进成片试听后再定**（S1 自检项）。
+Da v1 a v2 sono passati solo 22 minuti prima di una nuova bocciatura: segno che nella scelta del brano non si era mai ascoltato nel contesto del video finito. **I brani candidati vanno provati sotto il video finito prima di decidere** (voce di autoverifica di S1).
 
-### 选型判据（从用户原话反推）
+### Criteri di scelta (ricostruiti dalle parole dell'utente)
 
-- **鼓点强、节奏感强**，优先电子底（tech-house 类）；"好听/欢快"不是判据。
-- 气质基准是"典型的产品宣传视频"——闭眼只听音轨，应像产品发布会预告，不像手机游戏（S1）。
-- 能量曲线能托住全片结构：平稳鼓底适合叠 SFX 层次，旋律太抢的曲子会和拟音打架。
+- **Kick forte, ritmo forte**, con preferenza per una base elettronica (tipo tech-house); «bello / allegro» non è un criterio.
+- Il carattere di riferimento è «il tipico video promozionale di prodotto»: ascoltando solo la colonna sonora a occhi chiusi dovrebbe sembrare il trailer di un lancio di prodotto, non un gioco per cellulare (S1).
+- La curva di energia deve reggere la struttura dell'intero video: una base di batteria stabile è adatta a sovrapporre livelli di SFX, mentre un brano con una melodia troppo invadente entra in conflitto con il foley.
 
-### 免费授权来源清单
+### Elenco delle fonti con licenza gratuita
 
-| 来源 | 授权 | 适用 | 备注 |
+| Fonte | Licenza | Adatta a | Note |
 |---|---|---|---|
-| [Mixkit](https://mixkit.co/) | Mixkit License（免费商用、免署名） | BGM + 电影系 SFX（whoosh/impact/riser/sparkle）+ 各类拟音 | 模板片定稿的 BGM 和 SFX 主力来源；批量下载后 metadata 常被抹掉，**下载时就记录曲名/URL**，否则事后无法反查（模板片 `bgm-tech-house.mp3` 已无法逐曲对回 Mixkit 曲库，商用前需复核） |
-| [incompetech](https://incompetech.com/)（Kevin MacLeod） | CC-BY 4.0（需署名） | BGM，曲库大、按情绪筛选 | 模板片 v1/v2 出处；注意 CC-BY 的署名义务 |
-| [Kenney](https://kenney.nl/assets)（音包） | CC0 | 游戏类项目 | **产品宣传片禁用**（S1）——模板片引入后被整批删除，仅列此供授权档案参考 |
+| [Mixkit](https://mixkit.co/) | Mixkit License (uso commerciale gratuito, senza attribuzione) | BGM + SFX di tipo cinematografico (whoosh/impact/riser/sparkle) + foley di ogni genere | Fonte principale della BGM e degli SFX definitivi del video modello; dopo un download in blocco i metadata spesso vengono cancellati, **quindi si registrano titolo e URL già al momento del download**, altrimenti dopo non si riesce più a risalire alla fonte (`bgm-tech-house.mp3` del video modello non si riesce più a ricondurre brano per brano al catalogo Mixkit, e prima dell'uso commerciale va riverificato) |
+| [incompetech](https://incompetech.com/) (Kevin MacLeod) | CC-BY 4.0 (con attribuzione) | BGM, catalogo ampio e filtrabile per emozione | Fonte di v1/v2 del video modello; attenzione all'obbligo di attribuzione della CC-BY |
+| [Kenney](https://kenney.nl/assets) (pacchetti audio) | CC0 | Progetti di tipo videogioco | **Vietati nei video promozionali di prodotto** (S1) — nel video modello, dopo essere stati introdotti, sono stati cancellati in blocco; sono elencati qui solo come riferimento per l'archivio delle licenze |
 
 ---
 
-## 3. SFX 词汇表
+## 3. Vocabolario SFX
 
-### 3.0 目录结构与找音路径
+### 3.0 Struttura delle cartelle e percorso per trovare i suoni
 
 ```
 assets/audio/
-  bgm/                5 首  BGM 备选（tech-house 鼓底 + house/hip-hop）
-  sfx/<类别>/       149 个  按场景/材质分 16 类
+  bgm/                5 brani  BGM di riserva (base di batteria tech-house + house/hip-hop)
+  sfx/<categoria>/  149 file  divisi per scena/materiale in 16 categorie
 ```
 
-**找音先定类别，再挑音色**——按要配的画面动作查下表，进对应目录试听。
+**Per trovare un suono si decide prima la categoria, poi si sceglie il timbro**: si consulta la tabella qui sotto in base all'azione a schermo da accompagnare e si ascolta nella cartella corrispondente.
 
-S1 词汇表的五个词到目录的对应关系（**`sparkle` 的目录名是 `light/`，库里没有 `sparkle/` 目录**）：
+Corrispondenza tra le cinque parole del vocabolario S1 e le cartelle (**la cartella di `sparkle` si chiama `light/`, nella libreria non esiste una cartella `sparkle/`**):
 
-| 词汇表 | whoosh | impact | riser | sparkle | transition |
+| Vocabolario | whoosh | impact | riser | sparkle | transition |
 |---|---|---|---|---|---|
-| 目录 | `transition/` | `impact/` | `riser/` | **`light/`** | `transition/` |
+| Cartella | `transition/` | `impact/` | `riser/` | **`light/`** | `transition/` |
 
-whoosh 与 transition 同在 `transition/`（运镜与转场的音色本就重叠）；其余 11 个类别是词汇表之外的**拟音层**（S4 的"贴画面定制"槽位）。
+whoosh e transition stanno insieme in `transition/` (il timbro dei movimenti di camera e quello delle transizioni si sovrappongono per natura); le altre 11 categorie sono lo **strato foley** al di fuori del vocabolario (lo slot «su misura per l'immagine» di S4).
 
-| 类别 | 数量 | 装什么 | 什么时候进这个目录 |
+| Categoria | Quantità | Cosa contiene | Quando si entra in questa cartella |
 |---|---|---|---|
-| `transition/` | 23 | whoosh / sweep / swoosh / 风 | 运镜、场景切换、元素飞入飞走 |
-| `impact/` | 14 | impact / thud / stomp / bass hit | 落地钉点、重拍、slam |
-| `riser/` | 1 | 上升铺垫 | 进 finale / 大镜头前的能量铺垫 |
-| `camera/` | 10 | 快门、镜头、变焦 | 拍照感、crash zoom、对焦、iris |
-| `ui/` | 18 | 点击、开关、通知、pop | UI 反馈、主题切换、列表落入 |
-| `text/` | 13 | 打字机、键盘、书写 | 打字揭示、描线、下划线 |
-| `paper/` | 10 | 纸、翻页、印刷 | 翻页转场、撕裂、纸艺、riso |
-| `film/` | 8 | 放映机、胶片、磁带、黑胶 | 预告片语法、胶片串、回带变速 |
-| `light/` | 10 | sparkle、光效 | 扫光、点亮、余韵闪光 |
-| `data/` | 13 | glitch、电流、数据 | HUD、流式输出、骨架屏、故障 |
-| `scifi/` | 5 | 科技、太空、底噪 | 太空运镜、系统底噪（长样本铺底） |
-| `mech/` | 8 | 机械、工业、锁 | 部件组装、锁定、形变 |
-| `glass/` | 4 | 玻璃、碎裂 | 碎裂转场、硬切冲击 |
-| `fluid/` | 5 | 墨水、水、流体、颗粒 | 墨开场、颗粒填充、气泡 |
-| `crowd/` | 3 | 人群、掌声、呼吸、心跳 | 合影收尾、发布会感、张力 |
-| `counter/` | 4 | 计数器、仪表、钟、倒计时 | 数字滚动、读数、时间轴 |
+| `transition/` | 23 | whoosh / sweep / swoosh / vento | Movimenti di camera, cambi di scena, elementi che entrano o escono volando |
+| `impact/` | 14 | impact / thud / stomp / bass hit | Punti di atterraggio, colpi forti, slam |
+| `riser/` | 1 | preparazione in salita | Preparazione dell'energia prima del finale / di una grande inquadratura |
+| `camera/` | 10 | otturatore, obiettivo, zoom | Effetto scatto fotografico, crash zoom, messa a fuoco, iris |
+| `ui/` | 18 | click, interruttori, notifiche, pop | Feedback UI, cambio di tema, caduta di elementi in lista |
+| `text/` | 13 | macchina da scrivere, tastiera, scrittura | Rivelazione con digitazione, tracciato di linee, sottolineature |
+| `paper/` | 10 | carta, sfoglio, stampa | Transizioni a sfoglio, strappo, paper craft, riso |
+| `film/` | 8 | proiettore, pellicola, nastro, vinile | Grammatica da trailer, sequenze di pellicola, riavvolgimento con cambio di velocità |
+| `light/` | 10 | sparkle, effetti luminosi | Sweep luminoso, accensione, scintilla di coda |
+| `data/` | 13 | glitch, corrente, dati | HUD, output in streaming, skeleton screen, guasti |
+| `scifi/` | 5 | tecnologia, spazio, rumore di fondo | Movimenti di camera spaziali, rumore di fondo del sistema (campioni lunghi come base) |
+| `mech/` | 8 | meccanica, industriale, serrature | Assemblaggio di componenti, blocco, deformazione |
+| `glass/` | 4 | vetro, rottura | Transizioni a rottura, urto di taglio netto |
+| `fluid/` | 5 | inchiostro, acqua, fluidi, particelle | Apertura con inchiostro, riempimento di particelle, bolle |
+| `crowd/` | 3 | folla, applausi, respiro, battito | Chiusura con foto di gruppo, atmosfera da lancio, tensione |
+| `counter/` | 4 | contatori, strumenti, orologi, conto alla rovescia | Numeri che scorrono, letture, timeline |
 
-逐文件的时长 / 峰值 / 建议钉点见 `assets/audio/AUDITION-2026-07-27.md`；授权与 URL 见 `assets/audio/ATTRIBUTION.md`。
+Durata / picco / punti di aggancio consigliati file per file sono in `assets/audio/AUDITION-2026-07-27.md`; licenze e URL in `assets/audio/ATTRIBUTION.md`.
 
-注意：类别是**找音的索引，不是配音的判据**。选音仍按第 2 节的片种词汇纪律走——`glass/` `crowd/` `fluid/` 这类材质音是"贴画面定制"槽位（S4），泛用转场仍优先 `transition/` `impact/`。
+Nota: le categorie sono **un indice per trovare i suoni, non un criterio per accompagnarli**. La scelta dei suoni segue comunque la disciplina del vocabolario per genere della sezione 2: i suoni di materiale come `glass/` `crowd/` `fluid/` sono lo slot «su misura per l'immagine» (S4), e per le transizioni generiche si preferiscono ancora `transition/` `impact/`.
 
-### 3.1 基础层：模板片实际使用的 14 个
+### 3.1 Strato di base: i 14 effettivamente usati nel video modello
 
-下表是模板片定稿用的一批，**"典型钉帧位置"是本仓库唯一有实战帧号的声音数据**，复用时取其相对语义而非绝对数值（30fps、全片 1085f）。时长来自 ffprobe。路径列给出重构后的位置。
+La tabella qui sotto è il lotto usato per la versione definitiva del video modello, e **la colonna «posizione di aggancio tipica» è l'unico dato sonoro con numeri di fotogramma reali in questo repo**: nel riutilizzarlo si prende il significato relativo, non il valore assoluto (30fps, 1085f in tutto il video). Le durate vengono da ffprobe. La colonna dei percorsi indica la posizione dopo la ristrutturazione.
 
-| 文件 | 所在目录 | 时长 | 用途场景 | 典型钉帧位置（模板片） | 来源与授权 |
+| File | Cartella | Durata | Scena d'uso | Posizione di aggancio tipica (video modello) | Fonte e licenza |
 |---|---|---|---|---|---|
-| `bgm-tech-house.mp3` | `bgm/` | 288.7s | 整片鼓底 BGM，tech-house 电子 | 全片铺底，音量包络 0→0.34→0.34→0 | Mixkit（无法逐曲反查，商用前复核） |
-| `transition-soft.mp3` | `sfx/transition/` | 1.27s | 柔转场：品牌落定、场景切入 | f12 / f277 / f475 / f623 / f779（每次进新场景一发） | Mixkit |
-| `whoosh-fast.mp3` | `sfx/transition/` | 1.76s | 快速运镜、批量元素飞走 | f78 brand→dashboard、f340/356 发牌加速、f435 筛选网格飞走 | Mixkit |
-| `whoosh-big.mp3` | `sfx/transition/` | 2.32s | 大幅度运镜：弹起、拉远、回摆 | f127 hero 卡弹起、f308 orbit 拉远、f388 swoosh 回搜索栏 | Mixkit |
-| `sparkle.mp3` | `sfx/light/` | 4.55s | 光效 reveal：扫描光束、收尾闪光 | f141 hero 卡光束、f1005 结尾 rule 闪光 | Mixkit |
-| `transition-snap.mp3` | `sfx/transition/` | 0.57s | 短促落定/贴回原位的 snap | f204 hero 卡 impact reseat | Mixkit |
-| `swoosh-quick.mp3` | `sfx/transition/` | 0.78s | 字卡出场统一音、轻推镜 | f220/565/725/885 四张 title card、f455 点击后 push-in | Mixkit |
-| `keyboard.mp3` | `sfx/text/` | 19.6s | 真实键盘打字拟音（长样本，按段落裁剪用） | f401 搜索框输入（截 24f）、f781 周报页"自己写出来"（截 44f） | Mixkit |
-| `click-camera.mp3` | `sfx/camera/` | 0.35s | 点击确认/快门感（全片最响 vol 0.6） | f451 点击卡片进详情、f648 papers 计数落定 | Mixkit |
-| `riser-cine.mp3` | `sfx/riser/` | 4.81s | 电影系上升铺垫，进 finale | f945 outro 合影组装段起 | Mixkit |
-| `impact-cine.mp3` | **已从库中删除** | 4.06s | 电影系重音钉点（vol 0.55 全片 SFX 峰值） | f980 字标 stamp 落地 | Mixkit |
-| `pop.mp3` | `sfx/ui/` | 0.48s | 列表条目逐个落入的短促 pop | f840–865 周报周列表 6 连发，每 5f 一发、音量 0.40→0.25 阶梯递减 | **来源待考** |
-| `impact-transition.mp3` | `sfx/impact/` | 4.87s | **死资产：全片未被引用**，与定稿 SFX 同批下载的备用 impact | 无 | Mixkit（同批），未接线 |
-| `typewriter.mp3` | **已从库中删除** | 0.22s | **死资产：全片未被引用**。文档页揭示实际用的是 `keyboard.mp3` 截 44f，此文件下了没接线 | 无 | **来源待考** |
+| `bgm-tech-house.mp3` | `bgm/` | 288.7s | BGM di base di batteria per tutto il video, elettronica tech-house | Base per tutto il video, inviluppo di volume 0→0.34→0.34→0 | Mixkit (impossibile risalire brano per brano, riverificare prima dell'uso commerciale) |
+| `transition-soft.mp3` | `sfx/transition/` | 1.27s | Transizione morbida: assestamento del brand, ingresso di scena | f12 / f277 / f475 / f623 / f779 (uno a ogni ingresso in una nuova scena) | Mixkit |
+| `whoosh-fast.mp3` | `sfx/transition/` | 1.76s | Movimenti di camera rapidi, elementi in blocco che volano via | f78 brand→dashboard, f340/356 accelerazione della distribuzione di carte, f435 la griglia filtrata vola via | Mixkit |
+| `whoosh-big.mp3` | `sfx/transition/` | 2.32s | Movimenti di camera ampi: rimbalzo verso l'alto, pull-back, ritorno | f127 la scheda hero salta su, f308 orbit pull-back, f388 swoosh di ritorno alla barra di ricerca | Mixkit |
+| `sparkle.mp3` | `sfx/light/` | 4.55s | Reveal con effetto luminoso: fascio di scansione, lampo di chiusura | f141 fascio sulla scheda hero, f1005 lampo della rule finale | Mixkit |
+| `transition-snap.mp3` | `sfx/transition/` | 0.57s | Snap breve di assestamento / ritorno nella posizione originale | f204 impact reseat della scheda hero | Mixkit |
+| `swoosh-quick.mp3` | `sfx/transition/` | 0.78s | Suono unico per l'uscita delle schede di testo, lieve push della camera | f220/565/725/885 le quattro title card, f455 push-in dopo il click | Mixkit |
+| `keyboard.mp3` | `sfx/text/` | 19.6s | Foley di digitazione reale su tastiera (campione lungo, da tagliare per segmento) | f401 digitazione nella casella di ricerca (tagliato a 24f), f781 pagina del report settimanale «si scrive da solo» (tagliato a 44f) | Mixkit |
+| `click-camera.mp3` | `sfx/camera/` | 0.35s | Sensazione di conferma del click / otturatore (il più forte di tutto il video, vol 0.6) | f451 click sulla scheda per entrare nel dettaglio, f648 assestamento del contatore papers | Mixkit |
+| `riser-cine.mp3` | `sfx/riser/` | 4.81s | Preparazione in salita di tipo cinematografico, ingresso nel finale | f945 inizio del tratto di assemblaggio della foto di gruppo dell'outro | Mixkit |
+| `impact-cine.mp3` | **già cancellato dalla libreria** | 4.06s | Colpo di accento di tipo cinematografico (vol 0.55, picco SFX di tutto il video) | f980 atterraggio dello stamp del wordmark | Mixkit |
+| `pop.mp3` | `sfx/ui/` | 0.48s | Pop breve per la caduta una a una delle voci di una lista | f840–865 sei pop in raffica sulla lista settimanale del report, uno ogni 5f, volume a gradini decrescenti 0.40→0.25 | **fonte da accertare** |
+| `impact-transition.mp3` | `sfx/impact/` | 4.87s | **Risorsa morta: mai usata in tutto il video**, impact di riserva scaricato nello stesso lotto degli SFX definitivi | Nessuna | Mixkit (stesso lotto), non collegato |
+| `typewriter.mp3` | **già cancellato dalla libreria** | 0.22s | **Risorsa morta: mai usata in tutto il video**. La rivelazione della pagina documento usa in realtà `keyboard.mp3` tagliato a 44f, mentre questo file è stato scaricato senza essere collegato | Nessuna | **fonte da accertare** |
 
-小结：12/14 在片中实际发声；2 个死资产（`impact-transition.mp3` 保留在库中、`typewriter.mp3` 已删）；来源待考的 `pop.mp3` 仍在库中。
+Riepilogo: 12/14 suonano effettivamente nel video; 2 risorse morte (`impact-transition.mp3` resta nella libreria, `typewriter.mp3` è stato cancellato); `pop.mp3`, di fonte da accertare, è ancora nella libreria.
 
-**两个已删文件的处理（2026-07-27 筛选）**：
+**Trattamento dei due file cancellati (selezione del 2026-07-27)**:
 
-- `impact-cine.mp3` 已从 `assets/audio/` 删除，但**模板片照常渲染**——Remotion 读的是 `template/public/audio/` 的独立副本（`staticFile('audio/...')`），那份仍在，`Main.tsx:86` 无需改动。新项目要复刻 outro 三拍句式时，用 `sfx/impact/impact-deep-whoosh.mp3` 代替：它与原 `impact-cine.mp3` **字节完全相同**（md5 `ce27fd2f`，见 3.2），是同一个 Mixkit 素材 Cinematic whoosh deep impact。
-- `typewriter.mp3` 已删（本就是死资产，打字揭示实际用 `keyboard.mp3` 截帧）。要单击拟音改用 `sfx/text/typewriter-hit-single.mp3` 或 `typewriter-hit-hard.mp3`。
+- `impact-cine.mp3` è stato cancellato da `assets/audio/`, ma **il video modello si renderizza normalmente**: Remotion legge una copia indipendente in `template/public/audio/` (`staticFile('audio/...')`), che c'è ancora, e `Main.tsx:86` non richiede modifiche. Quando un nuovo progetto vuole riprodurre la frase a tre beat dell'outro, si usa al suo posto `sfx/impact/impact-deep-whoosh.mp3`: è **identico byte per byte** all'originale `impact-cine.mp3` (md5 `ce27fd2f`, vedi 3.2), cioè lo stesso materiale Mixkit Cinematic whoosh deep impact.
+- `typewriter.mp3` è stato cancellato (era comunque una risorsa morta, la rivelazione con digitazione usa in realtà `keyboard.mp3` tagliato per fotogrammi). Per un foley a colpo singolo si usa invece `sfx/text/typewriter-hit-single.mp3` o `typewriter-hit-hard.mp3`.
 
-### 3.2 同素材重名：4 对文件字节完全相同
+### 3.2 Stesso materiale con nomi diversi: 4 coppie di file identiche byte per byte
 
-2026-07-27 全库 md5 比对发现，基础层与第一批扩充里有 4 对是**同一个 Mixkit 素材下了两次、存成两个名字**：
+Il confronto md5 sull'intera libreria del 2026-07-27 ha scoperto che nello strato di base e nel primo lotto di ampliamento ci sono 4 coppie in cui **lo stesso materiale Mixkit è stato scaricato due volte e salvato con due nomi**:
 
-| 一对 | 实际是同一个素材 | 现状 |
+| Coppia | In realtà è lo stesso materiale | Stato attuale |
 |---|---|---|
-| `transition/transition-soft` = `transition/air-zoom-vacuum` | Air zoom vacuum | 两侧都在 |
-| `transition/swoosh-quick` = `transition/sweep-fast-small` | Fast small sweep transition | 两侧都在 |
-| `impact/impact-transition` = `impact/impact-epic-trailer` | Movie trailer epic impact | 两侧都在 |
-| `impact/impact-cine` = `impact/impact-deep-whoosh` | Cinematic whoosh deep impact | `impact-cine` 已删，留 `impact-deep-whoosh` |
+| `transition/transition-soft` = `transition/air-zoom-vacuum` | Air zoom vacuum | Presenti entrambi |
+| `transition/swoosh-quick` = `transition/sweep-fast-small` | Fast small sweep transition | Presenti entrambi |
+| `impact/impact-transition` = `impact/impact-epic-trailer` | Movie trailer epic impact | Presenti entrambi |
+| `impact/impact-cine` = `impact/impact-deep-whoosh` | Cinematic whoosh deep impact | `impact-cine` cancellato, resta `impact-deep-whoosh` |
 
-**这几对不能用来做 4.2 的"双样本交替"**——字节相同，交替等于没换音，机枪感照旧。
-真要双样本，从同类别里挑音色近但不同的文件（如 `text/typewriter-hit-hard` + `text/typewriter-hit-soft`）。
+**Queste coppie non si possono usare per l'«alternanza di due campioni» di 4.2**: i byte sono identici, e alternare equivale a non cambiare suono, quindi l'effetto mitragliatrice resta.
+Per due campioni veri, si scelgono nella stessa categoria file dal timbro simile ma diversi (per esempio `text/typewriter-hit-hard` + `text/typewriter-hit-soft`).
 
-教训：库里出现同素材重名，是"批量下载后凭文件名判断有没有重复"的必然结果。**新增音效入库时先跑一遍 md5 去重**，别信名字：
+Lezione: i nomi duplicati dello stesso materiale nella libreria sono la conseguenza inevitabile di «giudicare dal nome del file se ci sono duplicati dopo un download in blocco». **Quando si aggiungono nuovi effetti alla libreria si esegue prima una deduplicazione md5**, senza fidarsi dei nomi:
 ```bash
 find assets/audio -name '*.mp3' -exec md5 -r {} \; | sort | awk '{print $1}' | uniq -d
 ```
 
-比对的副产品是补回了 7 个基础层文件的原始 URL（见 `ATTRIBUTION.md`），这批原本因批量下载丢 metadata 而无法反查。
+Come sottoprodotto del confronto, sono stati recuperati gli URL originali di 7 file dello strato di base (vedi `ATTRIBUTION.md`), che in precedenza non si riusciva a rintracciare perché il download in blocco aveva perso i metadata.
 
-### 3.3 `ui/` 目录必须逐个试听，不能整目录放行
+### 3.3 La cartella `ui/` va ascoltata file per file, non approvata in blocco
 
-`ui/` 是全库唯一**内部质感分裂**的类别：既有真实物件拟音，也有合成 UI 反馈音——而后者正是 S1 要排除的东西。看 Mixkit 原名最省事（`tone` / `bleep` / `alert` / `notification` 是合成音的强信号）：
+`ui/` è l'unica categoria dell'intera libreria con una **resa interna spaccata**: contiene sia foley di oggetti reali sia suoni di feedback UI sintetici, e questi ultimi sono proprio ciò che S1 vuole escludere. Il modo più comodo è guardare il nome originale su Mixkit (`tone` / `bleep` / `alert` / `notification` sono segnali forti di suono sintetico):
 
-| 文件 | Mixkit 原名 | 质感 |
+| File | Nome originale su Mixkit | Resa |
 |---|---|---|
-| `switch-light` | Light switch sound | ✅ 真实电灯开关 |
-| `switch-tap` | On or off light switch tap | ✅ 真实电灯开关 |
-| `switch-click-quick` | Quick switch click | ✅ 真实开关 |
-| `pop` | （来源待考） | ✅ 模板片定稿用过（周报周列表 6 连发） |
-| `hitech-touch-magnet` | Hi-tech touch with magnet | ⚠️ 磁吸质感，偏合成但有物理感，按片子调性定 |
-| `chime-crystal` | Crystal chime | ⚠️ 水晶风铃，属光效/装饰音而非 UI 反馈，也可归 `light/` 用法 |
-| `pop-electric` | Electric pop | ⚠️ 电子 pop，连发场景可用，单发略合成 |
-| `ui-select-click` | Select click | ⚠️ 界面点击，比下面几个干净 |
-| `ui-click-tone` | Cool interface click tone | ❌ 合成 tone |
-| `ui-confirm-bleep` | High tech bleep confirmation | ❌ 合成 bleep |
-| `ui-confirm-tone` | Confirmation tone | ❌ 合成 tone |
-| `ui-tone-quick` | Digital quick tone | ❌ 合成 tone |
-| `ui-success-soft` | Success software tone | ❌ 合成 tone（"success" 语义正是 S1 判例否掉的那类） |
-| `ui-notify-tech` | Technology notification | ❌ 通知音 |
-| `ui-message-pop` | Message pop alert | ❌ 通知音 |
-| `ui-popup-dry` | Dry pop up notification alert | ❌ 通知音 |
-| `ui-option-select` | Interface option select | ❌ 合成界面音 |
-| `ui-select-modern` | Modern technology select | ❌ 合成界面音 |
+| `switch-light` | Light switch sound | ✅ Vero interruttore della luce |
+| `switch-tap` | On or off light switch tap | ✅ Vero interruttore della luce |
+| `switch-click-quick` | Quick switch click | ✅ Vero interruttore |
+| `pop` | (fonte da accertare) | ✅ Usato nella versione definitiva del video modello (sei pop in raffica sulla lista settimanale del report) |
+| `hitech-touch-magnet` | Hi-tech touch with magnet | ⚠️ Resa magnetica, piuttosto sintetica ma con senso fisico, da decidere secondo il tono del video |
+| `chime-crystal` | Crystal chime | ⚠️ Campanelli di cristallo, un suono di effetto luminoso/decorativo più che di feedback UI, si può usare anche come `light/` |
+| `pop-electric` | Electric pop | ⚠️ Pop elettronico, utilizzabile nelle raffiche, un po' sintetico se singolo |
+| `ui-select-click` | Select click | ⚠️ Click di interfaccia, più pulito dei seguenti |
+| `ui-click-tone` | Cool interface click tone | ❌ tone sintetico |
+| `ui-confirm-bleep` | High tech bleep confirmation | ❌ bleep sintetico |
+| `ui-confirm-tone` | Confirmation tone | ❌ tone sintetico |
+| `ui-tone-quick` | Digital quick tone | ❌ tone sintetico |
+| `ui-success-soft` | Success software tone | ❌ tone sintetico (la semantica «success» è proprio quella bocciata nel caso di riferimento di S1) |
+| `ui-notify-tech` | Technology notification | ❌ suono di notifica |
+| `ui-message-pop` | Message pop alert | ❌ suono di notifica |
+| `ui-popup-dry` | Dry pop up notification alert | ❌ suono di notifica |
+| `ui-option-select` | Interface option select | ❌ suono sintetico di interfaccia |
+| `ui-select-modern` | Modern technology select | ❌ suono sintetico di interfaccia |
 
-用法：
-- ✅ 一档可直接用作交互动作的拟音（`theme-switch-moves` 的开关、`segmented-thumb-hero` 的档位切换）。
-- ⚠️ 一档**必须在成片语境里试听**再决定，别单听。
-- ❌ 一档默认不用于产品宣传片。**例外**：片子刻意要"系统在说话"的叙事（HUD 播报、AI 确认回执、报错演示），此时它是有意的风格选择——按 aesthetic-rules 使用方式，有意违反准则要写进项目说明文档。
+Come si usano:
+- ✅ Prima fascia: si possono usare direttamente come foley di azioni di interazione (l'interruttore di `theme-switch-moves`, il cambio di posizione di `segmented-thumb-hero`).
+- ⚠️ Seconda fascia: **vanno provati nel contesto del video finito** prima di decidere, non ascoltati da soli.
+- ❌ Terza fascia: per default non si usano nei video promozionali di prodotto. **Eccezione**: quando il video vuole deliberatamente la narrazione del «sistema che parla» (annunci HUD, ricevute di conferma dell'AI, dimostrazioni di errore), allora è una scelta di stile intenzionale — secondo il «come si usa» di aesthetic-rules, la violazione intenzionale di un criterio va scritta nel documento di spiegazione del progetto.
 
-同样的逐个试听纪律适用于 `data/` 与 `scifi/`（合成音天然多），只是那两类的用途本就是"数字/科技质感"，不像 `ui/` 会被误当成通用交互拟音。
+La stessa disciplina di ascolto file per file vale per `data/` e `scifi/` (dove i suoni sintetici sono naturalmente molti), solo che l'uso di quelle due categorie è già per natura la resa «digitale/tecnologica», e non rischia come `ui/` di essere scambiata per un foley generico di interazione.
 
-## 4. 对齐技巧
+## 4. Tecniche di allineamento
 
-### 4.1 钉帧方法
+### 4.1 Metodo di aggancio ai fotogrammi
 
-- **声明式中央注册表**：`SFX: { from, src, volume }[]`，每条注释对应的画面动作；渲染层遍历数组，每条包 `<Sequence from={s.from}>`。帧号表与分镜表（`AIFL_SHOTS`）放同一文件对照（S2）。
-- **长样本靠 Sequence 截断，不剪音频文件**：`keyboard.mp3`（19.6s 原素材）按语境给 `durationInFrames` 24f 或 44f；其余统一 90f 让 ≤3s 素材自然播完。音频时长与画面动作严格等长（S4）。**库里 21 个文件长于 5s，必须显式给 `durationInFrames`**，照 90f 默认值会拖到动作结束后还在响（见下表）。
-- **音量分层**：BGM 0.34 打底，SFX 常规区间 0.2–0.6——点击确认 0.6 最响、pop 连发尾音 0.25 最轻，用响度表达"这一拍多重要"（曾出现的 0.14 出自已删除的 v2 pluck 连发串，不属于定稿区间）。**但 0.2–0.6 的前提是素材峰值接近 0dB**：`volume` 是乘法系数不是目标音量，库里 7 个本身录得轻的文件（峰值 <-12dB）即便给到 1.0 仍可能被 BGM 盖住——首选换素材或预归一化，必要时可给 >1 的增益（Remotion 支持，但预览会钳到 1.0，须以渲染产物验峰）。名单与三条出路见下。钉完以渲染产物试听，不要只信数字。
+- **Registro centrale dichiarativo**: `SFX: { from, src, volume }[]`, con un commento per ogni riga sull'azione a schermo corrispondente; il livello di render scorre l'array e avvolge ogni riga in un `<Sequence from={s.from}>`. La tabella dei numeri di fotogramma e quella dello storyboard (`AIFL_SHOTS`) stanno nello stesso file per poterle confrontare (S2).
+- **I campioni lunghi si troncano con Sequence, non si montano tagliando il file audio**: `keyboard.mp3` (materiale originale di 19.6s) riceve `durationInFrames` di 24f o 44f secondo il contesto; tutti gli altri usano uniformemente 90f, in modo che i materiali ≤3s si riproducano fino in fondo. La durata dell'audio è esattamente uguale a quella dell'azione a schermo (S4). **Nella libreria 21 file durano più di 5s e devono avere `durationInFrames` esplicito**: con il default di 90f continuerebbero a suonare dopo la fine dell'azione (vedi la tabella sotto).
+- **Livelli di volume**: BGM a 0.34 come base, SFX nell'intervallo normale 0.2–0.6 — la conferma del click a 0.6 è il più forte, la coda della raffica di pop a 0.25 è il più leggero, e con il volume si esprime «quanto è importante questo beat» (lo 0.14 che compariva in passato veniva dalla raffica di pluck della v2, poi cancellata, e non fa parte dell'intervallo definitivo). **Ma la premessa dello 0.2–0.6 è che il picco del materiale sia vicino a 0dB**: `volume` è un coefficiente moltiplicativo, non un volume obiettivo, e i 7 file della libreria registrati piano (picco <-12dB) anche con 1.0 possono comunque essere coperti dalla BGM — la prima scelta è cambiare materiale o pre-normalizzare, e se necessario si può dare un guadagno >1 (Remotion lo supporta, ma l'anteprima lo limita a 1.0, quindi il picco va verificato sul prodotto renderizzato). Elenco e tre vie d'uscita qui sotto. Dopo l'aggancio si ascolta sul prodotto renderizzato, senza fidarsi solo dei numeri.
 
-#### 需要显式截断的长样本（>5s，21 个）
+#### Campioni lunghi che richiedono un troncamento esplicito (>5s, 21 file)
 
-| 文件 | 时长 | 用法 |
+| File | Durata | Uso |
 |---|---|---|
-| `scifi/scifi-computer-ambience` | 23.5s | 底噪，整段铺一个镜头 |
-| `film/projector-spin-antique` | 21.7s | 底噪/循环，按段落截 |
-| `text/keyboard` | 19.6s | 打字段落，模板片截 24f / 44f |
-| `text/write-blackboard` | 13.9s | 描线段落，按笔画时长截 |
-| `mech/mech-robotic-futuristic` | 9.6s | 组装/形变全程 |
-| `camera/camera-autofocus` | 9.6s | 对焦，一般只用前 10–20f |
-| `paper/paper-book-browse-fast` | 9.3s | 连续翻页，按页数截 |
-| `scifi/space-intro-futuristic` | 8.1s | 开场铺垫 |
-| `light/light-spell` | 8.0s | 点亮全程 |
-| `impact/impact-cine-big` | 7.9s | 落地，含长尾混响，截尾会显得干 |
-| `scifi/tech-hum-futuristic` | 6.0s | 底噪 |
-| `transition/wing-flutter` `swoosh-slow` `wind-pass-vibrate` | 5.0–5.7s | 运镜，贴运镜时长 |
-| `paper/paper-wind-blow` | 5.5s | 纸张飞散全程 |
-| `mech/metal-drop-scifi-small` | 5.5s | 落定，含尾音 |
-| `light/light-aura` `light-transition-magic` | 5.1–5.5s | 光效余韵 |
-| `impact/impact-movie-epic` | 5.1s | 落地，含长尾 |
-| `data/power-up-electronic` | 5.0s | 启动/点亮全程 |
-| `crowd/applause-rhythmic-loop` | 5.0s | 可循环掌声 |
+| `scifi/scifi-computer-ambience` | 23.5s | Rumore di fondo, steso per un'intera inquadratura |
+| `film/projector-spin-antique` | 21.7s | Rumore di fondo/loop, da tagliare per segmento |
+| `text/keyboard` | 19.6s | Segmento di digitazione, nel video modello tagliato a 24f / 44f |
+| `text/write-blackboard` | 13.9s | Segmento di tracciato di linee, da tagliare secondo la durata dei tratti |
+| `mech/mech-robotic-futuristic` | 9.6s | Intero assemblaggio/deformazione |
+| `camera/camera-autofocus` | 9.6s | Messa a fuoco, di solito si usano solo i primi 10–20f |
+| `paper/paper-book-browse-fast` | 9.3s | Sfoglio continuo, da tagliare secondo il numero di pagine |
+| `scifi/space-intro-futuristic` | 8.1s | Preparazione di apertura |
+| `light/light-spell` | 8.0s | Intera accensione |
+| `impact/impact-cine-big` | 7.9s | Atterraggio, con lunga coda di riverbero: tagliare la coda lo fa sembrare secco |
+| `scifi/tech-hum-futuristic` | 6.0s | Rumore di fondo |
+| `transition/wing-flutter` `swoosh-slow` `wind-pass-vibrate` | 5.0–5.7s | Movimenti di camera, da adattare alla durata del movimento |
+| `paper/paper-wind-blow` | 5.5s | Intera dispersione dei fogli |
+| `mech/metal-drop-scifi-small` | 5.5s | Assestamento, con coda |
+| `light/light-aura` `light-transition-magic` | 5.1–5.5s | Coda dell'effetto luminoso |
+| `impact/impact-movie-epic` | 5.1s | Atterraggio, con lunga coda |
+| `data/power-up-electronic` | 5.0s | Intero avvio/accensione |
+| `crowd/applause-rhythmic-loop` | 5.0s | Applausi in loop |
 
-判据：**底噪/循环类**（ambience、hum、projector）按镜头时长铺；**动作类**按动作时长截；**带长尾混响的 impact**（`impact-cine-big` `impact-movie-epic` `metal-drop-scifi-small`）让尾音自然衰减，硬截会显得干。
+Criterio: i **rumori di fondo / loop** (ambience, hum, projector) si stendono per la durata dell'inquadratura; i **suoni di azione** si tagliano alla durata dell'azione; gli **impact con lunga coda di riverbero** (`impact-cine-big` `impact-movie-epic` `metal-drop-scifi-small`) lasciano decadere la coda in modo naturale, perché un taglio netto li fa sembrare secchi.
 
-#### 本身录得轻的文件（峰值 <-12dB，7 个）
+#### File registrati piano (picco <-12dB, 7 file)
 
-**先算清一件事：`volume` 是乘法系数，不是目标音量。** `volume={1}` 只是"原样播放"——素材本身 -24.6dB，给 1.0 之后还是 -24.6dB。而 BGM 峰值贴近 0dB、按 0.34 铺底约 -9.4dB，所以 `data-load-os` 即便给到上限 1.0 仍比 BGM 低 15dB，**照样被鼓底盖住**。把音量"封顶在 1.0"是无效建议。
+**Prima va chiarita una cosa: `volume` è un coefficiente moltiplicativo, non un volume obiettivo.** `volume={1}` significa solo «riprodurre così com'è»: se il materiale è a -24.6dB, dopo 1.0 resta a -24.6dB. E il picco della BGM è vicino a 0dB e, steso a 0.34, sta intorno a -9.4dB, quindi anche portato al limite di 1.0 `data-load-os` resta 15dB sotto la BGM e **viene comunque coperto dalla base di batteria**. «Limitare il volume a 1.0» è un consiglio inefficace.
 
-| 文件 | 峰值 | 比 BGM(-9.4dB) 低 | 要压过 BGM（约 -6dB）需 |
+| File | Picco | Sotto la BGM (-9.4dB) di | Per superare la BGM (circa -6dB) serve |
 |---|---|---|---|
 | `data/data-load-os` | -24.6dB | -15.2dB | ~8.5x |
 | `text/pencil-write-short` | -22.7dB | -13.3dB | ~6.8x |
@@ -226,132 +226,105 @@ find assets/audio -name '*.mp3' -exec md5 -r {} \; | sort | awk '{print $1}' | u
 | `counter/clock-knob-spin` | -14.0dB | -4.6dB | ~2.5x |
 | `counter/clock-tick-single` | -13.9dB | -4.5dB | ~2.5x |
 
-三条出路，按优先级：
+Tre vie d'uscita, in ordine di priorità:
 
-1. **换素材（首选）**。同类别里找峰值贴近 0dB 的替代——`data/` 有 12 个别的选择、`counter/` 有 3 个、`text/` 有 12 个。轻音素材抬增益会同时抬底噪，换一个录得好的比救一个省事。
-2. **预归一化**（要保留这个音色时）。用 ffmpeg 归一化后再入库，一次处理干净，钉帧时就能用常规 0.2–0.6 区间：
+1. **Cambiare materiale (prima scelta)**. Nella stessa categoria si cerca un sostituto con picco vicino a 0dB — `data/` ha altre 12 scelte, `counter/` 3, `text/` 12. Alzare il guadagno di un materiale leggero alza anche il rumore di fondo: cambiarlo con uno registrato bene è più comodo che salvarne uno.
+2. **Pre-normalizzazione** (quando si vuole mantenere quel timbro). Si normalizza con ffmpeg prima di inserirlo in libreria, risolvendo tutto in una volta, e al momento dell'aggancio si può usare l'intervallo normale 0.2–0.6:
    ```bash
-   ffmpeg -i in.mp3 -af "loudnorm=I=-16:TP=-1.5" out.mp3   # 或 -af "volume=8.5"
+   ffmpeg -i in.mp3 -af "loudnorm=I=-16:TP=-1.5" out.mp3   # oppure -af "volume=8.5"
    ```
-3. **`volume` 给大于 1 的增益**。Remotion **允许** `volume>1` 并真实放大——本仓库实测：`data-load-os` 给 `volume={4}` 输出 -12.7dB、给 `{16}` 输出 -0.7dB（即 4x≈+12dB、16x≈+24dB，符合 20·log₁₀ 的换算）。校验过 Remotion 源码：`validateMediaProps` 只拦 `volume<0`，不拦 >1；Web Audio 路径把值直接写进 `gainNode.gain`，不做钳制。
-   两个前提必须知道：
-   - **预览会钳到 1.0**，`Math.min(volume, 1)` 只出现在传统 `<audio>.volume` 回退路径（Safari／禁用 Web Audio 时）。也就是说**预览听到的可能比成片轻**，必须以渲染产物为准判断。
-   - **抬增益会一起抬底噪，且可能削波**。渲染后必查峰值，`max_volume` 逼近 0.0dB 就要回退增益或改走第 1/2 条：
+3. **Dare a `volume` un guadagno maggiore di 1**. Remotion **consente** `volume>1` e amplifica davvero — verificato in questo repo: `data-load-os` con `volume={4}` produce -12.7dB, con `{16}` produce -0.7dB (cioè 4x≈+12dB, 16x≈+24dB, in accordo con la conversione 20·log₁₀). Ho controllato il sorgente di Remotion: `validateMediaProps` blocca solo `volume<0`, non >1; il percorso Web Audio scrive il valore direttamente in `gainNode.gain`, senza limitarlo.
+   Ci sono due premesse da conoscere:
+   - **L'anteprima limita a 1.0**, perché `Math.min(volume, 1)` compare solo nel percorso di ripiego del tradizionale `<audio>.volume` (Safari / Web Audio disabilitato). Cioè **quello che si sente in anteprima può essere più debole del video finito**, e per giudicare ci si deve basare sul prodotto renderizzato.
+   - **Alzare il guadagno alza anche il rumore di fondo e può causare clipping**. Dopo il render si controlla sempre il picco: se `max_volume` si avvicina a 0.0dB bisogna ridurre il guadagno o passare alla via 1/2:
      ```bash
      ffmpeg -hide_banner -i out.mp4 -af volumedetect -f null /dev/null 2>&1 | grep max_volume
      ```
 
-反过来：库里多数文件峰值贴近 0dB，给 0.6 就已经是"全片最响那一拍"的量级。新增音效入库时顺手记一下峰值：
+Al contrario: la maggior parte dei file della libreria ha il picco vicino a 0dB, e dare 0.6 è già la grandezza del «beat più forte di tutto il video». Quando si aggiungono nuovi effetti alla libreria conviene annotare il picco:
 
 ```bash
 ffmpeg -hide_banner -i <file>.mp3 -af volumedetect -f null /dev/null 2>&1 | grep max_volume
 ```
 
-### 4.2 变调与防机枪感
+### 4.2 Cambio di tonalità e prevenzione dell'effetto mitragliatrice
 
-**本仓库实证无 playbackRate 变调**（模板片全仓 `grep playbackRate` 零命中）。同类元素连发防机枪感靠三招组合（S2），不靠变调：
+**In questo repo è verificato che non c'è cambio di tonalità con playbackRate** (nell'intero repo del video modello `grep playbackRate` ha zero corrispondenze). Per evitare l'effetto mitragliatrice nelle raffiche di elementi dello stesso tipo si combinano tre mosse (S2), senza ricorrere al cambio di tonalità:
 
-1. **双样本交替**：连发用两个近似样本轮流（模板片 deck-deal 8 连发 pluck_002/pluck_001 交替）。
-2. **音量阶梯递减**：沿序列线性衰减做"距离感"——定稿 pop 6 连发 0.40/0.37/0.34/0.31/0.28/0.25。
-3. **间隔跟随动画曲线加速**：连发间隔贴画面加速节拍收缩（8f→3f）；密到糊成一片时**主动让声音淡出成一条 swoosh**，不逐个配音——耳朵和眼睛一样，分辨不出糊掉的个体。
+1. **Alternanza di due campioni**: nelle raffiche si usano due campioni simili a turno (nella raffica di 8 della distribuzione carte del video modello alternano pluck_002/pluck_001).
+2. **Volume a gradini decrescenti**: decadimento lineare lungo la sequenza per dare un senso di distanza — nella versione definitiva i sei pop in raffica sono 0.40/0.37/0.34/0.31/0.28/0.25.
+3. **Intervalli che seguono la curva di accelerazione dell'animazione**: gli intervalli della raffica si stringono seguendo il ritmo di accelerazione dell'immagine (8f→3f); quando diventa così fitta da impastarsi, **si fa sfumare deliberatamente il suono in un unico swoosh**, senza dare un suono a ciascuno — l'orecchio, come l'occhio, non distingue i singoli elementi quando si impastano.
 
-目标听感：连发段落是"数得出来的节奏"，不是机械复读（S2 自检项）。
+Resa d'ascolto obiettivo: il tratto a raffica è un «ritmo che si riesce a contare», non una ripetizione meccanica (voce di autoverifica di S2).
 
-### 4.3 riser→impact：镜头收束句式
+### 4.3 riser→impact: la frase di chiusura dell'inquadratura
 
-大镜头（尤其 outro）的固定三拍：
+I tre beat fissi di una grande inquadratura (soprattutto l'outro):
 
 ```
-riser-cine（组装/铺垫段起） → 约 35f 后 impact-deep-whoosh（主体 stamp 落地，全片响度峰值） → 25f 后 sparkle（余韵光效）
+riser-cine (inizio del tratto di assemblaggio/preparazione) → circa 35f dopo impact-deep-whoosh (atterraggio dello stamp del soggetto, picco di volume di tutto il video) → 25f dopo sparkle (effetto luminoso di coda)
 ```
 
-模板片 f945→f980→f1005，是定稿声音方向确立后唯一从未改动的段落句式（模板片里中间那拍的文件名叫 `impact-cine.mp3`，已从库中删除；库里等价文件是字节相同的 `impact-deep-whoosh.mp3`，见 3.1）——能量铺垫、钉点、余韵三件套一次成型。其它可复用的小句式：场景切换 = `transition-soft` 一发；字卡出场 = `swoosh-quick` 统一音；点击确认 = `click-camera`（给全片最高 SFX 响度）。
+Nel video modello f945→f980→f1005 è l'unica frase di tratto mai modificata dopo che la direzione sonora definitiva si era stabilita (nel video modello il file del beat centrale si chiamava `impact-cine.mp3`, già cancellato dalla libreria; il file equivalente nella libreria è `impact-deep-whoosh.mp3`, identico byte per byte, vedi 3.1) — il trio di preparazione dell'energia, punto di aggancio e coda è venuto bene al primo colpo. Altre piccole frasi riutilizzabili: cambio di scena = un colpo di `transition-soft`; uscita delle schede di testo = il suono unico `swoosh-quick`; conferma del click = `click-camera` (con il volume SFX più alto di tutto il video).
 
-### 4.4 返工教训：三次重钉的顺序账
+### 4.4 Lezione dalle rilavorazioni: il conto in ordine dei tre riagganciamenti
 
-模板片 SFX 全表重钉了三次，其中**两次纯属画面返工的连带成本**（S3）：
+L'intera tabella SFX del video modello è stata riagganciata tre volte, di cui **due solo come costo collaterale di rilavorazioni dell'immagine** (S3):
 
-| 次 | 起因 | 性质 |
+| Volta | Origine | Natura |
 |---|---|---|
-| 1 | 音色方向错误（游戏音包→电影系词汇） | 声音自身的返工，难免 |
-| 2 | 画面时间线变更（总长 1020→1085），全表 from 值平移 | **画面没锁就钉音的连带成本** |
-| 3 | 周报段画面加动画，该段 SFX 重写 | 同上（局部） |
+| 1 | Direzione del timbro sbagliata (pacchetto da gioco→vocabolario cinematografico) | Rilavorazione del suono in sé, inevitabile |
+| 2 | Cambio della timeline dell'immagine (lunghezza totale 1020→1085), traslazione di tutti i valori `from` della tabella | **Costo collaterale di aver agganciato il suono senza aver bloccato l'immagine** |
+| 3 | Aggiunta di animazioni all'immagine del tratto del report settimanale, SFX di quel tratto riscritti | Come sopra (parziale) |
 
-规则化：**声音在画面锁定后做；任何改变镜头时长/顺序的修改，收尾动作固定包含"全表 SFX 帧号重对"**（S3）。反面案例：有一次把换 BGM 和 deck-deal 画面重做塞进同一 commit，画面随后又改，音效白钉。
+Resa in regola: **il suono si fa dopo il blocco dell'immagine; ogni modifica che cambia la durata / l'ordine delle inquadrature deve chiudersi con «riallineare l'intera tabella dei numeri di fotogramma SFX»** (S3). Controesempio: una volta il cambio di BGM e il rifacimento dell'immagine di deck-deal sono stati messi nello stesso commit, l'immagine è poi cambiata ancora e gli effetti sono stati agganciati inutilmente.
 
-### 4.5 钉帧一律相对 shot 起点，而非绝对帧（硬规则）
+### 4.5 L'aggancio ai fotogrammi è sempre relativo all'inizio dell'inquadratura (shot), mai assoluto (regola rigida)
 
-模板片的 SFX 表钉**绝对帧号**，单文件数组便于整表平移（第 2 次重钉一个 diff 完成），但绝对帧意味着零结构复用——任何一个镜头改时长，其后所有条目全部失效。
+La tabella SFX del video modello aggancia **numeri di fotogramma assoluti**: un array in un solo file facilita la traslazione dell'intera tabella (il secondo riagganciamento è stato un solo diff), ma i fotogrammi assoluti significano riuso strutturale zero — se una qualsiasi inquadratura cambia durata, tutte le voci successive diventano invalide.
 
-做法：钉帧写成 `SHOTS.<shot>.from + offset`（相对该镜头起点的偏移；卡点片写 `beatF(n)`，见 music-beat-sync.md）。这样镜头内部节拍不变时，改前面镜头的时长只需分镜表更新一处，SFX 自动跟随——绝大部分重钉可免除。新项目起手即按相对钉帧写，绝不写裸数字帧号。
+Come si fa: l'aggancio si scrive come `SHOTS.<shot>.from + offset` (scarto relativo all'inizio di quell'inquadratura; nei video a ritmo si scrive `beatF(n)`, vedi music-beat-sync.md). In questo modo, se i beat interni all'inquadratura non cambiano, modificare la durata di un'inquadratura precedente richiede di aggiornare un solo punto, la tabella dello storyboard, e gli SFX seguono automaticamente — la gran parte dei riagganciamenti si evita. Un nuovo progetto si scrive fin dall'inizio con l'aggancio relativo, senza mai scrivere numeri di fotogramma nudi.
 
-### 4.6 音画对齐补两项偏移（硬规则）
+### 4.6 Allineamento audio-video: due scarti da compensare (regola rigida)
 
-设计意图是"音源峰值落在目标拍帧上"，从意图到成片隔着两项偏移，都
-不补时会叠加——本仓库实测最重一击晚了 0.27s，明显读作音画不同步；
-卡点片里差 2–3 帧就足以让观众听不出"这一下是跟着鼓的"，合理的卡点
-动效被读作无端抖动（S5 判例）。统一公式（浮点计算，最后一步取整）：
+L'intento di progetto è «il picco della sorgente audio cade sul fotogramma del beat target», ma dall'intento al video finito ci sono due scarti, che se non compensati si sommano — nelle misure di questo repo il colpo più forte è arrivato con 0,27s di ritardo, e si legge chiaramente come audio-video fuori sincrono; in un video a ritmo, uno scarto di 2–3 fotogrammi basta a far sì che lo spettatore non senta più «questo colpo segue la batteria», e un movimento di sync sul beat corretto viene letto come tremolio ingiustificato (caso di riferimento di S5). Formula unificata (calcolo in virgola mobile, arrotondamento all'ultimo passaggio):
 
 ```
-Sequence.from = 目标峰值帧 − 音源峰值滞后帧 − 输出音轨偏移帧
+Sequence.from = fotogramma del picco target − fotogrammi di ritardo del picco della sorgente − fotogrammi di scarto della traccia in uscita
 ```
 
-**偏移一：最终输出音轨偏移（逐渲染管线实测）。**
-渲出成片的整条音轨相对视频有一个固定滞后。根因在**输出编码/封装
-链路**，不是 `<Audio>` 或 `Sequence.from` 的行为：AAC 编码器有
-encoder priming（头部垫入的预热样本），48kHz 下典型值 2048 samples
-= 1.28f@30fps。本仓库 AiflPromo 实测 click 滞后 2032 samples、
-impact 2066 samples（≈1.27–1.29f），与 priming 指纹吻合；且渲染品
-（aifl-ref.mp4）音轨的 edit list（elst media time=0）未声明裁剪这段
-垫头，解码后就体现为真实偏移。Remotion 官方跟踪同族问题：
-remotion-dev/remotion#7099。
+**Scarto uno: scarto della traccia audio finale in uscita (da misurare per ogni pipeline di render).**
+L'intera traccia audio del video renderizzato ha un ritardo fisso rispetto al video. La causa sta nella **catena di codifica / confezionamento in uscita**, non nel comportamento di `<Audio>` o di `Sequence.from`: il codificatore AAC ha un encoder priming (campioni di riscaldamento inseriti in testa), con un valore tipico a 48kHz di 2048 samples = 1.28f@30fps. In questo repo AiflPromo ha misurato un ritardo di 2032 samples per click e di 2066 samples per impact (≈1.27–1.29f), in linea con l'impronta del priming; inoltre la edit list della traccia audio del prodotto renderizzato (aifl-ref.mp4) (elst media time=0) non dichiara il ritaglio di quel padding iniziale, quindi dopo la decodifica si manifesta come scarto reale. Remotion segue ufficialmente un problema della stessa famiglia: remotion-dev/remotion#7099.
 
-- **按管线记录，不按"片"**：偏移由 Remotion 版本 + 音频 codec +
-  sample rate + 容器四要素决定，实测值随四要素一起记档；四要素不变
-  可复用，换任何一样必须重测。priming 量级依编码器而异（ffmpeg 内置
-  aac ≈1024、fdk-aac 2048、Apple ≈2112 samples），不能预设常数。
-- promo-ink 时代实测过 **4f**（≈133ms/6400 samples），量级远超
-  priming 所能解释、根因未验证——仅作为"旧常数不可跨管线搬运"的
-  警示数据保留，不作机制陈述。
+- **Si registra per pipeline, non per «video»**: lo scarto è determinato dai quattro elementi versione di Remotion + codec audio + sample rate + contenitore, e il valore misurato si archivia insieme ai quattro elementi; se i quattro elementi non cambiano si può riutilizzare, ma cambiandone uno qualsiasi va rimisurato. L'ordine di grandezza del priming varia con il codificatore (aac integrato di ffmpeg ≈1024, fdk-aac 2048, Apple ≈2112 samples), quindi non si può presupporre una costante.
+- All'epoca di promo-ink è stato misurato **4f** (≈133ms/6400 samples), un ordine di grandezza ben oltre quello che il priming può spiegare, con causa non verificata — si conserva solo come dato di avvertimento che «una vecchia costante non si può trasportare da una pipeline all'altra», senza darne una spiegazione di meccanismo.
 
-实测方法（渲后做，同管线量准一次通用）：
+Metodo di misura (dopo il render; una volta misurato bene vale per tutta la pipeline):
 
 ```bash
 ffmpeg -i out/promo.mp4 -vn -acodec pcm_s16le /tmp/render-audio.wav
 ```
 
-拿 2–3 个尖锐 SFX 的**原文件**对渲出音轨做归一化交叉相关（numpy
-`np.correlate` 即可），峰值位置减去设计帧号就是偏移量；多个探针
-残差一致才算量准，只测一个点可能撞上音源自身的峰值滞后。
+Si prendono i **file originali** di 2–3 SFX netti e se ne fa la cross-correlazione normalizzata con la traccia audio renderizzata (basta `np.correlate` di numpy); la posizione del picco meno il numero di fotogramma di progetto è lo scarto; la misura è affidabile solo se i residui dei diversi probe sono coerenti, perché misurando un solo punto si può incappare nel ritardo di picco della sorgente stessa.
 
-**偏移二：音源自身的峰值滞后（逐文件量）。**
-很多素材的能量峰不在文件头（渐强攻击、前置气口），按文件头对齐等于
-晚到。实测例：brush-write 2f、paper-slide 10f、ink-char 深达 24f。
-峰值位置用音频能量包络定位，新音效入库时随 max_volume 一并记录
-（见 4.1；与 music-beat-sync §4 "素材按内部峰值对齐，不按文件头
-对齐"同一条原则）。
+**Scarto due: ritardo di picco della sorgente audio stessa (da misurare file per file).**
+In molti materiali il picco di energia non è all'inizio del file (attacco in crescendo, presa di fiato iniziale), e allineare all'inizio del file equivale ad arrivare in ritardo. Esempi misurati: brush-write 2f, paper-slide 10f, ink-char fino a 24f. La posizione del picco si individua con l'inviluppo di energia audio, e quando un nuovo effetto entra in libreria la si registra insieme a max_volume (vedi 4.1; è lo stesso principio di music-beat-sync §4, «i materiali si allineano sul picco interno, non sull'inizio del file»).
 
-渲染层实现——SFX 表保持 §4.1 的 `{ from, src, volume }` schema 不变，
-三项拆分发生在 `from` 的计算表达式里（审计链完整，绝不逐条手改帧号）：
+Implementazione a livello di render — lo schema `{ from, src, volume }` della tabella SFX di §4.1 resta invariato, e la scomposizione nei tre termini avviene nell'espressione di calcolo di `from` (la catena di verifica resta completa, senza mai modificare a mano i numeri di fotogramma uno per uno):
 
 ```tsx
-// 本管线实测：Remotion 4.x + AAC 48kHz mp4，2026-08-23，click/impact 双探针交叉相关
+// Misurato su questa pipeline: Remotion 4.x + AAC 48kHz mp4, 2026-08-23, cross-correlazione con due probe click/impact
 const OUTPUT_AUDIO_OFFSET_F = 1.28;
-const PEAK_F: Record<string, number> = { 'impact-deep-whoosh.mp3': 2 /* 逐文件实测 */ };
+const PEAK_F: Record<string, number> = { 'impact-deep-whoosh.mp3': 2 /* misurato file per file */ };
 const sfxFrom = (targetPeakF: number, src: string) =>
   Math.max(0, Math.round(targetPeakF - (PEAK_F[src] ?? 0) - OUTPUT_AUDIO_OFFSET_F));
-// 表内写法：{ from: sfxFrom(SHOTS.outro.from + 35, 'impact-deep-whoosh.mp3'), src: …, volume: 0.55 }
+// Scrittura nella tabella: { from: sfxFrom(SHOTS.outro.from + 35, 'impact-deep-whoosh.mp3'), src: …, volume: 0.55 }
 ```
 
-两个边界注意：
-- **durationInFrames 不加偏移**：窗口整体前移后起止点在听感上一起
-  归位；给截断型音效（显式 durationInFrames 裁长样本的）加长窗口，
-  会多播出本该裁掉的内容。
-- `Math.max(0, …)` 兜底意味着片头约 2f 内的钉点无法完成全部补偿，
-  残差记进验收表；片头重音尽量不要设计在前 2 帧。
+Due avvertenze sui limiti:
+- **durationInFrames non si aumenta con lo scarto**: dopo che l'intera finestra è stata anticipata, inizio e fine si riallineano insieme all'orecchio; allungare la finestra di un effetto troncato (quelli che ritagliano un campione lungo con `durationInFrames` esplicito) farebbe riprodurre in più contenuto che andava tagliato.
+- Il fallback `Math.max(0, …)` significa che i punti di aggancio entro circa i primi 2f del video non riescono a compensare tutto, e il residuo va annotato nella tabella di collaudo; i colpi forti in apertura è meglio non progettarli nei primi 2 fotogrammi.
 
-BGM 侧同理但记账位置不同：源音乐网格常量 `SOURCE_BEAT0` 保持分析
-真值不动，输出偏移单独设常量参与 `beatT` 换算，见 music-beat-sync
-§5b——两处共用同一套交叉相关实测法。
+Per la BGM vale lo stesso principio, ma la contabilità sta altrove: la costante della griglia musicale sorgente `SOURCE_BEAT0` resta il valore reale dell'analisi, senza toccarla, e lo scarto in uscita si imposta come costante a parte e partecipa alla conversione `beatT`, vedi music-beat-sync §5b — i due punti condividono lo stesso metodo di misura con cross-correlazione.
 
-验收：补偿后重渲，对 2–3 个探针重跑交叉相关，残差 ≤0.5f 为合格。
+Collaudo: dopo la compensazione si rifà il render e si rilancia la cross-correlazione su 2–3 probe; un residuo ≤0.5f è accettabile.

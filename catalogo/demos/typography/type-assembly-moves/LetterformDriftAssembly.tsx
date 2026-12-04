@@ -1,18 +1,18 @@
-// 字形漂移合拢（letterform-drift-assembly）——Stranger Things 片头式入场。
-// 品牌名 "Shotcraft"（BRAND.short，video-shotcraft 的简称）拆 9 字符：各自从不同方向（h(i) seeded 随机向量，
-// 幅度 ±260–360px）带 blur 8px + opacity 0.35 缓慢漂入，错峰归位
-// （delay i×3f，45f 行程，Easing.out(cubic)）。每字锁定瞬间给一次
-// "加深脉冲"：字色 ink→#000→ink + 描边 0→3px→0（8f）——白底上
-// 不用发光用加深（库判例）。全部合体后整词 scale 1→1.04→1 收束呼吸
-// （判例：1.02 太弱，加码到 1.04）。
-// 关键帧：0–24 各字错峰启程 → i 字 [i*3, i*3+45] 漂入归位 →
-// 锁定帧 i*3+45 起 8f 加深脉冲（最后一字 69–77）→ 80–104 整词呼吸 →
-// 104–150 全静止（46f，无逐帧滤镜）。
+// Deriva e chiusura delle forme delle lettere (letterform-drift-assembly) — ingresso in stile titoli di testa di Stranger Things.
+// Il nome del marchio "Shotcraft" (BRAND.short, abbreviazione di video-shotcraft) diviso in 9 caratteri: ciascuno da una direzione diversa (vettore casuale con seed h(i),
+// ampiezza ±260–360px) con blur 8px + opacity 0.35 deriva lentamente dentro, tornando al posto sfalsato
+// (delay i×3f, percorso di 45f, Easing.out(cubic)). Al momento del blocco di ogni lettera si dà una volta
+// una «pulsazione di approfondimento»: colore del testo ink→#000→ink + contorno 0→3px→0 (8f) — su fondo bianco
+// niente bagliore ma approfondimento (caso di riferimento della libreria). Dopo che tutte si sono composte l'intera parola fa scale 1→1.04→1, un respiro di chiusura
+// (caso di riferimento: 1.02 era troppo debole, portato a 1.04).
+// Fotogrammi chiave: 0–24 ogni lettera parte sfalsata → la lettera i deriva dentro e torna al posto in [i*3, i*3+45] →
+// dal fotogramma di blocco i*3+45 pulsazione di approfondimento di 8f (l'ultima lettera 69–77) → 80–104 respiro dell'intera parola →
+// 104–150 tutto fermo (46f, senza filtri per fotogramma).
 //
-// 质感升级：去掉调试标题；柔光 Backdrop；系统 SF 栈 700、带色相的近黑墨色；
-// 漂入除位移/blur/opacity 外再绑同一条 p 的旋转（±24°→0）与纵深缩放（1.22→1），
-// 字是从镜头前的空间里飘回字面，而不是平面滑动；合体后字面下方浮出一层极淡的落地影。
-// 补导出时长 150f（原工作台按 56f 推断，渲染止于半空）。
+// Miglioramento della resa: eliminato il titolo di debug; Backdrop di luce morbida; stack SF di sistema 700, inchiostro quasi nero con tinta;
+// oltre a spostamento/blur/opacity, la deriva lega alla stessa p anche la rotazione (±24°→0) e la scala in profondità (1.22→1),
+// le lettere tornano a posarsi sul piano dal volo nello spazio davanti alla camera, e non scivolano su un piano; dopo la composizione sotto il testo emerge un'ombra di appoggio leggerissima.
+// Aggiunta la durata esportata di 150f (il banco di lavoro originale la deduceva a 56f, il render si fermava a mezz'aria).
 import React from 'react';
 import { useCurrentFrame, interpolate, Easing } from 'os-engine';
 import { G } from '../../_fixtures/Fixtures';
@@ -26,9 +26,9 @@ const h = (n: number) => {
   return s - Math.floor(s);
 };
 
-const WORD = BRAND.short; // 'Shotcraft'——片头式亮相落在品牌名上
-const TRAVEL = 45; // 每字漂入行程帧数
-const STAG = 3; // 错峰间隔
+const WORD = BRAND.short; // 'Shotcraft' — l'apparizione in stile titoli di testa cade sul nome del marchio
+const TRAVEL = 45; // Fotogrammi del percorso di deriva di ogni lettera
+const STAG = 3; // Intervallo di sfalsamento
 const INK = [23, 24, 28]; // G.ink1 #17181c
 
 export const LetterformDriftAssembly: React.FC = () => {
@@ -36,7 +36,7 @@ export const LetterformDriftAssembly: React.FC = () => {
   const chars = WORD.split('');
   const lastLock = (chars.length - 1) * STAG + TRAVEL; // 69
 
-  // 整词收束呼吸：80–92 放大到 1.04，92–104 回落，之后恒 1 → 帧确定
+  // Respiro di chiusura dell'intera parola: 80–92 ingrandita a 1.04, 92–104 ricade, poi sempre 1 → fotogramma deterministico
   const breath =
     frame < 92
       ? interpolate(frame, [80, 92], [1, 1.04], {
@@ -49,13 +49,13 @@ export const LetterformDriftAssembly: React.FC = () => {
           extrapolateRight: 'clamp',
           easing: Easing.inOut(Easing.cubic),
         });
-  // 合体后落地影
+  // Ombra di appoggio dopo la composizione
   const ground = ramp(frame, lastLock - 6, 30, EASE.out);
 
   return (
     <div style={{ width: 1920, height: 1080, position: 'relative', overflow: 'hidden' }}>
       <Backdrop tone="light" light={{ x: 0.5, y: 0.32 }} accent="#5b63d3" grain={0.05} vignette={0.14} />
-      {/* 落地影：合体后在字面下方出现的极淡椭圆影 */}
+      {/* Ombra di appoggio: ellisse d'ombra leggerissima che compare sotto il testo dopo la composizione */}
       <div
         style={{
           position: 'absolute',
@@ -82,13 +82,13 @@ export const LetterformDriftAssembly: React.FC = () => {
         {chars.map((c, i) => {
           const start = i * STAG;
           const lock = start + TRAVEL;
-          // 漂入进度（位移 / blur / opacity / 旋转 / 纵深 共用一条 p）
+          // Progresso della deriva (spostamento / blur / opacity / rotazione / profondità condividono un'unica p)
           const p = interpolate(frame, [start, lock], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
             easing: Easing.out(Easing.cubic),
           });
-          // seeded 起始向量：方向 h(i)，幅度 260–360px
+          // Vettore iniziale con seme: direzione h(i), ampiezza 260–360px
           const ang = h(i + 1) * Math.PI * 2;
           const mag = 260 + h(i + 101) * 100;
           const dx = Math.cos(ang) * mag * (1 - p);
@@ -97,7 +97,7 @@ export const LetterformDriftAssembly: React.FC = () => {
           const depth = 1 + 0.22 * (1 - p);
           const blur = 8 * (1 - p);
           const op = interpolate(p, [0, 1], [0.35, 1]);
-          // 锁定加深脉冲：lock→lock+8，三角波 0→1→0
+          // Pulsazione di approfondimento al blocco: lock→lock+8, onda triangolare 0→1→0
           const pulse =
             frame <= lock || frame >= lock + 8
               ? 0

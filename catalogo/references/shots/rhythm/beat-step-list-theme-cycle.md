@@ -1,66 +1,46 @@
 ---
 name: beat-step-list-theme-cycle
-一句话: 三通道节拍器——深色场形容词列表逐拍上移一行，视口中央固定胶囊"接住"下一个词并换色，整场底色同拍跟换；行、色、场三通道锁死同一拍点
-适用: "同一产品多种气质/多主题展示"段落（modern/playful/expressive 式形容词连打）；全片节奏最密的一段；音乐段对拍
-时长: 铺垫 30f + 每拍 18f × 拍数 + 收尾 hold；4 拍约 4.7s（demo 140f）
-能量: 高（0.6s 一拍三通道齐跳，密度型高能）
-标签: typography
+in breve: metronomo a tre canali — su sfondo scuro, la lista di aggettivi sale di una riga a ogni battito, la capsula fissa al centro del viewport «afferra» la parola successiva e cambia colore, e il colore di fondo dell'intera scena cambia sullo stesso battito; riga, colore e scena sono bloccati sullo stesso punto di battito
+quando usarla: passaggi del tipo «lo stesso prodotto con più caratteri/temi» (aggettivi a raffica come modern/playful/expressive); il passaggio più denso di ritmo di tutto il video; sezioni musicali a tempo
+durata: preparazione 30f + 18f per battito × numero di battiti + hold finale; 4 battiti circa 4.7s (demo 140f)
+energia: alta (un battito ogni 0.6s con i tre canali che saltano insieme, alta energia per densità)
+tag: typography
 ---
 
-## 意图
-换一次主题色是功能演示；0.6 秒换一次、连换三次、每次"选中行+胶囊色
-+全场底色"三件事同帧齐跳——就成了节拍器。用最便宜的变量切换做出
-全片最高的节奏密度。命门有二：一是**三通道必须锁同一拍点**，任何
-一通道慢半拍，"齐跳"退化成三个各自为政的动画；二是**跳与滑的分界**
-——跳变只占拍头 6f，其余 12f 完全静置，拍点要"跳"不要"滑"，
-匀速滚动的列表就只是列表。
+## Intento
+Cambiare il colore del tema una volta è una dimostrazione di funzione; cambiarlo ogni 0.6 secondi, tre volte di fila, con «riga selezionata + colore della capsula + colore di fondo dell'intera scena» che saltano insieme nello stesso fotogramma, diventa un metronomo. Con il più economico dei cambi di variabile si ottiene la massima densità ritmica del video. I punti vitali sono due: primo, **i tre canali devono essere bloccati sullo stesso punto di battito** — se un solo canale ritarda di mezzo battito, il «salto simultaneo» degrada in tre animazioni indipendenti; secondo, **il confine tra salto e scivolamento** — il salto occupa solo i primi 6f del battito, gli altri 12f restano del tutto fermi; il punto di battito deve «saltare» e non «scivolare», perché una lista che scorre a velocità costante è soltanto una lista.
 
-## 动效核心
-- 胶囊固定在视口中央行**不动**，列表 translateY 逐拍步进——视觉上
-  读作"胶囊跳到下一行接住新词"，实际动的是世界不是胶囊
-- 拍长 18f（0.6s @30fps ≈ 100BPM），跳变窗仅拍头 6f：
-  `snap(t) = 1-(1-x)^3.2`（陡 ease-out），其余帧静置
-- 三通道同源驱动：同一个 tInBeat 同时喂列表位移、胶囊/底色
-  rgb 逐通道 cross-mix、胶囊 squash——一个时钟，不许各挂各的曲线
-- 主题表逐拍换对（demo「Make it modern → playful → expressive → BOLD → yours.」：
-  骨白/深浓缩→橘/深梅→鸢尾紫/深靛→薄荷/深青→向日葵黄/深海军蓝），胶囊色与
-  底色是配好的深浅对，不是独立随机色；每个主题还带一套选中词字体（无衬线 / 圆体 /
-  衬线斜体 / 全大写 Futura），同拍换——换肤读作"多种气质"而不只是换色
-- 胶囊 = 透镜：胶囊外是统一暗白列表，胶囊里是同一列表的裁切副本（深色字 + 主题字体），
-  词越过胶囊边缘那一刻才换色换体；胶囊宽度 = 选中词实测字宽 + 边距，跟同一个 tInBeat 插值
-- 胶囊落位 squash：竖向 1.14→0.96→1、横向反相 0.97→1.01→1，随拍头 6f 走完；接住瞬间
-  胶囊提亮 + 同色辉光涨一下（指数 ~3f 收回）
-- 非选中词按离视口中心的行距衰减（相邻行 42% 白、每远一行 −15%，字号微缩、远行虚化）；
-  上下底色渐变羽化收视口——羽化色必须跟 bgColor 实时同步，写死颜色换场时穿帮
-- 元素层回声（可选）：角落主题计数 03/05、色票行挂同一个整数拍换态，不加任何整画面冲击
-- 开拍前 30f 静置铺垫——先让观众看清"这是个列表"，再开始打拍
+## Cuore del movimento
+- La capsula resta **ferma** sulla riga centrale del viewport, e la lista fa translateY a gradini a ogni battito — visivamente si legge come «la capsula salta alla riga successiva e afferra la parola nuova», ma in realtà si muove il mondo, non la capsula
+- Durata del battito 18f (0.6s @30fps ≈ 100BPM), finestra di salto solo nei primi 6f del battito: `snap(t) = 1-(1-x)^3.2` (ease-out ripido), negli altri fotogrammi tutto fermo
+- I tre canali sono pilotati dalla stessa sorgente: lo stesso tInBeat alimenta lo spostamento della lista, il cross-mix canale per canale rgb di capsula/colore di fondo e lo squash della capsula — un solo orologio, niente curve separate per ciascuno
+- La tabella dei temi cambia a coppie a ogni battito (demo «Make it modern → playful → expressive → BOLD → yours.»: bianco osso/espresso scuro → arancio/prugna scuro → viola iris/indaco scuro → menta/verde petrolio scuro → giallo girasole/blu marino scuro); il colore della capsula e quello di fondo sono coppie chiaro-scuro abbinate, non colori casuali indipendenti; ogni tema porta anche un carattere per la parola selezionata (sans serif / arrotondato / serif corsivo / Futura tutto maiuscolo), che cambia sullo stesso battito — il cambio di aspetto si legge come «più caratteri» e non solo come cambio di colore
+- Capsula = lente: fuori dalla capsula c'è la lista uniforme in bianco spento, dentro la capsula c'è una copia ritagliata della stessa lista (testo scuro + carattere del tema), e la parola cambia colore e carattere solo nell'istante in cui supera il bordo della capsula; la larghezza della capsula = larghezza misurata della parola selezionata + margini, interpolata con lo stesso tInBeat
+- Squash all'atterraggio della capsula: verticale 1.14→0.96→1, orizzontale in controfase 0.97→1.01→1, completato nei primi 6f del battito; nell'istante della presa la capsula si illumina e un alone dello stesso colore cresce per un attimo (rientra con esponenziale in ~3f)
+- Le parole non selezionate sfumano in base alla distanza in righe dal centro del viewport (la riga adiacente al 42% di bianco, ogni riga più lontana −15%, corpo leggermente ridotto, righe lontane sfocate); sopra e sotto un gradiente di colore di fondo sfuma il bordo del viewport — il colore del gradiente deve restare sincronizzato in tempo reale con bgColor, un colore scritto fisso si tradisce al cambio di scena
+- Eco a livello di elemento (facoltativa): il contatore del tema in un angolo 03/05 e la riga di campioni di colore cambiano stato sullo stesso battito intero, senza aggiungere alcun impatto a tutta immagine
+- Prima del via, 30f di quiete come preparazione — prima si lascia che lo spettatore capisca che «questa è una lista», poi si comincia a battere il tempo
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| 拍长 | 18f（BEAT_LEN，改它即改 BPM 对音轨） | <12f 观众来不及读词只见闪色；>26f 拍感散成逐个展示 |
-| 跳变窗 | 拍头 6f，ease-out 指数 3.2 | 窗 >10f 或缓曲线，"跳"变"滑"，节拍器塌成滚动列表 |
-| 拍数 | 3–4 拍 | 5+ 拍观众适应了节奏开始走神；1–2 拍立不起"节拍器"人设 |
-| squash | 竖 1.14→0.96→1 / 横反相 0.97→1.01→1 | 去掉它胶囊像贴图换色；>1.2 弹跳抢了换色的戏 |
-| 底色跨度 | 相邻主题底色须同明度不同色相（都深色） | 明度跳变（深→浅）会读作闪屏而非换肤 |
-| 铺垫/收尾 | 前 30f 静置；末拍后 hold ≥30f | 没铺垫第一拍读作 bug；末拍即切没有"停在最终色"的确认 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
+|------|------|------|
+| Durata del battito | 18f (BEAT_LEN, cambiarlo significa cambiare il BPM per adattarlo alla traccia) | <12f lo spettatore non fa in tempo a leggere la parola e vede solo lampi di colore; >26f il battito si disperde in una presentazione una voce per volta |
+| Finestra di salto | primi 6f del battito, ease-out con esponente 3.2 | finestra >10f o curva dolce: il «salto» diventa «scivolamento» e il metronomo collassa in una lista che scorre |
+| Numero di battiti | 3–4 battiti | con 5+ battiti lo spettatore si abitua al ritmo e comincia a distrarsi; con 1–2 non si regge l'identità di «metronomo» |
+| Squash | verticale 1.14→0.96→1 / orizzontale in controfase 0.97→1.01→1 | senza, la capsula sembra una texture che cambia colore; >1.2 il rimbalzo ruba la scena al cambio di colore |
+| Escursione dello sfondo | i colori di fondo di temi adiacenti devono avere la stessa luminosità e tinta diversa (tutti scuri) | un salto di luminosità (scuro→chiaro) si legge come uno sfarfallio dello schermo e non come un cambio di aspetto |
+| Preparazione/chiusura | primi 30f fermi; dopo l'ultimo battito hold ≥30f | senza preparazione il primo battito si legge come un bug; se si taglia subito dopo l'ultimo battito manca la conferma del «fermarsi sul colore finale» |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 theme-switch-moves 分工：那卡是单次换肤的仪式（扫场/涟漪，换一次
-  讲一次故事），本卡是连续多次换肤当节拍用——讲"深色模式功能"用那卡，
-  讲"多气质/多主题体量"用本卡
-- **声音强依赖**：拍点对齐鼓点（换 BEAT_LEN 对 BPM），无声版三通道
-  齐跳读作界面抽风
-- 词表长度 ≥ 拍数+2——列表底部要留未选中的词垫着，最后一拍就停在
-  列表末行会露出"下面没了"
-- 选中态别用"整数拍判定反白"：跳变 6f 里新词还在胶囊下方就先变黑，读作穿帮。
-  demo 用胶囊透镜（裁切副本）——字色 / 字体由几何边界决定，颜色仍跟 tInBeat 小数走
-- 胶囊宽度按选中词实测字宽写死（换字体 / 字号要重量），否则字贴边或胶囊半空
-- 主题字体用系统栈：Chrome 不认 `ui-rounded`，圆体走 Arial Rounded MT Bold，缺字体回落无衬线
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi / segnaposto: i parametri sono un punto di partenza, non la versione definitiva; al primo uso reale vanno riverificati con materiale vero
+- Divisione dei compiti con theme-switch-moves: quella scheda è il rito del singolo cambio di aspetto (sweep di scena / increspatura, un cambio racconta una storia), questa scheda usa più cambi di aspetto consecutivi come battito — per parlare della «modalità scura» si usa quella scheda, per parlare della «varietà di caratteri/temi» si usa questa
+- **Forte dipendenza dal suono**: i punti di battito si allineano ai colpi di tamburo (cambiare BEAT_LEN per adattarlo al BPM); nella versione muta il salto simultaneo dei tre canali si legge come un'interfaccia in crisi
+- Lunghezza dell'elenco di parole ≥ numero di battiti + 2 — in fondo alla lista devono restare parole non selezionate a fare da cuscinetto; se l'ultimo battito si ferma sull'ultima riga della lista si vede che «sotto non c'è più niente»
+- Non decidere lo stato selezionato con «inversione di colore a battito intero»: durante i 6f del salto la parola nuova è ancora sotto la capsula e diventa già nera, e si legge come una sbavatura. La demo usa la capsula-lente (copia ritagliata): colore e carattere del testo sono decisi dal confine geometrico, mentre il colore segue comunque la parte frazionaria di tInBeat
+- La larghezza della capsula è scritta fissa in base alla larghezza misurata della parola selezionata (se si cambiano carattere o corpo va rimisurata), altrimenti il testo tocca il bordo o la capsula resta mezza vuota
+- Per il carattere del tema si usa lo stack di sistema: Chrome non riconosce `ui-rounded`, l'arrotondato si ottiene con Arial Rounded MT Bold, e se il carattere manca si ripiega sul sans serif
 
-## 参考实现
+## Implementazione di riferimento
 demos/rhythm/beat-step-list-theme-cycle/
-（BeatStepListThemeCycle.tsx）
-原片出处：bear-app 22.3–24.6s
+(BeatStepListThemeCycle.tsx)
+Video originale: bear-app 22.3–24.6s

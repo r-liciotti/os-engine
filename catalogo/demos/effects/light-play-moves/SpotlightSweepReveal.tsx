@@ -1,23 +1,23 @@
-// spotlight-sweep-reveal —— 聚光扫字：暗场里几乎不可见的标题，被一盏摆动的追光扫亮，光到哪哪亮。
+// spotlight-sweep-reveal — faro che spazza il testo: un titolo quasi invisibile su scena scura viene acceso da un faro oscillante, dove arriva la luce si accende.
 //
-// 第二轮重设计（剧场首演夜 · 天鹅绒幕布）：
-// - look = custom「velvet」：酒红黑天鹅绒幕布 + 钨丝暖白追光 + 香槟金点缀（库里没有的剧场色）。
-//   标题是 220px 衬线「Craft the shot.」（video-shotcraft 品牌短句，roman + italic 混排，剧院海报感），
-//   全亮后收在 video-shotcraft 字标上——一支宣传片的首映夜。
-// - 光是物理的：灯头在画外正上方；追光像钟摆——光斑沿一条下凹的弧线摆（中心最低），两个来回后阻尼收拢，
-//   x 与速度同时归零停在正中（不是纯 sin 急刹）。光斑照到哪里，哪里的字（亮版副本 + 柔晕）和
-//   幕布褶皱（亮版天鹅绒）一起被揭开——暗场里常驻的只有 0.07 的字影和几乎看不见的幕布。
-// - 开灯有"钨丝预热"闪两下（确定性闪烁表）；停稳后光圈像追光灯的 iris 一样张开铺满整行标题 =
-//   全亮定格（扩散 out-cubic、光锥消散 linear，解耦判例），之后留一层顶光暖幕 + 光束里的浮尘让 hold 活着。
-// - 空间：幕布（远景，褶皱竖纹）→ 标题（中景）→ 舞台台口地板（近景，台沿高光 + 地面光斑反射）。
+// Seconda rielaborazione (serata di debutto a teatro · sipario di velluto):
+// - look = custom «velvet»: sipario di velluto nero vinaccia + faro bianco caldo di tungsteno + tocchi oro champagne (colori da teatro che la libreria non ha).
+//   Il titolo è «Craft the shot.» serif da 220px (la frase di brand di video-shotcraft, mix di roman + italic, sensazione di locandina teatrale),
+//   una volta tutto acceso si chiude sul wordmark di video-shotcraft — la serata di debutto di un video promozionale.
+// - La luce è fisica: il proiettore è fuori campo proprio sopra; il faro è come un pendolo — la macchia di luce oscilla lungo un arco concavo (centro più basso), dopo due andate e ritorno si raccoglie in modo smorzato,
+//   x e velocità si azzerano insieme e si ferma al centro esatto (non un sin puro con frenata brusca). Dove arriva la macchia di luce, le lettere (copia chiara + alone morbido) e
+//   le pieghe del sipario (velluto in versione chiara) vengono rivelate insieme — su scena scura restano sempre solo l'ombra delle lettere a 0.07 e il sipario quasi invisibile.
+// - L'accensione ha un «preriscaldamento del filamento di tungsteno» con due lampeggi (tabella di sfarfallio deterministica); una volta stabile il cerchio di luce si apre come l'iris di un faro e copre l'intera riga del titolo =
+//   tutto acceso e fissato (diffusione out-cubic, dissolvenza del cono di luce linear, caso di riferimento sul disaccoppiamento), poi resta uno strato di tenda calda di luce dall'alto + pulviscolo nel fascio di luce per tenere vivo l'hold.
+// - Spazio: sipario (sfondo lontano, pieghe verticali) → titolo (piano intermedio) → pavimento del boccascena (primo piano, riflesso sul bordo del palco + riflesso della macchia di luce sul pavimento).
 //
-// 时间表（30fps，共 170f）：
-//   0–4     暗场：幕布与字影几乎不可见（第一帧就有台沿与顶光余光）
-//   4–10    开灯：钨丝预热闪烁两下后稳定
-//   8–121   主动作：追光从左侧起摆，两个半来回（周期 50f），后 1.5 个来回阻尼收拢，121f 停在正中
-//   121–141 iris 张开：光圈 360→1080px（out-cubic），标题全亮；光锥 20f 线性收成柔和顶光
-//   128–152 跟随：眉题字距收拢、副标题与品牌行淡入上浮
-//   152–170 hold：顶光暖幕 + 浮尘缓漂，干净海报
+// Tabella dei tempi (30fps, in tutto 170f):
+//   0–4     scena scura: sipario e ombra delle lettere quasi invisibili (già al primo fotogramma ci sono il bordo del palco e il residuo di luce dall'alto)
+//   4–10    accensione: dopo due lampeggi di preriscaldamento del filamento di tungsteno si stabilizza
+//   8–121   azione principale: il faro parte da sinistra, due mezze andate e ritorno (periodo 50f), le ultime 1.5 andate e ritorno si raccolgono in modo smorzato, a 121f si ferma al centro esatto
+//   121–141 apertura dell'iris: il cerchio di luce 360→1080px (out-cubic), il titolo tutto acceso; il cono di luce in 20f si riduce linearmente a una morbida luce dall'alto
+//   128–152 seguito: la spaziatura del sopratitolo si stringe, sottotitolo e riga di brand sfumano salendo
+//   152–170 hold: tenda calda di luce dall'alto + pulviscolo che deriva lentamente, poster pulito
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, Grain, Vignette, bezier, mix, ramp } from '../../_fixtures/Polish';
@@ -26,26 +26,26 @@ import { ShotcraftWordmark } from '../../_fixtures/Brand';
 
 export const SPOTLIGHT_SWEEP_REVEAL_DURATION = 170;
 
-// 自定义 look「velvet」
+// Look personalizzato «velvet»
 const V = {
   bg0: '#1a0a0d', bg1: '#0f0507', bg2: '#070203',
   velvet: '#5a1622', velvetDeep: '#22080c',
-  warm: '#ffe6c2', // 钨丝暖白
+  warm: '#ffe6c2', // Bianco caldo di tungsteno
   ink: '#f8efe2',
   gold: '#e3bd7f',
   ink2: '#c9b39d',
 };
 
 const CX = 960;
-const CY = 470; // 标题中线
-const AMP = 600; // 摆幅
+const CY = 470; // Linea mediana del titolo
+const AMP = 600; // Ampiezza dell'oscillazione
 const PERIOD = 50;
-const SWING0 = 8; // 起摆
-const SWING_END = SWING0 + PERIOD * 2.25; // 121：θ 从 -π/2 走到 4π，sin=0 落在正中
+const SWING0 = 8; // Inizio dell'oscillazione
+const SWING_END = SWING0 + PERIOD * 2.25; // 121: θ va da -π/2 a 4π, sin=0 cade al centro esatto
 const IRIS_END = SWING_END + 20; // 141
 const LAMP_Y = -160;
-const FLOOR_Y = 868; // 台沿
-const R0 = 360; // 摆动期光圈半径
+const FLOOR_Y = 868; // Bordo del palco
+const R0 = 360; // Raggio del cerchio di luce durante l'oscillazione
 const outCubic = bezier(0.215, 0.61, 0.355, 1);
 
 const rnd = (i: number) => {
@@ -53,16 +53,16 @@ const rnd = (i: number) => {
   return s - Math.floor(s);
 };
 
-// 光斑位置：钟摆。θ 从 -π/2（最左）起，第一来回满幅，之后包络 smooth 收到 0（x 与速度同时归零）
+// Posizione della macchia di luce: pendolo. θ parte da -π/2 (all'estrema sinistra), la prima andata e ritorno ad ampiezza piena, poi l'inviluppo scende a 0 con smooth (x e velocità si azzerano insieme)
 const spotAt = (f: number) => {
   const sf = Math.min(Math.max(f, SWING0), SWING_END);
   const th = -Math.PI / 2 + (2 * Math.PI * (sf - SWING0)) / PERIOD;
   const env = 1 - ramp(sf, SWING0 + PERIOD * 0.75, SWING_END - SWING0 - PERIOD * 0.75, EASE.smooth);
   const u = Math.sin(th) * env; // -1..1
-  return { x: CX + AMP * u, y: CY + 26 - 44 * u * u }; // 下凹弧：中心最低
+  return { x: CX + AMP * u, y: CY + 26 - 44 * u * u }; // Arco concavo: il centro è il più basso
 };
 
-// 钨丝预热闪烁（4–10f）
+// Lampeggio di preriscaldamento del filamento di tungsteno (4–10f)
 const FLICKER = [0, 0.55, 0.15, 0.8, 0.45, 1];
 const lampOn = (f: number) => (f < 4 ? 0 : f >= 10 ? 1 : FLICKER[Math.min(5, f - 4)]);
 
@@ -79,7 +79,7 @@ const Title: React.FC<{ color: string; style?: React.CSSProperties }> = ({ color
   </div>
 );
 
-// 天鹅绒幕布：不等宽竖褶（三组周期叠加）+ 顶部挂杆暗、下摆略亮
+// Sipario di velluto: pieghe verticali di larghezza disuguale (tre gruppi di periodi sovrapposti) + barra di sospensione in alto scura, orlo in basso un po' più chiaro
 const CURTAIN =
   `repeating-linear-gradient(90deg, rgba(0,0,0,0.55) 0px, rgba(0,0,0,0) 46px, rgba(255,210,200,0.10) 70px, rgba(0,0,0,0) 96px, rgba(0,0,0,0.55) 132px),` +
   `repeating-linear-gradient(90deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0.3) 210px, rgba(0,0,0,0) 330px),` +
@@ -94,7 +94,7 @@ export const SpotlightSweepReveal: React.FC = () => {
   const on = lampOn(f);
   const { x, y } = spotAt(f);
 
-  // iris 张开 + 全亮（扩散 out-cubic）；光锥收成柔和顶光（linear）
+  // Apertura dell'iris + tutto acceso (diffusione out-cubic); il cono di luce si riduce a una morbida luce dall'alto (linear)
   const iris = ramp(f, SWING_END, IRIS_END - SWING_END, outCubic);
   const coneFade = 1 - 0.7 * ramp(f, SWING_END, IRIS_END - SWING_END, EASE.linear);
   const radius = mix(R0, 1080, iris);
@@ -104,13 +104,13 @@ export const SpotlightSweepReveal: React.FC = () => {
   const spotMask = `radial-gradient(ellipse ${radius.toFixed(1)}px ${ry.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, #000 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0.35) 72%, transparent 100%)`;
   const maskStyle: React.CSSProperties = { WebkitMaskImage: spotMask, maskImage: spotMask };
 
-  // 光锥：灯头窄口 → 光斑左右切点
+  // Cono di luce: stretta apertura del proiettore → punti di tangenza sinistro e destro della macchia di luce
   const topHalf = 40;
   const poolHalf = mix(R0 * 1.05, 1300, iris);
   const coneBottom = y + mix(R0 * 0.8, 420, iris);
   const cone = `${CX - topHalf},${LAMP_Y} ${CX + topHalf},${LAMP_Y} ${x + poolHalf},${coneBottom} ${x - poolHalf},${coneBottom}`;
 
-  // 光束浮尘：沿光锥轴向分布，缓慢上浮 + 横漂（确定性）
+  // Pulviscolo nel fascio: distribuito lungo l'asse del cono di luce, sale lentamente + deriva laterale (deterministico)
   const motes = Array.from({ length: 56 }, (_, i) => {
     const u = rnd(i);
     const v = rnd(i + 100) - 0.5;
@@ -131,22 +131,22 @@ export const SpotlightSweepReveal: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, ${V.bg0} 0%, ${V.bg1} 60%, ${V.bg2} 100%)`, overflow: 'hidden', fontFamily: FONT.sans }}>
-      {/* 远景：幕布常驻极暗 */}
+      {/* Sfondo lontano: il sipario è sempre presente e molto scuro */}
       <Curtain opacity={0.16} />
-      {/* 顶光余光：灯头口漏下来的一点暖光（常驻，第一帧就有） */}
+      {/* Residuo di luce dall'alto: un po' di luce calda che filtra dall'apertura del proiettore (sempre presente, c'è già al primo fotogramma) */}
       <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 30% 22% at 50% 0%, ${alpha(V.warm, 0.1)} 0%, ${alpha(V.warm, 0)} 100%)` }} />
 
-      {/* 幕布被照亮的部分：亮版幕布，随光斑遮罩 */}
+      {/* La parte illuminata del sipario: sipario in versione chiara, segue la maschera della macchia di luce */}
       <div style={{ position: 'absolute', inset: 0, opacity: on * breathe, ...maskStyle }}>
         <Curtain opacity={0.95} />
-        {/* 暖光染色 */}
+        {/* Colorazione con luce calda */}
         <div style={{ position: 'absolute', inset: 0, background: alpha('#ff9a6a', 0.08), mixBlendMode: 'screen' }} />
       </div>
 
-      {/* 台口地板：近景 */}
+      {/* Pavimento del boccascena: primo piano */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: FLOOR_Y, bottom: 0, background: 'linear-gradient(180deg, #1c0d0c 0%, #0b0505 100%)' }} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: FLOOR_Y, height: 2, background: `linear-gradient(90deg, transparent, ${alpha(V.warm, 0.14)}, transparent)` }} />
-      {/* 地面光斑：追光落到台面的那一小块 */}
+      {/* Macchia di luce sul pavimento: quel piccolo pezzo di palco dove cade il faro */}
       <div
         style={{
           position: 'absolute', inset: 0, opacity: on * coneFade * 0.9,
@@ -154,10 +154,10 @@ export const SpotlightSweepReveal: React.FC = () => {
         }}
       />
 
-      {/* 字影：暗场里常驻的 0.07 */}
+      {/* Ombra delle lettere: lo 0.07 sempre presente su scena scura */}
       <Title color={V.ink} style={{ opacity: 0.07 }} />
 
-      {/* 光锥：柔边体积光 + 浮尘 */}
+      {/* Cono di luce: luce volumetrica a bordo morbido + pulviscolo */}
       <div style={{ position: 'absolute', inset: 0, opacity: on * coneFade }}>
         <svg viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
           <defs>
@@ -182,7 +182,7 @@ export const SpotlightSweepReveal: React.FC = () => {
         </svg>
       </div>
 
-      {/* 墙上光斑：暖白椭圆，硬一点的芯 + 长软边 */}
+      {/* Macchia di luce sulla parete: ellisse bianco caldo, nucleo un po' più duro + lungo bordo morbido */}
       <div
         style={{
           position: 'absolute', inset: 0, opacity: on * mix(1, 0.55, iris) * breathe,
@@ -191,13 +191,13 @@ export const SpotlightSweepReveal: React.FC = () => {
         }}
       />
 
-      {/* 亮版标题：随光斑遮罩；底下垫一层同遮罩柔晕（被照亮的字边微溢光） */}
+      {/* Titolo in versione chiara: segue la maschera della macchia di luce; sotto uno strato di alone morbido con la stessa maschera (i bordi delle lettere illuminate traboccano leggermente di luce) */}
       <div style={{ position: 'absolute', inset: 0, opacity: on, ...maskStyle }}>
         <Title color={V.warm} style={{ filter: 'blur(16px)', opacity: 0.5 }} />
         <Title color={V.ink} />
       </div>
 
-      {/* 眉题 + 副标题（全亮后入场） */}
+      {/* Sopratitolo + sottotitolo (entrano dopo che è tutto acceso) */}
       <div
         style={{
           position: 'absolute', left: 0, right: 0, top: CY - 210, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 22,

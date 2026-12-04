@@ -1,25 +1,25 @@
-// overhead-tabletop-drop｜上帝视角桌面滑降（第二轮重设计）
-// 手法不变：三张页面卡平躺成桌面卡阵，相机俯拍横滑巡视（只动 translateX，角度锁死），
-// 滑过目标后一拍停顿，骤降扎入——rotateX / scale / translateX 三通道同跑，抬正成满屏。
+// overhead-tabletop-drop | scorrimento e discesa su un tavolo in vista dall'alto (seconda riprogettazione)
+// Tecnica invariata: tre card-pagina distese a formare uno schieramento sul tavolo, la camera dall'alto scorre lateralmente in ricognizione (si muove solo translateX, angolo bloccato),
+// dopo aver passato il bersaglio una pausa di un battito, poi la discesa improvvisa e il tuffo — i tre canali rotateX / scale / translateX procedono insieme, raddrizzandosi a schermo intero.
 //
-// 设计决定
-// - look：graphite（近单色暗场 · 白 · 一点香槟金）。桌面是深石墨哑光台面，三盏顶灯在台面上各打一个
-//   光池，页面像三张刚打印出来的样稿摆在评审桌上——暗桌白纸，反差即层次。台面有发丝网格 + 每张样稿下方
-//   一枚印刷标签（01 SHOTS / 02 HOME / 03 CHANGELOG），横滑时它们是"相机在动"的参照。
-// - 内容：video-shotcraft 官网的三页——镜头库、首页、更新日志。每页为镜头重新排版：大标题、少元素、
-//   真实感文案。目标是中间的首页，落版满屏时它就是一张海报：150px 两行品牌短句 + 右侧分镜板产品图。
-// - 节奏：巡视（50f 缓入缓出）→ 选定（停 8f：目标稿离桌 16px、它的顶灯更亮、另外两盏灯暗下去）→
-//   骤降（28f，零速起步的不对称曲线，scale 带 ~5% 预备回缩）→ 软回落版（8f）→ 落版后页面里的
-//   产品图完成一个小动作：金色「Hero shot」镜头块滑入分镜板空槽、轻过冲落座 → hold。
-// - Q2：卡片按落版尺寸 2× 布局栅格化、再在平面内缩回 0.5 摆上桌，扎入满屏时文字是原生分辨率。
+// Scelte di progetto
+// - look: graphite (fondale scuro quasi monocromatico · bianco · un tocco di champagne-oro). Il tavolo è un piano opaco in grafite scura, tre luci zenitali disegnano ciascuna sul piano una
+//   pozza di luce, le pagine sono come tre bozze appena stampate sul tavolo di una revisione — tavolo scuro e carta bianca, il contrasto è il livello. Il piano ha una griglia sottilissima + sotto ogni bozza
+//   un'etichetta stampata (01 SHOTS / 02 HOME / 03 CHANGELOG), durante lo scorrimento laterale sono il riferimento del «la camera si muove».
+// - Contenuto: le tre pagine del sito di video-shotcraft — libreria di inquadrature, home, registro delle modifiche. Ogni pagina è riimpaginata per la camera: titolo grande, pochi elementi,
+//   testi verosimili. Il bersaglio è la home al centro, quando è a schermo intero come versione definitiva è un poster: frase del marchio su due righe da 150px + a destra l'immagine di prodotto dello storyboard.
+// - Ritmo: ricognizione (50f ease-in-out) → scelta (sosta 8f: la bozza bersaglio si stacca di 16px dal tavolo, la sua luce zenitale si accende di più, le altre due luci si abbassano) →
+//   discesa improvvisa (28f, curva asimmetrica con partenza a velocità zero, scale con ~5% di ritrazione preparatoria) → ritorno morbido alla versione definitiva (8f) → dopo la versione definitiva nella pagina
+//   l'immagine di prodotto compie una piccola azione: il blocco-inquadratura dorato «Hero shot» scivola nello slot vuoto dello storyboard e si posa con un leggero overshoot → hold.
+// - Q2: le card sono impaginate e rasterizzate a 2× la dimensione della versione definitiva, poi riportate a 0.5 nel piano per metterle sul tavolo; quando si tuffa a schermo intero il testo è a risoluzione nativa.
 //
-// 时间表（30fps，共 140f）
-//   0–50    横滑巡视：translateX +760→−360（smooth，滑过目标约 1/3 身位），角度锁 62°
-//   44–60   选定：目标稿离桌 16px、影子变大变虚；左右两盏顶灯降到 35%，目标灯 +25%
-//   58–86   骤降扎入：rotateX 62→−1.6、scale 1→2.04（预备回缩 ~5%）、translateX −360→0 三通道同跑
-//   86–94   软回 0° / 2.0 正视满屏；目标稿同时落回桌面
-//   98–118  页面内：金色镜头块从右侧滑入空槽（snappy + 一次过冲），同列一块让位下移
-//   94–140  hold：极缓推近 1→1.012，尾帧是 video-shotcraft 首页海报
+// Tabella dei tempi (30fps, in tutto 140f)
+//   0–50    ricognizione laterale: translateX +760→−360 (smooth, supera il bersaglio di circa 1/3 della larghezza), angolo bloccato a 62°
+//   44–60   scelta: la bozza bersaglio si stacca di 16px dal tavolo, l'ombra si fa più grande e più sfocata; le due luci zenitali laterali scendono al 35%, la luce del bersaglio +25%
+//   58–86   discesa e tuffo: rotateX 62→−1.6, scale 1→2.04 (ritrazione preparatoria ~5%), translateX −360→0, i tre canali procedono insieme
+//   86–94   ritorno morbido a 0° / 2.0 in vista frontale a schermo intero; contemporaneamente la bozza bersaglio torna sul tavolo
+//   98–118  dentro la pagina: il blocco-inquadratura dorato scivola da destra nello slot vuoto (snappy + un overshoot), un blocco della stessa colonna cede il posto e scende
+//   94–140  hold: avvicinamento lentissimo 1→1.012, il fotogramma finale è il poster della home di video-shotcraft
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { LOOKS, alpha, type } from '../../_fixtures/Look';
@@ -29,30 +29,30 @@ import { BRAND, ShotcraftMark } from '../../_fixtures/Brand';
 export const OVERHEAD_TABLETOP_DROP_DURATION = 140;
 
 const L = LOOKS.graphite;
-const PAPER = '#f4f1ea'; // 样稿纸色（暖白，不用纯白）
+const PAPER = '#f4f1ea'; // Colore della carta della bozza (bianco caldo, non bianco puro)
 const INK = '#141414';
 const INK2 = '#5f5c56';
 const INK3 = '#9b968c';
 const RULE = 'rgba(20,20,20,0.1)';
-const GOLD = '#b8893a'; // 纸上的金（比 look 的香槟金深一档，白底可读）
+const GOLD = '#b8893a'; // L'oro sulla carta (un gradino più scuro dello champagne-oro del look, leggibile su fondo bianco)
 const SERIF_STACK = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
 
 const CARD_W = 996;
 const CARD_H = 560;
 const GAP = 150;
 const PITCH = CARD_W + GAP;
-const RES = 2; // 卡片按落版倍率布局（1992×1120）后平面内缩回 0.5
-const INNER = (CARD_H * RES) / 1080; // 1.037：1920×1080 设计稿在 2x 卡内铺满
+const RES = 2; // Le card sono impaginate alla scala della versione definitiva (1992×1120) e poi riportate a 0.5 nel piano
+const INNER = (CARD_H * RES) / 1080; // 1.037: il disegno di progetto 1920×1080 riempie la card 2x
 
 const PAN_END = 50;
 const DROP = 58;
 const DROP_END = 86;
 const SETTLE_END = 94;
 
-const DIVE = bezier(0.36, 0, 0.12, 1); // 零速起步、快速加速、长减速落位
-const DIVE_SCALE = bezier(0.45, -0.18, 0.12, 1); // 先回缩 ~5%（机位微抬）再扎
+const DIVE = bezier(0.36, 0, 0.12, 1); // Partenza a velocità zero, accelerazione rapida, lunga decelerazione fino all'assestamento
+const DIVE_SCALE = bezier(0.45, -0.18, 0.12, 1); // Prima si ritrae di ~5% (la camera si solleva leggermente) e poi si tuffa
 
-// ───────────── 三页样稿（1920×1080 设计坐标） ─────────────
+// ───────────── Tre pagine-bozza (coordinate di progetto 1920×1080) ─────────────
 
 const Nav: React.FC<{ active: string }> = ({ active }) => (
   <div style={{ position: 'absolute', left: 150, right: 150, top: 60, height: 64, display: 'flex', alignItems: 'center', fontFamily: FONT.sans }}>
@@ -67,7 +67,7 @@ const Nav: React.FC<{ active: string }> = ({ active }) => (
   </div>
 );
 
-// 首页右侧产品图：一支宣传片的分镜板（五幕 × 镜头块）；slot = 金色「Hero shot」块的滑入进度
+// Immagine di prodotto a destra della home: lo storyboard di un video promozionale (cinque atti × blocchi-inquadratura); slot = avanzamento dello scivolamento del blocco dorato «Hero shot»
 const DAYS = ['Open', 'Hook', 'Demo', 'Proof', 'Outro'];
 const BLOCKS: { d: number; y: number; h: number; t: string }[] = [
   { d: 0, y: 40, h: 120, t: 'Tilt reveal' },
@@ -95,7 +95,7 @@ const Planner: React.FC<{ slot: number }> = ({ slot }) => {
       <div style={{ position: 'absolute', left: 40, right: 40, top: 132, height: 1, background: 'rgba(255,255,255,0.1)' }} />
       <div style={{ position: 'absolute', left: 0, top: 150, width: 700, height: 440 }}>
         {BLOCKS.map((b, i) => {
-          // Demo 列（d=2）的块在金色块落座时让位下移
+          // Il blocco della colonna Demo (d=2) cede il posto e scende quando il blocco dorato si posa
           const push = b.d === 2 ? 150 * s : 0;
           return (
             <div key={i} style={{
@@ -105,7 +105,7 @@ const Planner: React.FC<{ slot: number }> = ({ slot }) => {
             }}>{b.t}</div>
           );
         })}
-        {/* 金色镜头块：从右侧画外滑入 Demo 列的空槽 */}
+        {/* Blocco-inquadratura dorato: scivola da destra, da fuori quadro, nello slot vuoto della colonna Demo */}
         <div style={{
           position: 'absolute', left: mix(760, x0 + 2 * colW, slot), top: 60, width: colW - 12, height: 136, borderRadius: 14,
           background: 'linear-gradient(180deg, #e8c983 0%, #d4a85a 100%)', padding: '14px 14px', boxSizing: 'border-box',
@@ -139,7 +139,7 @@ const HomePage: React.FC<{ slot: number }> = ({ slot }) => (
   </div>
 );
 
-// 镜头库页：三张镜头配方卡（名字 / 时长 / 一句话），版式沿用三栏卡
+// Pagina della libreria di inquadrature: tre schede di ricette di inquadratura (nome / durata / in breve), l'impaginazione riprende le card a tre colonne
 const PLANS = [
   { n: 'Crash zoom', p: '2s', u: '60 frames', d: 'Punch in on the one number that matters.' },
   { n: 'Drone dive', p: '4s', u: '120 frames', d: 'Fall from the overview straight into the hero.', hi: true },
@@ -195,9 +195,9 @@ const ChangelogPage: React.FC = () => (
   </div>
 );
 
-// ───────────── 桌面 ─────────────
+// ───────────── Tavolo ─────────────
 
-// 单张样稿：平躺在桌面上；lift = 离桌高度（px，沿桌面法线）
+// Una singola bozza: distesa sul tavolo; lift = altezza dal tavolo (px, lungo la normale del piano)
 const PageCard: React.FC<{ x: number; lift?: number; children: React.ReactNode }> = ({ x, lift = 0, children }) => (
   <div style={{
     position: 'absolute', left: x - (CARD_W * RES) / 2, top: -(CARD_H * RES) / 2, width: CARD_W * RES, height: CARD_H * RES,
@@ -209,7 +209,7 @@ const PageCard: React.FC<{ x: number; lift?: number; children: React.ReactNode }
   </div>
 );
 
-// 桌面上的印刷标签：编号 + 页名（等宽、全大写），贴在样稿下沿外
+// Etichetta stampata sul tavolo: numero + nome della pagina (a spaziatura fissa, tutto maiuscolo), attaccata fuori dal bordo inferiore della bozza
 const DeskTag: React.FC<{ x: number; n: string; label: string; on: number }> = ({ x, n, label, on }) => (
   <div style={{
     position: 'absolute', left: x - CARD_W / 2, top: CARD_H / 2 + 34, width: CARD_W, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18,
@@ -224,9 +224,9 @@ const DeskTag: React.FC<{ x: number; n: string; label: string; on: number }> = (
 export const OverheadTabletopDrop: React.FC = () => {
   const f = useCurrentFrame();
 
-  // 横滑：只动 translateX（角度锁死——巡视归巡视）
+  // Scorrimento laterale: si muove solo translateX (angolo bloccato — la ricognizione è ricognizione)
   const panX = mix(760, -360, ramp(f, 0, PAN_END, EASE.smooth));
-  // 骤降：三通道同起同止
+  // Discesa: i tre canali partono e finiscono insieme
   const d = ramp(f, DROP, DROP_END - DROP, DIVE);
   const ds = ramp(f, DROP, DROP_END - DROP, DIVE_SCALE);
   const rotX = f < DROP_END
@@ -234,18 +234,18 @@ export const OverheadTabletopDrop: React.FC = () => {
     : f < 90
       ? mix(-1.6, 0.5, ramp(f, DROP_END, 4, EASE.smooth))
       : mix(0.5, 0, ramp(f, 90, 4, EASE.smooth));
-  const push = mix(1, 1.012, ramp(f, SETTLE_END, 46, EASE.smooth)); // 落版后极缓推近
+  const push = mix(1, 1.012, ramp(f, SETTLE_END, 46, EASE.smooth)); // Avvicinamento lentissimo dopo la versione definitiva
   const scale = (f < DROP_END ? mix(1, 2.04, ds) : mix(2.04, 2.0, ramp(f, DROP_END, SETTLE_END - DROP_END, EASE.smooth))) * push;
   const tx = f <= DROP ? panX : mix(-360, 0, d);
 
-  // 选定：目标稿离桌、顶灯明暗
+  // Scelta: la bozza bersaglio si stacca dal tavolo, luci zenitali più chiare/più scure
   const pick = ramp(f, 44, 16, EASE.out);
   const lift = 16 * (pick - ramp(f, 70, 18, EASE.smooth));
   const tilt = Math.max(0, Math.min(1, rotX / 62));
-  // 页面内的小动作：金色日程块落座（snappy 位移 + overshoot 收尾）
+  // Piccola azione dentro la pagina: il blocco dorato del calendario si posa (spostamento snappy + chiusura con overshoot)
   const slot = ramp(f, 98, 20, EASE.overshoot);
 
-  // 顶灯光池（世界坐标，落在每张样稿上）：选定后左右两盏暗下去
+  // Pozze di luce zenitale (coordinate del mondo, cadono su ogni bozza): dopo la scelta le due laterali si abbassano
   const pool = (x: number, k: number) =>
     `radial-gradient(ellipse 820px 620px at ${2800 + x}px 3200px, ${alpha('#f2efe6', 0.2 * k)} 0%, ${alpha('#f2efe6', 0.07 * k)} 45%, ${alpha('#f2efe6', 0)} 75%)`;
   const side = 1 - 0.65 * pick;
@@ -254,12 +254,12 @@ export const OverheadTabletopDrop: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: L.bg[2], overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, perspective: 1600, perspectiveOrigin: '50% 42%' }}>
-        {/* 世界原点 = 屏心；先 in-plane scale，再 rotateX，最后 translateX */}
+        {/* Origine del mondo = centro dello schermo; prima scale nel piano, poi rotateX, infine translateX */}
         <div style={{
           position: 'absolute', left: '50%', top: '50%', width: 0, height: 0, transformStyle: 'preserve-3d',
           transform: `translateX(${tx}px) rotateX(${rotX}deg) scale(${scale})`,
         }}>
-          {/* 台面：深石墨 + 三盏顶灯光池 + 发丝网格（细 80 / 粗 400） */}
+          {/* Piano del tavolo: grafite scura + tre pozze di luce zenitale + griglia sottilissima (fine 80 / spessa 400) */}
           <div style={{
             position: 'absolute', left: -2800, top: -3200, width: 5600, height: 4100, backfaceVisibility: 'hidden',
             background: [
@@ -277,7 +277,7 @@ export const OverheadTabletopDrop: React.FC = () => {
           <PageCard x={-PITCH}><ShotsPage /></PageCard>
           <PageCard x={0} lift={lift}><HomePage slot={slot} /></PageCard>
           <PageCard x={PITCH}><ChangelogPage /></PageCard>
-          {/* 左右样稿随顶灯变暗：盖一层台面色 */}
+          {/* Le bozze laterali si scuriscono con la luce zenitale: si sovrappone uno strato del colore del tavolo */}
           {[-PITCH, PITCH].map((x) => (
             <div key={x} style={{
               position: 'absolute', left: x - CARD_W / 2, top: -CARD_H / 2, width: CARD_W, height: CARD_H, borderRadius: 10,
@@ -286,11 +286,11 @@ export const OverheadTabletopDrop: React.FC = () => {
           ))}
         </div>
       </div>
-      {/* 顶灯光束（屏幕空间体积光）：三盏灯各一束斜落到样稿上，跟着卡阵横移；扎入时随俯角散去 */}
+      {/* Fasci delle luci zenitali (luce volumetrica nello spazio dello schermo): ciascuna delle tre luci un fascio obliquo che cade sulla bozza, segue lo scorrimento laterale dello schieramento; durante il tuffo si dissolve con l'angolo dall'alto */}
       {[-PITCH, 0, PITCH].map((x, i) => {
         const k = (i === 1 ? hero : side) * tilt;
         if (k < 0.02) return null;
-        const cx = 960 + tx + x * 0.92; // 卡阵中线 → 屏幕 x（透视下略收拢）
+        const cx = 960 + tx + x * 0.92; // Linea centrale dello schieramento → x dello schermo (in prospettiva leggermente più stretta)
         return (
           <div key={x} style={{
             position: 'absolute', left: cx - 560, top: -60, width: 1120, height: 560, pointerEvents: 'none', opacity: k,
@@ -303,7 +303,7 @@ export const OverheadTabletopDrop: React.FC = () => {
           </div>
         );
       })}
-      {/* 屏幕空间：远端（画面上部）沉入夜色，随俯角收起；暗角 + 颗粒 */}
+      {/* Spazio dello schermo: la parte lontana (parte alta del quadro) sprofonda nella notte, si ritira con l'angolo dall'alto; vignettatura + grana */}
       <div style={{
         position: 'absolute', inset: 0, pointerEvents: 'none',
         background: `linear-gradient(180deg, ${alpha(L.bg[2], 0.95 * tilt)} 0%, ${alpha(L.bg[2], 0.55 * tilt)} 24%, ${alpha(L.bg[2], 0)} 48%)`,

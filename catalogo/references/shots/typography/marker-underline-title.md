@@ -1,51 +1,51 @@
 ---
 name: marker-underline-title
-一句话: 大标题落定后，关键词下方马克笔下划线从左到右快速描画——变宽笔形、毛糙边缘、微上斜跟随斜体字势，贴着字底
-适用: 标题里强调单个关键词（new/free/AI…）；手写感/人味的品牌调性；正文标注式强调
-时长: 标题落定 +4~8f 后起笔，划线 8–12f，总 1–1.5s
-能量: 低（一笔点睛，不抢标题的戏）
+in breve: dopo che il grande titolo si è assestato, sotto la parola chiave una sottolineatura a pennarello viene tracciata rapidamente da sinistra a destra — tratto a larghezza variabile, bordi ruvidi, leggermente inclinata verso l'alto a seguire l'andamento del corsivo, aderente alla base delle lettere
+quando usarla: enfatizzare una singola parola chiave nel titolo (new/free/AI…); tono di marchio con sensazione di scritto a mano/umana; enfasi in forma di annotazione sul testo del corpo
+durata: il tratto parte 4~8f dopo l'assestamento del titolo, la sottolineatura dura 8–12f, in tutto 1–1.5s
+energia: bassa (un solo tratto che dà il tocco finale, senza rubare la scena al titolo)
 ---
 
-## 意图
-打印体标题里突然出现一笔手绘马克笔，用材质反差把一个词从
-排版里拎出来——像人拿笔在海报上圈重点。命门有三：**快**
-（8–12f 一笔呵成，慢了读作加载条）、**近**（贴着字底，离远了
-读作分隔线不是强调）、**跟字势**（斜体词的划线必须左低右高
-微上斜——斜向画反是最容易犯且一眼假的错，判例见已知坑）。
+## Intento
+In un titolo in caratteri da stampa compare all'improvviso un tratto di pennarello disegnato a mano: il contrasto di materiale
+tira fuori una parola dall'impaginazione — come una persona che con una penna cerchia il punto importante su un poster. Tre punti vitali: **veloce**
+(8–12f in un solo gesto, più lento si legge come una barra di caricamento), **vicina** (aderente alla base delle lettere, se è lontana
+si legge come una linea di separazione e non come un'enfasi), **segue l'andamento** (la sottolineatura di una parola in corsivo deve essere
+bassa a sinistra e alta a destra, leggermente inclinata verso l'alto — disegnare l'inclinazione al contrario è l'errore più facile da fare e si vede subito che è finto, per il caso di riferimento vedi le Insidie note).
 
-## 动效核心
-- SVG path 描画（strokeDashoffset 或裁剪窗），从左到右 8–12f，
-  ease-out 微收尾（起笔快收笔略缓＝手劲）
-- 笔形：路径变宽（中段最宽）、边缘毛糙（轻微噪声扰动/粗糙笔刷
-  贴图），首尾略细＝起笔收笔
-- 位置：贴字底（bottom 偏移 ≈ -0.1em），中轴微上斜跟随斜体字势
-- 时机：标题完全落定后 +4~8f 起笔——划线是"看完标题后的强调"，
-  与标题同动就抢戏
-- 质感（demo）：笔画过一道确定性干笔滤镜——低频 feTurbulence 位移（1.8px）做毛糙边、
-  沿笔向拉长的高频噪声阈值做细碎飞白；墨色暖调近黑 multiply 进纸面
-- demo 导出 `MARKER_UNDERLINE_TITLE_DURATION = 75`：标题两行错峰 22f 落定 → f32–42 划线 → 静止 33f
+## Cuore del movimento
+- Tracciamento di un path SVG (strokeDashoffset o finestra di ritaglio), da sinistra a destra in 8–12f,
+  ease-out con una leggera chiusura (partenza veloce e fine un po' più lenta = la forza della mano)
+- Forma del pennino: il path ha larghezza variabile (più largo al centro), bordi ruvidi (leggera perturbazione di rumore/texture di pennello
+  ruvido), inizio e fine un po' più sottili = attacco e stacco del tratto
+- Posizione: aderente alla base delle lettere (scostamento bottom ≈ -0.1em), l'asse centrale leggermente inclinato verso l'alto a seguire l'andamento del corsivo
+- Tempismo: il tratto parte +4~8f dopo il completo assestamento del titolo — la sottolineatura è «l'enfasi dopo aver letto il titolo»,
+  se si muove insieme al titolo gli ruba la scena
+- Resa visiva (demo): il tratto passa per un filtro deterministico a pennello asciutto — spostamento feTurbulence a bassa frequenza (1.8px) per i bordi ruvidi,
+  soglia di rumore ad alta frequenza allungato nella direzione del tratto per le sottili zone scoperte; inchiostro di tono caldo quasi nero in multiply sulla superficie della carta
+- La demo esporta `MARKER_UNDERLINE_TITLE_DURATION = 75`: le due righe del titolo si assestano sfalsate di 22f → f32–42 sottolineatura → fermo 33f
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 划线时长 | 10f（原片实测节奏；14f 版被裁偏慢） | >14f 读作进度条；<6f 看不见笔迹方向 |
-| 字底距离 | ≈-0.1em（从 -40 收到 -20@1080p 才贴住字势） | 离远读作分隔线；碰到字底降部又乱 |
-| 斜向 | 左低右高微上斜（跟斜体） | **画反（左高右低）一眼假**——返工判例 |
-| 笔宽 | 中段 ~0.12em，首尾 ~0.6x | 等宽读作机器线；差异>2x 读作书法 |
-| 毛糙度 | 边缘轻噪声 | 太糙读作故障；全平滑读作 CSS border |
+| durata della sottolineatura | 10f (ritmo misurato sul video originale; la versione da 14f è stata giudicata un po' lenta) | >14f si legge come una barra di avanzamento; <6f non si vede la direzione del tratto |
+| distanza dalla base | ≈-0.1em (da -40 portato a -20@1080p per aderire all'andamento) | lontana si legge come una linea di separazione; se tocca le discendenti sotto la base diventa di nuovo disordinata |
+| inclinazione | bassa a sinistra, alta a destra, leggermente verso l'alto (segue il corsivo) | **disegnata al contrario (alta a sinistra, bassa a destra) si vede subito che è finta** — caso di riferimento di rifacimento |
+| larghezza del tratto | centro ~0.12em, inizio e fine ~0.6x | a larghezza uniforme si legge come una linea da macchina; una differenza >2x si legge come calligrafia |
+| ruvidità | leggero rumore sui bordi | troppo ruvida si legge come un glitch; completamente liscia si legge come un border CSS |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 draw-svg-trace 撞领域（有意单列为两卡）：那张是通用
-  SVG 描画（图标/插画/任意线稿）；本卡专做**文字强调**的马克笔
-  质感（变宽+毛糙+跟字势），做图形描画去用那张
-- 斜向判例：v1 左高右低被比对环节抓出——划线斜向必须跟字势，
-  正体字则水平微抖
-- 残余差距：原片（notion-ai）笔头飞白颗粒感更细碎，实战可加
-  更细的笔刷噪点
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- si sovrappone al territorio di draw-svg-trace (tenute volutamente come due schede): quella è il tracciamento
+  SVG generico (icone/illustrazioni/qualsiasi disegno al tratto); questa scheda si occupa solo della resa a pennarello per l'**enfasi del testo**
+  (larghezza variabile + ruvidità + segue l'andamento), per il tracciamento di grafiche usare quella
+- caso di riferimento dell'inclinazione: la v1 alta a sinistra e bassa a destra è stata scoperta nella fase di confronto — l'inclinazione della sottolineatura deve seguire l'andamento del carattere,
+  per un carattere dritto invece un leggero tremito orizzontale
+- divario residuo: nel video originale (notion-ai) la grana delle zone scoperte della punta è più minuta e frammentata, nell'uso reale si può aggiungere
+  una grana di pennello più fine
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/marker-underline-title/
-（MarkerUnderlineTitle.tsx）
-原片出处：notion-ai.mp4
+(MarkerUnderlineTitle.tsx)
+Video originale: notion-ai.mp4

@@ -1,27 +1,27 @@
-// white-flash-logo-simplify-cut — White Flash Simplify 冲白降维切换
-// 液态金属质感的彩色词标静置流光，蓄力后从字心炸出一记白闪过曝，曝光回落时同一位置已是扁平版字标——
-// 一次闪白完成"华丽演出 → 正式形象"的降维。
+// white-flash-logo-simplify-cut — White Flash Simplify, cambio con scatto di bianco e riduzione di dimensione
+// Un marchio-parola colorato dalla texture di metallo liquido scorre luminoso da fermo e, dopo la carica, fa esplodere dal centro delle lettere un flash bianco di sovraesposizione; quando l'esposizione ricade, nella stessa posizione c'è già la versione piatta del marchio —
+// un solo flash bianco compie la riduzione di dimensione da «esibizione sfarzosa → immagine ufficiale».
 //
-// 第二轮重设计（极光 · 液态金属 → 纸面定妆）：
-// - look = aurora（暗场演出段）；冲白后落到 video-shotcraft 的剪辑纸面（品牌色收编：纸 / 墨 / 琥珀）。
-//   词标是品牌字标「video-shotcraft」（全小写、字标字体 700 字重，15 字符故字号压到 FS），
-//   两个版本同字号同位置——观众读到的是"同一个字标被净化了"，不是换了一张图。
-// - 液态段的质感是"真材质"而不是一条渐变：①流动的虹彩底色（紫 → 粉 → 桃 → 冰蓝，background-size 300% 缓流）
-//   ②纵向明暗（顶亮底暗，读作有体积）③横贯字腰的镀铬地平线反光带 ④一次斜向高光扫过（Q4：只给主角一次，
-//   裁进字形）⑤字下柔光 bloom + 地面倒影（翻转、渐隐）。背后一抹极光余光 + 浮尘。
-// - 白闪不是整屏均匀淡入，而是"光从字里炸出来"：蓄力段字标提亮、一条横向变形镜头眩光从字心拉开，
-//   随后白色径向光团从字心 6f 内撑满全屏（二次 ease-in，越来越快）。
-// - 定妆段用"曝光回落"代替淡入：白层 22f 内 quint-out 退去，像眼睛适应强光——底下扁平字标早已在位，
-//   只带 1.03→1 的对焦收束；随后字标上方镜刻标志描出（取景框先揭开、琥珀斜切后划入）、
-//   一根琥珀短线画出、品牌短句逐词升起，完成锁定画面（标志本身不上液态质感——品牌规范禁渐变/发光）。
+// Seconda rielaborazione (aurora · metallo liquido → definizione su carta):
+// - look = aurora (segmento di esibizione su campo scuro); dopo lo scatto di bianco si atterra sulla carta da montaggio di video-shotcraft (recezione dei colori del brand: carta / inchiostro / ambra).
+//   Il marchio-parola è il marchio del brand «video-shotcraft» (tutto minuscolo, font del marchio peso 700, 15 caratteri quindi il corpo è compresso a FS),
+//   le due versioni hanno lo stesso corpo e la stessa posizione — lo spettatore legge «lo stesso marchio che è stato purificato», non un'immagine sostituita.
+// - la texture del segmento liquido è «materiale vero» e non un solo gradiente: ① colore di base iridescente in movimento (viola → rosa → pesca → azzurro ghiaccio, background-size 300% con scorrimento lento)
+//   ② chiaroscuro verticale (chiaro in alto, scuro in basso, si legge come volume) ③ fascia di riflesso cromato dell'orizzonte che attraversa la metà delle lettere ④ un highlight obliquo che passa una volta (Q4: dato una sola volta al protagonista,
+//   ritagliato nella forma delle lettere) ⑤ bloom di luce morbida sotto le lettere + riflesso sul pavimento (capovolto, a dissolvenza). Dietro una pennellata di luce residua aurora + pulviscolo.
+// - il flash bianco non è una dissolvenza uniforme su tutto lo schermo ma «la luce che esplode dalle lettere»: nel tratto di carica il marchio si illumina, un abbagliamento deformato in orizzontale si apre dal centro delle lettere,
+//   poi un grumo bianco radiale dal centro delle lettere riempie tutto lo schermo in 6f (ease-in quadratico, sempre più veloce).
+// - il segmento di definizione usa la «ricaduta dell'esposizione» al posto della dissolvenza in ingresso: il livello bianco si ritira in 22f con quint-out, come l'occhio che si adatta a una luce forte — il marchio piatto sottostante è già in posizione da tempo,
+//   e porta solo una messa a fuoco di rientro 1.03→1; poi sopra il marchio si traccia il marchio dell'inquadratura (prima si scopre il mirino, poi il taglio obliquo ambra vi scorre dentro),
+//   si disegna una breve linea ambra, la breve frase del brand sale parola per parola, completando l'immagine bloccata (il marchio stesso non riceve la texture liquida — le norme del brand vietano gradienti/bagliori).
 //
-// 时间表（30fps，共 120f）：
-//   0–34    演出：液态词标在场（第 0 帧即有）、虹彩缓流、高光 6–34f 扫过一次、整幅 1→1.035 缓推
-//   34–46   蓄力：字标 brightness 1→1.7、bloom 加强、横向眩光拉开（ease-in）
-//   44–50   冲白：径向白团从字心撑满（二次 ease-in），50–54 纯白 hold（呼吸位）
-//   54–76   曝光回落：白层 1→0（quint-out）；扁平字标 1.03→1 对焦
-//   72–96   锁定：琥珀短线 72–86 画出、标志 74–96 描出、品牌短句 78f 起逐词升起
-//   96–120  hold：极缓前推 1→1.01 定格
+// Tabella dei tempi (30fps, in tutto 120f):
+//   0–34    esibizione: il marchio-parola liquido è in scena (c'è già al fotogramma 0), l'iridescenza scorre lenta, l'highlight passa una volta a 6–34f, l'intera immagine si avvicina lentamente 1→1.035
+//   34–46   carica: brightness del marchio 1→1.7, bloom rinforzato, l'abbagliamento orizzontale si apre (ease-in)
+//   44–50   scatto di bianco: il grumo bianco radiale riempie dal centro delle lettere (ease-in quadratico), 50–54 bianco puro hold (posizione di respiro)
+//   54–76   ricaduta dell'esposizione: livello bianco 1→0 (quint-out); il marchio piatto 1.03→1 si mette a fuoco
+//   72–96   blocco: la breve linea ambra viene disegnata a 72–86, il marchio dell'inquadratura si traccia a 74–96, la breve frase del brand sale parola per parola da 78f
+//   96–120  hold: avanzamento lentissimo 1→1.01 e immagine ferma
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, Grain, Vignette, mix, ramp } from '../../_fixtures/Polish';
@@ -31,25 +31,25 @@ import { BRAND, PITCH, ShotcraftMark } from '../../_fixtures/Brand';
 export const WHITE_FLASH_LOGO_SIMPLIFY_CUT_DURATION = 120;
 
 const L = LOOKS.aurora;
-const WORD = BRAND.name; // 字标全小写
-const FS = 190; // 15 字符的字标按画宽压字号（原 4 字母占位字标是 300）
-const CY = 500; // 词标中心 y
+const WORD = BRAND.name; // Marchio tutto minuscolo
+const FS = 190; // Il marchio di 15 caratteri comprime il corpo in base alla larghezza dell'immagine (il marchio segnaposto originale di 4 lettere era 300)
+const CY = 500; // y del centro del marchio-parola
 const FLASH0 = 44;
-const WHITE = 50; // 全白、换场帧
+const WHITE = 50; // Tutto bianco, fotogramma del cambio scena
 const RECOVER = 54;
 
-// 扁平版的三个颜色：纸面 / 墨 / 强调色（换品牌时只改这三个）——video-shotcraft：剪辑纸 / 片场墨 / 镜琥珀
+// I tre colori della versione piatta: superficie di carta / inchiostro / colore d'accento (cambiando brand si modificano solo questi tre) — video-shotcraft: carta da montaggio / inchiostro da set / ambra dell'inquadratura
 const PAPER: [string, string] = ['#f7f5f0', '#ebe7de'];
 const FLAT_INK: string = BRAND.ink;
 const FLAT_ACCENT: string = BRAND.amber;
-const MARK = 124; // 锁定段字标上方的镜刻标志尺寸
+const MARK = 124; // Dimensione del marchio dell'inquadratura sopra il marchio nel segmento di blocco
 
 const wordStyle: React.CSSProperties = {
   fontFamily: BRAND.font, fontSize: FS, fontWeight: 700, letterSpacing: '0.03em', lineHeight: 1, whiteSpace: 'nowrap',
 };
 
-// 字标文本：「ft」处 f 后不加字距，让两道横笔重叠——+0.03em 字距下两道横笔恰好相接，
-// 大字号时接缝会露出一条抗锯齿亮线
+// Testo del marchio: sulla «ft» dopo la f non si aggiunge spaziatura, così i due tratti orizzontali si sovrappongono — con una spaziatura di +0.03em i due tratti orizzontali si toccano esattamente,
+// e con corpi grandi nella giunzione affiora una linea chiara antialias
 const wordText = (
   <>{WORD.slice(0, WORD.lastIndexOf('f'))}<span style={{ letterSpacing: 0 }}>f</span>{WORD.slice(WORD.lastIndexOf('f') + 1)}</>
 );
@@ -60,19 +60,19 @@ const centered = (y: number): React.CSSProperties => ({
   position: 'absolute', left: 0, right: 0, top: y - FS * 0.5, height: FS, display: 'flex', justifyContent: 'center', alignItems: 'center',
 });
 
-// 液态词标（一个 span 上叠多层背景并全部 clip 到字形）
+// Marchio-parola liquido (uno span con più livelli di sfondo sovrapposti, tutti ritagliati nella forma delle lettere)
 const LiquidWord: React.FC<{ frame: number; bright: number }> = ({ frame, bright }) => {
   const flow = (frame * 1.1) % 300;
-  const sheen = ramp(frame, 6, 28, EASE.swift); // 斜向高光一次扫过
+  const sheen = ramp(frame, 6, 28, EASE.swift); // L'highlight obliquo passa una volta
   const sx = mix(-30, 130, sheen);
   const layers = [
-    // 斜向高光（只在 6–34f 出现）
+    // Highlight obliquo (compare solo a 6–34f)
     sheen > 0 && sheen < 1
       ? `linear-gradient(105deg, rgba(255,255,255,0) ${sx - 10}%, rgba(255,255,255,0.85) ${sx}%, rgba(255,255,255,0) ${sx + 10}%)`
       : 'linear-gradient(0deg, transparent, transparent)',
-    // 镀铬地平线：字腰一道亮带 + 其下一道暗带
+    // Orizzonte cromato: una fascia luminosa a metà delle lettere + una fascia scura sotto di essa
     'linear-gradient(180deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.34) 49%, rgba(255,255,255,0.1) 52%, rgba(40,10,70,0.28) 56%, rgba(40,10,70,0) 68%)',
-    // 纵向体积：顶亮底暗
+    // Volume verticale: chiaro in alto, scuro in basso
     'linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 38%, rgba(20,5,40,0) 60%, rgba(20,5,40,0.45) 100%)',
     IRIS,
   ];
@@ -92,24 +92,24 @@ const LiquidWord: React.FC<{ frame: number; bright: number }> = ({ frame, bright
 export const WhiteFlashLogoSimplifyCut: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // ── 演出段 ──
+  // ── Segmento di esibizione ──
   const push = 1 + 0.035 * ramp(frame, 0, FLASH0, EASE.smooth);
-  const charge = ramp(frame, 34, 12, EASE.exit); // 蓄力 0→1（越来越快）
+  const charge = ramp(frame, 34, 12, EASE.exit); // Carica 0→1 (sempre più veloce)
   const bright = 1 + 0.7 * charge;
   const flare = ramp(frame, 34, 14, EASE.exit);
 
-  // ── 冲白 ──
-  const burst = ramp(frame, FLASH0, WHITE - FLASH0, (t) => t * t); // 径向白团半径（二次 ease-in：后 3 帧肉眼可见地吞掉字标）
+  // ── Scatto di bianco ──
+  const burst = ramp(frame, FLASH0, WHITE - FLASH0, (t) => t * t); // Raggio del grumo bianco radiale (ease-in quadratico: negli ultimi 3 fotogrammi ingoia visibilmente il marchio)
   const whiteHold = frame >= WHITE && frame < RECOVER ? 1 : 0;
-  const recover = 1 - ramp(frame, RECOVER, 22, EASE.out); // 曝光回落 1→0
+  const recover = 1 - ramp(frame, RECOVER, 22, EASE.out); // Ricaduta dell'esposizione 1→0
   const whiteA = frame < WHITE ? burst : frame < RECOVER ? 1 : recover;
 
-  // ── 定妆段 ──
+  // ── Segmento di definizione ──
   const focus = ramp(frame, RECOVER - 2, 26, EASE.snappy);
   const flatScale = mix(1.03, 1, focus) * (1 + 0.01 * ramp(frame, 96, 24, EASE.smooth));
   const rule = ramp(frame, 72, 14, EASE.snappy);
-  const mark = ramp(frame, 74, 14, EASE.snappy); // 标志取景框揭开
-  const cut = ramp(frame, 84, 12, EASE.snappy); // 琥珀斜切划入
+  const mark = ramp(frame, 74, 14, EASE.snappy); // Il mirino del marchio dell'inquadratura si scopre
+  const cut = ramp(frame, 84, 12, EASE.snappy); // Il taglio obliquo ambra scorre dentro
 
   const dark = frame < WHITE;
 
@@ -119,7 +119,7 @@ export const WhiteFlashLogoSimplifyCut: React.FC = () => {
         <>
           <Stage look={L} keyLight={{ x: 0.5, y: 0.2 }} fill={{ x: 0.82, y: 0.85 }} breathe={0.6}>
             <Dust look={L} count={36} seed={4} drift={0.2} opacity={0.5} />
-            {/* 字后极光余光 */}
+            {/* Luce residua aurora dietro le lettere */}
             <div style={{
               position: 'absolute', left: 360, right: 360, top: CY - 260, height: 520,
               background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${alpha('#a78bfa', 0.28 + 0.25 * charge)} 0%, ${alpha('#f472b6', 0.08)} 45%, rgba(0,0,0,0) 72%)`,
@@ -127,11 +127,11 @@ export const WhiteFlashLogoSimplifyCut: React.FC = () => {
           </Stage>
 
           <div style={{ position: 'absolute', inset: 0, transform: `scale(${push.toFixed(5)})`, transformOrigin: `50% ${CY}px` }}>
-            {/* bloom：同色模糊副本 */}
+            {/* bloom: copia sfocata dello stesso colore */}
             <div style={{ ...centered(CY), opacity: 0.42 + 0.4 * charge, filter: 'blur(38px)' }}>
               <span style={{ ...wordStyle, backgroundImage: IRIS, backgroundSize: '300% 100%', backgroundPosition: `${(frame * 1.1) % 300}% 0`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{wordText}</span>
             </div>
-            {/* 地面倒影：翻转 + 渐隐 */}
+            {/* Riflesso sul pavimento: capovolto + dissolvenza */}
             <div style={{
               ...centered(CY + FS * 0.86), transform: 'scaleY(-1)', opacity: 0.22,
               WebkitMaskImage: 'linear-gradient(0deg, #000 0%, rgba(0,0,0,0.4) 30%, transparent 62%)',
@@ -139,14 +139,14 @@ export const WhiteFlashLogoSimplifyCut: React.FC = () => {
             }}>
               <LiquidWord frame={frame} bright={bright} />
             </div>
-            {/* 主词标 */}
+            {/* Marchio-parola principale */}
             <div style={centered(CY)}>
               <LiquidWord frame={frame} bright={bright} />
             </div>
-            {/* 横向变形眩光：从字心拉开 */}
+            {/* Abbagliamento deformato in orizzontale: si apre dal centro delle lettere */}
             {flare > 0 && (
               <>
-                {/* 眩光：宽而软的光晕 + 细亮核（核的两端渐隐，不加描边阴影——否则亮线会带一圈暗边） */}
+                {/* Abbagliamento: ampio alone morbido + sottile nucleo luminoso (i due estremi del nucleo sfumano, niente ombra di contorno — altrimenti la linea luminosa porta un giro di bordo scuro) */}
                 <div style={{
                   position: 'absolute', left: 960 - 1100 * flare, width: 2200 * flare, top: CY - 24, height: 48,
                   background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${alpha('#e9e2ff', 0.55 * flare)} 0%, rgba(233,226,255,0) 100%)`,
@@ -165,7 +165,7 @@ export const WhiteFlashLogoSimplifyCut: React.FC = () => {
         </>
       ) : (
         <>
-          {/* 纸面：冷白带一丝紫 + 顶部柔光 + 轻暗角 + 颗粒 */}
+          {/* Superficie di carta: bianco freddo con un filo di viola + luce morbida in alto + leggera vignettatura + grana */}
           <AbsoluteFill style={{ background: `linear-gradient(180deg, ${PAPER[0]} 0%, ${PAPER[1]} 100%)` }} />
           <AbsoluteFill style={{ background: 'radial-gradient(ellipse 60% 55% at 50% 40%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 70%)' }} />
           <Vignette strength={0.1} inner={0.5} color="#2a2620" />
@@ -173,7 +173,7 @@ export const WhiteFlashLogoSimplifyCut: React.FC = () => {
             <div style={centered(CY)}>
               <span style={{ ...wordStyle, color: FLAT_INK, paddingBottom: 20 }}>{wordText}</span>
             </div>
-            {/* 锁定：镜刻标志（取景框揭开 → 琥珀斜切划入）+ 琥珀短线 + 品牌短句 */}
+            {/* Blocco: marchio dell'inquadratura (il mirino si scopre → il taglio obliquo ambra vi scorre dentro) + breve linea ambra + breve frase del brand */}
             <div style={{ position: 'absolute', left: 960 - MARK / 2, top: CY - FS * 0.5 - 44 - MARK }}>
               <ShotcraftMark size={MARK} tone="light" frameProgress={mark} cutProgress={cut} />
             </div>
@@ -189,7 +189,7 @@ export const WhiteFlashLogoSimplifyCut: React.FC = () => {
         </>
       )}
 
-      {/* 白闪：先是从字心撑开的径向白团，满屏后整层白，再随曝光回落退去 */}
+      {/* Flash bianco: prima il grumo bianco radiale che si apre dal centro delle lettere, a schermo pieno tutto il livello è bianco, poi si ritira con la ricaduta dell'esposizione */}
       {whiteA > 0.001 && (
         frame < WHITE ? (
           <AbsoluteFill style={{

@@ -1,52 +1,51 @@
 ---
 name: ui-to-brand-morph
-一句话: UI 变品牌两式——icon-flip-bloom 图标 Y 轴翻扁成竖线、从竖线撑开成品牌标志（琥珀斜切随后划入）+ wordmark 逐字落定，与 input-morph-assemble 输入框收缩成取景框竖笔、三块图元落进构造槽位拼成完整标志
-适用: 品牌收尾/outro 前最后一拍；"你每天用的那个 UI 就是这个品牌"的视觉论证
-时长: A ~4.3s（130f）/ B ~5.6s（168f）
-能量: 中高（收尾点睛，一次完整变形讲完）
+in breve: dalla UI al marchio in due varianti — icon-flip-bloom: l'icona si ribalta sull'asse Y fino a diventare una linea verticale e da quella linea si apre nel marchio (il taglio ambra obliquo entra subito dopo) + wordmark che si assesta lettera per lettera; input-morph-assemble: il campo di input si restringe nel tratto verticale di un mirino, tre primitive atterrano negli slot di costruzione e compongono il marchio completo
+quando usarla: chiusura del marchio / ultimo beat prima dell'outro; la dimostrazione visiva «la UI che usi ogni giorno è questo marchio»
+durata: A ~4.3s (130f) / B ~5.6s (168f)
+energia: medio-alta (tocco finale della chiusura, una trasformazione completa che dice tutto)
 ---
 
-## 意图
-品牌收尾库里已有两条路：brand-ink-open 是开场描画压印、
-outro-group-photo-launch 是元素围拢合影（聚而不变）。本卡补第三条：
-**产品 UI 元素自己变形成品牌符号**——A 式是图标翻一个身变成 logo
-（同位实体交换），B 式是全片反复出现的输入框在最后一次发送后集结成
-品牌标志（多元素落位拼装）。观众看到的不是"logo 出现了"，而是
-"刚才用的东西原来就是它"，因果链本身就是品牌论证。
+## Intento
+Nella libreria delle chiusure del marchio ci sono già due strade: brand-ink-open è il disegno e la stampa in apertura, outro-group-photo-launch è gli elementi che si radunano per la foto di gruppo (si raccolgono ma non cambiano). Questa scheda aggiunge la terza:
+**gli elementi della UI del prodotto si trasformano da soli nel simbolo del marchio** — la variante A è l'icona che fa una giravolta e diventa il logo
+(scambio di entità nello stesso punto), la variante B è il campo di input, che ricorre per tutto il video, che dopo l'ultimo invio si raduna nel
+marchio (atterraggio e assemblaggio di più elementi). Lo spettatore non vede «è comparso il logo», ma
+«quella cosa che usavo era lui»: la catena causale stessa è la dimostrazione del marchio.
 
-## 两式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A icon-flip-bloom | 图标 anticipation 晃两下→Y 轴 scaleX 压扁成竖线（双层拖影+blur）→最薄处实体交换、标志按过冲 spring 从竖线撑开、琥珀斜切随后沿 45° 划入→mark 左移让位、wordmark 逐字落定 | 单图标产品；图标与 logo 形态差异大、需要"翻过去变身"的魔术感 |
-| B input-morph-assemble | 光标点发送→文字飞走、标志墨色从发送键漫开灌满输入框→x/y/w/h/r 五量 spring 收成取景框竖笔→上横 / 下横 / 琥珀斜切错峰从画外落进虚线构造槽位拼成标志→让位出字标 | 输入框/卡片等矩形 UI 是全片主角的片子；logo 可拆解为几何图元组合 |
+| A icon-flip-bloom | l'icona fa anticipation dondolando due volte→si schiaccia sull'asse Y con scaleX fino a una linea verticale (doppia scia + blur)→nel punto più sottile avviene lo scambio di entità, il marchio si apre dalla linea con uno spring con overshoot, il taglio ambra entra subito dopo lungo i 45°→il mark si sposta a sinistra per fare spazio, il wordmark si assesta lettera per lettera | prodotti con una sola icona; quando icona e logo hanno forme molto diverse e serve la magia del «ribalto che trasforma» |
+| B input-morph-assemble | il cursore clicca invia→il testo vola via, l'inchiostro del marchio si allarga dal tasto di invio e riempie il campo di input→le cinque grandezze x/y/w/h/r con spring si raccolgono nel tratto verticale del mirino→tratto orizzontale superiore / inferiore / taglio ambra atterrano sfalsati da fuori quadro negli slot di costruzione tratteggiati e compongono il marchio→cedono spazio e compare il wordmark | video in cui il protagonista è una UI rettangolare come il campo di input/la card; logo scomponibile in una combinazione di primitive geometriche |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| A anticipation | 12–34f 倾斜 -12°/+14°/-18°→0°，inOut(sin)，transformOrigin 钉底部 78%；接地软影随倾斜偏移、翻扁时收窄 | 幅度递增才读作"蓄力"；只晃一下读不出预备动作 |
-| A 翻扁 | 34–46f Easing.in(cubic)，scaleX 1→0.04；两层残影 opacity 0.22/0.14 + blur 6px 滞后 0.12/0.24 | 加速入是"甩"的关键；匀速翻读作 flip 卡片。0.04 是最薄处，实体交换在这帧做 |
-| A 撑开 | 46f 起 spring(damping 11, stiffness 130) 驱动标志 scaleX 0.04→1（带过冲）；53f 起斜切 spring(damping 16, stiffness 170) 沿 45° 划入（cutProgress 0→1） | 标志从闭合竖线撑开才接得住"翻过最薄处"；直接 scale 整个标志会断因果。斜切晚 7f 是第二拍，与取景框同时出现读不出"刻" |
-| A wordmark | mark 64–82f 左移 -471px 让位（字标起点 mark+187，整组居中）；逐字 2.6f 错峰、每字 12f：scale 1.9→1 + blur 14→0（snappy），原点钉基线；字标 112px 品牌字体 700、+0.03em（标志高 ≈ 字号 2.1 倍） | 对照原片：各字母由大变小落位，大的时候模糊、落位时清晰（scale+blur 联动逐字落定），不是横向扫出；错峰 <2.4f 每字的"由大变小"读不清 |
-| B 发送反馈 | 光标 20f 移入按下 scale 0.84 + 按钮闪白 6f；文字 11f ease-in 加速右上飞出（+760,-420）+ rotate -9° + 拖影 | 飞走必须加速——匀速飞读作平移不读作"发出去了" |
-| B 灌色 | 28–40f 标志墨色从发送键位置圆形 clip-path 漫开灌满输入框（全程实色） | 用 opacity 渐变填色会经过一段发灰的半透明态；文字要先飞离再灌色，否则深字压在墨上 |
-| B morph | 30f 起 spring(damping 15, stiffness 95)，1040×132 r34 → 89×330 直角（取景框竖笔，横条直接挤成竖条）五量同步，按 spring 速度加 ≤3px 拖影；输入框投影随 morph 收掉 | 五量必须同一个 spring 驱动，分开插值会中途散架 |
-| B 三块落下 | 上横 / 下横 / 琥珀斜切 58/72/86f 错峰 14f，各自 spring(damping 13) 从画外 -760px 落到槽位；落前 10f 槽位先沿轮廓画出虚线构造框（外扩 10px），落定 14f 后淡出；按速度拉伸 / 回弹压扁（原点钉底部），空中带落影、落定即平 | 错峰是"集结"的节奏感；齐落读作下雨；没有槽位预示，落点读作随机 |
-| B 落定 | 108f 起 mark 20f 左移让位并收到 0.7（给 15 字符字标腾地方）、构造网格退场，字标 110px 逐字（1.5f 错峰）从基线升起、口号逐词；124f 起整组极缓推近 2% | 落定后整段不动即死帧；逐拍 scale 呼吸容易读作抖动 |
+| A anticipation | 12–34f inclinazione -12°/+14°/-18°→0°, inOut(sin), transformOrigin fissato al 78% in basso; l'ombra morbida a terra si sposta con l'inclinazione e si restringe nello schiacciamento | l'ampiezza deve crescere perché si legga come «carica»; un solo dondolio non fa leggere il movimento preparatorio |
+| A schiacciamento | 34–46f Easing.in(cubic), scaleX 1→0.04; due strati di immagine residua opacity 0.22/0.14 + blur 6px in ritardo di 0.12/0.24 | l'ingresso in accelerazione è la chiave del «lancio»; un ribaltamento a velocità costante si legge come flip di una card. 0.04 è il punto più sottile, lo scambio di entità si fa in questo fotogramma |
+| A apertura | dal fotogramma 46 spring(damping 11, stiffness 130) pilota il marchio scaleX 0.04→1 (con overshoot); dal 53 il taglio obliquo con spring(damping 16, stiffness 170) entra lungo i 45° (cutProgress 0→1) | solo se il marchio si apre da una linea verticale chiusa regge il «ribalto oltre il punto più sottile»; scalare direttamente tutto il marchio spezza la causalità. Il taglio in ritardo di 7f è il secondo beat; se compare insieme al mirino non si legge come «incisione» |
+| A wordmark | mark 64–82f spostamento a sinistra di -471px per fare spazio (punto di partenza del wordmark mark+187, gruppo intero centrato); lettere sfalsate di 2.6f, 12f ciascuna: scale 1.9→1 + blur 14→0 (snappy), origine fissata alla linea di base; wordmark 112px font del marchio 700, +0.03em (altezza del marchio ≈ 2.1 volte il corpo) | rispetto al video originale: le lettere si assestano passando da grandi a piccole, sfocate quando sono grandi e nitide quando si assestano (scale+blur abbinati, assestamento lettera per lettera), non una spazzata orizzontale; con sfalsamento <2.4f il «da grande a piccolo» di ogni lettera non si legge bene |
+| B feedback di invio | il cursore entra in 20f e preme scale 0.84 + il pulsante lampeggia di bianco per 6f; il testo vola via in alto a destra in 11f con ease-in in accelerazione (+760,-420) + rotate -9° + scia | il volo deve essere in accelerazione — un volo a velocità costante si legge come traslazione e non come «inviato» |
+| B riempimento di colore | 28–40f l'inchiostro del marchio si allarga con clip-path circolare dalla posizione del tasto di invio e riempie il campo di input (colore pieno per tutto il tempo) | riempire con una sfumatura di opacity passa per uno stato semitrasparente grigiastro; il testo deve prima volare via e poi arriva il colore, altrimenti il testo scuro schiaccia l'inchiostro |
+| B morph | dal fotogramma 30 spring(damping 15, stiffness 95), 1040×132 r34 → 89×330 angoli retti (tratto verticale del mirino, la barra orizzontale viene compressa direttamente in barra verticale), le cinque grandezze in sincronia, scia ≤3px in base alla velocità dello spring; l'ombra del campo di input si ritira con il morph | le cinque grandezze devono essere guidate dallo stesso spring, se interpolate separatamente a metà strada si sfasciano |
+| B tre blocchi che cadono | tratto orizzontale superiore / inferiore / taglio ambra sfalsati di 14f a 58/72/86f, ciascuno con spring(damping 13) cade da fuori quadro -760px nello slot; 10f prima di cadere lo slot disegna lungo il contorno una cornice di costruzione tratteggiata (espansa di 10px), che sfuma 14f dopo l'assestamento; stiramento in base alla velocità / schiacciamento di rimbalzo (origine fissata in basso), in aria con ombra proiettata, appena assestato è piatto | lo sfalsamento è il ritmo del «radunarsi»; la caduta simultanea si legge come pioggia; senza l'anticipazione dello slot il punto di atterraggio si legge come casuale |
+| B assestamento | dal fotogramma 108 il mark si sposta a sinistra in 20f per fare spazio e si riduce a 0.7 (per far posto al wordmark di 15 caratteri), la griglia di costruzione esce, il wordmark 110px sale dalla linea di base lettera per lettera (sfalsamento 1.5f), lo slogan parola per parola; dal 124 l'intero gruppo avanza lentissimamente del 2% | se dopo l'assestamento tutto resta immobile è un fermo immagine morto; il respiro di scale a ogni battito si legge facilmente come tremolio |
 
-## 已知坑
-- demo 终点 logo 是 video-shotcraft「镜刻」标志（A：柔光亮场 + 琥珀斜切；B：瑞士网格亮场 + 钴蓝构造线）——
-  参数是调校起点非实战定稿，首次实战须以真实素材回验
-- A 式实体交换必须发生在 scaleX ≤0.05 的最薄帧——提前换观众看见两个图形叠影，魔术穿帮
-- A 式 wordmark 已改为逐字 scale+blur 落定，错峰 2.2→2.6f；换更长的字标时按可感性判例正常速度看片再定间隔
-- B 式把标志拆成竖笔（= 输入框）+ 上横 + 下横 + 斜切四块——实战换成自家 logo 的图元分解，图元数 3–4 粒为宜，多了读作粒子不读作拼装
-- B 式同色图元叠合处抗锯齿会叠加（边缘那一行像素更深），拼缝出 1px 台阶；拼齐后（108f）把竖笔 + 上下横换成同几何的单一取景框路径
-- 变形中途别叠其他动画：morph 本身是全部信息
-- 与 outro-group-photo-launch 分工：那是全片元素飞来围住字标合影（聚），本卡是 UI 元素自己变成品牌符号（变）；同片收尾二选一
-- 声音：A 翻扁一声"唰"、撑开落定"嗒"；B 发送一声 send、每块落位一声 pop、字标段静
+## Insidie note
+- il logo di arrivo della demo è il marchio video-shotcraft «Jingke» (A: campo luminoso con luce morbida + taglio ambra; B: campo luminoso con griglia svizzera + linee di costruzione blu cobalto) —
+  i parametri sono un punto di partenza della taratura, non una versione definitiva per l'uso reale; al primo uso reale vanno riverificati con il materiale vero
+- Nella variante A lo scambio di entità deve avvenire nel fotogramma più sottile, con scaleX ≤0.05 — se si scambia prima lo spettatore vede due figure sovrapposte e il trucco magico salta
+- Nella variante A il wordmark è stato cambiato in assestamento lettera per lettera con scale+blur, sfalsamento da 2.2 a 2.6f; con un wordmark più lungo l'intervallo si decide guardando il video a velocità normale, secondo il caso di riferimento della percepibilità
+- La variante B scompone il marchio in quattro blocchi: tratto verticale (= campo di input) + tratto orizzontale superiore + tratto orizzontale inferiore + taglio obliquo — nell'uso reale sostituirli con la scomposizione in primitive del proprio logo, con 3–4 primitive come misura adatta, di più si legge come particelle e non come assemblaggio
+- Nella variante B dove le primitive dello stesso colore si sovrappongono l'antialiasing si somma (la riga di pixel sul bordo è più scura) e nelle giunzioni compare un gradino di 1px; a pezzi allineati (108f) sostituire tratto verticale + tratti orizzontali superiore e inferiore con un unico percorso di mirino con la stessa geometria
+- A metà trasformazione non sovrapporre altre animazioni: il morph stesso è tutta l'informazione
+- Divisione dei compiti con outro-group-photo-launch: quella è gli elementi di tutto il video che arrivano in volo e circondano il wordmark per la foto di gruppo (si raccoglie), questa scheda è gli elementi della UI che diventano da soli il simbolo del marchio (si trasforma); per la chiusura dello stesso video se ne sceglie una
+- Suono: A lo schiacciamento un «whoosh», l'apertura e l'assestamento un «tac»; B l'invio un send, ogni blocco che si posiziona un pop, la sezione del wordmark silenziosa
 
-## 参考实现
+## Implementazione di riferimento
 demos/outro/ui-to-brand-morph/
-（IconFlipBloomLogo.tsx / InputMorphsIntoLogo.tsx）
-原片出处：A perplexity-promo 88–91.5s / B slack-promo 40–41s
+(IconFlipBloomLogo.tsx / InputMorphsIntoLogo.tsx)
+Video originale: A perplexity-promo 88–91.5s / B slack-promo 40–41s
 
-实现状态：两式均有参考实现与 Gallery 动态样片。
+Stato di implementazione: entrambe le varianti hanno un'implementazione di riferimento e un video di esempio dinamico nella Gallery.

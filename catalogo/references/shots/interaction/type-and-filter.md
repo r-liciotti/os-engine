@@ -1,37 +1,37 @@
 ---
 name: type-and-filter
-一句话: 真实 UI 上打字搜索、网格自己收敛成一张卡、点击穿透进详情页
-适用: 功能演示的"操作叙事"段；搜索/筛选/进入详情的任何交互链路
-时长: 约 2.5s（118–190f）
-能量: 中（发牌高能段之后的从容一拍）
+in breve: digitare una ricerca su una UI reale, la griglia converge da sola su una sola scheda, un clic attraversa e porta nella pagina di dettaglio
+quando usarla: sezione di «narrazione dell'operazione» in una dimostrazione di funzioni; qualsiasi catena interattiva di ricerca/filtro/ingresso nel dettaglio
+durata: circa 2.5s (118–190f)
+energia: media (un momento tranquillo dopo la sezione ad alta energia della distribuzione delle carte)
 ---
 
-## 意图
-让观众"跟着做一遍"：看清输入了什么、页面怎么响应、点了哪里。这是全片唯一模拟真人操作的镜头，节奏必须像人手，不能像脚本。
+## Intento
+Far «rifare» l'operazione allo spettatore: vedere con chiarezza cosa è stato digitato, come reagisce la pagina, dove si è cliccato. È l'unica inquadratura di tutto il video che simula un'operazione umana reale, e il ritmo deve essere quello di una mano umana, non di uno script.
 
-## 动效核心
-- 相机贴近搜索框（zoom 2.0，输入字有效字高 ≈30px）逐字符打字，光标常亮→闪烁；打完的呼吸位拉开到满幅全景（zoom 1.0）看网格收敛
-- 打完留一口气，然后非目标卡按阅读序错峰淡出下沉，网格收敛
-- 目标卡滑到首行槽位，途中浮起 + 阴影变宽
-- 指针在全景里滑到目标卡（屏幕尺寸恒定），双圈强调色（模板片为琥珀）ripple 点击确认，相机推进穿透进详情页交棒转场
+## Cuore del movimento
+- La camera si avvicina alla casella di ricerca (zoom 2.0, altezza utile del testo digitato ≈30px) e digita carattere per carattere; il cursore è sempre acceso → poi lampeggia; nella pausa dopo la digitazione si allarga al campo lungo a pieno quadro (zoom 1.0) per vedere la griglia convergere
+- Dopo la digitazione si lascia un respiro, poi le schede non bersaglio sfumano e sprofondano con stagger in ordine di lettura, e la griglia converge
+- La scheda bersaglio scivola nello slot della prima riga, durante il percorso si solleva e l'ombra si allarga
+- Il puntatore scivola nel campo lungo fino alla scheda bersaglio (dimensione a schermo costante), conferma del clic con ripple a doppio anello nel colore d'accento (nel video modello ambra), la camera avanza e attraversa fino alla pagina di dettaglio passando il testimone alla transizione
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 打字速度 | 3f/字符（TYPE_START=128，"nano-lab" 8 字符 ≈149 收尾） | 初版嫌快返工后的定稿值（"unhurried"）；交互演示按真人操作速度走（R3） |
-| 呼吸位 | 打完到过滤 FILTER_START=160，留 ~11f（0.37s） | 打完立刻过滤读作机器自动，观众跟不上因果 |
-| 光标 | 打字时常亮，之后 8f 周期闪烁；点击 176f，光标 185f 消失 | 打字中闪烁会读作卡顿；常亮→闪烁的切换本身就是"打完了"的信号 |
-| 过滤退场 | 25 张非目标卡按阅读序 0.4f 间隔错峰，各 5f 淡出+下沉 8px | 同时消失读作页面崩溃；错峰哪怕只差 0.4f 也够 |
-| 目标卡滑位 | 10f 滑到首行槽位，bezier(0.35,0,0.2,1)，途中 sin 浮起 z 18px、scale +0.02、阴影随浮起变宽 | 终点必须是布局真实槽位（Q9），滑到画面中央悬停就假了 |
-| 点击确认 | 两圈同心强调色 ripple（起点差 3f、各 10f、半径 14→54/78）+ 3px 描边 + 40px 辉光，随后相机 16f 推进 zoom 2.2 | 单圈 ripple 太轻看不见；推进交棒给 flash-cut 盖住换页硬切（组件见 assets/lib/FlashCut.tsx，用法：from = 切点 − 5，跨骑硬切两侧各 5f） |
-| 搜索框 | 页面底色补丁盖掉纹理里的 placeholder（保留放大镜图标），文字层叠上去打 | 直接在截图纹理上叠字会和烤入的 placeholder 重影 |
+| velocità di digitazione | 3f/carattere (TYPE_START=128, "nano-lab" 8 caratteri ≈149 a chiusura) | Valore definitivo dopo un rifacimento in cui la prima versione era troppo rapida («unhurried»); le dimostrazioni interattive vanno alla velocità di un'operazione umana (R3) |
+| pausa di respiro | dalla fine della digitazione al filtro FILTER_START=160, lasciati ~11f (0.37s) | Filtrare subito dopo la digitazione si legge come automatico a macchina e lo spettatore non segue la causalità |
+| cursore | sempre acceso durante la digitazione, poi lampeggia con periodo 8f; clic a 176f, il cursore scompare a 185f | Il lampeggio durante la digitazione si legge come un blocco; il passaggio da sempre acceso a lampeggiante è di per sé il segnale «ha finito di scrivere» |
+| uscita dei filtrati | 25 schede non bersaglio in ordine di lettura con intervallo di 0.4f, ciascuna 5f di dissolvenza + discesa di 8px | Sparire tutte insieme si legge come un crollo della pagina; basta anche solo 0.4f di sfalsamento |
+| scorrimento della scheda bersaglio | 10f fino allo slot della prima riga, bezier(0.35,0,0.2,1), durante il percorso sollevamento sin z 18px, scale +0.02, ombra che si allarga con il sollevamento | Il punto di arrivo deve essere lo slot reale del layout (Q9); scivolare al centro dell'immagine e restare sospesa sarebbe falso |
+| conferma del clic | due anelli concentrici di ripple nel colore d'accento (partenza sfalsata di 3f, ciascuno 10f, raggio 14→54/78) + bordo 3px + alone 40px, poi la camera in 16f avanza fino a zoom 2.2 | Un ripple a un solo anello è troppo leggero e non si vede; l'avanzamento passa il testimone a un flash-cut che copre lo stacco brusco del cambio pagina (componente in assets/lib/FlashCut.tsx, uso: from = punto di taglio − 5, a cavallo dello stacco 5f su ciascun lato) |
+| casella di ricerca | una toppa del colore di fondo della pagina copre il placeholder nella texture (mantenendo l'icona della lente), il livello di testo viene sovrapposto e digita | Sovrapporre il testo direttamente alla texture dello screenshot dà un'immagine doppia con il placeholder incorporato |
 
-## 声音
-打字段钉 keyboard.mp3 并按 Sequence 截 24f 与动作严格等长（S4）；点击钉 click-camera（全片最响 vol 0.6，S2 响度分层）；网格飞走钉 whoosh-fast。
+## Suono
+Nella fase di digitazione fissare keyboard.mp3 e tagliarlo con Sequence a 24f, esattamente della stessa durata dell'azione (S4); il clic fissa click-camera (il più forte di tutto il video, vol 0.6, stratificazione del volume S2); il volo via della griglia fissa whoosh-fast.
 
-## 已知坑
-- 初版打字+过滤"太快了"被返工（R3）——交互镜头的第一版几乎总是偏快，起稿就按 3f/字符
-- 过滤后目标卡若不归位到真实槽位、悬浮在网格上方，读作假（Q9，曾因此近乎整文件重写）
+## Insidie note
+- La prima versione di digitazione+filtro è stata rifatta perché «troppo veloce» (R3) — la prima versione di un'inquadratura interattiva è quasi sempre troppo rapida, parti subito da 3f/carattere
+- Se dopo il filtro la scheda bersaglio non torna al suo slot reale e resta sospesa sopra la griglia, si legge come falsa (Q9, per questo è stato quasi riscritto un intero file)
 
-## 参考实现
-demos/interaction/type-and-filter/TypeAndFilter.tsx（原 template/src/aifl/live/SceneFlyIn.tsx 118–190 段）
+## Implementazione di riferimento
+demos/interaction/type-and-filter/TypeAndFilter.tsx (segmento 118–190 dell'originale template/src/aifl/live/SceneFlyIn.tsx)

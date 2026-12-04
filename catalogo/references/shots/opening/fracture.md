@@ -1,40 +1,40 @@
 ---
 name: fracture
-一句话: 5×5 瓦片从 3D 碎片态按中心波纹逐圈聚合成整面海报，停一拍亮字，随后全部碎片背离中心加速旋转飞出画面
-适用: 开场第一镜"从混沌到成形"的品牌/海报揭示；倒放或只取后半可作硬转场
-时长: 约 5.2s（156f@30fps；聚合 0–2.6s · hold 1s · 飞散 1.5s）
-能量: 高（两头高能、中段静止，适合压 BGM 重音起收）
+in breve: 5×5 tessere si ricompongono da uno stato frammentato 3D in un unico poster, anello dopo anello con un'onda dal centro; un beat di sosta con il testo illuminato, poi tutti i frammenti si allontanano dal centro ruotando sempre più veloci e escono dal quadro
+quando usarla: prima inquadratura di apertura «dal caos alla forma», rivelazione di brand/poster; riprodotta al contrario o usando solo la seconda metà può fare da transizione dura
+durata: circa 5.2s (156f@30fps; ricomposizione 0–2.6s · hold 1s · dispersione 1.5s)
+energia: alta (alta ai due estremi, ferma nel mezzo; adatta ad appoggiare gli accenti forti del BGM all'inizio e alla fine)
 ---
 
-## 意图
-把"产品成形"拍成物理事件：碎片从三维空间各自带着旋转飞回原位，观众看着一面完整画面从无序中长出来；hold 读字后再整体炸出画面，把注意力干净地交给下一镜。进出对称，一支素材可正反两用。
+## Intento
+Si gira il «prodotto che prende forma» come un evento fisico: i frammenti tornano al loro posto dallo spazio tridimensionale, ciascuno con la propria rotazione, e lo spettatore vede un'immagine completa nascere dal disordine; dopo l'hold per leggere il testo, il tutto esplode fuori dal quadro e passa l'attenzione pulita all'inquadratura successiva. Entrata e uscita sono simmetriche: lo stesso materiale si può usare nei due versi.
 
-## 动效核心
-- 25 块瓦片各自持有确定性伪随机的初始姿态：位移 ±450/±300/±490px（x/y/z）+ 三轴 ±180° 旋转，由 `rand(seed)` 生成，渲染可复现
-- 入场按曼哈顿距离波纹 stagger：`delay = (|r-2|+|c-2|) * 0.045`，中心先就位、四角最后，每块 0.34 时长走 `bezier(0.42,0,0.3,1)`（落位前长减速）；落位后 ~10f 一次 ≤2.5° 的 rotateX 阻尼小摆 = 入槽"咔哒"
-- 25 块切的是**同一张海报**（每块按格位偏移取自己那一格），拼齐才看见完整画面；瓦片按朝向做明暗（越侧对镜头越暗）
-- opacity 以 `tin * 2.5` 快速升到 1——碎片远处即近乎实体，避免"淡入感"稀释物理感
-- 海报上印眉题 INTRODUCING + video-shotcraft 字标（标志 + 小写字标），随瓦片切片，t=0.42–0.52 亮起占住 hold 段视线；退场不单独淡出，字和标志跟着碎片一起被撕走；hold 段整面极缓推近 3%
-- 退场不淡出：每块沿背离画面中心的方向（`atan2` 计算 + ±0.8 抖动）飞出 620–880px 并加旋 ±150°，`inCubic` 加速，实体出画
+## Cuore del movimento
+- Le 25 tessere hanno ciascuna una posa iniziale pseudocasuale deterministica: spostamento ±450/±300/±490px (x/y/z) + rotazione ±180° sui tre assi, generata da `rand(seed)`, quindi riproducibile nel render
+- L'ingresso è uno stagger a onda secondo la distanza di Manhattan: `delay = (|r-2|+|c-2|) * 0.045`, il centro si posiziona per primo e gli angoli per ultimi, ogni tessera dura 0.34 e segue `bezier(0.42,0,0.3,1)` (lunga decelerazione prima di assestarsi); dopo l'assestamento, ~10f di una piccola oscillazione smorzata di rotateX ≤2.5° = lo «scatto» di incastro nell'alloggiamento
+- Le 25 tessere ritagliano **lo stesso poster** (ognuna prende la propria cella con un offset secondo la posizione), e solo a pezzi uniti si vede l'immagine completa; le tessere hanno luce/ombra in base all'orientamento (più sono di taglio rispetto alla camera, più sono scure)
+- L'opacity sale rapidamente a 1 con `tin * 2.5`: già da lontano i frammenti sono quasi solidi, per evitare che una «sensazione di dissolvenza» diluisca quella fisica
+- Sul poster sono stampati il sopratitolo INTRODUCING + il wordmark di video-shotcraft (logo + wordmark minuscolo), che viene ritagliato insieme alle tessere e si illumina a t=0.42–0.52 occupando lo sguardo durante l'hold; all'uscita non c'è una dissolvenza separata: testo e logo vengono strappati via insieme ai frammenti; durante l'hold l'intero poster si avvicina lentissimamente del 3%
+- Uscita senza dissolvenza: ogni tessera vola fuori di 620–880px nella direzione che si allontana dal centro del quadro (calcolata con `atan2` + jitter ±0.8) con una rotazione aggiuntiva di ±150°, `inCubic` accelerato, uscendo dal quadro da corpo solido
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
 |------|--------|----------|
-| 网格 | 5×5，380×230px，perspective 900px | 瓦片更多波纹更细腻但单块存在感下降；persp <700 透视夸张易穿帮 |
-| 初始散布 | dx±450 / dy±300 / dz −210~+490 | 放大散布开场更混沌，但聚合路径变长需同步加 delay 窗口 |
-| 波纹间隔 | 0.045/环（曼哈顿距离） | >0.07 波纹感变"逐圈点名"；<0.03 全体近同时到位失去波纹 |
-| 入场时长 | 每块 0.34（inOutCubic） | 缩短更"啪"地成形；配合波纹间隔保证末块 ≤0.6 就位 |
-| 退场窗口 | 0.70 + delay×0.5 起飞，0.18 时长（inCubic） | **窗口必须收在 t≈0.97 前**：曾因 0.72+delay×0.7/0.26 导致角瓦片出画不完、卡在画框边一秒（判例 2026-08-05） |
-| 退场距离 | 620–880px（背离中心 + 随机抖动） | 距离不足会残留在画框边；中心瓦片方向随机（无"背离"可言） |
-| 海报配色 | `ACCENT_HUE=218` 派生整张海报（冷色深场 + 左上柔光 + 底部发光地平线弧） | 改一个色相常量整面换色；拼缝 0.5 设计 px，再宽会把字切缺笔 |
+| Griglia | 5×5, 380×230px, perspective 900px | Più tessere = onda più fine ma ogni tessera pesa meno; con persp <700 la prospettiva è esagerata e si tradisce facilmente |
+| Dispersione iniziale | dx±450 / dy±300 / dz −210~+490 | Ampliare la dispersione rende l'apertura più caotica, ma il percorso di ricomposizione si allunga e va allargata di pari passo la finestra dei delay |
+| Intervallo dell'onda | 0.045/anello (distanza di Manhattan) | >0.07 l'onda diventa un «appello anello per anello»; <0.03 tutte arrivano quasi insieme e l'onda si perde |
+| Durata dell'ingresso | 0.34 per tessera (inOutCubic) | Accorciando si forma più «di scatto»; insieme all'intervallo dell'onda assicura che l'ultima tessera sia a posto entro ≤0.6 |
+| Finestra di uscita | decollo a 0.70 + delay×0.5, durata 0.18 (inCubic) | **La finestra deve chiudersi prima di t≈0.97**: con 0.72+delay×0.7/0.26 le tessere d'angolo non uscivano del tutto e restavano ferme sul bordo del quadro per un secondo (caso di riferimento 2026-08-05) |
+| Distanza di uscita | 620–880px (in allontanamento dal centro + jitter casuale) | Con distanza insufficiente restano residui sul bordo del quadro; per la tessera centrale la direzione è casuale (non c'è un «allontanarsi» da cui partire) |
+| Colori del poster | `ACCENT_HUE=218` ricava l'intero poster (fondo scuro freddo + luce morbida in alto a sinistra + arco di orizzonte luminoso in basso) | Cambiando una sola costante di tinta cambia il colore di tutto; fughe di giunzione 0.5 px di design, più larghe tagliano via un tratto dalle lettere |
 
-## 已知坑
-- 退场用位移出画而非 opacity 淡出——淡出会读作"消失"而非"飞走"，物理感尽失；改参数时保持 `opacity = min(1, tin*2.5)` 不挂退场项
-- 所有随机量必须走确定性 `rand(seed)`（等价 Remotion `random()`），真随机会渲染间抖动
-- hold 段（t≈0.6–0.7）是唯一读字窗口，加长文案要同步拉开 label 淡出与首块起飞的间隔，否则字还没读完瓦片已散
-- 标志别跨拼缝：拼缝会把标志切出一条细缝/残边，读作坏图。demo 把字标中心对准第 3 行瓦片中心、字号定 22 让标志整个落在第 2 列瓦片里，碎片飞散时标志随一块瓦片完整飞走；换标志尺寸或网格时同步重算
-- 用作转场时建议只取 t=0.7–1 的飞散段倒放/正放各半，两侧素材分别贴在瓦片面上需另做纹理映射
+## Insidie note
+- L'uscita si fa con lo spostamento fuori quadro e non con una dissolvenza di opacity: la dissolvenza si legge come «sparisce» e non come «vola via», e la fisicità va persa; modificando i parametri mantieni `opacity = min(1, tin*2.5)` senza alcun termine di uscita
+- Tutte le quantità casuali devono passare da `rand(seed)` deterministico (equivalente al `random()` di Remotion): il casuale vero fa tremolare il render da una volta all'altra
+- Il segmento di hold (t≈0.6–0.7) è l'unica finestra per leggere il testo; allungando il testo va allargato di pari passo l'intervallo tra la dissolvenza del label e il decollo della prima tessera, altrimenti le tessere si disperdono prima che il testo sia letto
+- Il logo non deve attraversare le giunzioni: la giunzione taglia il logo lasciando una fessura sottile/un bordo residuo, che si legge come immagine rotta. La demo allinea il centro del wordmark al centro della tessera della riga 3 e fissa il corpo a 22 perché il logo cada interamente nella tessera della colonna 2; quando i frammenti si disperdono il logo vola via intero con una sola tessera; se cambi dimensione del logo o la griglia ricalcola di conseguenza
+- Come transizione si consiglia di usare solo il tratto di dispersione t=0.7–1, riprodotto al contrario o in avanti per metà ciascuno; applicare sulle facce delle tessere il materiale dei due lati richiede una mappatura delle texture a parte
 
-## 参考实现
+## Implementazione di riferimento
 demos/opening/fracture/
-（Fracture.tsx）
+(Fracture.tsx)

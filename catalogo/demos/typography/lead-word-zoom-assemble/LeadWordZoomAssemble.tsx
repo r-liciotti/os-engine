@@ -1,50 +1,50 @@
-// lead-word-zoom-assemble — 首词推近落位组句
-// 首词以 2.3 倍字号占据画面中央，hold 期间继续向观众推近 6%，随后一条曲线同时
-// 完成「缩回终字号」与「整行左滑到最终排布」，后续词从右侧各自槽位外 0.5em 推入；
-// 整行上移的同一时窗里副行浮出，停一拍后整幕 crash-zoom 推近失焦交棒下一镜。
+// lead-word-zoom-assemble — la prima parola si spinge in avanti, si posiziona e compone la frase
+// La prima parola occupa il centro del quadro con un corpo di 2.3 volte, durante l'hold continua a spingersi verso lo spettatore del 6%, poi un'unica curva compie insieme
+// il «ritorno al corpo finale» e lo «scorrimento a sinistra dell'intera riga fino alla disposizione finale», le parole successive vengono spinte dentro da 0.5em fuori dal proprio slot sul lato destro;
+// nella stessa finestra in cui l'intera riga sale, compare la riga secondaria, dopo una pausa l'intera scena fa un crash-zoom con sfocatura e passa il testimone all'inquadratura successiva.
 //
-// 手感命门是支点：transform-origin 横向钉在**首词中心**、纵向钉在**基线**——
-// 这两点是全程唯一不该移动的锚，挂载时实测一次（基线用零尺寸 inline-block 的
-// offsetTop 读出），否则缩放过程中字会逐帧抖基线。
-// 参数以 1920×1080 标定。
-// 质感层（改版）：四色 mesh 收成"靛蓝主光 + 一抹暖色余光"的低对比底 + 颗粒 + 暗角；
-// 首词入场带 8px→0 失焦（与淡入同 6f）；缩回段按 scale 速度给瞬时失焦（≤3.5px，停稳归零），
-// 大幅缩放不再"硬缩"；整行上移提前到 f32–46，品牌行静止 26f 再 crash；强调色统一为批次靛蓝。
+// Il punto vitale della sensazione è il perno: transform-origin fissato in orizzontale al **centro della prima parola** e in verticale alla **linea di base** —
+// questi due punti sono gli unici ancoraggi che per tutto il tempo non devono muoversi, misurati una volta sola al montaggio (la linea di base si legge con l'
+// offsetTop di un inline-block di dimensione zero), altrimenti durante la scala il testo fa tremare la linea di base fotogramma per fotogramma.
+// I parametri sono tarati su 1920×1080.
+// Livello di resa (revisione): la mesh a quattro colori ridotta a un fondo a basso contrasto «luce principale indaco + un bagliore residuo di colore caldo» + grana + vignettatura;
+// la prima parola entra con una sfocatura da 8px→0 (negli stessi 6f della dissolvenza); nel tratto del ritorno si applica una sfocatura istantanea in base alla velocità di scala (≤3.5px, a riposo torna a zero),
+// la scala grande non è più un «restringimento secco»; la salita dell'intera riga anticipata a f32–46, la riga del marchio ferma 26f e poi crash; il colore d'accento unificato sull'indaco del lotto.
 import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { Grain, Vignette } from '../../_fixtures/Polish';
 import { AbsoluteFill, continueRender, delayRender, Easing, getRemotionEnvironment, interpolate, useCurrentFrame, useVideoConfig } from 'os-engine';
 
 export const LEAD_WORD_ZOOM_ASSEMBLE_DURATION = 84; // 2.8s @30fps
 
-// ---- 编舞常量 ----
+// ---- Costanti di coreografia ----
 const TEXT = 'Introducing video-shotcraft';
-const HIGHLIGHT_WORD = 'video-shotcraft'; // 精确匹配的词换强调色：品牌词落位那一下自带高亮
+const HIGHLIGHT_WORD = 'video-shotcraft'; // Le parole che corrispondono esattamente prendono il colore d'accento: il momento in cui la parola del marchio si assesta porta già l'evidenziazione
 const FONT_SIZE = 96;
-const INITIAL_SCALE = 2.3; // 首词起手放大倍数
-const INTRO_DURATION = 6; // f：首词淡入
-const HOLD_DURATION = 12; // f：首词在峰值停留（推近发生在这一段）
-const PUSH_SCALE = 1.06; // hold 期间继续推近的倍数
-const RECEDE_DURATION = 12; // f：缩回终字号
-const ASSEMBLE_DURATION = 24; // f：整行左滑到位
-const WORD_DELAY = 6; // f：缩回起点后第二个词开始推入
-const WORD_STAGGER = 4; // f：后续词之间的错峰
-const WORD_DURATION = 12; // f：单词推入行程
-const WORD_PUSH = 0.5; // em：后续词起始位置在自己槽位右侧多远
-const WORD_FADE = 2; // f：后续词淡入（刻意极短——是被推进来的，不是淡进来的）
+const INITIAL_SCALE = 2.3; // Moltiplicatore di ingrandimento di partenza della prima parola
+const INTRO_DURATION = 6; // f: dissolvenza in entrata della prima parola
+const HOLD_DURATION = 12; // f: la prima parola resta al picco (lo zoom-in avviene in questo tratto)
+const PUSH_SCALE = 1.06; // Moltiplicatore con cui continua lo zoom-in durante l'hold
+const RECEDE_DURATION = 12; // f: ritorno al corpo finale
+const ASSEMBLE_DURATION = 24; // f: scorrimento a sinistra dell'intera riga fino alla posizione
+const WORD_DELAY = 6; // f: la seconda parola comincia a essere spinta dentro dopo il punto di partenza del ritorno
+const WORD_STAGGER = 4; // f: sfalsamento tra le parole successive
+const WORD_DURATION = 12; // f: percorso della spinta in ingresso della singola parola
+const WORD_PUSH = 0.5; // em: a che distanza a destra del proprio slot sta la posizione iniziale delle parole successive
+const WORD_FADE = 2; // f: dissolvenza delle parole successive (volutamente brevissima — vengono spinte dentro, non entrano in dissolvenza)
 const LETTER_SPACING = '-0.03em';
 
-// ---- 场景层 ----
-const LIFT: [number, number] = [32, 46]; // f：整行上移 + 副行同帧出现（与左滑尾巴重叠 4f，读作一口气）
+// ---- Livello di scena ----
+const LIFT: [number, number] = [32, 46]; // f: salita dell'intera riga + comparsa della riga secondaria nello stesso fotogramma (si sovrappone di 4f alla coda dello scorrimento a sinistra, si legge come un fiato solo)
 const LIFT_DISTANCE = -56; // px
 const SUBLINE = 'One shot card, one motion recipe — copy, paste, render.';
-const CRASH_FRAMES = 12; // f：段尾 crash-zoom 占用的收尾帧数
+const CRASH_FRAMES = 12; // f: numero di fotogrammi di chiusura occupati dal crash-zoom a fine tratto
 const CRASH_SCALE = 0.2;
 const CRASH_BLUR = 9;
 
 const INK = '#1d1d1f';
 const INK_DIM = '#6e6f76';
 const ACCENT = '#5b63d3';
-// 系统 Display 字栈在前（-apple-system 在无头 Chrome 里常解析不到，会落到 PingFang），中文回退 PingFang
+// Prima lo stack di font Display di sistema (-apple-system in Chrome headless spesso non si risolve e ripiega su PingFang), per il cinese ripiego su PingFang
 const SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "PingFang SC", Inter, Arial, sans-serif';
 const MESH_BG =
   'radial-gradient(56% 50% at 26% 24%, rgba(91,99,211,0.16) 0%, rgba(91,99,211,0) 72%),' +
@@ -52,14 +52,14 @@ const MESH_BG =
   'radial-gradient(70% 60% at 50% 46%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 70%),' +
   'linear-gradient(180deg, #f6f6f8 0%, #efeff2 100%)';
 
-/** 首词向观众漂移：先快后停，峰值处挂住 */
+/** La prima parola va alla deriva verso lo spettatore: prima veloce e poi si ferma, appesa al picco */
 const PUSH_EASE = Easing.bezier(0.25, 1, 0.5, 1);
-/** 缩回与左滑共用同一条曲线——两个动作必须读作一次运动，不能各走各的 */
+/** Ritorno e scorrimento a sinistra condividono la stessa curva — le due azioni devono leggersi come un solo movimento, non ognuna per la sua strada */
 const ZOOM_EASE = Easing.bezier(0.5, 0, 0.05, 1);
-/** 后续词推入槽位：起步快，落地长而软 */
+/** Le parole successive spinte nello slot: partenza rapida, atterraggio lungo e morbido */
 const WORD_EASE = Easing.bezier(0.22, 0.8, 0.36, 1);
 
-// 整行 scale：hold 推近 + 缩回两段相加（两段之间没有速度断点）
+// scale dell'intera riga: zoom-in dell'hold + ritorno, i due tratti sommati (tra i due tratti non c'è alcuna discontinuità di velocità)
 const lineScale = (f: number) =>
   interpolate(f, [0, HOLD_DURATION], [INITIAL_SCALE, INITIAL_SCALE * PUSH_SCALE], {
     extrapolateLeft: 'clamp',
@@ -76,7 +76,7 @@ const TextReveal: React.FC = () => {
   const frame = useCurrentFrame();
   const { width } = useVideoConfig();
 
-  // 整行宽度、首词中心占比、基线位置：只在挂载时量一次，量到之前挂起渲染
+  // Larghezza dell'intera riga, proporzione del centro della prima parola, posizione della linea di base: misurati una volta sola al montaggio, il rendering è sospeso fino alla misura
   const lineRef = useRef<HTMLSpanElement>(null);
   const leadRef = useRef<HTMLSpanElement>(null);
   const baselineRef = useRef<HTMLSpanElement>(null);
@@ -112,9 +112,9 @@ const TextReveal: React.FC = () => {
   const baseline = metrics?.baseline ?? FONT_SIZE * 0.88;
 
   const zoomStart = HOLD_DURATION;
-  // 首词从"画面正中"走到"行内自己的位置"，位移就是这段偏心距
+  // La prima parola va dal «centro esatto del quadro» alla «propria posizione nella riga», lo spostamento è questa distanza di eccentricità
   const slideDistance = lineWidth * (0.5 - leadRatio);
-  // 首词入场失焦：与 6f 淡入同步 8px→0（scale 前单位，随 2.3× 放大）
+  // Sfocatura all'ingresso della prima parola: 0 8px→0 in sincrono con la dissolvenza di 6f (unità prima di scale, segue l'ingrandimento di 2.3×)
   const introBlur = interpolate(frame, [0, INTRO_DURATION], [8 / INITIAL_SCALE, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -137,7 +137,7 @@ const TextReveal: React.FC = () => {
           fontFamily: SANS,
           transformOrigin: `${leadRatio * 100}% ${baseline}px`,
           scale: lineScale(frame),
-          // 缩回段的瞬时失焦：按 scale 速度给（峰值约 0.3/帧 → ≈3px），停稳为 0
+          // Sfocatura istantanea del tratto di ritorno: data in base alla velocità di scala (picco circa 0.3/fotogramma → ≈3px), a riposo 0
           filter: (() => {
             const v = Math.abs(lineScale(frame + 0.5) - lineScale(frame - 0.5));
             const b = Math.min(3.5, v * 10) + introBlur;
@@ -186,12 +186,12 @@ const TextReveal: React.FC = () => {
               >
                 {word}
               </span>
-              {/* 词间空格必须放在 inline-block 之外——跟在词里会被行盒裁掉，词会黏在一起 */}
+              {/* Lo spazio tra le parole deve stare fuori dall'inline-block — se segue dentro la parola viene tagliato dal line box e le parole si appiccicano */}
               {i < words.length - 1 ? ' ' : null}
             </Fragment>
           );
         })}
-        {/* 基线尺：零尺寸 inline-block，它的 offsetTop 就是基线 */}
+        {/* Righello della linea di base: inline-block di dimensione zero, il suo offsetTop è la linea di base */}
         <span ref={baselineRef} style={{ display: 'inline-block', width: 0, height: 0 }} />
       </span>
     </AbsoluteFill>

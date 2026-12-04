@@ -1,63 +1,67 @@
 ---
 name: assemble-then-type-flyin
-一句话: 空的暗底网格上，无文字的组件骨架先从四面八方飞入贴合；随后各处文字逐字从 3D 空间旋转着飞来落位，先大标题后小标注，全部落位后页面成形
-适用: 页面/海报"自己长出来"的开场；排版类产品的能力展示；从骨架到成稿的两段式叙事
-时长: 约5.6s（168f@30fps）
-能量: 中高（骨架段稀疏、文字段密集，能量单调上升到收尾）
+in breve: su una griglia scura vuota, gli scheletri dei componenti senza testo volano da tutti i lati e si incastrano; poi il testo arriva carattere per carattere, ruotando nello spazio 3D, e si posa al suo posto, prima il titolone e poi le piccole annotazioni; quando tutto è a posto la pagina prende forma
+quando usarla: aperture in cui la pagina/il poster «cresce da sola»; dimostrazioni delle capacità di prodotti di impaginazione; narrazione in due tempi dallo scheletro al risultato finito
+durata: circa 5.6s (168f@30fps)
+energia: medio-alta (scheletri radi, testo fitto, l'energia sale in modo monotono fino alla chiusura)
 ---
 
-## 意图
-把"页面生成"拆成两个语义清楚的阶段：先立骨架（框、卡片、分隔线、
-色块，全部无字），再填文字。文字用逐字 3D 旋转落位，是因为骨架段
-只有平面位移——两段的运动维度必须不同，否则观众读不出"这是第二步"。
+## Intento
+Spezzare la «generazione della pagina» in due fasi con un significato chiaro: prima si
+costruisce lo scheletro (cornici, card, linee di separazione, blocchi di colore, tutto
+senza testo), poi si riempie di testo. Il testo si posa con una rotazione 3D carattere
+per carattere perché la fase dello scheletro ha solo spostamenti piani: le due fasi devono
+avere dimensioni di movimento diverse, altrimenti lo spettatore non capisce che «questo è
+il secondo passo».
 
-## 动效核心
-- demo 成形后是 video-shotcraft 的暗场发布页（graphite look，胶片金 accent2 是唯一强调色；导航条是镜刻标志 +
-  video-shotcraft 字标，大标题是品牌短句「Frame motion. / Craft the shot.」），
-  1920×1080 原生坐标；开场第 1 帧先有 12 栏版式参考线，骨架齐后退淡
-- 10 个骨架件（导航条、调色台卡 + 胶片画面色块、镜刻标志、三只色轮圈、分隔线、CTA、次按钮、三枚指标块）
-  按起飞帧 6/10/15/19/23/27/31/35/39/44 依次飞入，每件 16f `EASE.overshoot` 过冲贴合，
-  `from` 位移 120–420px + ±7° 旋转（旋转晚 4f 收敛）
-- 骨架运动中按真实速度（px/帧）给方向性运动模糊（`SpeedBlur` ×0.32，上限 18px），静止即为 0
-- 19 个文字块按起始帧 58→114 依次开始：112px 衬线大标题最先（58/66），
-  然后导航、eyebrow、说明句、按钮字（76–95），指标数字（96–102），最后各处 mono 小标注（104–114）
-- 逐字 3D：每个字符持有确定性种子随机的
+## Cuore del movimento
+- Una volta formata, la demo è la pagina di lancio scura di video-shotcraft (look graphite, l'oro pellicola accent2 è l'unico colore di accento; la barra di navigazione è il marchio «Jingke» (incisione di inquadratura) + il wordmark
+  video-shotcraft, il titolone è la frase di brand «Frame motion. / Craft the shot.»),
+  in coordinate native 1920×1080; già al primo fotogramma c'è la guida di impaginazione a 12 colonne, che sfuma quando gli scheletri sono tutti a posto
+- 10 elementi scheletro (barra di navigazione, card della color console + blocco di colore dell'immagine pellicola, marchio, tre anelli di color wheel, linea di separazione, CTA, pulsante secondario, tre blocchi metrica)
+  entrano in volo ai fotogrammi di partenza 6/10/15/19/23/27/31/35/39/44, uno dopo l'altro; ognuno impiega 16f con `EASE.overshoot` e si incastra con overshoot,
+  con `from` di spostamento 120–420px + rotazione ±7° (la rotazione converge 4f più tardi)
+- Durante il movimento degli scheletri si applica un motion blur direzionale in base alla velocità reale (px/fotogramma)
+  (`SpeedBlur` ×0.32, tetto 18px), pari a 0 da fermi
+- 19 blocchi di testo partono in sequenza dal fotogramma 58 al 114: per primo il titolone serif da 112px (58/66),
+  poi navigazione, eyebrow, frase di spiegazione, testo del pulsante (76–95), numeri delle metriche (96–102), e per ultime le piccole annotazioni mono (104–114)
+- 3D carattere per carattere: ogni carattere ha un seme casuale deterministico con
   `dx ±260px / dy ±200px / dz −200→−760 / rotateX ±170° / rotateY ±190° /
-  rotateZ ±120°`，走 `perspective(900px) translate3d + rotateX/Y/Z`，
-  每字 16f `EASE.snappy` 落位，飞行中按离焦距离给景深模糊，`a>=1` 时 transform 直接设 `none`
-- 块内字符间隔自适应：`step = clamp((128 − start − 16)/字符数, 0.35, 1.6)` 帧
-  ——保证不论块多长都在 f128 前落完，尾段留 40f 整页静止呼吸（1.5% 极缓推近）
-- 落定后的"定稿"一笔：CTA 由描边通电成金色实底（118–132），胶片画面被一道金色竖线从 log 灰片
-  擦除成暖调成片（124–146），三只色轮控制点同步从中性位推到偏色位
-- 随机全部来自 `rand(i) = frac(sin(i*127.1 + 311.7) * 43758.5453)`，
-  确定性、可 seek
+  rotateZ ±120°`, tramite `perspective(900px) translate3d + rotateX/Y/Z`,
+  ogni carattere si posa in 16f con `EASE.snappy`; in volo si applica un blur di profondità di campo in base alla distanza dal fuoco; quando `a>=1` il transform viene impostato direttamente a `none`
+- L'intervallo tra i caratteri di un blocco si adatta: `step = clamp((128 − start − 16)/numero di caratteri, 0.35, 1.6)` fotogrammi
+  — garantisce che, qualunque sia la lunghezza del blocco, tutto sia posato prima di f128; nella coda restano 40f in cui l'intera pagina sta ferma e «respira» (zoom-in lentissimo dell'1.5%)
+- Il tocco di «versione definitiva» dopo l'assestamento: la CTA passa dal solo contorno a un riempimento pieno dorato, come se prendesse corrente (118–132); l'immagine pellicola viene ripulita da una linea verticale dorata
+  che trasforma il grigio log in un video finito dai toni caldi (124–146); i punti di controllo dei tre color wheel passano in sincrono dalla posizione neutra a quella con dominante di colore
+- Tutta la casualità deriva da `rand(i) = frac(sin(i*127.1 + 311.7) * 43758.5453)`,
+  deterministica e compatibile con il seek
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 骨架时序 | 10 件，起飞帧 6→44（间隔 4–5f） | 骨架段占前 30%；压缩到 20f 内就和文字段糊在一起 |
-| 骨架飞入 | overshoot、16f、位移 120–420px + ±7° | 与 `scanline-assemble-flyin` 同一手法，去掉扫描线后靠时序读顺序 |
-| 骨架残影 | 方向性运动模糊，按速度 ×0.32、封顶 18px | 只在快速段出现；常驻模糊读作失焦 |
-| 两段断点 | 骨架齐（f50）→ 文字起（f58）留 8f，参考线同期退淡 | 没有这半拍观众读不出"这是第二步" |
-| 文字起点 | 大标题 58/66，小标注 104→114 | 大字先落是可读性要求：小字先落观众会去读小字 |
-| 逐字位移 | dx ±260 / dy ±200 / dz −200→−760 | dz 是"从远处来"的主力；只给 dx/dy 就成了平面散入 |
-| 逐字旋转 | rotateX/Y/Z 各 ±120°–190° | 大角度才有"翻着飞"的手感；±30° 只像抖动 |
-| perspective | 900px（写在每个字符自己的 transform 里） | 112px 大字配 600px 会过度畸变；1400px 以上 3D 感基本消失 |
-| 字间隔 | clamp((128−start−16)/n, 0.35, 1.6) 帧 | 上限 1.6f 是"逐字可辨"的下限速度 |
-| 落位清零 | a>=1 → transform:'none' | 不清零会留下 19 个块的合成层，长片会掉帧 |
+| Tempistica scheletri | 10 elementi, fotogrammi di partenza 6→44 (intervallo 4–5f) | la fase scheletro occupa il primo 30%; se la comprimi sotto i 20f si impasta con la fase del testo |
+| Ingresso degli scheletri | overshoot, 16f, spostamento 120–420px + ±7° | stessa tecnica di `scanline-assemble-flyin`, senza la linea di scansione l'ordine si legge dalla tempistica |
+| Scia degli scheletri | motion blur direzionale, ×0.32 sulla velocità, tetto 18px | compare solo nei tratti veloci; un blur fisso si legge come fuori fuoco |
+| Punto di stacco tra le due fasi | scheletri a posto (f50) → testo che parte (f58), 8f di pausa, nello stesso tempo la guida sfuma | senza questo mezzo battito lo spettatore non capisce che «questo è il secondo passo» |
+| Partenza del testo | titolone 58/66, piccole annotazioni 104→114 | il testo grande deve posarsi per primo per leggibilità: se si posa prima quello piccolo, lo spettatore va a leggere quello |
+| Spostamento per carattere | dx ±260 / dy ±200 / dz −200→−760 | dz è il motore del «viene da lontano»; con solo dx/dy diventa una dispersione piana |
+| Rotazione per carattere | rotateX/Y/Z ciascuno ±120°–190° | solo con angoli ampi si ha la sensazione di «volare rotolando»; ±30° sembra solo un tremolio |
+| perspective | 900px (scritta nel transform di ogni singolo carattere) | 600px su un testo da 112px deforma troppo; oltre 1400px l'effetto 3D quasi sparisce |
+| Intervallo tra i caratteri | clamp((128−start−16)/n, 0.35, 1.6) fotogrammi | il tetto di 1.6f è la velocità minima a cui i caratteri restano distinguibili uno a uno |
+| Azzeramento a fine corsa | a>=1 → transform:'none' | senza azzeramento restano 19 layer di composizione e nei video lunghi cadono i fotogrammi |
 
-## 已知坑
-- 字符 span 走正常排版流（`display:inline-block`），动画只动 transform——
-  不要用绝对定位逐字摆位，换文案就全乱
-- 空格字符必须显式塞成不换行空格（代码里用 `ch === ' ' ? '\u00a0' : ch`），
-  否则 inline-block 的空 span 宽度归零，词间距消失
-- `start` 是手写的 19 个数值，换文案（尤其字符数变化大时）要回看
-  最后一块是否仍在 f128 前落完；`step` 只保证块内，不保证块间
-- 内容是 video-shotcraft 的示例发布页（标题 / 指标 / 色轮标注），落地换成项目自己的；
-  GOLD（graphite 的 accent2 `#e4c58a`）为强调色槽位，CTA 字色随通电由金转深要一起换
-- 与 `scanline-assemble-flyin` 的区别是**没有扫描线**：那张靠扫描线
-  解释顺序，这张靠"先骨架后文字"的两段式解释顺序，两者不要混用
+## Insidie note
+- Gli span dei caratteri seguono il normale flusso di impaginazione (`display:inline-block`) e l'animazione muove solo il transform —
+  non posizionare i caratteri in assoluto uno per uno: cambiando il testo salta tutto
+- Lo spazio va inserito esplicitamente come spazio non separabile (nel codice si usa `ch === ' ' ? '\u00a0' : ch`),
+  altrimenti lo span inline-block vuoto ha larghezza zero e la spaziatura tra le parole sparisce
+- `start` è un elenco di 19 valori scritti a mano: quando cambi il testo (soprattutto se il numero di caratteri cambia molto) controlla
+  che l'ultimo blocco si posi ancora prima di f128; `step` garantisce solo l'interno del blocco, non il rapporto tra blocchi
+- Il contenuto è la pagina di lancio di esempio di video-shotcraft (titolo / metriche / annotazioni dei color wheel): in produzione sostituiscilo con quello del progetto;
+  GOLD (l'accent2 di graphite, `#e4c58a`) è lo slot del colore di accento, e il colore del testo della CTA, che passa dall'oro allo scuro mentre prende corrente, va cambiato insieme
+- La differenza rispetto a `scanline-assemble-flyin` è che qui **non c'è la linea di scansione**: quella scheda
+  spiega l'ordine con la linea di scansione, questa lo spiega con il doppio tempo «prima lo scheletro, poi il testo»; non vanno mescolate
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/assemble-then-type-flyin/
-（AssembleThenTypeFlyin.tsx）
+(AssembleThenTypeFlyin.tsx)

@@ -1,16 +1,16 @@
-// 组合：长卷急刹 × 准星咬合（brake-reticle-lock）
-// changelog 长列表从下往上高速掠过（加速冲刺→9f 猛减速带 30px 超调回弹），
-// 急刹帧（BRAKE=59）同帧四个 L 形角标从画外四个方向飞入，back-out 超调咬合
-// 锁定停点条目四角；条目同步高亮 + 右侧弹出小标签。
-// 组合命门：角标咬合帧与列表急刹帧必须同帧共振（都在 f=59 起跳），错开即退化。
-// 关键帧：0–12 初始静置 → 12–50 加速冲刺（速度段 blur）→ 50–59 猛减速超调 →
-// 59 急刹+角标飞入 → 59–72 咬合回弹/高亮/标签 → 75–150 真静止 75f。
-// 帧确定，无随机源。
+// Combinazione: frenata brusca della lunga lista × aggancio del mirino (brake-reticle-lock)
+// La lunga lista del changelog sfreccia dal basso verso l'alto a gran velocità (accelerazione → scatto → decelerazione violenta in 9f con superamento di 30px e rimbalzo),
+// nel fotogramma della frenata (BRAKE=59), nello stesso fotogramma, quattro angoli a L entrano da quattro direzioni fuori campo, si agganciano con overshoot back-out
+// ai quattro angoli della voce dove ci si è fermati; la voce si illumina in sincrono e a destra compare una piccola etichetta.
+// Punto cruciale della combinazione: il fotogramma dell'aggancio degli angoli e quello della frenata della lista devono andare in risonanza nello stesso fotogramma (entrambi partono a f=59), se sfalsati degenera.
+// Fotogrammi chiave: 0–12 riposo iniziale → 12–50 accelerazione e scatto (blur nel tratto veloce) → 50–59 decelerazione violenta con superamento →
+// 59 frenata + ingresso degli angoli → 59–72 aggancio con rimbalzo / evidenziazione / etichetta → 75–150 immobilità vera per 75f.
+// Deterministico per fotogramma, nessuna fonte di casualità.
 //
-// 质感升级：灰骨架行换成真实感 changelog（类型图标 / 标题 / 说明 / 版本 / 日期，时间自上而下递增），
-// 停点 v2.41 出版级内容；顶栏骨架换成真实应用顶栏；各向同性 blur 换成沿滚动方向的纵向 SpeedBlur；
-// 角标从 8px 墨色粗角换成 6px 强调色圆头 L 角，飞入段按自身速度给方向性运动模糊；停点行加强调色描边 +
-// 抬升阴影，其余行退暗 0.38；标签 0.6→1 弹出并带脉冲点；柔光亮场 + 上下渐隐 + 颗粒。
+// Salto di qualità: le righe scheletro grigie diventano un changelog realistico (icona del tipo / titolo / descrizione / versione / data, con il tempo che cresce dall'alto verso il basso),
+// la voce di arresto v2.41 ha contenuto di qualità da pubblicazione; la barra superiore scheletro diventa una vera barra superiore di app; il blur isotropo diventa un SpeedBlur verticale nella direzione dello scorrimento;
+// gli angoli passano da spessi da 8px color inchiostro ad angoli a L da 6px con estremità arrotondate nel colore d'accento, nel tratto d'ingresso hanno un motion blur direzionale secondo la propria velocità; la riga di arresto riceve un contorno nel colore d'accento +
+// ombra di sollevamento, le altre righe si attenuano a 0.38; l'etichetta compare da 0.6→1 con un puntino a impulso; campo luminoso morbido + sfumatura in alto e in basso + grana.
 import React from 'react';
 import { useCurrentFrame, interpolate, Easing } from 'os-engine';
 import { G } from '../../_fixtures/Fixtures';
@@ -22,15 +22,15 @@ const BRAKE = 59;
 const DUR = 150;
 export const BRAKE_RETICLE_LOCK_DURATION = DUR;
 
-const PITCH = 156; // 行高 120 + 间距 36
+const PITCH = 156; // Altezza di riga 120 + spaziatura 36
 const ROW_H = 120;
 const TARGET_ROW = 30;
-const FINAL_SCROLL = TARGET_ROW * PITCH - 480; // 停点条目 top 落在屏幕 y=480
+const FINAL_SCROLL = TARGET_ROW * PITCH - 480; // Il top della voce di arresto cade a y=480 dello schermo
 const LIST_X = 360;
 const LIST_W = 1200;
 
-// 滚动位置：12–50 加速冲刺（sin-in，越滚越快）→ 50–59 猛减速冲过头 30px →
-// 59–63 回弹落定。59 帧为急刹帧（首次停住/反向）。
+// Posizione di scorrimento: 12–50 accelerazione e scatto (sin-in, più scorre più va veloce) → 50–59 decelerazione violenta con superamento di 30px →
+// 59–63 rimbalzo e assestamento. Il fotogramma 59 è il fotogramma della frenata (prima volta che si ferma / inverte).
 const scrollAt = (f: number): number => {
   if (f <= SCROLL_START) return 0;
   if (f <= 50) {
@@ -49,7 +49,7 @@ const scrollAt = (f: number): number => {
   });
 };
 
-// ── 假内容：video-shotcraft 时间自上而下递增的发布记录，第 30 行 = v2.41 Motion workbench ──
+// ── Contenuto finto: registro dei rilasci di video-shotcraft con il tempo che cresce dall'alto verso il basso, la riga 30 = v2.41 Motion workbench ──
 const TITLES = [
   'Crash zoom shot card', 'Faster Remotion renders', 'Audio drift on long renders', 'Beat grid from any BGM',
   'Dolly zoom shot card', 'Real page captures', 'Caption timing at 60 fps', 'Gallery style filters', 'Whip pans',
@@ -63,7 +63,7 @@ const TITLES = [
 const DESCS = [
   'Rolled out to every project.', 'Now 3× faster on long films.', 'Fixed for macOS and Linux.', 'Ships with the skill today.',
 ];
-// 类型：图标色 + 字形
+// Tipo: colore dell'icona + glifo
 const KIND = [
   { name: 'Feature', tint: 'rgba(91,99,211,0.12)', ink: '#4a51b8', glyph: '✦' },
   { name: 'Improved', tint: 'rgba(22,150,110,0.12)', ink: '#137a5a', glyph: '↗' },
@@ -133,7 +133,7 @@ const Row: React.FC<{ i: number; highlight: number; dim: number }> = ({ i, highl
   );
 };
 
-// L 形角标：两条圆头强调色边组成的直角
+// Angolo a L: angolo retto formato da due lati con estremità arrotondate nel colore d'accento
 const Corner: React.FC<{ flip: [number, number]; style: React.CSSProperties }> = ({ flip, style }) => (
   <div style={{ position: 'absolute', width: 46, height: 46, transform: `scale(${flip[0]}, ${flip[1]})`, ...style }}>
     <div style={{ position: 'absolute', left: 0, top: 0, width: 46, height: 6, background: G.accent, borderRadius: 3 }} />
@@ -141,7 +141,7 @@ const Corner: React.FC<{ flip: [number, number]; style: React.CSSProperties }> =
   </div>
 );
 
-// 角标咬合进度（back-out 超调）
+// Progresso dell'aggancio degli angoli (overshoot back-out)
 const lockAt = (f: number) =>
   interpolate(f, [BRAKE, BRAKE + 9], [0, 1], {
     extrapolateLeft: 'clamp',
@@ -149,17 +149,17 @@ const lockAt = (f: number) =>
     easing: Easing.out(Easing.back(2.4)),
   });
 
-// 列表上下渐隐（顶栏下方 / 画面底部）
+// Sfumatura della lista in alto e in basso (sotto la barra superiore / in fondo all'immagine)
 const LIST_MASK = 'linear-gradient(180deg, transparent 72px, #000 170px, #000 960px, transparent 1080px)';
 
 export const BrakeReticleLock: React.FC = () => {
   const f = useCurrentFrame();
   const scroll = scrollAt(f);
 
-  // 速度段纵向模糊：由相邻帧位移决定（px/f），冲刺段拉成色带，刹停即清晰
+  // Blur verticale del tratto veloce: determinato dallo spostamento tra fotogrammi adiacenti (px/f), nello scatto si allunga in una banda di colore, appena fermo torna nitido
   const v = scroll - scrollAt(Math.max(0, f - 1));
 
-  // 急刹帧起：高亮 0→1（6f），其余行退暗（12f）
+  // Dal fotogramma della frenata: evidenziazione 0→1 (6f), le altre righe si attenuano (12f)
   const highlight = interpolate(f, [BRAKE, BRAKE + 6], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const dim = interpolate(f, [BRAKE + 2, BRAKE + 14], [0, 1], {
     extrapolateLeft: 'clamp',
@@ -167,9 +167,9 @@ export const BrakeReticleLock: React.FC = () => {
     easing: Easing.out(Easing.cubic),
   });
 
-  // 停点条目屏幕坐标（落定后 top=480）
+  // Coordinate sullo schermo della voce di arresto (dopo l'assestamento top=480)
   const rowTopAt = (fr: number) => TARGET_ROW * PITCH - scrollAt(fr);
-  const GAP = 10; // 咬合位：角外扩 10px
+  const GAP = 10; // Posizione di aggancio: angoli espansi verso l'esterno di 10px
   const rect = (fr: number) => ({ x: LIST_X - GAP, y: rowTopAt(fr) - GAP, w: LIST_W + GAP * 2, h: ROW_H + GAP * 2 });
 
   const corners: Array<{ ax: 0 | 1; ay: 0 | 1; fromX: number; fromY: number; flip: [number, number] }> = [
@@ -180,11 +180,11 @@ export const BrakeReticleLock: React.FC = () => {
   ];
   const cornerPos = (c: (typeof corners)[number], fr: number) => {
     const r = rect(fr);
-    const fly = 1 - lockAt(fr); // 1=画外 0=咬合到位
+    const fly = 1 - lockAt(fr); // 1=fuori campo 0=agganciato in posizione
     return { x: r.x + c.ax * r.w - 23 + c.fromX * fly, y: r.y + c.ay * r.h - 23 + c.fromY * fly };
   };
 
-  // 小标签：63f 从条目右侧弹出（超调）
+  // Piccola etichetta: a 63f compare dal lato destro della voce (overshoot)
   const tagT = interpolate(f, [BRAKE + 4, BRAKE + 12], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -197,7 +197,7 @@ export const BrakeReticleLock: React.FC = () => {
     <div style={{ width: 1920, height: 1080, position: 'relative', overflow: 'hidden', fontFamily: FONT.sans }}>
       <Backdrop tone="light" light={{ x: 0.5, y: 0.25 }} vignette={0.16} grain={0} />
 
-      {/* changelog 长列表：整体上掠，速度段纵向模糊 */}
+      {/* Lunga lista del changelog: sfreccia verso l'alto tutta insieme, blur verticale nel tratto veloce */}
       <div style={{ position: 'absolute', inset: 0, WebkitMaskImage: LIST_MASK, maskImage: LIST_MASK }}>
         <SpeedBlur vx={0} vy={v} amount={0.15} max={32}>
           <div style={{ position: 'absolute', left: LIST_X, top: 0, width: LIST_W, height: 1080 }}>
@@ -210,7 +210,7 @@ export const BrakeReticleLock: React.FC = () => {
         </SpeedBlur>
       </div>
 
-      {/* 顶栏（不随滚动） */}
+      {/* Barra superiore (non scorre) */}
       <div
         style={{
           position: 'absolute',
@@ -250,7 +250,7 @@ export const BrakeReticleLock: React.FC = () => {
         </div>
       </div>
 
-      {/* 准星角标：急刹帧同帧挂载（组合命门：与刹停同帧共振）；飞入段方向性运动模糊 */}
+      {/* Angoli del mirino: montati nello stesso fotogramma della frenata (punto cruciale della combinazione: risonanza nello stesso fotogramma dell'arresto); nel tratto d'ingresso motion blur direzionale */}
       {f >= BRAKE &&
         corners.map((c, i) => {
           const p = cornerPos(c, f);
@@ -265,7 +265,7 @@ export const BrakeReticleLock: React.FC = () => {
           );
         })}
 
-      {/* 旁弹小标签 */}
+      {/* Piccola etichetta che compare di lato */}
       {f >= BRAKE + 4 && (
         <div
           style={{

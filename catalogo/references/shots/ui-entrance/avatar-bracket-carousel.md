@@ -1,59 +1,49 @@
 ---
 name: avatar-bracket-carousel
-一句话: "Your ___ agent" 填空排版，四角对焦框钉在句中不动，头像队列在框内垂直 spring 轮换三次，入框放大清晰、出框按距离缩小淡化模糊，角色标签同步更换，切换瞬间对焦框呼吸 7%
-适用: "一个位置，多种角色"的能力枚举；团队/身份/预设/人格类产品的核心一句话镜头
-时长: 约 5.2s（156f@30fps）
-能量: 中（三次等距切换构成稳定节拍器，对焦框脉冲是唯一装饰性动作）
+in breve: Frase da completare «Your ___ agent»: i quattro angoli di un mirino restano fissi nella frase, mentre la coda di avatar ruota in verticale dentro il mirino con tre spring; l'avatar che entra nel mirino si ingrandisce e diventa nitido, quello che esce si rimpicciolisce, sfuma e si sfoca in base alla distanza, l'etichetta del ruolo cambia in sincronia e, nell'istante del cambio, il mirino «respira» del 7%
+quando usarla: enumerare le capacità come «un posto, tanti ruoli»; inquadratura della frase chiave per prodotti su team, identità, preset o personalità
+durata: circa 5.2s (156f@30fps)
+energia: media (tre cambi a intervalli regolari formano un metronomo stabile; l'impulso del mirino è l'unico movimento decorativo)
 ---
 
-## 意图
-"我们的 agent 能当导演、剪辑、动画师、音效师"列成四行就是一张清单。塞进一句话的一个槽位里，
-它变成一个承诺加四次证明：句子不动，只有槽里的人在换。四角对焦框是这个手法的关键
-——它不参与轮换，但它把观众的眼睛钉死在那 92×92 的方框里，所以四次更换才读作
-"同一个位置"而不是"四张头像飘过"。
+## Intento
+«Il nostro agent può essere regista, montatore, animatore, fonico», messo in quattro righe, è una semplice lista. Infilato nello slot di un'unica frase, diventa una promessa seguita da quattro prove: la frase resta ferma, cambia solo chi sta nello slot. Il mirino a quattro angoli è la chiave del trucco: non partecipa alla rotazione, ma inchioda lo sguardo dello spettatore su quel riquadro di 92×92, così i quattro cambi si leggono come «lo stesso posto» e non come «quattro avatar che passano».
 
-## 动效核心
-- 位置量 `pos` 是三段 spring 的累加：`[0.24, 0.46, 0.68].forEach(s0 => pos +=
-  seg(t, s0, s0+0.14, k => E.spring(k, 0.25)))`——不是索引跳变，而是连续量，所以任意
-  时刻都能算出每个头像离槽位有多远
-- 距离驱动一切：`d = |k - pos|`，然后 `scale = max(0.5, 1-d*0.38)`、
-  `opacity = max(0, 1-d*0.62)`、`blur = min(3, d*2.4)`、`translateY = (k-pos)*76`——
-  四个属性同源于一个距离量，所以入框/出框的变化天然同步，不需要单独排时间
-- 队列是绝对定位在 `slot` 的 0×0 锚点上叠放的（`left:-29px, top:-29px` 自居中），
-  垂直位移全靠 `(k-pos)*STEP`；框外的头像照样在渲染，只是被 opacity 和 blur 藏掉
-- 入场是叠在轮换之上的另一层：`el.style.opacity = op * seg(t, 0.02+k*0.03, 0.12+k*0.03)`
-  ——四张按 0.03 错峰在开场 0.15 内建立队列，之后这一项恒为 1，轮换全权接管
-- 角色标签独立一套但共享 `pos`：`opacity = max(0, 1-|k-pos|*2.2)`，衰减斜率 2.2 比
-  头像的 0.62 陡得多——标签在 0.45 格距离外就完全消失，永远不会出现两个标签同屏
-- 对焦框呼吸：`breath = Σ sin(seg(t, s0, s0+0.1) * π)`，取 `min(1, breath)` 后乘 0.07
-  加到 scale 上；正弦包络让脉冲在切换动作的正中达峰，走完归零
+## Cuore del movimento
+- La quantità di posizione `pos` è la somma di tre spring: `[0.24, 0.46, 0.68].forEach(s0 => pos +=
+  seg(t, s0, s0+0.14, k => E.spring(k, 0.25)))`. Non è un salto di indice ma una grandezza continua, quindi in ogni istante si può calcolare quanto ogni avatar è lontano dallo slot
+- La distanza guida tutto: `d = |k - pos|`, poi `scale = max(0.5, 1-d*0.38)`,
+  `opacity = max(0, 1-d*0.62)`, `blur = min(3, d*2.4)`, `translateY = (k-pos)*76`.
+  Quattro proprietà nascono da un'unica distanza, quindi l'ingresso e l'uscita dal mirino sono sincronizzati per costruzione e non serve temporizzarli uno per uno
+- La coda è impilata con posizionamento assoluto su un'ancora 0×0 nello `slot` (`left:-29px, top:-29px`, auto-centrata);
+  lo spostamento verticale dipende solo da `(k-pos)*STEP`; gli avatar fuori dal mirino vengono comunque renderizzati, solo nascosti da opacity e blur
+- L'ingresso è un altro livello sovrapposto alla rotazione: `el.style.opacity = op * seg(t, 0.02+k*0.03, 0.12+k*0.03)`.
+  I quattro avatar sono sfalsati di 0.03 e costruiscono la coda nei primi 0.15 dell'apertura; dopo, questo termine vale sempre 1 e la rotazione prende il comando
+- L'etichetta del ruolo ha un proprio sistema ma condivide `pos`: `opacity = max(0, 1-|k-pos|*2.2)`; la pendenza di 2.2 è molto più ripida dello 0.62 degli avatar:
+  l'etichetta scompare del tutto oltre 0.45 di distanza, così non compaiono mai due etichette insieme sullo schermo
+- Il respiro del mirino: `breath = Σ sin(seg(t, s0, s0+0.1) * π)`, si prende `min(1, breath)`, lo si moltiplica per 0.07
+  e lo si somma allo scale; l'inviluppo sinusoidale porta l'impulso al picco esattamente a metà del cambio e lo azzera a fine corsa
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 切换点 | 0.24 / 0.46 / 0.68，间隔 0.22（≈34f / 1.14s） | 间隔就是"读得完一个角色"的时长；<0.12 观众来不及看标签，>0.3 节拍器感散掉 |
-| 切换行程 | 窗 0.14（≈22f），`E.spring(k, 0.25)` | 行程占间隔的 64% → 静置时间约 12f；阻尼 0.25 是明确一次回弹，调小会抖两下与相邻切换互相干扰 |
-| 步距 | STEP=76px（框 92px、头像 58px） | 步距必须大于头像直径否则相邻两张会咬边；76/92 意味着出框的头像仍露出一角，队列的存在被暗示 |
-| 缩放衰减 | `1 - d*0.38`，下限 0.5 | 一格距离缩到 0.62；斜率调大出框更决绝，但下限 0.5 会更早触顶，队列变成"两档尺寸" |
-| 透明度衰减 | `1 - d*0.62` | 1.6 格距离外完全消失 → 画面里始终有约 3 张可见；斜率降到 0.3 会看到整列四张都在，取景框的"锁定"语义被削弱 |
-| 模糊衰减 | `d*2.4`，上限 3px | 模糊是景深暗示，2.4 的斜率让邻位约 2.4px；>4px 邻位糊成色块，队列读不出是头像 |
-| 标签衰减 | `1 - d*2.2` | 斜率必须显著大于头像的 0.62——标签是文字，两句同时半透明叠着最难读 |
-| 框脉冲 | 窗 0.1，`sin(·π)` × 0.07 | 7% 是"咬合了一下"的量；>15% 框自己变成主角，抢过头像更换 |
+| Punti di cambio | 0.24 / 0.46 / 0.68, intervallo 0.22 (≈34f / 1.14s) | L'intervallo è il tempo per «leggere un ruolo»; sotto 0.12 lo spettatore non fa in tempo a vedere l'etichetta, sopra 0.3 l'effetto metronomo si disperde |
+| Corsa del cambio | finestra 0.14 (≈22f), `E.spring(k, 0.25)` | La corsa occupa il 64% dell'intervallo, quindi la pausa è di circa 12f; lo smorzamento 0.25 dà un solo rimbalzo netto, abbassandolo si tremola due volte e si interferisce con il cambio vicino |
+| Passo | STEP=76px (mirino 92px, avatar 58px) | Il passo deve superare il diametro dell'avatar, altrimenti due avatar vicini si mordono; 76/92 fa sì che l'avatar in uscita lasci vedere un angolo, suggerendo l'esistenza della coda |
+| Decadimento dello scale | `1 - d*0.38`, minimo 0.5 | A distanza 1 scende a 0.62; con pendenza maggiore l'uscita è più netta, ma il minimo 0.5 viene toccato prima e la coda diventa «a due taglie» |
+| Decadimento dell'opacità | `1 - d*0.62` | Sparisce del tutto oltre 1.6 di distanza, quindi a schermo restano sempre circa 3 avatar visibili; con pendenza 0.3 si vedrebbero tutti e quattro e il «blocco» del mirino perderebbe significato |
+| Decadimento del blur | `d*2.4`, massimo 3px | Il blur suggerisce profondità di campo: con pendenza 2.4 il vicino arriva a circa 2.4px; oltre 4px il vicino si riduce a una macchia e non si legge più come avatar |
+| Decadimento dell'etichetta | `1 - d*2.2` | La pendenza deve essere nettamente maggiore di 0.62 degli avatar: l'etichetta è testo, e due frasi semitrasparenti sovrapposte sono la cosa più difficile da leggere |
+| Impulso del mirino | finestra 0.1, `sin(·π)` × 0.07 | Il 7% è la quantità di «un piccolo scatto di aggancio»; oltre il 15% il mirino diventa protagonista e ruba la scena al cambio di avatar |
 
-## 已知坑
-- 四张头像对三次切换：`pos` 最终停在 3，正好是末位。加第五张必须加第四次切换（且
-  末次切换要在 0.86 之前结束才有静置时间），否则队列末尾永远进不了框
-- 切换点是硬编码数组，出现两处（`pos` 累加与 `breath` 累加）。改节拍必须同时改两处，
-  漏改一处会出现"框脉冲和头像换位错开"
-- 入场 stagger 与首次切换的间隔只有 0.09（入场末 0.15 → 切换 0.24）。加头像数会推后
-  入场结束点（`0.12+k*0.03`），5 张以上就要把首次切换往后挪
-- 头像是白色线性图标 + 中性灰阶受光渐变圆（灰度分层仅用于区分队列项），强调色只用在对焦框的
-  四个 SVG 角标上（及标签 chip 的一粒圆点）——落地换成真实头像后仍应保持这个分工，头像本身别抢色
-- 对焦框 SVG 的四条 path 与 92×92 viewBox 是写死的坐标（`M4,26 L4,4 L26,4` 等）。改
-  框尺寸要整套重标，只改容器宽高会让角标缩放失真
-- 句子 "Your ___ agent"（demo：video-shotcraft 的 agent 摄制组 Director / Editor / Animator / Sound）用 flex + gap:22px 居中，槽宽固定 92px 所以句干不会因
-  头像更换而重排——但换成中文句子时要确认槽两侧的字宽变化不会让槽偏离画面中心
+## Insidie note
+- Quattro avatar per tre cambi: `pos` si ferma a 3, esattamente l'ultima posizione. Per aggiungere un quinto avatar serve un quarto cambio (e l'ultimo deve finire prima di 0.86 per lasciare una pausa), altrimenti l'ultimo della coda non entra mai nel mirino
+- I punti di cambio sono un array scritto a mano che compare in due punti (la somma di `pos` e quella di `breath`). Per cambiare il ritmo vanno modificati entrambi; se ne dimentichi uno, l'impulso del mirino e il cambio di avatar risultano sfasati
+- L'intervallo tra lo stagger d'ingresso e il primo cambio è di soli 0.09 (fine ingresso 0.15 → cambio 0.24). Aumentare il numero di avatar sposta in avanti la fine dell'ingresso (`0.12+k*0.03`): da 5 avatar in su bisogna spostare in avanti il primo cambio
+- Gli avatar sono icone lineari bianche su dischi con gradiente illuminato in scala di grigi neutra (la gradazione di grigio serve solo a distinguere gli elementi della coda); il colore d'accento è usato solo sui quattro angoli SVG del mirino (e su un puntino del chip dell'etichetta). Quando si sostituiscono con avatar veri questa divisione va mantenuta: gli avatar non devono rubare colore
+- I quattro path SVG del mirino e il viewBox 92×92 hanno coordinate scritte a mano (`M4,26 L4,4 L26,4` ecc.). Per cambiare la dimensione del mirino bisogna rifare tutte le coordinate; cambiare solo larghezza e altezza del contenitore deforma gli angoli
+- La frase «Your ___ agent» (demo: la troupe di agent di video-shotcraft Director / Editor / Animator / Sound) è centrata con flex + gap:22px; la larghezza dello slot è fissa a 92px, quindi il testo non si riassesta quando cambia l'avatar. Con una frase in cinese, però, bisogna verificare che le variazioni di larghezza dei caratteri ai lati dello slot non spostino lo slot dal centro dell'inquadratura
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/avatar-bracket-carousel/
-（AvatarBracketCarousel.tsx）
+(AvatarBracketCarousel.tsx)

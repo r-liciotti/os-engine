@@ -1,53 +1,53 @@
 ---
 name: scanline-annotate-focus
-一句话: 一条扫描线自上而下匀速掠过已存在的页面，越过哪块区块的下缘，哪块就被四角取景框从外扩处弹簧收拢对准（一次过冲），随后贴出一枚逐字打出的机器标签，顶部状态行同步计数 00/06→06/06
-适用: "AI 正在读你的页面/品牌"的分析镜头；设计系统/品牌规范的拆解介绍；产品能力的自我说明段
-时长: 约5s（150f@30fps）
-能量: 中（机械冷静，节奏由扫描线匀速推动，标注是节拍点）
+in breve: una linea di scansione passa a velocità costante dall'alto verso il basso su una pagina già esistente, e non appena supera il bordo inferiore di un blocco, quel blocco viene raccolto dalla cornice di inquadratura a quattro angoli con una spring che parte dall'esterno (un overshoot), poi compare un'etichetta macchina scritta carattere per carattere, e la riga di stato in alto conta in sincrono da 00/06 a 06/06
+quando usarla: inquadratura di analisi «l'AI sta leggendo la tua pagina/il tuo brand»; presentazione dello smontaggio di un design system/linee guida di brand; segmento in cui il prodotto spiega le proprie capacità
+durata: circa 5s (150f@30fps)
+energia: media (meccanica e fredda, il ritmo è spinto dalla linea di scansione a velocità costante, le annotazioni sono i punti di battito)
 ---
 
-## 意图
-把"分析"这件抽象事做成可见的因果链：扫描线走到哪，那块就被框住、被
-命名。观众读的是"机器的视线"，所以扫描线必须匀速、标注必须严格滞后于
-扫描线过境——**先扫到再弹框**，顺序一旦错乱就变成了预先编排的动画。
+## Intento
+Rendere visibile come catena di causa ed effetto la cosa astratta dell'«analisi»: dove arriva la linea di scansione, quel blocco viene inquadrato e
+nominato. Lo spettatore legge lo «sguardo della macchina», perciò la linea di scansione deve essere a velocità costante e l'annotazione deve rigorosamente seguire
+il passaggio della linea — **prima si scansiona, poi scatta la cornice**; se l'ordine si confonde diventa un'animazione coreografata in anticipo.
 
-## 动效核心
-- 两套颜色严格分工：**品牌色**（demo 为赤陶 `#C4552D`）只在页面内容里，**机器色**（钴蓝 `#2B4FD8`）
-  只给扫描线 / 角标 / 标签 / 状态行——观众一眼分得清"页面本身"和"机器的视线"
-- 页面（demo 为 video-shotcraft 官网：镜刻标志 + 字标、H1、样片封面、CTA、色板）装在 1560×840 浏览器窗里（两层软阴影），状态行在窗外上方；全程 1.000→1.035 极缓推镜
-- 扫描线 6→80f **严格匀速**走窗内 y −20→860：3px 光芯 + 身后 140px 渐隐淡蓝洗色与 18px 点阵余晖；
-  窗框两侧各一枚随线滑动的三角游标，左侧读出当前 `Y 0412`
-- 触发帧由 bbox 反算：`ft = frameAtY(y + h)`（扫描线越过 bbox **下缘**那一帧），按下缘排序后钳制
-  最小间隔 4f；demo 实测 LOGO 19f · NAV 23f · H1 48f · CTA 68f · HERO 72f · PALETTE 77f
-- 取景框：四个 L 角（3.5px 圆头）从外扩 76px 处按 `spring(damping 15, stiffness 210)` 收拢到 bbox
-  （一次可见过冲，略收进 bbox 再回）；臂长 40→26px 晚 3f 收一档（跟随）；`ft+3→+6` 框内钴蓝对焦闪
-  （填充 0.075 + 2px 内描边）`+6→+18` 落
-- 标签 `ft+5` 出现：设计工具式钴蓝底白字小签（高 50、32px 等宽、类目 750 亮 / 细项 500 · 78% 白），
-  文字 ~2.2 字/帧逐字打出、签条宽度随字长出（右缘略领先）+ 白色块光标，8px→0 上浮
-- 状态行实时数已触发数 `SIGNALS 0n / 06` + 扫描进度条；最后一块触发后 8f 切 `BRAND READ`（转机器色），
-  之后 ~60f hold 是完整海报
+## Cuore del movimento
+- Due set di colori rigorosamente divisi nei compiti: il **colore di brand** (nella demo terracotta `#C4552D`) solo nel contenuto della pagina, il **colore macchina** (blu cobalto `#2B4FD8`)
+  solo per linea di scansione / angolari / etichette / riga di stato — lo spettatore distingue a colpo d'occhio «la pagina stessa» dallo «sguardo della macchina»
+- La pagina (nella demo il sito di video-shotcraft: marchio Jingke (incisione di inquadratura) + wordmark, H1, copertina del video di esempio, CTA, tavolozza) è montata in una finestra di browser 1560×840 (due strati di ombra morbida), la riga di stato sopra, fuori dalla finestra; per tutto il tempo un lentissimo push-in 1.000→1.035
+- La linea di scansione da 6 a 80f **rigorosamente a velocità costante** percorre y nella finestra −20→860: nucleo luminoso da 3px + dietro una pennellata azzurra sfumata di 140px e un bagliore residuo a punti di 18px;
+  ai due lati della cornice della finestra un indicatore triangolare per lato scorre con la linea, quello a sinistra legge la `Y 0412` corrente
+- Il fotogramma di innesco si ricava dal bbox: `ft = frameAtY(y + h)` (il fotogramma in cui la linea di scansione supera il **bordo inferiore** del bbox), ordinati per bordo inferiore e poi vincolati
+  a un intervallo minimo di 4f; misurati nella demo LOGO 19f · NAV 23f · H1 48f · CTA 68f · HERO 72f · PALETTE 77f
+- Cornice di inquadratura: quattro angoli a L (terminazioni arrotondate da 3.5px) dall'espansione esterna di 76px si raccolgono sul bbox con `spring(damping 15, stiffness 210)`
+  (un overshoot visibile, rientrano leggermente nel bbox e poi tornano); la lunghezza del braccio 40→26px si riduce di un livello con 3f di ritardo (segue); `ft+3→+6` lampo di messa a fuoco in blu cobalto dentro la cornice
+  (riempimento 0.075 + contorno interno da 2px) `+6→+18` si spegne
+- L'etichetta compare a `ft+5`: una piccola targhetta da strumento di design con fondo blu cobalto e testo bianco (alta 50, monospazio da 32px, categoria 750 in evidenza / dettaglio 500 · bianco al 78%),
+  il testo viene scritto carattere per carattere a ~2.2 caratteri/fotogramma, la larghezza della targhetta cresce con la lunghezza del testo (il bordo destro è leggermente avanti) + cursore a blocco bianco, sale da 8px→0
+- La riga di stato conta in tempo reale i segnali scattati `SIGNALS 0n / 06` + barra di avanzamento della scansione; 8f dopo l'ultimo blocco scattato passa a `BRAND READ` (cambia al colore macchina),
+  poi ~60f di hold sono il poster completo
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 扫描线 | 74f 匀速，窗内 y −20→860 | **零缓动**：加 ease 就读作"有人在拖进度条"；60f 以下标签来不及打完就扎堆 |
-| 触发换算 | ft = SCAN0 + (y+h−Y0)/(Y1−Y0)·(SCAN1−SCAN0) | 改扫描窗口只改 SCAN0/SCAN1/Y0/Y1 四个常量，触发自动跟随 |
-| 最小间隔 | prev + 4f | 同一行的 LOGO / NAV 会同帧弹；钳制后才逐个读得清 |
-| 取景框收拢 | 外扩 76px → 0，spring damping 15 | 按像素外扩而非按比例缩放：大小目标收拢量一致；外扩 <40px 看不出"对准"动作 |
-| 角标 | 臂长 40→26px、描边 3.5px | 臂长超过目标短边 1/3 就变成完整边框，丢掉"取景"语义 |
-| 对焦闪 | 填充峰值 0.075 | 超过 0.12 在亮底上成一块灰盒，读作"选中高亮"而非对焦确认 |
-| 标签 | ft+5 起、~2.2 字/帧、32px 等宽 | 滞后 5f 是"框稳了才命名"的因果；签条一次性画满宽再打字会露出空蓝条 |
-| 计数行 | 按 fired 实时统计，30px 等宽 | 写死时间轴的计数一改 bbox 就对不上；必须实时数 |
+| Linea di scansione | 74f a velocità costante, y nella finestra −20→860 | **easing zero**: con un ease si legge come «qualcuno trascina la barra di avanzamento»; sotto i 60f le etichette non fanno in tempo a essere scritte e si accalcano |
+| Conversione dell'innesco | ft = SCAN0 + (y+h−Y0)/(Y1−Y0)·(SCAN1−SCAN0) | per cambiare la finestra di scansione si cambiano solo le quattro costanti SCAN0/SCAN1/Y0/Y1, gli inneschi seguono automaticamente |
+| Intervallo minimo | prev + 4f | LOGO / NAV della stessa riga scattano nello stesso fotogramma; solo dopo il vincolo si leggono uno per uno |
+| Raccolta della cornice di inquadratura | espansione esterna 76px → 0, spring damping 15 | espansione esterna in pixel e non scalatura proporzionale: bersagli grandi e piccoli hanno la stessa quantità di raccolta; con un'espansione <40px non si vede l'azione di «mettere a fuoco» |
+| Angolari | lunghezza del braccio 40→26px, contorno 3.5px | se il braccio supera 1/3 del lato corto del bersaglio diventa una cornice intera e si perde il significato di «inquadratura» |
+| Lampo di messa a fuoco | picco del riempimento 0.075 | oltre 0.12 su fondo chiaro diventa una scatola grigia, si legge come «evidenziazione di selezione» e non come conferma di messa a fuoco |
+| Etichetta | parte da ft+5, ~2.2 caratteri/fotogramma, monospazio 32px | il ritardo di 5f è la causalità del «prima la cornice si stabilizza e poi si dà il nome»; disegnare la targhetta a larghezza piena in una volta e poi scrivere lascia vedere una barra blu vuota |
+| Riga del conteggio | conteggio in tempo reale in base a fired, monospazio 30px | un conteggio con linea temporale fissa, cambiando un bbox non torna più; deve contare in tempo reale |
 
-## 已知坑
-- **扫描线触发时刻与目标 bbox 强绑定**：换页面内容后 targets 的 `x/y/w/h` 要重测，
-  bbox 是手动量的（不是自动量元素），留边约 12–16px
-- 标签放置四选一（`right / above / below / belowRight`），宽度按等宽字数估算 `CHAR_W = 0.6em`；
-  词变长先查会不会压到相邻模块或顶出窗外——H1 这类宽目标标签放上方，右上角目标的标签右对齐放下方
-- 亮场页面上扫描线和角标要用深而饱和的机器色；浅色辉光线在亮底上几乎不可见
-- 与 `scanline-assemble-flyin` 分工：那张是"扫到即装配"（页面从空到有），
-  本卡是"扫到即标注"（页面已存在，只做分析）
+## Insidie note
+- **Il momento di innesco della linea di scansione è strettamente legato al bbox del bersaglio**: cambiando il contenuto della pagina, `x/y/w/h` di targets vanno rimisurati,
+  il bbox è misurato a mano (non misura automaticamente gli elementi), con un margine di circa 12–16px
+- Posizionamento dell'etichetta a scelta tra quattro (`right / above / below / belowRight`), la larghezza si stima dal numero di caratteri monospazio `CHAR_W = 0.6em`;
+  se le parole si allungano controlla prima che non schiaccino i moduli adiacenti o non escano dalla finestra — l'etichetta di un bersaglio largo come H1 va sopra, l'etichetta di un bersaglio in alto a destra va allineata a destra e messa sotto
+- Su una pagina chiara la linea di scansione e gli angolari devono usare un colore macchina scuro e saturo; una linea con bagliore chiaro su fondo chiaro è quasi invisibile
+- Divisione dei compiti con `scanline-assemble-flyin`: quella è «scansiona e assembla subito» (la pagina passa da vuota a piena),
+  questa scheda è «scansiona e annota subito» (la pagina esiste già, si fa solo l'analisi)
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/scanline-annotate-focus/
-（ScanlineAnnotateFocus.tsx）
+(ScanlineAnnotateFocus.tsx)

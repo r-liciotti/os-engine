@@ -1,51 +1,51 @@
 ---
 name: neon-frame-orbit-drop
-一句话: 霓虹框先行描框后，镜头绕页面左→右弧线旋转，页面全部组件/文字**同帧**从空中往下贴合（同形软影同步收敛）——整体登场式的框内安放
-适用: 单页 UI 的一次性隆重登场（与巡礼/逐区亮相相对）；暗场霓虹调性段落的主视觉揭幕；neon-frame-forerun 的姊妹镜
-时长: 描框 ~0.5s + 旋转&同时贴落 ~2.5s + 落定 ~1s；全段 ~4.7s（140f，旋转到 128f 收住后留落定）
-能量: 中高（一次性的大动作，落定即静）
-标签: effects、camera
+in breve: Dopo che la cornice neon ha tracciato il bordo per prima, la camera ruota ad arco attorno alla pagina da sinistra a destra, e tutti i componenti/testi della pagina si posano dall'alto **nello stesso fotogramma** (le ombre morbide della stessa forma convergono in sincronia) — collocazione nella cornice a ingresso unico d'insieme
+quando usarla: un'unica grande entrata di una singola pagina UI (in opposizione a giro d'orizzonte/apparizione area per area); svelamento della visuale principale di sezioni neon su fondo scuro; scheda gemella di neon-frame-forerun
+durata: tracciamento della cornice ~0.5s + rotazione e posa simultanea ~2.5s + assestamento ~1s; intero tratto ~4.7s (140f, la rotazione si conclude a 128f e poi resta l'assestamento)
+energia: medio-alta (un grande movimento unico, una volta assestato tutto è fermo)
+tag: effects, camera
 ---
 
-## 意图
-neon-frame-forerun 的孪生变体：同样框先行、内容后落，但镜头
-不是固定的——从页面左侧视角连续弧线旋转到右侧视角，旋转进行
-的同时全部组件从空中贴落。命门是**同时贴合**：所有组件和文字
-同帧起落、同帧贴合、软影同步消失——这是"整体登场"的语法
-（判例：错峰版被裁"应该是所有组件和文字同时从空中往下贴合"）。
-错峰贴落属于巡礼镜（graze-face-tour），一页一次性亮相
-必须齐落，节奏语义不能混用。
+## Intento
+Variante gemella di neon-frame-forerun: anche qui prima la cornice e poi il contenuto che si posa, ma la camera
+non è fissa — dal punto di vista sinistro della pagina ruota con un arco continuo fino al punto di vista destro, e mentre la rotazione procede
+tutti i componenti si posano dall'aria. Il punto critico è la **posa simultanea**: tutti i componenti e i testi
+partono nello stesso fotogramma, aderiscono nello stesso fotogramma, le ombre morbide scompaiono in sincronia — questa è la grammatica dell'«ingresso d'insieme»
+(caso di riferimento: la versione con stagger è stata bocciata con «dovrebbe essere che tutti i componenti e i testi si posano insieme dall'aria»).
+La posa con stagger appartiene all'inquadratura del giro d'orizzonte (graze-face-tour); per l'apparizione unica di una pagina
+bisogna cadere tutti insieme, i significati ritmici non vanno mischiati.
 
-## 动效核心
-- 霓虹描框：渐变霓虹框 ~14f 奔画成型（同 neon-frame-forerun）
-- 视角弧线：rotateY +38° → -26° 连续弧线（透视原点 30%→64% 随动
-  近似相机环绕），贯穿全片
-- 同时贴落：全部元素统一 LAND 时刻（归一化 ~0.52）——同帧离地
-  悬空、同帧空中下降、同帧贴合；FloatWrap 同形软影（blur/offset/
-  opacity 随高度）全体同步收敛
-- 背景霓虹管框群衬场，主面板落定后让位
+## Cuore del movimento
+- Tracciamento della cornice neon: cornice neon sfumata che si traccia di corsa in ~14f (come in neon-frame-forerun)
+- Arco del punto di vista: rotateY +38° → -26° con un arco continuo (origine della prospettiva 30%→64% che segue,
+  approssimazione di una camera in orbita), per tutta la durata del video
+- Posa simultanea: tutti gli elementi hanno un unico istante LAND (normalizzato ~0.52) — stesso fotogramma per staccarsi
+  e sospendersi, stesso fotogramma per scendere in aria, stesso fotogramma per aderire; le ombre morbide FloatWrap della stessa forma (blur/offset/
+  opacity in funzione dell'altezza) convergono tutte in sincronia
+- Il gruppo di cornici con tubi neon di sfondo fa da scenario e cede il posto quando il pannello principale si è assestato
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 贴落同时性 | 全元素同帧起落（零错峰） | **命门**；任何错峰都会读成巡礼语法（判例裁决原话见上） |
-| 视角弧线 | rotateY +38°→-26°、透视原点随动 | 弧度小读作抖动；只转不落=空转 |
-| 旋转×贴落耦合 | 贴落窗口居中于旋转行程 | 旋转完才落=两段戏；落完还在转=收不了尾 |
-| 悬浮高度/软影 | 同 graze-face-tour（100–180px、影随高度） | 影不可感=没做（累计判例） |
-| 描框 | ~14f 奔画 | 同 neon-frame-forerun |
+| Simultaneità della posa | tutti gli elementi partono e cadono nello stesso fotogramma (stagger zero) | **Il punto critico**; qualsiasi stagger si legge come grammatica del giro d'orizzonte (la sentenza del caso di riferimento è citata sopra) |
+| Arco del punto di vista | rotateY +38°→-26°, origine della prospettiva che segue | Un arco piccolo si legge come tremolio; solo ruotare senza posare = girare a vuoto |
+| Accoppiamento rotazione × posa | la finestra di posa è centrata sulla corsa della rotazione | Posare dopo che la rotazione è finita = due scene; posare e continuare a ruotare = non si riesce a chiudere |
+| Altezza di sospensione/ombra morbida | come in graze-face-tour (100–180px, ombra che converge con l'altezza) | Ombra non percepibile = non fatta (casi di riferimento accumulati) |
+| Tracciamento della cornice | ~14f di corsa | Come in neon-frame-forerun |
 
-## 已知坑
-- 参数经占位素材两轮调校通过，非实战定稿，首次实战须以真实素材回验
-- **贴落节奏语义判例**（本卡与 graze-face-tour 互为反例）：
-  巡礼镜=错开起点+重叠并行下落；整体登场镜=全体同帧。选错语法
-  两边都会被裁
-- 与 neon-frame-forerun 分工：那张镜头固定、错峰贴落+页面点亮
-  三层咬合；本卡镜头旋转+同帧齐落。同段落二选一，别连用（同框
-  语言重复）
-- 弧线旋转是透视原点近似而非真实 3D 相机环绕，极端角度下框辉光
-  形变略平——实战若需大角度环绕考虑真 3D 场景
+## Insidie note
+- I parametri sono stati approvati dopo due giri di taratura su materiale segnaposto, non sono una versione definitiva di produzione, al primo uso reale vanno riverificati con il materiale vero
+- **Caso di riferimento sulla semantica del ritmo di posa** (questa scheda e graze-face-tour sono l'una il controesempio dell'altra):
+  giro d'orizzonte = partenze sfalsate + cadute sovrapposte in parallelo; ingresso d'insieme = tutti nello stesso fotogramma. Sbagliando grammatica
+  si viene bocciati da entrambe le parti
+- Divisione dei compiti con neon-frame-forerun: quella ha la camera fissa, con posa a stagger + accensione della pagina in
+  tre livelli incastrati; questa scheda ha la camera che ruota + caduta tutti insieme. Nello stesso tratto se ne sceglie una, non usarle di seguito (si ripeterebbe
+  il linguaggio della stessa cornice)
+- La rotazione ad arco è un'approssimazione con l'origine della prospettiva e non una vera orbita di camera 3D; ad angoli estremi la deformazione
+  del bagliore della cornice è un po' piatta — se nell'uso reale serve un'orbita ad ampio angolo, considerare una vera scena 3D
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/neon-frame-orbit-drop/
-（NeonFrameForerunOrbit.tsx）
-原片出处：无对应原段
+(NeonFrameForerunOrbit.tsx)
+Video originale: nessun segmento originale corrispondente

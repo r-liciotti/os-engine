@@ -1,25 +1,25 @@
-// cursor-cast-ensemble —— figma 0:05 (cursor-badge-cast) + miro 全片 cursor-ensemble-ambience
-// 五枚具名彩色光标错峰飞入一块白板画布，落位后持续漂移当"团队在场"的氛围层；其中一枚（Rita）
-// 停在中央简报卡上打字补完标题（cameo），最后全员聚拢到卡片四周围观。
+// cursor-cast-ensemble — figma 0:05 (cursor-badge-cast) + miro intero video cursor-ensemble-ambience
+// Cinque cursori colorati con nome entrano con stagger in volo su una tela-lavagna e, una volta in posizione, continuano a derivare facendo da livello d'atmosfera «il team è presente»; uno di essi (Rita)
+// si ferma sulla scheda di brief centrale e digita per completare il titolo (cameo), infine tutti si radunano intorno alla scheda a guardare.
 //
-// 第二轮重设计（瓷白 · 无限画布的"开工会"）：
-// - look = porcelain（冷白 + 钴蓝）。画面是 video-shotcraft 的一块分镜白板：左上标志 + 板名、右上在线头像组、
-//   底部浮动工具条，点阵画布上 6 张便签（34px 正文，读得清）+ 中央一张大简报卡。不再是灰阶道具。
-// - 身份编码贯穿全画面：五人五色（Ines 钴蓝 / Kofi 翠绿 / Mei 橘 / Tomás 紫 / Rita 洋红），
-//   便签底色是作者色的淡彩、角落有作者色圆点；右上头像组随每个人入场同帧弹出——"人到了"三处同时成立。
-// - Rita 的光标挂在打字光标上（行内锚点）：标题 "Ship a launch film by Friday." 88px 逐字出现，
-//   她的箭头始终跟着插入点走、换行也跟着换；打完后卡片状态 Draft → Ready。
-// - 空间：画布 / 便签 / 简报卡 / 光标四层，全程极缓推镜（1 → 1.045，焦点在卡片），远层便签视差更小、
-//   轻微虚化降对比，近层清晰；光标投影 + 名牌带色辉光。
+// Secondo giro di redesign (bianco porcellana · la «riunione di avvio» su una tela infinita):
+// - look = porcelain (bianco freddo + blu cobalto). L'immagine è una lavagna storyboard di video-shotcraft: in alto a sinistra logo + nome della lavagna, in alto a destra il gruppo di avatar online,
+//   in basso una barra degli strumenti fluttuante, sulla tela a griglia di punti 6 post-it (testo a 34px, ben leggibile) + al centro una grande scheda di brief. Non più oggetti di scena in scala di grigi.
+// - La codifica dell'identità attraversa tutta l'immagine: cinque persone, cinque colori (Ines blu cobalto / Kofi verde smeraldo / Mei arancio / Tomás viola / Rita magenta),
+//   il fondo dei post-it è una tinta chiara del colore dell'autore, con un puntino del colore dell'autore nell'angolo; il gruppo di avatar in alto a destra compare nello stesso fotogramma dell'ingresso di ciascuno — «la persona è arrivata» si afferma in tre punti insieme.
+// - Il cursore di Rita è agganciato al cursore di digitazione (ancora in riga): il titolo "Ship a launch film by Friday." a 88px compare carattere per carattere,
+//   la sua freccia segue sempre il punto di inserimento, e va a capo insieme; a fine digitazione lo stato della scheda passa da Draft a Ready.
+// - Spazio: quattro livelli (tela / post-it / scheda di brief / cursori), per tutta la durata una spinta di camera lentissima (1 → 1.045, fuoco sulla scheda), i post-it dei livelli lontani hanno parallasse minore,
+//   leggermente sfocati con contrasto ridotto, i livelli vicini sono nitidi; ombra del cursore + alone colorato del cartellino.
 //
-// 时间表（30fps，共 156f）：
-//   0–4      画布、便签、空简报卡已在（开场即有画面），推镜开始
-//   2–30     四枚光标从四边错峰 spring 飞入（stagger 先密后疏），名牌晚 10f 随减速淡入上浮；头像组同帧弹出
-//   20–46    Rita 从顶部飞入，落到标题起点
-//   48–104   打字：28 字 + 人手节奏抖动（1.6–2.4f/字），Rita 手稳（不漂移），箭头跟插入点
-//   104–112  卡片状态 Draft → Ready（绿点）
-//   98–126   其余四人 smooth 聚拢到卡片四周（漂移保留 25%，不归零），不压标题
-//   126–156  hold：漂移继续、推镜继续（画面活着，但不抢）
+// Tabella dei tempi (30fps, in tutto 156f):
+//   0–4      tela, post-it e scheda di brief vuota sono già presenti (l'apertura ha subito un'immagine), inizia la spinta di camera
+//   2–30     quattro cursori entrano con spring in stagger dai quattro lati (stagger prima fitto poi rado), il cartellino compare 10f dopo con dissolvenza e salita in decelerazione; il gruppo di avatar compare nello stesso fotogramma
+//   20–46    Rita entra dall'alto e atterra sul punto di inizio del titolo
+//   48–104   digitazione: 28 caratteri + jitter da ritmo umano (1.6–2.4f/carattere), Rita ha la mano ferma (non deriva), la freccia segue il punto di inserimento
+//   104–112  lo stato della scheda passa da Draft a Ready (puntino verde)
+//   98–126   gli altri quattro si radunano con smooth intorno alla scheda (la deriva resta al 25%, non va a zero), senza coprire il titolo
+//   126–156  hold: la deriva continua, la spinta di camera continua (l'immagine è viva, ma non ruba la scena)
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, ramp, mix } from '../../_fixtures/Polish';
@@ -44,7 +44,7 @@ type Actor = {
   delay: number; phase: number;
 };
 
-// 名牌颜色 = 身份编码：五人五色，便签 / 头像 / 光标三处一致
+// Colore del cartellino = codifica dell'identità: cinque persone, cinque colori, coerenti in tre punti (post-it / avatar / cursore)
 const ACTORS: Actor[] = [
   { name: 'Ines', initial: 'I', color: '#2f5bff', tint: '#e3eaff', from: [-160, 260], home: [330, 470], gather: [318, 372], delay: 2, phase: 0.0 },
   { name: 'Kofi', initial: 'K', color: '#0e9f6e', tint: '#dcf4e8', from: [2080, 220], home: [1600, 470], gather: [1512, 330], delay: 7, phase: 1.7 },
@@ -54,15 +54,15 @@ const ACTORS: Actor[] = [
 ];
 const RITA = 4;
 
-// 简报卡（画布坐标）
+// scheda di brief (coordinate della tela)
 const CARD = { x: 432, y: 318, w: 1056, h: 432, pad: 56 };
-const TITLE = 'Ship a launch film by Friday.'; // 与原句同为 29 字 / 5 个空格：打字节奏与收尾帧不变
+const TITLE = 'Ship a launch film by Friday.'; // Come la frase originale: 29 caratteri / 5 spazi: il ritmo di digitazione e il fotogramma di chiusura non cambiano
 const TITLE_FS = 88;
-const TITLE_TOP = CARD.y + CARD.pad + 66; // 眉题行之下
+const TITLE_TOP = CARD.y + CARD.pad + 66; // sotto la riga del sopratitolo
 const TYPE0 = 48;
 const READY = 106;
 
-// 人手打字节奏：每字 1.6–2.4f（确定性抖动），空格后略停
+// ritmo di digitazione umano: 1.6–2.4f per carattere (jitter deterministico), dopo lo spazio una breve pausa
 const TYPE_AT: number[] = (() => {
   const r = mulberry32(41);
   const at: number[] = [];
@@ -75,9 +75,9 @@ const TYPE_AT: number[] = (() => {
 })();
 const TYPE_END = TYPE_AT[TYPE_AT.length - 1];
 
-// 便签：作者 = ACTORS 下标；depth 0 近 / 1 远（远层小一点、虚一点、视差小）
+// post-it: autore = indice in ACTORS; depth 0 vicino / 1 lontano (il livello lontano è un po' più piccolo, più sfocato, con meno parallasse)
 const NOTES = [
-  // 便签 = 这支片子的分镜与制作待办（video-shotcraft 的世界）
+  // post-it = storyboard e to-do di produzione di questo video (il mondo di video-shotcraft)
   { x: 96, y: 156, rot: -3.2, owner: 0, depth: 1, title: 'Open on a crash zoom', meta: '4 votes' },
   { x: 1540, y: 150, rot: 2.6, owner: 1, depth: 1, title: 'Logo sting outro', meta: 'In review' },
   { x: 60, y: 560, rot: 2.2, owner: 2, depth: 0, title: 'Beat map at 120 BPM', meta: '2 comments' },
@@ -87,7 +87,7 @@ const NOTES = [
 ];
 
 const ARROW = 'M0.5 0.5 L0.5 17.2 L4.7 13.4 L7.3 19.5 L10 18.3 L7.4 12.3 L13 12.3 Z';
-const CK = 4.2; // 光标每单位像素（≈84px 高）
+const CK = 4.2; // pixel per unità del cursore (≈84px di altezza)
 
 const Cursor: React.FC<{ a: Actor; badge: number; style?: React.CSSProperties }> = ({ a, badge, style }) => (
   <div style={{ position: 'absolute', ...style }}>
@@ -110,16 +110,16 @@ const Cursor: React.FC<{ a: Actor; badge: number; style?: React.CSSProperties }>
 export const CursorCastEnsemble: React.FC = () => {
   const f = useCurrentFrame();
 
-  // 推镜：全程极缓，焦点在卡片中心偏上
+  // spinta di camera: lentissima per tutta la durata, fuoco al centro della scheda leggermente verso l'alto
   const cam = mix(1, 1.045, ramp(f, 0, 156, EASE.swift));
   const camFar = mix(1, 1.02, ramp(f, 0, 156, EASE.swift));
 
   const gatherT = ramp(f, 98, 28, EASE.smooth);
   const typed = TYPE_AT.filter((t) => f >= t).length;
   const ready = ramp(f, READY, 8, EASE.out);
-  const typingHold = clamp01((f - 40) / 8); // Rita 手稳
+  const typingHold = clamp01((f - 40) / 8); // Rita ha la mano ferma
 
-  // 光标位置（画布坐标）
+  // posizione del cursore (coordinate della tela)
   const posOf = (i: number): [number, number] => {
     const a = ACTORS[i];
     const s = springAt(f, a.delay, { damping: 15, stiffness: 80, mass: 0.9 });
@@ -135,13 +135,13 @@ export const CursorCastEnsemble: React.FC = () => {
     return [x, y];
   };
 
-  // Rita：飞入段的偏移（相对插入点锚点），落定后锚在插入点
+  // Rita: scostamento nel tratto di volo (rispetto all'ancora del punto di inserimento), dopo l'assestamento è ancorata al punto di inserimento
   const rita = ACTORS[RITA];
   const rs = springAt(f, rita.delay, { damping: 16, stiffness: 70, mass: 1 });
   const anchor0: [number, number] = [CARD.x + CARD.pad, TITLE_TOP];
   const rDrift = 1 - typingHold * (f < TYPE_END + 6 ? 1 : 1 - clamp01((f - TYPE_END - 6) / 14) * 0.75);
   const ritaOff: [number, number] = [
-    // 落定偏移 (12, -8)：箭头尖停在插入点右上，身体和名牌落在"还没打出来"的空位里，不压已打的字
+    // scostamento di assestamento (12, -8): la punta della freccia si ferma in alto a destra del punto di inserimento, corpo e cartellino cadono nello spazio «non ancora digitato» senza coprire il testo già scritto
     (rita.from[0] - anchor0[0]) * (1 - rs) + 12 + Math.sin(f * 0.06 + 1) * 18 * rDrift,
     (rita.from[1] - anchor0[1]) * (1 - rs) - 8 + Math.cos(f * 0.05) * 14 * rDrift,
   ];
@@ -152,7 +152,7 @@ export const CursorCastEnsemble: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: L.bg[1], overflow: 'hidden' }}>
       <Stage look={L} keyLight={{ x: 0.5, y: 0.36 }} fill={{ x: 0.9, y: 0.95 }} vignette={0.2}>
-        {/* 点阵画布（远层，视差最小） */}
+        {/* tela a griglia di punti (livello lontano, parallasse minima) */}
         <div style={{
           position: 'absolute', inset: -60, transform: `scale(${camFar})`, transformOrigin: '50% 50%',
           backgroundImage: `radial-gradient(${alpha(L.ink, 0.13)} 1.6px, transparent 1.9px)`, backgroundSize: '40px 40px',
@@ -161,7 +161,7 @@ export const CursorCastEnsemble: React.FC = () => {
         }} />
       </Stage>
 
-      {/* 画布层（便签 + 简报卡 + 光标）随推镜缩放 */}
+      {/* livello della tela (post-it + scheda di brief + cursori) scalato con la spinta di camera */}
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: '50% 48%' }}>
         {NOTES.map((n, i) => {
           const o = ACTORS[n.owner];
@@ -184,7 +184,7 @@ export const CursorCastEnsemble: React.FC = () => {
           );
         })}
 
-        {/* 中央简报卡：Rita 打字的舞台 */}
+        {/* scheda di brief centrale: il palcoscenico della digitazione di Rita */}
         <div style={{
           position: 'absolute', left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: 28,
           background: 'linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%)', border: `1px solid ${L.line}`,
@@ -195,7 +195,7 @@ export const CursorCastEnsemble: React.FC = () => {
             <span style={{ ...type(TYPE.label + 2, 700, { caps: true }), letterSpacing: '0.16em', color: L.ink3 }}>Project brief</span>
             <span style={{ width: 5, height: 5, borderRadius: 3, background: L.ink3 }} />
             <span style={{ ...type(28, 520), color: L.ink2 }}>Due Thu, Oct 16</span>
-            {/* 状态：Draft → Ready */}
+            {/* stato: Draft → Ready */}
             <span style={{
               marginLeft: 'auto', position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 10, height: 44, padding: '0 18px',
               borderRadius: 22, background: ready > 0.5 ? alpha('#0e9f6e', 0.1) : L.surface2,
@@ -206,7 +206,7 @@ export const CursorCastEnsemble: React.FC = () => {
               <span style={{ ...type(26, 650), color: ready > 0.5 ? '#0b7a55' : L.ink2 }}>{ready > 0.5 ? 'Ready' : 'Draft'}</span>
             </span>
           </div>
-          {/* 标题：逐字 + Rita 的插入点（行内锚点，箭头挂在上面） */}
+          {/* titolo: carattere per carattere + punto di inserimento di Rita (ancora in riga, la freccia vi è appesa) */}
           <div style={{ marginTop: 26, ...type(TITLE_FS, 760), color: L.ink, lineHeight: 1.04, minHeight: TITLE_FS * 2.1 }}>
             {TITLE.slice(0, typed)}
             <span style={{ position: 'relative', display: 'inline-block', width: 0, height: TITLE_FS * 0.8, verticalAlign: '-0.06em' }}>
@@ -217,7 +217,7 @@ export const CursorCastEnsemble: React.FC = () => {
               <Cursor a={rita} badge={ramp(f, rita.delay + 12, 12, EASE.out)} style={{ left: ritaOff[0], top: ritaOff[1], zIndex: 5 }} />
             </span>
           </div>
-          {/* 卡片底部：负责人 + 进度（辅助信息，32px 档） */}
+          {/* parte bassa della scheda: responsabile + avanzamento (informazioni ausiliarie, fascia da 32px) */}
           <div style={{ position: 'absolute', left: CARD.pad, right: CARD.pad, bottom: CARD.pad - 6, display: 'flex', alignItems: 'center', gap: 28 }}>
             <span style={{ display: 'flex' }}>
               {[4, 0, 1].map((k, j) => (
@@ -235,14 +235,14 @@ export const CursorCastEnsemble: React.FC = () => {
           </div>
         </div>
 
-        {/* 其余四枚光标 */}
+        {/* gli altri quattro cursori */}
         {ACTORS.slice(0, 4).map((a, i) => {
           const [x, y] = posOf(i);
           return <Cursor key={a.name} a={a} badge={ramp(f, a.delay + 10, 12, EASE.out)} style={{ left: x, top: y, zIndex: 10 }} />;
         })}
       </div>
 
-      {/* 界面 chrome（不随推镜）：左上板名、右上在线头像组、底部工具条 */}
+      {/* chrome dell'interfaccia (non segue la spinta di camera): nome della lavagna in alto a sinistra, gruppo di avatar online in alto a destra, barra degli strumenti in basso */}
       <div style={{ position: 'absolute', left: 64, top: 48, display: 'flex', alignItems: 'center', gap: 18 }}>
         <span style={{ width: 48, height: 48, borderRadius: 14, background: L.ink, display: 'grid', placeItems: 'center' }}>
           <ShotcraftMark size={34} tone="dark" />
@@ -255,7 +255,7 @@ export const CursorCastEnsemble: React.FC = () => {
           {ACTORS.map((a, i) => {
             const p = avatarPop(i);
             return (
-              // 槽宽随弹出长出来：头像组从右往左"挤进"新来的人，不留空位
+              // la larghezza dello slot cresce con la comparsa: il gruppo di avatar «si stringe» da destra verso sinistra per fare posto al nuovo arrivato, senza lasciare spazi vuoti
               <span key={a.name} style={{ position: 'relative', width: (i ? 42 : 56) * clamp01(p), height: 56 }}>
                 <span style={{
                   position: 'absolute', right: 0, top: 0, width: 56, height: 56, borderRadius: 28, background: a.color, border: '3px solid #fff',

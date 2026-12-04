@@ -1,49 +1,49 @@
 ---
 name: mosaic-reframe
-一句话: 12 张瓦片在规则网格、feature mosaic、对角瀑布串三种排版间连续变形，位置宽高各自插值、逐片微错峰，段间留 hold
-适用: "同一批内容多种看法"的陈列转场：作品集/模板库/相册产品的布局能力展示
-时长: 约 7.1s（214f@30fps；浮现 0–22f · hold A · A→B 56–92f · hold B · B→C 132–176f · hold C 至 214f）
-能量: 中（连续流动的重排，无爆点，气质从容）
+in breve: 12 tessere si trasformano in modo continuo tra tre impaginazioni — griglia regolare, feature mosaic, cascata diagonale a catena —, con posizione, larghezza e altezza interpolate ciascuna per conto proprio, un lieve sfalsamento pezzo per pezzo, e un hold tra un segmento e l'altro
+quando usarla: transizione di esposizione di «lo stesso insieme di contenuti visto in più modi»: dimostrazione delle capacità di layout di prodotti tipo portfolio/libreria di template/album fotografici
+durata: circa 7.1s (214f@30fps; comparsa 0–22f · hold A · A→B 56–92f · hold B · B→C 132–176f · hold C fino a 214f)
+energia: media (riordino a flusso continuo, senza punti di esplosione, atmosfera pacata)
 ---
 
-## 意图
-让观众看见"布局本身在思考"：同样 12 张内容，从整齐档案态（网格）变成有主次的策展态（feature mosaic），再变成有态度的动态态（对角瀑布）。## 动效核心
-- 三套布局按 1920×1080 原生像素硬编码为坐标表（内容区 x 96–1824、y 212–984）：A=4×3 规则网格（间距 24）；
-  B=6×4 单元格 mosaic（首片占 3×2 大位，间距 16）；C=竖幅相纸 300×372 沿 (850,214)→(1724,930) 对角摊开，
-  `rot = −15° + i·3°` 递增旋转
-- 每片对中心 x/y、w/h、rot **独立插值**，不走 transform 整体缩放——宽高真实变化，圆角阴影不变形；
-  位置先到：w/h 晚 2f、旋转晚 4f 收敛，B→C 的旋转带一次轻过冲（bezier 0.45,0,0.3,1.22）
-- 换位曲线 bezier(0.75,0,0.15,1)（慢起 → 急走 → 长尾软落），A→B 每片 26f、B→C 每片 30f；
-  途中按段进度 sin 包络抬起（放大 3.5% + 阴影变大变虚），落位贴回
-- 因果驱动：右上角分段控件 Grid / Mosaic / Cascade 的强调色胶囊先滑到下一档（snappy 12f，途中横向拉长），
-  瓦片晚 4f 才开始重排（父先动、子跟随）
-- 错峰：A→B 按序号先密后疏扫过（10f 跨度）；B→C 像发牌一样等间隔依次摊开（14f 跨度），
-  B→C 起叠放次序切换为"后发的压上面"（B 态无重叠，切换不可见）
-- 三态三种语气：B 态主图压衬线大字图注（Featured shot / Golden Hour / Shot 01 · Crash zoom · 4.5 s 逐词升起）；
-  C 态瓦片长出 14px 相纸白边，左下留白处升起衬线大标题 + 副行，尾帧是完整海报
-  （demo 是 video-shotcraft 的 12 镜分镜板：页眉标志 + 字标 + Storyboard，收尾「Every shot, in sequence.」+ 品牌 tagline）
-- 开场：12 张照片沿对角线错峰升起（16f snappy），全程相机极缓推近 1→1.025
+## Intento
+Far vedere allo spettatore «il layout stesso che pensa»: gli stessi 12 contenuti, da uno stato ordinato d'archivio (griglia) diventano uno stato curato con gerarchia (feature mosaic) e poi uno stato dinamico con carattere (cascata diagonale).## Cuore del movimento
+- Le tre impaginazioni sono codificate in dura come tabelle di coordinate in pixel nativi 1920×1080 (area dei contenuti x 96–1824, y 212–984): A=griglia regolare 4×3 (spaziatura 24);
+  B=mosaic con celle 6×4 (la prima tessera occupa un grande posto 3×2, spaziatura 16); C=carta fotografica verticale 300×372 distesa lungo la diagonale (850,214)→(1724,930),
+  `rot = −15° + i·3°` con rotazione crescente
+- Per ogni tessera centro x/y, w/h e rot sono **interpolati indipendentemente**, senza usare lo scale complessivo di transform — larghezza e altezza cambiano davvero, gli angoli arrotondati e le ombre non si deformano;
+  la posizione arriva per prima: w/h convergono con 2f di ritardo, la rotazione con 4f, e la rotazione di B→C ha un leggero overshoot (bezier 0.45,0,0.3,1.22)
+- Curva di spostamento bezier(0.75,0,0.15,1) (partenza lenta → corsa rapida → lungo atterraggio morbido), 26f per tessera in A→B e 30f per tessera in B→C;
+  durante il tragitto, con un inviluppo sin sul progresso del segmento, la tessera si solleva (ingrandimento del 3.5% + ombra più grande e più sfumata), e all'arrivo si riappoggia
+- Guidato dalla causalità: la capsula di colore d'accento del controllo segmentato Grid / Mosaic / Cascade in alto a destra scivola per prima sulla posizione successiva (snappy 12f, allungandosi in orizzontale lungo il tragitto),
+  e le tessere iniziano a riordinarsi solo 4f dopo (prima si muove il genitore, il figlio segue)
+- Sfalsamento: in A→B si spazza prima fitto e poi rado in base al numero d'ordine (arco di 10f); B→C si distende a intervalli uguali uno dopo l'altro come una distribuzione di carte (arco di 14f),
+  da B→C l'ordine di sovrapposizione passa a «quello distribuito dopo sta sopra» (lo stato B non ha sovrapposizioni, il cambio non si vede)
+- Tre stati, tre toni: nello stato B l'immagine principale è sovrastata da una grande didascalia serif (Featured shot / Golden Hour / Shot 01 · Crash zoom · 4.5 s, che sale parola per parola);
+  nello stato C le tessere sviluppano un bordo bianco da carta fotografica di 14px, e nello spazio vuoto in basso a sinistra sale un grande titolo serif + riga secondaria, con l'ultimo fotogramma che è un poster completo
+  (la demo è lo storyboard a 12 inquadrature di video-shotcraft: logo in intestazione + marchio + Storyboard, e in chiusura «Every shot, in sequence.» + tagline del brand)
+- Apertura: 12 foto salgono sfalsate lungo la diagonale (snappy 16f), e per tutta la durata la camera si avvicina lentissimo da 1 a 1.025
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 段时长 / hold | A→B 26f、B→C 30f；hold A 30f、B 36f、C 34f | hold 是读版面的呼吸位，压到 <20f 三段糊成一段 |
-| 控件→瓦片滞后 | 4f | 0 = 读不出因果；>8f 像控件失灵 |
-| 错峰跨度 | A→B 10f、B→C 14f | 0 = 整版机械闪变；>24f 波浪抢过版面本身 |
-| 瀑布参数 | 相纸 300×372，中心间距约 (79,65)px，rot −15°+3°/片 | 旋转递增是"串"的灵魂；等角会退化成斜排网格 |
-| mosaic 大位 | 首片 3×2 单元格 | 换 slots 表可重排主次；保证有一块 ≥2×2 的锚点位 |
-| 抬起包络 | scale +3.5%、阴影 elevation 6→40 | 太大像弹窗乱飞，0 读作平面滑块 |
-| 瓦片内容 | SVG 程序照片（viewBox + slice ≈ cover，八式暖调胶片风） | 换真实照片时保留 overflow:hidden 圆角容器 + object-fit: cover |
+| Durata del segmento / hold | A→B 26f, B→C 30f; hold A 30f, B 36f, C 34f | L'hold è il respiro per leggere l'impaginazione; sotto i 20f i tre segmenti si impastano in uno |
+| Ritardo controllo→tessere | 4f | 0 = la causalità non si legge; >8f sembra che il controllo non funzioni |
+| Arco di sfalsamento | A→B 10f, B→C 14f | 0 = sfarfallio meccanico di tutta la pagina; >24f l'onda ruba la scena all'impaginazione stessa |
+| Parametri della cascata | carta fotografica 300×372, interasse dei centri circa (79,65)px, rot −15°+3°/tessera | La rotazione crescente è l'anima della «catena»; con angolo uguale degrada in una griglia obliqua |
+| Posto grande del mosaic | la prima tessera occupa celle 3×2 | Cambiando la tabella slots si può riorganizzare la gerarchia; assicurarsi che ci sia un posto d'ancoraggio ≥2×2 |
+| Inviluppo di sollevamento | scale +3.5%, ombra elevation 6→40 | Troppo grande sembra finestre pop-up che volano a caso, 0 si legge come cursori piatti |
+| Contenuto delle tessere | foto procedurali SVG (viewBox + slice ≈ cover, otto stili di pellicola dai toni caldi) | Passando a foto reali, mantenere il contenitore con angoli arrotondati overflow:hidden + object-fit: cover |
 
-## 已知坑
-- 中心/宽高独立插值意味着**不能**换成 `transform: scale`——宽高动画会引发子元素重排，图片要用 `object-fit: cover`
-- C 段末片有意越出画框底边，画框裁切是构图的一部分；C 的对角线要避开左上字标和右上控件，左下留给标题
-- 竖幅相纸会把横幅照片裁成中间一条：照片主体放画面水平中心附近；主图的太阳偏右，给左下图注让位
-- 叠放次序只能在"无重叠"的态切换（B→C 起跳帧），在重叠中途换 zIndex 会看到瓦片跳层
-- 段窗口 + 错峰 + 滞后叠加后末片 B→C 约 176f 才落定，再加段落需压缩前段而不是顺延
+## Insidie note
+- L'interpolazione indipendente di centro e larghezza/altezza significa che **non** si può passare a `transform: scale` — l'animazione di larghezza e altezza provoca il reflow degli elementi figli, e per le immagini si usa `object-fit: cover`
+- L'ultima tessera del segmento C esce volutamente oltre il bordo inferiore dell'inquadratura, e il ritaglio dell'inquadratura fa parte della composizione; la diagonale di C deve evitare il marchio in alto a sinistra e il controllo in alto a destra, lasciando il basso a sinistra al titolo
+- La carta fotografica verticale ritaglia le foto orizzontali in una striscia centrale: il soggetto della foto va messo vicino al centro orizzontale dell'immagine; il sole dell'immagine principale è spostato a destra, per cedere il posto alla didascalia in basso a sinistra
+- L'ordine di sovrapposizione si può cambiare solo in uno stato «senza sovrapposizioni» (il fotogramma di salto di B→C); cambiare lo zIndex a metà di una sovrapposizione fa vedere le tessere saltare di livello
+- Sommando finestre dei segmenti + sfalsamento + ritardo, l'ultima tessera di B→C si assesta solo verso 176f; aggiungendo altri segmenti bisogna comprimere quelli precedenti invece di spostare tutto in avanti
 
-缩前段而不是顺延（保证 t=1 前全部落定）
+comprimere i segmenti precedenti invece di spostare tutto in avanti (garantendo che tutto sia assestato prima di t=1)
 
-## 参考实现
+## Implementazione di riferimento
 demos/transition/mosaic-reframe/
-（MosaicReframe.tsx）
+(MosaicReframe.tsx)

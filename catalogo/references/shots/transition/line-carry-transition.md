@@ -1,55 +1,43 @@
 ---
 name: line-carry-transition
-一句话: 线条接力横移转场——场景 A 的进度条延伸出画，镜头跟线横移，线在移动中拐角围出场景 B 的卡框，全程无剪切
-适用: 两个有图形亲缘的场景之间（进度条→卡框、下划线→图表轴）；一支片子的招牌转场位，Catch Me If You Can 片头的图形接力
-时长: ~6.3s / 190f（进度条走满 36f + 冲出 10f + 横移 56f + 收框 24f + 框内海报 30f + 静止 24f）
-能量: 中
-标签: camera
+in breve: transizione con passaggio di testimone di una linea e traslazione laterale — la barra di avanzamento della scena A si estende fuori dall'inquadratura, la camera segue la linea nella traslazione, e la linea in movimento svolta ad angolo disegnando il riquadro della card della scena B, senza alcun taglio
+quando usarla: tra due scene con affinità grafica (barra di avanzamento → riquadro della card, sottolineatura → asse del grafico); posizione di transizione-firma di un video, il passaggio di testimone grafico dei titoli di testa di Prova a prendermi
+durata: ~6.3s / 190f (barra di avanzamento che si riempie 36f + sprint fuori 10f + traslazione 56f + chiusura del riquadro 24f + poster dentro il riquadro 30f + fermo 24f)
+energia: media
+tag: camera
 ---
 
-## 意图
-转场库三大族（穿越/藏切/体块）都在回答"场景怎么换"；本卡的回答是
-**根本不换——一条线牵着你走过去**。进度条走满后末端延伸成长线冲出
-卡缘，镜头跟着线横移 1920px 进入新世界，线在移动中拐直角围出 B 场景
-的卡框，框闭合、内容淡入，从头到尾观众的眼睛没离开过这条线。图形
-连续性本身就是转场。与 match-cut 的区别：那是切点两侧形状对位——
-终究还是切；这是连续绘制——**没有切**。线的身份要有叙事逻辑（进度条
-"走完了"所以延伸出去），无来由的线只是装饰。
+## Intento
+Le tre grandi famiglie della libreria di transizioni (attraversamento / taglio nascosto / massa) rispondono tutte a «come cambia la scena»; la risposta di questa scheda è **non cambia affatto — una linea ti trascina fin là**. Quando la barra di avanzamento è piena, la sua estremità si allunga in una linea lunga che esce dal bordo della card, la camera segue la linea con una traslazione di 1920px entrando in un nuovo mondo, e la linea in movimento fa angoli retti disegnando il riquadro della card della scena B; il riquadro si chiude, il contenuto sfuma in ingresso, e dall'inizio alla fine l'occhio dello spettatore non ha mai lasciato questa linea. La continuità grafica è di per sé la transizione. Differenza dal match-cut: lì le forme ai due lati del punto di taglio si corrispondono — in fin dei conti è ancora un taglio; qui è un disegno continuo — **non c'è taglio**. L'identità della linea deve avere una logica narrativa (la barra di avanzamento «è arrivata in fondo» e quindi si estende), una linea senza motivo è solo decorazione.
 
-## 动效核心
-- 3840 宽世界容器 translateX 当镜头，56–112f 移 1920px，smooth in-out（bezier .65,0,.35,1）
-- 一条手写折线 path（进度条 648 + 冲出段 + 直角 + 720×480 矩形框，总长 4944）全程
-  dasharray evolve，分段驱动 drawn 长度
-- **命门：横移段 drawn = 1144 + cam，线生长与镜头同速**——笔头钉在画面 x≈1480 偏右，
-  永不出画也永不落后；一旦失速，观众跟丢线就等于跟丢了转场
-- **交接处速度连续**：进度条 ease-out 落到零速 → 满格停 6f（状态翻成完成、对勾弹出）→
-  冲出段两端零速（swift）→ 镜头 in-out 零速起步 → 收框 in-out 零速接住镜头的落点
-- 笔头是全片唯一的强调色点（赤陶 r=14 + 晕圈），框闭合后 136–142f 消散并条件卸载（摘罩判例）
-- 横移时世界内容（卡、点阵、展签）按镜头速度做水平运动模糊（SpeedBlur，≤16px），线与笔头在模糊层外始终锐利；
-  线经过后在线下长出制图刻度，横移中段画面里只有线时给眼睛一个速度参照
-- B 的展签标题在框外，可以在镜头到位前后先升起；框内海报必须等框闭合（136f 起）才长出
+## Cuore del movimento
+- Il contenitore del mondo largo 3840 con translateX fa da camera, tra 56–112f si sposta di 1920px, smooth in-out (bezier .65,0,.35,1)
+- Un'unica polilinea path scritta a mano (barra di avanzamento 648 + tratto di sprint + angolo retto + riquadro rettangolare 720×480, lunghezza totale 4944) con dasharray evolve per tutto il percorso, e la lunghezza drawn guidata a tratti
+- **Punto decisivo: nel tratto di traslazione drawn = 1144 + cam, la crescita della linea e la camera alla stessa velocità** — la punta della penna è inchiodata a x≈1480 dell'immagine, spostata a destra, senza mai uscire dall'inquadratura né restare indietro; se perde velocità, lo spettatore che perde la linea perde la transizione
+- **Velocità continua nei punti di consegna**: la barra di avanzamento con ease-out arriva a velocità zero → barra piena ferma 6f (lo stato diventa completato, compare con rimbalzo la spunta) →
+  il tratto di sprint a velocità zero ai due estremi (swift) → la camera in-out parte a velocità zero → la chiusura del riquadro in-out a velocità zero riceve il punto di arrivo della camera
+- La punta della penna è l'unico punto di colore d'accento di tutto il video (terracotta r=14 + alone), dopo la chiusura del riquadro si dissolve tra 136–142f e viene smontata condizionalmente (caso di riferimento di «togliere la maschera»)
+- Durante la traslazione i contenuti del mondo (card, griglia di punti, cartellini) hanno un motion blur orizzontale in base alla velocità della camera (SpeedBlur, ≤16px), mentre linea e punta della penna restano sempre nitide fuori dal livello sfocato;
+  dopo il passaggio della linea, sotto di essa crescono tacche da cartografia, per dare all'occhio un riferimento di velocità quando a metà traslazione nell'immagine c'è solo la linea
+- Il titolo del cartellino di B è fuori dal riquadro e può salire prima o dopo l'arrivo della camera; il poster dentro il riquadro deve aspettare la chiusura del riquadro (da 136f) per crescere
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 线体 | 8px 墨色实线，方头 + 直角 miter | 太细横移中读丢；虚线读作未完成态 |
-| 横移配比 | 1920px / 56f（均速 34px/f） | 更远的横移等比拉长时长，别提速——峰速 >80px/f 笔头开始跟丢 |
-| 笔头位置 | 画面 x≈1480（约 77% 处偏右） | 居中读作"线追镜头"；贴边一颤就出画 |
-| 拐角 | 直角硬拐，不倒圆 | 圆角软拐丢掉制图感，Saul Bass 味就没了 |
-| 框闭合 | 闭合帧起框内内容再出 | 框没闭合内容先出，线的悬念白搭 |
-| 收尾 | 海报长完后 ≥24f 真静止 | 笔头墨点必须条件卸载，残留即毁静止 |
+| Corpo della linea | linea continua color inchiostro da 8px, punta quadra + miter ad angolo retto | Troppo sottile si perde durante la traslazione; tratteggiata si legge come stato incompleto |
+| Proporzioni della traslazione | 1920px / 56f (velocità media 34px/f) | Con una traslazione più lunga allungare la durata in proporzione, senza aumentare la velocità — con velocità di picco >80px/f la punta della penna comincia a perdersi |
+| Posizione della punta della penna | x≈1480 dell'immagine (circa al 77%, spostata a destra) | Al centro si legge come «la linea insegue la camera»; a ridosso del bordo, a un tremolio esce dall'inquadratura |
+| Angolo | svolta secca ad angolo retto, senza arrotondare | Un angolo morbido arrotondato perde il senso cartografico, e il sapore di Saul Bass sparisce |
+| Chiusura del riquadro | il contenuto del riquadro esce dal fotogramma di chiusura in poi | Se il contenuto esce prima che il riquadro si chiuda, la suspense della linea va sprecata |
+| Chiusura | dopo che il poster è cresciuto, ≥24f di vero fermo | Il punto d'inchiostro della punta va smontato condizionalmente, un residuo rovina il fermo |
 
-## 已知坑
-- demo 是手搓的 video-shotcraft 渲染场景（米色纸 + 墨 + 赤陶；A 渲染发布片进度卡 → B 这支片的海报）——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 draw-svg-trace 的关系：那是元素级描边点名（线属于元素），这是
-  场景级线条接力（线属于镜头）——同片可共存，但线的语义要一致：
-  同为 ink 8px 几何硬线，或同为手绘感，混用读作两套美术
-- 全片 ≤1 次——这是招牌转场不是常规转场，第二次出现魔法就穿帮
-- 起点必须是已有图形构件的自然延伸（进度条走满、下划线画完），
-  凭空起线读作屏保
-- 声音：线生长一声持续笔擦、框闭合一声轻叩（sound-design §4.5）
+## Insidie note
+- La demo è una scena di rendering di video-shotcraft costruita a mano (carta beige + inchiostro + terracotta; A card di avanzamento del rendering di un video di pubblicazione → B poster di questo video) — i parametri sono un punto di partenza della taratura, non la versione definitiva sul campo; al primo uso reale vanno riverificati con materiale vero
+- Rapporto con draw-svg-trace: quella è un'indicazione a tracciato a livello di elemento (la linea appartiene all'elemento), questa è un passaggio di testimone di linea a livello di scena (la linea appartiene alla camera) — possono coesistere nello stesso video, ma la semantica della linea deve essere coerente: o entrambe linee geometriche dure in ink 8px, o entrambe a mano libera; mescolarle si legge come due direzioni artistiche
+- Al massimo 1 volta in tutto il video — è una transizione-firma, non una transizione ordinaria, e alla seconda comparsa la magia si smaschera
+- Il punto di partenza deve essere il prolungamento naturale di un componente grafico già esistente (la barra di avanzamento che si riempie, la sottolineatura che finisce di essere disegnata); una linea che parte dal nulla si legge come uno screensaver
+- Suono: un fruscio continuo di penna mentre la linea cresce, un leggero tocco alla chiusura del riquadro (sound-design §4.5)
 
-## 参考实现
+## Implementazione di riferimento
 demos/transition/line-carry-transition/
-（LineCarryTransition.tsx）
+(LineCarryTransition.tsx)

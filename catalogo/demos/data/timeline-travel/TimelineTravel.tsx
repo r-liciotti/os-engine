@@ -1,13 +1,13 @@
-// timeline-travel —— 时间轴横移（《反恐王国》式）
-// 镜头沿水平刻度轴加速横移，v1.0/v2.0/v3.0/Today 四个刻度依次掠过，
-// 每过刻度对应卡片从刻度线 spring 过冲弹立 + 短停，镜头不停；
-// 末刻度 4f 急停 + 推近 1.28×。世界层只动 translateX/scale。
-// f0–12 初始静置；f114 起真静止 46f（160f 总长）。
+// timeline-travel — spostamento orizzontale sulla linea del tempo (stile «The Kingdom (film del 2007)»)
+// La camera accelera in orizzontale lungo l'asse graduato, le quattro tacche v1.0/v2.0/v3.0/Today sfilano una dopo l'altra,
+// a ogni tacca superata la scheda corrispondente si alza dalla linea con overshoot spring + breve sosta, la camera non si ferma;
+// sull'ultima tacca arresto in 4f + avvicinamento 1.28×. Il livello mondo si muove solo con translateX/scale.
+// f0–12 riposo iniziale; da f114 immobilità vera per 46f (durata totale 160f).
 //
-// 质感升级：补导出时长（工作台原推断 104f，正好截在急停帧，Today 卡与推近从未出镜）；去掉调试标题，
-// 换成固定页眉；灰骨架 Card 换成出版级里程碑卡（版本 chip / 年份 / 标题 / 说明 / 指标，Today 卡强调色）；
-// 6px 墨色竖杠刻度换成带光晕的节点 + 版本/年份两级标签，卡片与节点间一根发丝连杆；冲刺段按相机速度给
-// 横向 SpeedBlur（静止/慢段为 0）；背景层大号年份以 0.35× 速度视差平移、随距离交叉淡入淡出，给"旅行"一个远景参照；柔光亮场 + 颗粒。
+// Salto di qualità: aggiunta la durata esportata (il workbench aveva dedotto 104f, che tagliava proprio al fotogramma di arresto, quindi la scheda Today e l'avvicinamento non entravano mai in scena); rimosso il titolo di debug,
+// sostituito da un'intestazione fissa; le Card scheletro grigie diventano schede di milestone di qualità da pubblicazione (chip della versione / anno / titolo / descrizione / metrica, la scheda Today nel colore d'accento);
+// le tacche a barretta verticale color inchiostro da 6px diventano nodi con alone + etichette su due livelli versione/anno, tra scheda e nodo c'è un'asta sottilissima; nel tratto di scatto un SpeedBlur
+// orizzontale secondo la velocità della camera (0 da fermi/nei tratti lenti); sullo sfondo gli anni in grande si traslano in parallasse a 0.35× la velocità e sfumano in entrata e uscita secondo la distanza, dando al «viaggio» un riferimento in lontananza; campo luminoso morbido + grana.
 import React from 'react';
 import { useCurrentFrame, interpolate, Easing, spring } from 'os-engine';
 import { G } from '../../_fixtures/Fixtures';
@@ -18,9 +18,9 @@ export const TIMELINE_TRAVEL_DURATION = 160;
 
 const W = 1920;
 const AXIS_Y = 700;
-const TICK_GAP = 1400; // 刻度间距（世界坐标）
+const TICK_GAP = 1400; // Distanza tra le tacche (coordinate del mondo)
 const TICKS = [
-  // video-shotcraft 的版本史（2026 年 7 月起，按月一个大版本）；year = 卡片/刻度上的日期，far = 背景视差大字（月份）
+  // Storia delle versioni di video-shotcraft (da luglio 2026, una versione maggiore al mese); year = data sulla scheda/tacca, far = scritta grande di sfondo in parallasse (il mese)
   { label: 'v1.0', year: 'Jul 2026', far: 'Jul', x: 960, title: 'Public launch', desc: 'Shot recipe cards, a template and a gallery.', metric: 'Remotion render' },
   { label: 'v2.0', year: 'Aug 2026', far: 'Aug', x: 960 + TICK_GAP, title: 'Camera & sound', desc: '2.5D camera moves with beat-synced SFX.', metric: 'Beat-synced cuts' },
   { label: 'v3.0', year: 'Sep 2026', far: 'Sep', x: 960 + TICK_GAP * 2, title: 'Motion workbench', desc: 'Every shot, tuned in one place.', metric: 'Live preview' },
@@ -29,26 +29,26 @@ const TICKS = [
 const WORLD_W = 960 + TICK_GAP * 3 + 960;
 
 const TRAVEL_START = 12;
-const TRAVEL_END = 104; // 急停帧
+const TRAVEL_END = 104; // Fotogramma di arresto
 const ZOOM_END = 114;
 
-// 相机 X：in-out 但前段慢后段快（poly(3) in 为主，末端 out 急收）
-// 用两段拼：0–0.82 加速段（Easing.in(poly(2.2))），0.82–1 急刹段
+// X della camera: in-out ma lento nella prima parte e veloce nella seconda (prevale poly(3) in, alla fine out con frenata secca)
+// Composto da due tratti: 0–0.82 tratto di accelerazione (Easing.in(poly(2.2))), 0.82–1 tratto di frenata brusca
 const camXAt = (f: number): number => {
-  const total = TICKS[3].x - 960; // 需要位移的世界距离
+  const total = TICKS[3].x - 960; // Distanza del mondo da percorrere
   const t = interpolate(f, [TRAVEL_START, TRAVEL_END], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  // 加速→巡航→急刹：分段缓动，前 15% 缓起，中段近匀加速冲刺，末 12% 急收
+  // Accelerazione → crociera → frenata brusca: easing a tratti, primo 15% partenza lenta, tratto centrale scatto quasi ad accelerazione costante, ultimo 12% frenata secca
   const eased = interpolate(t, [0, 0.15, 0.88, 1], [0, 0.055, 0.9, 1], {
     easing: Easing.inOut(Easing.quad),
   });
   return eased * total;
 };
 
-// 每张卡的弹立帧：相机中心扫过该刻度的时刻（数值上预先求好，避免逐帧求逆）
-// 通过 camXAt 反查：找到 camX == tick.x - 960 的帧
+// Fotogramma di comparsa di ogni scheda: il momento in cui il centro della camera spazza quella tacca (calcolato in anticipo numericamente, per evitare di invertire la funzione a ogni fotogramma)
+// Ricerca inversa tramite camXAt: trova il fotogramma in cui camX == tick.x - 960
 const popFrameOf = (tickX: number): number => {
   for (let f = TRAVEL_START; f <= TRAVEL_END; f++) {
     if (camXAt(f) >= tickX - 960) return f;
@@ -58,7 +58,7 @@ const popFrameOf = (tickX: number): number => {
 
 const CARD_W = 360;
 const CARD_H = 240;
-const STEM = 36; // 卡底到轴的连杆长度
+const STEM = 36; // Lunghezza dell'asta dal fondo della scheda all'asse
 
 const MilestoneCard: React.FC<{ i: number }> = ({ i }) => {
   const t = TICKS[i];
@@ -110,20 +110,20 @@ const MilestoneCard: React.FC<{ i: number }> = ({ i }) => {
 const TickStop: React.FC<{ i: number; frame: number }> = ({ i, frame }) => {
   const tick = TICKS[i];
   const hero = i === TICKS.length - 1;
-  const pop = popFrameOf(tick.x) - 6; // 提前 6f 起弹，掠过时正好立起
+  const pop = popFrameOf(tick.x) - 6; // Inizia a rimbalzare 6f prima, così al passaggio è esattamente in piedi
   const s = spring({
     frame: frame - pop,
     fps: 30,
-    config: { damping: 11, stiffness: 160, mass: 0.9 }, // 明显过冲
+    config: { damping: 11, stiffness: 160, mass: 0.9 }, // Overshoot evidente
     durationInFrames: 26,
   });
   const appeared = frame >= pop;
-  // 节点被"点亮"：卡片起弹同拍从空心灰变实心
+  // Il nodo si «accende»: nello stesso beat in cui la scheda inizia a rimbalzare passa da grigio vuoto a pieno
   const lit = interpolate(frame, [pop, pop + 6], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
   return (
     <div style={{ position: 'absolute', left: tick.x, top: 0 }}>
-      {/* 刻度节点：外圈光晕 + 实心芯 */}
+      {/* Nodo della tacca: alone esterno + nucleo pieno */}
       <div
         style={{
           position: 'absolute',
@@ -149,12 +149,12 @@ const TickStop: React.FC<{ i: number; frame: number }> = ({ i, frame }) => {
           background: lit > 0.5 ? (hero ? G.accent : G.ink1) : '#f4f4f2',
         }}
       />
-      {/* 刻度标签：版本 + 年份 */}
+      {/* Etichetta della tacca: versione + anno */}
       <div style={{ position: 'absolute', left: -110, top: AXIS_Y + 34, width: 220, textAlign: 'center', fontFamily: FONT.sans }}>
         <div style={{ fontWeight: 720, fontSize: 40, letterSpacing: tracking(40), color: hero ? G.accent : G.ink1 }}>{tick.label}</div>
         <div style={{ marginTop: 2, fontSize: 28, fontWeight: 500, color: G.ink3, fontVariantNumeric: 'tabular-nums' }}>{tick.year}</div>
       </div>
-      {/* 卡片从刻度线弹立：以底边为轴 scaleY 0→1（带过冲），伴随轻微横向收拢 */}
+      {/* La scheda si alza dalla linea della tacca: con il bordo inferiore come asse scaleY 0→1 (con overshoot), accompagnata da un leggero restringimento orizzontale */}
       {appeared && (
         <>
           <div
@@ -188,9 +188,9 @@ const TickStop: React.FC<{ i: number; frame: number }> = ({ i, frame }) => {
 export const TimelineTravel: React.FC = () => {
   const frame = useCurrentFrame();
   const camX = camXAt(frame);
-  const vx = -(camXAt(frame + 0.5) - camXAt(frame - 0.5)); // 世界层屏幕速度（px/f，向左为负）
+  const vx = -(camXAt(frame + 0.5) - camXAt(frame - 0.5)); // Velocità sullo schermo del livello mondo (px/f, verso sinistra negativa)
 
-  // 急停后推近末刻度：scale 1 → 1.28，中心对准 Today 刻度
+  // Avvicinamento all'ultima tacca dopo l'arresto: scale 1 → 1.28, centro puntato sulla tacca Today
   const zoom = interpolate(frame, [TRAVEL_END, ZOOM_END], [1, 1.28], {
     easing: Easing.out(Easing.cubic),
     extrapolateLeft: 'clamp',
@@ -201,8 +201,8 @@ export const TimelineTravel: React.FC = () => {
   return (
     <div style={{ width: W, height: 1080, overflow: 'hidden', position: 'relative', fontFamily: FONT.sans }}>
       <Backdrop tone="light" light={{ x: 0.5, y: 0.22 }} accent={G.accent} vignette={0.16} grain={0} />
-      {/* 远景视差：大号年份以 0.35× 速度平移、只推近 0.35 倍幅度（远景在推近层之外）；
-          按与镜头中心的距离淡入淡出，同一时刻只读到当前年份 */}
+      {/* Parallasse dello sfondo: gli anni in grande si traslano a 0.35× la velocità e avanzano solo di 0.35 volte l'ampiezza dell'avvicinamento (lo sfondo sta fuori dal livello di avvicinamento);
+          sfumano in entrata e uscita secondo la distanza dal centro della camera, in ogni istante si legge solo l'anno corrente */}
       <div
         style={{
           position: 'absolute',
@@ -212,7 +212,7 @@ export const TimelineTravel: React.FC = () => {
         }}
       >
         {TICKS.map((t, i) => {
-          const d = Math.abs(camX - i * TICK_GAP) / TICK_GAP; // 0 = 该年份刻度正对镜头
+          const d = Math.abs(camX - i * TICK_GAP) / TICK_GAP; // 0 = la tacca di quell'anno è esattamente di fronte alla camera
           const op = Math.max(0, 1 - d / 0.62);
           if (op <= 0) return null;
           return (
@@ -237,12 +237,12 @@ export const TimelineTravel: React.FC = () => {
           );
         })}
       </div>
-      {/* 推近层：以画面中央偏下（末刻度落点）为原点放大 */}
+      {/* Livello di avvicinamento: ingrandimento con origine al centro dell'immagine un po' più in basso (punto d'arrivo dell'ultima tacca) */}
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})`, transformOrigin: '50% 62%' }}>
-        {/* 世界层：唯一横移的容器；冲刺段横向运动模糊 */}
+        {/* Livello mondo: l'unico contenitore che si sposta in orizzontale; nel tratto di scatto motion blur orizzontale */}
         <SpeedBlur vx={vx} amount={0.16} max={9}>
           <div style={{ position: 'absolute', left: 0, top: 0, width: WORLD_W, height: 1080, transform: `translateX(${(-camX).toFixed(2)}px)` }}>
-            {/* 主轴线 */}
+            {/* Asse principale */}
             <div
               style={{
                 position: 'absolute',
@@ -253,7 +253,7 @@ export const TimelineTravel: React.FC = () => {
                 background: 'linear-gradient(90deg, rgba(20,22,28,0) 0%, rgba(20,22,28,0.22) 4%, rgba(20,22,28,0.22) 96%, rgba(20,22,28,0) 100%)',
               }}
             />
-            {/* 次刻度（细短杠，速度参照物） */}
+            {/* Tacche secondarie (barrette sottili e corte, riferimento di velocità) */}
             {Array.from({ length: 22 }).map((_, i) =>
               i % 5 === 0 ? null : (
                 <div
@@ -276,7 +276,7 @@ export const TimelineTravel: React.FC = () => {
           </div>
         </SpeedBlur>
       </div>
-      {/* 固定页眉 */}
+      {/* Intestazione fissa */}
       <div style={{ position: 'absolute', left: 120, top: 96, opacity: headIn, transform: `translateY(${((1 - headIn) * 8).toFixed(2)}px)` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 30, fontWeight: 650, letterSpacing: tracking(30, true), textTransform: 'uppercase', color: G.accent }}>
           <ShotcraftMark size={36} tone="light" />

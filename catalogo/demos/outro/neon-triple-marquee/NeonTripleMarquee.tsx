@@ -1,23 +1,23 @@
-// neon-triple-marquee —— 三行对向霓虹跑马灯 recap（clickup-30 61–64.5s 的手法）
+// neon-triple-marquee — recap con tre marquee al neon in controcorrente (la tecnica di clickup-30 61–64.5s)
 //
-// 第二轮重设计（夜里的灯牌墙 · 斜拍 + 湿地面反光）：
-// - look = custom「neon」：蓝黑砖墙 + 三色灯管（冰青 / 洋红 / 钠灯琥珀）。不再是平铺的彩色描边字，
-//   而是一面真实的霓虹灯牌墙：机位斜拍（墙面 rotateY −17°→−9° 极缓摇近，透视让词流有纵深），
-//   墙下是一条湿地面，亮着的那行在地上投出倒影与色光池。
-// - 灯管三层：暗态玻璃管（同色、低亮、常亮——三行结构永远在）→ 通电彩色管体 + 双层辉光 → 近白热芯；
-//   亮行的光同时溢到身后砖墙上（砖缝被照出来），这是"灯在墙上"而不是"字在屏上"。
-// - 字体换成粗体窄体（Avenir Next Condensed Heavy），三连词 FRAME / CRAFT / SHIP（video-shotcraft 的
-//   "取景 → 刻镜头 → 交片"，取自品牌短句 Frame motion. Craft the shot.，recap 用）；
-//   词距按 canvas 实测宽度排，分隔用空心菱形 ◇。
-// - 轮唱：周期 42f、相位差 14f，一亮俩暗；每次点亮先打 2 帧点火闪烁（真霓虹的启辉），再余弦软包络。
-//   开场三行按 0/5/10f 依次点火闪烁上电；尾段 124f 起自上而下逐行"断电"（闪两下熄灭），
-//   落到只剩暗态玻璃管的熄灯海报（墙仍可见），不淡到死黑。
+// Secondo ridisegno (muro di insegne nella notte · ripresa di sbieco + riflessi sul pavimento bagnato):
+// - look = custom «neon»: muro di mattoni blu-nero + tubi di tre colori (azzurro ghiaccio / magenta / ambra da lampada al sodio). Non più lettere con contorno colorato stese in piano,
+//   ma un vero muro di insegne al neon: la camera riprende di sbieco (la parete con rotateY −17°→−9° si avvicina con una panoramica lentissima, la prospettiva dà profondità al flusso delle parole),
+//   sotto il muro c'è una striscia di pavimento bagnato, la riga accesa proietta sul pavimento un riflesso e una pozza di luce colorata.
+// - tubi in tre strati: tubo di vetro spento (stesso colore, luminosità bassa, sempre acceso — la struttura a tre righe c'è sempre) → corpo del tubo colorato sotto tensione + alone a due strati → nucleo caldo quasi bianco;
+//   la luce della riga accesa trabocca insieme sul muro di mattoni alle spalle (le fughe tra i mattoni vengono illuminate), ed è questo che dà «la luce è sul muro» e non «il testo è sullo schermo».
+// - il font è passato a un grassetto stretto (Avenir Next Condensed Heavy), le tre parole FRAME / CRAFT / SHIP (da video-shotcraft
+//   «inquadrare → incidere l'inquadratura → consegnare il video», tratte dalla frase breve del marchio Frame motion. Craft the shot., usate per il recap);
+//   la spaziatura tra le parole segue la larghezza misurata con canvas, il separatore è un rombo cavo ◇.
+// - canto a turni: periodo 42f, sfasamento 14f, una accesa e due spente; a ogni accensione prima 2 fotogrammi di sfarfallio di accensione (l'innesco del vero neon), poi un inviluppo morbido a coseno.
+//   in apertura le tre righe si accendono in sequenza a 0/5/10f con sfarfallio; nella parte finale dal fotogramma 124 dall'alto verso il basso riga per riga «si spengono» (due lampeggi e poi si spengono),
+//   fino a lasciare solo i tubi di vetro spenti nel poster a luci spente (il muro resta visibile), senza sfumare al nero morto.
 //
-// 时间表（30fps，共 150f）：
-//   0–18     上电：三行依次点火闪烁（0/5/10f 起），暗态玻璃管亮起
-//   18–124   轮唱：42f 周期、14f 相位差，奇偶行反向匀速滚动（marquee 豁免 linear）
-//   124–142  断电：自上而下每行错峰 6f 闪两下熄灭
-//   142–150  熄灯 hold：暗态灯管 + 墙面余光
+// Tabella dei tempi (30fps, in tutto 150f):
+//   0–18     accensione: le tre righe si accendono in sequenza con sfarfallio (da 0/5/10f), i tubi di vetro spenti si illuminano
+//   18–124   canto a turni: periodo 42f, sfasamento 14f, righe pari e dispari scorrono in senso opposto a velocità costante (il marquee è l'eccezione linear ammessa)
+//   124–142  spegnimento: dall'alto verso il basso, ogni riga sfalsata di 6f, due lampeggi e si spegne
+//   142–150  hold a luci spente: tubi allo stato spento + luce residua sul muro
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, Grain, Vignette, ramp, mix } from '../../_fixtures/Polish';
@@ -29,12 +29,12 @@ const FONT = '"Avenir Next Condensed", "DIN Condensed", "Arial Narrow", Impact, 
 const WEIGHT = 800;
 const SIZE = 286;
 const GAP = SIZE * 0.36;
-const PLANE_W = 2900; // 墙面宽（透视斜拍时两侧不露边）
-const FLOOR_Y = 900; // 墙脚 / 地面线（墙面坐标）
+const PLANE_W = 2900; // Larghezza del muro (con la ripresa di sbieco in prospettiva i due lati non mostrano i bordi)
+const FLOOR_Y = 900; // Piede del muro / linea del pavimento (coordinate del muro)
 const ROW_Y = [28, 318, 608];
 
 const WALL = '#0a0b14';
-// 砖墙纹理：两行错缝砖（SVG 小图平铺），砖缝极淡——被灯光照到才看得见
+// Texture del muro di mattoni: due file di mattoni sfalsati (piccola immagine SVG ripetuta), le fughe sono tenuissime — si vedono solo quando la luce le illumina
 const BRICK = `url("data:image/svg+xml;utf8,${encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='120'>" +
   "<rect width='300' height='120' fill='none'/>" +
@@ -44,7 +44,7 @@ const BRICK = `url("data:image/svg+xml;utf8,${encodeURIComponent(
   "<line x1='76.5' y1='60' x2='76.5' y2='120'/><line x1='226.5' y1='60' x2='226.5' y2='120'/></g></svg>",
 )}")`;
 
-// 实测文本宽度（同字体同字号，确定性）；无 DOM 时退回估宽
+// Larghezza del testo misurata (stesso font, stesso corpo, deterministica); senza DOM si ripiega su una larghezza stimata
 const widthCache = new Map<string, number>();
 const measure = (text: string) => {
   const hit = widthCache.get(text);
@@ -68,14 +68,14 @@ const ROWS: Row[] = [
   { word: 'SHIP', color: '#ffae34', core: '#fff3dc', dir: 1, speed: 9 },
 ];
 
-// 点火闪烁序列（确定性）：0/1 门，6 帧后恒 1
+// Sequenza di sfarfallio di accensione (deterministica): porta 0/1, dopo 6 fotogrammi è sempre 1
 const IGNITE = [0, 1, 0.15, 0, 0.9, 0.6];
 const ignite = (f: number, at: number) => {
   const k = Math.floor(f - at);
   if (k < 0) return 0;
   return k < IGNITE.length ? IGNITE[k] : 1;
 };
-// 断电序列：闪两下熄灭
+// Sequenza di spegnimento: due lampeggi e si spegne
 const KILL = [1, 0.2, 0.85, 0.1, 0.5, 0];
 const kill = (f: number, at: number) => {
   const k = Math.floor(f - at);
@@ -84,15 +84,15 @@ const kill = (f: number, at: number) => {
 };
 
 const PERIOD = 42;
-const SLOT = PERIOD / 3; // 每行 14f
-// 轮唱亮度：每行在自己的 14f 槽里点亮——前 2 帧启辉闪烁、3f 升满、平台、最后 4f ease-in 熄灭并与下一行
-// 重叠 2f 交接（任意时刻总有一行在亮，"一亮俩暗"不出现全暗空拍）
+const SLOT = PERIOD / 3; // 14f per riga
+// Luminosità del canto a turni: ogni riga si accende nel suo slot da 14f — i primi 2 fotogrammi sfarfallio di accensione, 3f per salire al pieno, plateau, gli ultimi 4f si spegne con ease-in e con la riga successiva
+// si sovrappone di 2f per il passaggio di consegne (in ogni istante c'è sempre una riga accesa, «una accesa, due spente» non produce battiti completamente bui)
 const pulse = (f: number, i: number) => {
   if (f < 18) return 0;
   const ph = ((((f - 18) - i * SLOT) % PERIOD) + PERIOD) % PERIOD;
   const len = SLOT + 2;
   if (ph >= len) return 0;
-  const fl = ph < 1 ? 0.6 : ph < 2 ? 0.25 : 1; // 启辉
+  const fl = ph < 1 ? 0.6 : ph < 2 ? 0.25 : 1; // Accensione
   const up = ramp(ph, 1, 3, EASE.out);
   const down = 1 - ramp(ph, len - 5, 5, EASE.exit);
   return Math.max(up * down, 0) * fl;
@@ -110,7 +110,7 @@ const MarqueeRow: React.FC<{ row: Row; f: number; y: number; lit: number; glass:
     transform: `translateX(${offset.toFixed(2)}px)`,
     fontFamily: FONT, fontWeight: WEIGHT, fontSize: SIZE, letterSpacing: '0.02em', lineHeight: 1, color: 'transparent',
   };
-  // 分隔：空心菱形（边框色 / 粗细与同层灯管一致，字本身只描边不填色）
+  // Separatore: rombo cavo (colore del bordo / spessore uguali al tubo dello stesso strato, il testo ha solo il contorno e nessun riempimento)
   const text = (sep: string, bw: number) => Array.from({ length: copies }).map((_, i) => (
     <span key={i} style={{ position: 'absolute', left: i * unitW, top: 0, whiteSpace: 'nowrap' }}>
       {row.word}
@@ -124,16 +124,16 @@ const MarqueeRow: React.FC<{ row: Row; f: number; y: number; lit: number; glass:
   const core = 2 + lit * 1.8;
   return (
     <>
-      {/* 暗态玻璃管：同色低亮，三行结构永远在 */}
+      {/* Tubo di vetro spento: stesso colore a bassa luminosità, la struttura a tre righe c'è sempre */}
       <div style={{ ...base, WebkitTextStroke: `6px ${alpha(row.color, 0.3 * glass)}` }}>{text(alpha(row.color, 0.3 * glass), 6)}</div>
       {lit > 0.02 && (
         <>
-          {/* 通电管体 + 双层辉光 */}
+          {/* Corpo del tubo sotto tensione + alone a due strati */}
           <div style={{
             ...base, WebkitTextStroke: `${tube.toFixed(2)}px ${row.color}`, opacity: Math.min(1, lit * 1.1),
             filter: cheap ? undefined : `drop-shadow(0 0 ${(3 + lit * 6).toFixed(1)}px ${row.color}) drop-shadow(0 0 ${(14 + lit * 22).toFixed(1)}px ${row.color}) drop-shadow(0 0 ${(40 + lit * 50).toFixed(1)}px ${alpha(row.color, 0.9)})`,
           }}>{text(row.color, tube)}</div>
-          {/* 热芯：近白细线，只在通电时亮——"霓虹"而不是"彩色描边"的关键 */}
+          {/* Nucleo caldo: filo sottile quasi bianco, acceso solo sotto tensione — è la chiave del «neon» rispetto al «contorno colorato» */}
           <div style={{ ...base, WebkitTextStroke: `${core.toFixed(2)}px ${row.core}`, opacity: Math.min(1, lit * 1.3), filter: cheap ? undefined : `drop-shadow(0 0 2px ${alpha(row.core, 0.9)})` }}>
             {text(row.core, core)}
           </div>
@@ -146,18 +146,18 @@ const MarqueeRow: React.FC<{ row: Row; f: number; y: number; lit: number; glass:
 export const NeonTripleMarquee: React.FC = () => {
   const f = useCurrentFrame();
 
-  // 每行供电：上电点火 × 断电
+  // Alimentazione per riga: accensione × spegnimento
   const power = ROWS.map((_, i) => ignite(f, i * 5) * kill(f, 124 + i * 6));
-  // 暗态玻璃：上电后常亮，断电后仍留 0.6（熄灯海报：灯管看得见）
+  // Vetro spento: dopo l'accensione resta acceso, dopo lo spegnimento conserva comunque 0.6 (poster a luci spente: i tubi si vedono)
   const glass = ROWS.map((_, i) => Math.max(ignite(f, i * 5), f >= 124 ? 1 : 0) * (1 - 0.25 * ramp(f, 124 + i * 6 + 4, 8, EASE.out)));
-  // 亮度：开场上电时全行点火亮一下（0.7）→ 轮唱
+  // Luminosità: all'accensione di apertura tutte le righe si accendono per un attimo (0.7) → canto a turni
   const lit = ROWS.map((_, i) => {
     const boot = f < 18 ? 0.7 * ignite(f, i * 5) * (1 - ramp(f, 12, 6, EASE.out)) : 0;
     const killFlash = f >= 124 ? 0.55 * kill(f, 124 + i * 6) * (f < 124 + i * 6 ? 0 : 1) : 0;
     return Math.max(boot, pulse(f, i) * power[i], killFlash);
   });
 
-  // 机位：墙面斜拍，rotateY −17° → −9° 极缓摇近（smooth），整体轻推
+  // Camera: il muro è ripreso di sbieco, rotateY −17° → −9° con panoramica lentissima in avvicinamento (smooth), leggera spinta d'insieme
   const cam = ramp(f, 0, 150, EASE.smooth);
   const rotY = mix(-17, -9, cam);
   const scale = mix(1.0, 1.05, cam);
@@ -169,12 +169,12 @@ export const NeonTripleMarquee: React.FC = () => {
           position: 'absolute', left: (1920 - PLANE_W) / 2, top: 40, width: PLANE_W, height: 1200,
           transform: `rotateY(${rotY.toFixed(3)}deg) scale(${scale.toFixed(4)})`, transformOrigin: '50% 40%',
         }}>
-          {/* 砖墙：底色 + 极淡砖缝（被灯光照到才看得见） */}
+          {/* Muro di mattoni: colore di fondo + fughe tenuissime (si vedono solo quando la luce le illumina) */}
           <div style={{
             position: 'absolute', left: 0, top: -40, width: PLANE_W, height: FLOOR_Y + 40, background: WALL,
             backgroundImage: BRICK, backgroundSize: '300px 120px',
           }} />
-          {/* 墙面溢光：每行身后一条同色柔光带，随亮度呼吸（screen 叠在砖墙上） */}
+          {/* Bagliore sul muro: dietro ogni riga una fascia di luce morbida dello stesso colore, che respira con la luminosità (screen sovrapposto al muro di mattoni) */}
           {ROWS.map((r, i) => (
             <div key={`spill${i}`} style={{
               position: 'absolute', left: 0, right: 0, top: ROW_Y[i] - 200, height: SIZE + 400, mixBlendMode: 'screen',
@@ -185,7 +185,7 @@ export const NeonTripleMarquee: React.FC = () => {
           {ROWS.map((r, i) => (
             <MarqueeRow key={r.word} row={r} f={f} y={ROW_Y[i]} lit={lit[i]} glass={glass[i]} />
           ))}
-          {/* 湿地面：墙脚以下一条深色反光面，倒影只取最下一行（翻转、虚化、渐隐） */}
+          {/* Pavimento bagnato: sotto il piede del muro una superficie riflettente scura, il riflesso prende solo la riga più bassa (capovolto, sfocato, a dissolvenza) */}
           <div style={{ position: 'absolute', left: 0, top: FLOOR_Y, width: PLANE_W, height: 300, background: 'linear-gradient(180deg, #08080e 0%, #040407 100%)' }} />
           <div style={{
             position: 'absolute', left: 0, top: FLOOR_Y, width: PLANE_W, height: 300, overflow: 'hidden',
@@ -193,12 +193,12 @@ export const NeonTripleMarquee: React.FC = () => {
             maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 70%)',
             filter: 'blur(3px)',
           }}>
-            {/* 镜像：墙面 y_w 处的点映到地面下 (FLOOR_Y − y_w)；内层 600 高、绕自身中心翻转 → 行放在 y_w − 300 */}
+            {/* Specchio: il punto del muro a y_w viene proiettato sul pavimento a (FLOOR_Y − y_w); lo strato interno è alto 600 e viene capovolto attorno al proprio centro → la riga va posta a y_w − 300 */}
             <div style={{ position: 'absolute', left: 0, top: 0, width: PLANE_W, height: 600, transform: 'scaleY(-1)', transformOrigin: '50% 50%' }}>
               <MarqueeRow row={ROWS[2]} f={f} y={ROW_Y[2] - 300} lit={lit[2]} glass={glass[2]} cheap />
             </div>
           </div>
-          {/* 地面色光池：每行的光落在地上（远行更弱） */}
+          {/* Pozze di luce colorata sul pavimento: la luce di ogni riga cade a terra (le righe lontane sono più deboli) */}
           {ROWS.map((r, i) => (
             <div key={`pool${i}`} style={{
               position: 'absolute', left: 0, right: 0, top: FLOOR_Y - 40, height: 220, mixBlendMode: 'screen',
@@ -206,7 +206,7 @@ export const NeonTripleMarquee: React.FC = () => {
               opacity: lit[i] * [0.18, 0.28, 0.5][i],
             }} />
           ))}
-          {/* 墙脚接缝：一条发丝高光，把墙和地分开 */}
+          {/* Giunzione al piede del muro: una lama di luce sottilissima, che separa il muro dal pavimento */}
           <div style={{ position: 'absolute', left: 0, top: FLOOR_Y, width: PLANE_W, height: 2, background: 'rgba(255,255,255,0.06)' }} />
         </div>
       </div>

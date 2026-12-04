@@ -1,39 +1,32 @@
 ---
 name: depth-layer-moves
-一句话: 分层深度运镜——多层视差滑轨：3 层速度梯度横移出纵深，滑轨落定时主角浮起
-适用: 平面截图要"有厚度"的段落：卡组 / 列表 / 整页的横向巡览
-时长: 4–5.5s 持续（demo 165f）
-能量: 中（质感型）
+in breve: movimento di camera a profondità stratificata — binario con parallasse a più livelli: scorrimento orizzontale a gradiente di velocità su 3 strati che crea profondità, e quando il binario si ferma il protagonista si solleva
+quando usarla: sezioni in cui uno screenshot piatto deve «avere spessore»: mazzo di card / elenco / pagina intera in scorrimento orizzontale
+durata: 4–5.5s continui (demo 165f)
+energia: media (di qualità, non di impatto)
 ---
 
-## 意图
-整页平移是"看页面"，分层深度是"在页面的空间里"。视差滑轨给横移
-加纵深（迪士尼多平面摄影机原理，Linear 片同款质感）。
+## Intento
+Traslare l'intera pagina è «guardare la pagina»; la profondità a strati è «essere dentro lo spazio della pagina». Il binario con parallasse aggiunge profondità allo scorrimento orizzontale (il principio della camera multipiano della Disney, la stessa resa del video di Linear).
 
-## 动效核心
-- **视差滑轨（3 层 + 0x 字层）**：同一条 drive 位移乘各层系数——远景整页（0.35x + 放大一档 + blur 5px +
-  降饱和 0.7 + 上浓下淡的同色空气薄雾，退成环境）、中景真实卡组（0.7x，主阅读层，无 blur，两层软影落在
-  "桌面"上）、近景浮块（1.4x + blur 7px + 深远落影 + 按速度横向拖影，掠过镜头）。demo（MultiplaneReal）用
-  sand 暖米色：近景是 5 枚放大的赤陶 / 墨色标签胶囊（取自卡上的真实标签），画框上再钉一层不动的标题
-  （0x：video-shotcraft 标志 + 字标眉题，"Your page, in depth." 120px）——字不动、世界在动，视差反而更好读
-- 滑轨有终点：drive 总量按"中景落定时 card4 恰在屏心"反算，不对称 in-out（bezier 0.45,0,0.18,1）130f；
-  落定后主角浮起（elevation 6→26、1.035x、晚于位置收敛 ~8f）+ 赤陶描边 + 「In focus」角标，尾帧是海报；
-  近景胶囊的世界坐标按"落定时只剩两枚压在画框下沿"排布
-- 不拆真实页面排版：整页作为一体成层，独立元素用切片另起层——层间关系是"景深"，不是"页面被撕开"
+## Cuore del movimento
+- **Binario con parallasse (3 strati + strato di testo a 0x)**: lo stesso spostamento drive moltiplicato per un coefficiente per strato — sfondo con la pagina intera (0.35x + ingrandita di un gradino + blur 5px + desaturazione 0.7 + una velatura d'aria dello stesso colore densa in alto e leggera in basso, che si ritira a ambiente), strato intermedio con il mazzo di card reali (0.7x, strato principale di lettura, senza blur, due ombre morbide che cadono sul «piano del tavolo»), primo piano con blocchi fluttuanti (1.4x + blur 7px + ombra profonda e lontana + scia orizzontale in base alla velocità, che sfiorano la camera). La demo (MultiplaneReal) usa il beige caldo sand: il primo piano sono 5 capsule-etichetta ingrandite color terracotta / inchiostro (prese dalle etichette reali sulle card), e sopra al quadro è fissato uno strato di titolo immobile (0x: sopratitolo con logo video-shotcraft + wordmark, «Your page, in depth.» da 120px) — il testo sta fermo e il mondo si muove, e così la parallasse si legge ancora meglio
+- Il binario ha un punto di arrivo: la quantità totale di drive è calcolata a ritroso in modo che «quando lo strato intermedio si ferma, card4 sia esattamente al centro dello schermo», in-out asimmetrico (bezier 0.45,0,0.18,1) di 130f; dopo l'arresto il protagonista si solleva (elevation 6→26, 1.035x, ~8f dopo la convergenza della posizione) + contorno terracotta + angolo «In focus», e il fotogramma finale è un poster; le coordinate del mondo delle capsule in primo piano sono disposte in modo che «all'arresto ne restino solo due, appoggiate sul bordo inferiore del quadro»
+- Non si smonta l'impaginazione della pagina reale: la pagina intera è uno strato unico, gli elementi indipendenti sono ritagli che formano un altro strato — la relazione tra gli strati è «profondità di campo», non «pagina strappata»
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 视差层系数 | 0.35 / 0.7 / 1.4（+ 0x 字层） | 梯度 ≥2 倍层间才可辨；层数 ≤4 防过载 |
-| 层次锚 | 前后景 blur + 背景降饱和 + 空气薄雾 | 没有 blur/饱和锚，读作"贴片乱飞" |
-| 滑轨终点 | drive 反算到主角居中 | 没终点的匀速横移读作屏保；落定后给主角一拍浮起 |
+| Coefficienti di parallasse | 0.35 / 0.7 / 1.4 (+ strato di testo a 0x) | il gradiente deve essere ≥2 volte tra strati per essere distinguibile; strati ≤4 per non sovraccaricare |
+| Ancore di livello | blur di sfondo e primo piano + desaturazione dello sfondo + velatura d'aria | senza ancore di blur/saturazione si legge come «adesivi che volano a caso» |
+| Punto di arrivo del binario | drive ricavato a ritroso fino a centrare il protagonista | uno scorrimento a velocità costante senza arrivo si legge come uno screensaver; dopo l'arresto concedi un battito di sollevamento al protagonista |
 
-## 已知坑
-- 主阅读层必须高清纹理且无 blur——观众在读它
-- 整层全屏实时 `filter: blur()` 每帧变化很贵（实测可差 3 倍以上渲染时长）：模糊挂在层内的小元素上，别挂在铺满画面的层容器上
-- 视差与 PageCam rot 3D 的组合（斜拍视差）未验证，实战先渲 still 确认
-- 参数经占位素材调校转正，非实战定稿，首次实战后回验
+## Insidie note
+- Lo strato principale di lettura deve avere texture ad alta definizione e nessun blur — lo spettatore lo sta leggendo
+- Un `filter: blur()` a schermo intero in tempo reale su un intero strato, variabile a ogni fotogramma, è costoso (misurato: il tempo di render può triplicare o più): il blur va messo sui piccoli elementi dentro lo strato, non sul contenitore dello strato che copre tutto il quadro
+- La combinazione di parallasse e PageCam rot 3D (parallasse in ripresa obliqua) non è verificata: sul campo renderizza prima uno still per confermare
+- I parametri sono stati calibrati su materiale segnaposto, non sono una versione definitiva da produzione reale: vanno riverificati al primo uso sul campo
 
-## 参考实现
+## Implementazione di riferimento
 demos/camera/depth-layer-moves/
-（MultiplaneReal.tsx）
+(MultiplaneReal.tsx)

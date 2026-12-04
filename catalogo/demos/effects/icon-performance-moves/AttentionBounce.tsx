@@ -1,22 +1,22 @@
-// 求关注弹跳（attention-bounce）——macOS Dock 语汇：图标原地连跳讨拍，一次比一次高，镜头被它吸引过去。
+// Rimbalzo che chiede attenzione (attention-bounce) — linguaggio del Dock di macOS: l'icona salta sul posto per chiedere attenzione, ogni volta più in alto, e l'inquadratura ne è attratta.
 //
-// 第二轮重设计（午后窗光 · 一枚日历图标）：
-// - look = sand（米色暖光 · 赤陶强调）。背景墙上斜打两道百叶窗光（生活方式的午后），画面下缘是一条
-//   贯穿画幅、被画框裁掉两端的磨砂奶油色 Dock；主角是 360px 的 video-shotcraft app 图标——奶油底上
-//   一枚「镜刻」标志（取景框 + 琥珀斜切），比通用铃铛更有辨识度。左右邻居图标（鼠尾草 / 石板蓝 / 沙色 /
-//   炭黑）用低饱和色压住。
-// - 弹跳按真实抛体：4 跳高度 0.35 → 0.6 → 0.85 → 1.2 倍图标高，每跳时长 ∝ √高度（14 / 18 / 22 / 26f），
-//   空中按竖向速度拉长、落地 2f 接触压扁（越跳越重，末跳宽 1.2x 高 0.8x），落点一圈玻璃涟漪 + 几颗溅点。
-// - "被吸引"：第二跳起邻居图标逐渐失焦变淡（rack focus，世界退后），最高那跳镜头 smooth 推近 8%。
-// - 落定：阻尼回弹稳住 → 同帧角标弹出、Dock 下方亮起运行指示点 → 功能面板从图标右上角弹簧展开
-//   （父先到、行晚 3f 错峰），面板文字 ≥32px，结尾帧是一张完整的"New in Shotcraft"海报（一支宣传片的分镜时间线）。
+// Seconda rielaborazione (luce di finestra del pomeriggio · un'icona del calendario):
+// - look = sand (luce calda beige · accento terracotta). Sulla parete di fondo due strisce di luce di persiane in diagonale (il pomeriggio di uno stile di vita), il bordo inferiore dell'immagine è un
+//   Dock di vetro smerigliato color crema che attraversa l'intera inquadratura, con le due estremità tagliate dal bordo; il protagonista è l'icona dell'app video-shotcraft da 360px — su fondo crema
+//   un marchio «Jingke» (riquadro di inquadratura + taglio obliquo ambra), più riconoscibile di una campanella generica. Le icone vicine a sinistra e a destra (salvia / blu ardesia / sabbia /
+//   nero carbone) sono tenute basse con colori poco saturi.
+// - Il rimbalzo segue un vero moto balistico: 4 salti con altezza 0.35 → 0.6 → 0.85 → 1.2 volte l'altezza dell'icona, la durata di ogni salto ∝ √altezza (14 / 18 / 22 / 26f),
+//   in aria si allunga in base alla velocità verticale, all'atterraggio 2f di contatto con schiacciamento (più salta più pesa, ultimo salto larghezza 1.2x altezza 0.8x), nel punto di caduta un'ondulazione di vetro + qualche schizzo.
+// - «Essere attratti»: dal secondo salto le icone vicine perdono gradualmente il fuoco e sbiadiscono (rack focus, il mondo arretra), al salto più alto l'inquadratura fa zoom-in smooth dell'8%.
+// - Assestamento: il rimbalzo smorzato si stabilizza → nello stesso fotogramma compare l'etichetta d'angolo, sotto il Dock si accende il puntino di app in esecuzione → il pannello funzione si apre con spring dall'angolo in alto a destra dell'icona
+//   (prima arriva il genitore, le righe con 3f di ritardo sfalsate), il testo del pannello ≥32px, il fotogramma finale è un poster completo «New in Shotcraft» (la timeline dello storyboard di un video promozionale).
 //
-// 时间表（30fps，共 156f）：
-//   0–12    预备：画面已有 Dock 与图标，镜头极缓推进；6–12f 蹲一下蓄力
-//   12–100  4 跳递增（12 / 28 / 48 / 72f 起跳，100f 末跳落地）；邻居 30–96f 失焦；镜头 72–90f 推近 8%
-//   100–110 落定回弹；角标 100f 弹出；运行点亮起
-//   106–132 面板弹簧展开（106f），三行 114f 起错峰
-//   132–156 hold：极缓推进 + 窗光微漂，干净落定
+// Tabella dei tempi (30fps, in tutto 156f):
+//   0–12    preparazione: l'immagine ha già il Dock e l'icona, zoom-in lentissimo dell'inquadratura; 6–12f un piccolo accovacciamento per accumulare energia
+//   12–100  4 salti crescenti (partenze a 12 / 28 / 48 / 72f, l'ultimo salto atterra a 100f); le vicine perdono il fuoco a 30–96f; zoom-in dell'8% dell'inquadratura a 72–90f
+//   100–110 rimbalzo di assestamento; l'etichetta d'angolo compare a 100f; si accende il puntino di esecuzione
+//   106–132 il pannello si apre con spring (106f), le tre righe sfalsate da 114f
+//   132–156 hold: zoom-in lentissimo + leggera deriva della luce della finestra, assestamento pulito
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, mix, ramp, softShadow } from '../../_fixtures/Polish';
@@ -26,20 +26,20 @@ import { BRAND, ShotcraftMark } from '../../_fixtures/Brand';
 export const ATTENTION_BOUNCE_DURATION = 156; // 5.2s
 
 const L = LOOKS.sand;
-const ICON = 360; // 图标边长（半屏级）
-const RAD = 82; // squircle 圆角
-const CX = 600; // 主角图标中心 x
-const GROUND = 960; // 图标静止时的底边 y（Dock 内）
+const ICON = 360; // Lato dell'icona (a livello di mezzo schermo)
+const RAD = 82; // Angoli arrotondati squircle
+const CX = 600; // x del centro dell'icona protagonista
+const GROUND = 960; // y del bordo inferiore dell'icona quando è ferma (dentro il Dock)
 const DOCK_TOP = GROUND - ICON - 30;
 
-// 4 跳：起跳帧、空中时长、峰高（相对图标高）；时长 ∝ √高度（同一重力下的抛体）
+// 4 salti: fotogramma di partenza, durata in aria, altezza di picco (relativa all'altezza dell'icona); durata ∝ √altezza (moto balistico con la stessa gravità)
 const JUMPS = [
   { start: 12, dur: 14, peak: 0.35 },
   { start: 28, dur: 18, peak: 0.6 },
   { start: 48, dur: 22, peak: 0.85 },
   { start: 72, dur: 26, peak: 1.2 },
 ];
-const LAND = 100; // 末跳落地帧（72 + 26 + 2f 接触余量）
+const LAND = 100; // Fotogramma di atterraggio dell'ultimo salto (72 + 26 + 2f di margine di contatto)
 const LAND_FINAL = JUMPS[3].start + JUMPS[3].dur; // 98
 
 const hs = (n: number) => {
@@ -47,23 +47,23 @@ const hs = (n: number) => {
   return x - Math.floor(x);
 };
 
-// 主角身体状态：离地高度 y、竖向速度（归一化）、接触压扁量
+// Stato del corpo del protagonista: altezza da terra y, velocità verticale (normalizzata), entità dello schiacciamento da contatto
 const body = (f: number) => {
   let y = 0, v = 0, squash = 0;
   JUMPS.forEach((j, ji) => {
     const t = (f - j.start) / j.dur;
     if (t > 0 && t < 1) {
       y = j.peak * ICON * 4 * t * (1 - t);
-      v = 1 - 2 * t; // +1 起跳最快 → 0 顶点 → -1 落地最快
+      v = 1 - 2 * t; // +1 partenza più veloce → 0 vertice → -1 atterraggio più veloce
     }
-    // 落地接触 2f：压扁量随跳高递增（末跳 0.2 = 宽 1.2x 高 0.8x）
+    // Contatto all'atterraggio 2f: l'entità dello schiacciamento cresce con l'altezza del salto (ultimo salto 0.2 = larghezza 1.2x altezza 0.8x)
     const land = j.start + j.dur;
     const q = 0.1 + 0.1 * (ji / 3);
     if (ji < 3 && f >= land && f < land + 2) squash = q * (1 - (f - land) / 2) + q * 0.4;
   });
-  // 起跳前蹲一下
+  // Accovacciamento prima della partenza
   if (f >= 6 && f < 12) squash = 0.08 * EASE.out((f - 6) / 6);
-  // 末跳落地：压扁 → 回拉 → 稳住（阻尼余弦）
+  // Atterraggio dell'ultimo salto: schiacciamento → ritorno → stabilizzazione (coseno smorzato)
   if (f >= LAND_FINAL) {
     const k = f - LAND_FINAL;
     squash = 0.2 * Math.exp(-k * 0.38) * Math.cos(k * 0.72);
@@ -71,12 +71,12 @@ const body = (f: number) => {
   return { y, v, squash };
 };
 
-// 落地帧列表（涟漪 / 溅点用）
+// Elenco dei fotogrammi di atterraggio (per ondulazioni / schizzi)
 const LANDINGS = JUMPS.map((j, i) => ({ at: j.start + j.dur, k: i }));
 
-// ───────────── 图标 ─────────────
+// ───────────── Icona ─────────────
 
-// video-shotcraft app 图标：奶油 squircle + 亮底版「镜刻」标志（标志本身不加光 / 影，柔光盖在图标面上）
+// Icona dell'app video-shotcraft: squircle crema + marchio «Jingke» in versione per fondo chiaro (il marchio stesso non ha luce / ombra, la luce morbida copre la superficie dell'icona)
 const ShotcraftIcon: React.FC<{ size: number }> = ({ size }) => (
   <div style={{
     position: 'absolute', inset: 0, borderRadius: RAD * (size / ICON), overflow: 'hidden',
@@ -84,9 +84,9 @@ const ShotcraftIcon: React.FC<{ size: number }> = ({ size }) => (
     boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.95), inset 0 -6px 14px rgba(120,80,40,0.12), inset 0 0 0 1px rgba(70,45,20,0.08)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   }}>
-    {/* 标志可见轮廓 x 16–120 / 128，中心偏右 4 单位：左移回图标正中 */}
+    {/* Il contorno visibile del marchio va da x 16–120 / 128, con centro spostato a destra di 4 unità: lo sposto a sinistra nel centro esatto dell'icona */}
     <ShotcraftMark size={size * 0.62} tone="light" style={{ transform: `translateX(${(-size * 0.62 * 4 / 128).toFixed(2)}px)` }} />
-    {/* 顶部柔光 */}
+    {/* Luce morbida in alto */}
     <div style={{
       position: 'absolute', inset: 0,
       background: 'radial-gradient(ellipse closest-side at 38% 0%, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 100%)',
@@ -94,7 +94,7 @@ const ShotcraftIcon: React.FC<{ size: number }> = ({ size }) => (
   </div>
 );
 
-// 邻居图标：低饱和色块 + 简单字形
+// Icone vicine: blocchi di colore poco saturi + semplici glifi
 const Neighbor: React.FC<{ kind: number }> = ({ kind }) => {
   const bgs = [
     'linear-gradient(180deg, #9db59a 0%, #6f8f70 100%)',
@@ -120,9 +120,9 @@ const Neighbor: React.FC<{ kind: number }> = ({ kind }) => {
   );
 };
 
-// ───────────── 面板 ─────────────
+// ───────────── Pannello ─────────────
 
-// 面板内容：一支宣传片的分镜时间线（时间码 / 镜头 / 手法）
+// Contenuto del pannello: la timeline dello storyboard di un video promozionale (timecode / inquadratura / tecnica)
 const SLOTS = [
   { time: '00:00', title: 'Hero push-in', meta: '2.5D', c: '#3d5a80' },
   { time: '00:04', title: 'Beat-synced cuts', meta: '12 cuts', c: '#7d9a7e' },
@@ -135,28 +135,28 @@ export const AttentionBounce: React.FC = () => {
   const stretch = Math.abs(v) * 0.1 * (y > 0 ? 1 : 0);
   const sx = 1 + squash - stretch * 0.5;
   const sy = 1 - squash + stretch;
-  const lift = y / (1.2 * ICON); // 0 贴地 → 1 最高
+  const lift = y / (1.2 * ICON); // 0 a terra → 1 massimo
 
-  // 镜头：开场极缓推进 1→1.015；最高那跳 smooth 推近到 1.08；hold 段再推 1%
+  // Inquadratura: in apertura zoom-in lentissimo 1→1.015; al salto più alto smooth zoom-in fino a 1.08; nel tratto di hold un altro 1%
   const zoom = 1 + 0.015 * ramp(f, 0, 72, EASE.smooth) + 0.065 * ramp(f, 72, 18, EASE.smooth) + 0.012 * ramp(f, 110, 46, EASE.smooth);
   const focus = { x: CX + 120, y: 700 };
 
-  // 邻居失焦（rack focus）
+  // Le vicine perdono il fuoco (rack focus)
   const defocus = ramp(f, 30, 66, EASE.swift);
 
-  // 角标、运行点、面板
+  // Etichetta d'angolo, puntino di esecuzione, pannello
   const badge = f >= LAND ? springAt(f, LAND, { damping: 11, stiffness: 260 }) : 0;
   const dot = ramp(f, LAND + 2, 8, EASE.out);
   const panel = f >= 106 ? springAt(f, 106, { damping: 17, stiffness: 150 }) : 0;
   const row = (i: number) => ramp(f, 114 + i * 3, 16, EASE.snappy);
 
-  // 窗光微漂
+  // Leggera deriva della luce della finestra
   const shaft = Math.sin(f / 70) * 14;
 
   return (
     <AbsoluteFill style={{ background: L.bg[1] }}>
       <Stage look={L} keyLight={{ x: 0.3, y: 0.05 }} fill={{ x: 0.85, y: 0.2 }} style={{ background: 'linear-gradient(180deg, #e6d9c6 0%, #dccdb8 60%, #d3c3ac 100%)' }}>
-        {/* 百叶窗光：两道斜光带打在背景墙上 */}
+        {/* Luce di persiane: due fasce di luce oblique cadono sulla parete di fondo */}
         <div style={{
           position: 'absolute', left: -400 + shaft, top: -200, width: 2800, height: 1500, transform: 'rotate(-24deg)', transformOrigin: '0 0',
           background: `repeating-linear-gradient(90deg, transparent 0px, transparent 250px, ${alpha('#fffaf0', 0.85)} 280px, ${alpha('#fff6e6', 0.7)} 400px, transparent 430px, transparent 620px)`,
@@ -165,16 +165,16 @@ export const AttentionBounce: React.FC = () => {
         }} />
       </Stage>
 
-      {/* 镜头层 */}
+      {/* Layer dell'inquadratura */}
       <AbsoluteFill style={{ transform: `scale(${zoom})`, transformOrigin: `${focus.x}px ${focus.y}px` }}>
-        {/* Dock：贯穿画幅的磨砂奶油玻璃条，两端被画框裁掉 */}
+        {/* Dock: striscia di vetro smerigliato color crema che attraversa l'intera inquadratura, con le due estremità tagliate dal bordo */}
         <div style={{
           position: 'absolute', left: -80, right: -80, top: DOCK_TOP, height: ICON + 64, borderRadius: 72,
           background: 'linear-gradient(180deg, rgba(255,251,244,0.72) 0%, rgba(250,242,230,0.6) 100%)',
           boxShadow: `inset 0 1.5px 0 rgba(255,255,255,0.95), inset 0 0 0 1px rgba(70,45,20,0.07), ${softShadow(30, { color: L.shadow, strength: 1.1 })}`,
         }} />
 
-        {/* 邻居图标（失焦变淡） */}
+        {/* Icone vicine (sfocate e sbiadite) */}
         {[CX - 420, CX + 420, CX + 840, CX + 1260].map((x, i) => (
           <div key={i} style={{
             position: 'absolute', left: x - ICON / 2, top: GROUND - ICON, width: ICON, height: ICON,
@@ -185,7 +185,7 @@ export const AttentionBounce: React.FC = () => {
           </div>
         ))}
 
-        {/* 落点涟漪 + 溅点 */}
+        {/* Ondulazione nel punto di caduta + schizzi */}
         <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
           {LANDINGS.map(({ at, k }) => {
             const t = (f - at) / 18;
@@ -207,7 +207,7 @@ export const AttentionBounce: React.FC = () => {
           })}
         </svg>
 
-        {/* 接触影：近地小而实（随高度迅速变淡）+ 远地大而虚 */}
+        {/* Ombra di contatto: vicino a terra piccola e nitida (sbiadisce rapidamente con l'altezza) + lontano da terra grande e sfocata */}
         <div style={{
           position: 'absolute', left: CX - ICON * 0.42 * sx * (1 - lift * 0.4), width: ICON * 0.84 * sx * (1 - lift * 0.4),
           top: GROUND - 10, height: 22, borderRadius: '50%', background: alpha(L.shadow, 0.34), filter: 'blur(7px)', opacity: Math.max(0, 1 - lift * 1.8),
@@ -217,20 +217,20 @@ export const AttentionBounce: React.FC = () => {
           top: GROUND - 16, height: 46, borderRadius: '50%', background: alpha(L.shadow, 0.16), filter: 'blur(16px)', opacity: 1 - lift * 0.6,
         }} />
 
-        {/* 运行指示点 */}
+        {/* Puntino di esecuzione */}
         <div style={{
           position: 'absolute', left: CX - 7, top: GROUND + 16, width: 14, height: 14, borderRadius: 7,
           background: L.ink2, opacity: dot, transform: `scale(${dot})`,
         }} />
 
-        {/* 主角图标（按底边中心挤压拉伸） */}
+        {/* Icona protagonista (schiacciata e allungata rispetto al centro del bordo inferiore) */}
         <div style={{
           position: 'absolute', left: CX - ICON / 2, top: GROUND - ICON - y, width: ICON, height: ICON,
           transform: `scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`, transformOrigin: '50% 100%',
           borderRadius: RAD, boxShadow: softShadow(10 + lift * 40, { color: L.shadow, strength: 1.2 }),
         }}>
           <ShotcraftIcon size={ICON} />
-          {/* 角标 */}
+          {/* Etichetta d'angolo */}
           {badge > 0 && (
             <div style={{
               position: 'absolute', right: -34, top: -34, width: 104, height: 104, borderRadius: 52,
@@ -242,7 +242,7 @@ export const AttentionBounce: React.FC = () => {
           )}
         </div>
 
-        {/* 功能面板：从图标右上角弹簧展开 */}
+        {/* Pannello funzione: si apre con spring dall'angolo in alto a destra dell'icona */}
         {panel > 0.001 && (
           <div style={{
             position: 'absolute', left: 880, top: 148, width: 860, height: 392, boxSizing: 'border-box',

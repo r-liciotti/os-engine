@@ -1,65 +1,65 @@
 ---
 name: countdown-arc-scatter
-一句话: 纸面表盘 9 个等大数字沿大弧切向排布，整盘扫过 96° 后减速急停，"5" 停在弧顶随即平移落位成标题首字符，其余数字带 blur 原地散去，标题逐词模糊淡入、末词转强调色
-适用: 倒计时/时长承诺类文案（"5 min to install"）；数据揭晓的一拍；需要"仪表盘"语汇的浅底短镜
-时长: 约 3.3s（100f@30fps：扫动 ~30f + 落位 20f + 标题成句 + hold 22f；最短可压到 33f 单拍）
-能量: 高（96° 大幅扫动压进 ~20 帧，纯冲击）
+in breve: un quadrante di carta con 9 numeri della stessa dimensione disposti tangenzialmente lungo un grande arco; l'intero quadrante ruota di 96° e poi frena e si ferma di colpo, il «5» si ferma al vertice dell'arco e subito traslando si posiziona come primo carattere del titolo, gli altri numeri si dissolvono sul posto con blur, il titolo entra parola per parola con blur e dissolvenza, l'ultima parola vira al colore d'accento
+quando usarla: testi di conto alla rovescia/promesse di durata («5 min to install»); un colpo di rivelazione di un dato; brevi inquadrature su fondo chiaro che richiedono il linguaggio del «cruscotto»
+durata: circa 3.3s (100f@30fps: rotazione ~30f + posizionamento 20f + titolo che si compone + hold 22f; al minimo si può comprimere a un singolo colpo di 33f)
+energia: alta (la grande rotazione di 96° compressa in ~20 fotogrammi, impatto puro)
 ---
 
-## 意图
-"5 分钟装完"写成静态字卡没人信。表盘扫过的做法把这个数字放进一个
-**量程**里：45、35、28、22、17、10 一路扫过去，停在 5——观众看到的是
-"从很多降到很少"，数字自带论证。停下后 "5" 不消失而是**平移变成标题的
-首字符**，一个元素完成从仪表到文案的身份切换，这是本卡最值钱的一手。
+## Intento
+«Installato in 5 minuti» scritto come scheda statica non lo crede nessuno. L'approccio del quadrante che ruota mette questo numero dentro una
+**scala di valori**: 45, 35, 28, 22, 17, 10 scorrono via uno dopo l'altro e ci si ferma su 5 — lo spettatore vede
+«da molti a pochissimi», e il numero si argomenta da solo. Dopo l'arresto il «5» non sparisce ma **trasla e diventa il
+primo carattere del titolo**: un solo elemento compie il passaggio d'identità da strumento a testo, ed è la mossa di maggior valore di questa scheda.
 
-## 动效核心
-- 弧线排布：9 个数字挂在同一圆心上（demo 按 1920×1080 原生作画：圆心 (960,1150)、R=700，弧顶 y=450），
-  `ang = (i-6)·24`°，位置 `x = cx + sin·R`、`y = cy - cos·R`，自身再 `rotate(位置角)` —— **切向排布**，
-  数字随弧倾斜像刻在盘面上；数字 112px Helvetica 粗体 tabular，等大同字重
-- 整盘扫动：先 5f 反向蓄力 +3°（anticipation），再一记物理弹簧 99°→0°（damping 12 / stiffness 60，
-  ~24f 冲过 0° 约 2°、~34f 落定）——"减速急停 + 一次表针回弹"是"到位"的全部力道
-- 弧两端淡入淡出：`op = clamp((70 - |pa|)/22)`，位置角超过 ±70° 就归零、±48° 起渐显——
-  **不用遮罩，用角度算透明度**，所以数字是"转进视野"的
-- `i=6` 的 "5" 角度设计为 0（扫完正停弧顶），回弹落定前 2f 即起飞：20f 不对称 in-out（EASE.swift）
-  平移到标题首字符槽，同一条曲线做 112→150px 放大与自转回正。标题首槽是固定宽 0.6em 的空位，
-  飞行的 "5" 也用同宽居中盒，所以落点与槽中心严格对齐、不需要换元素
-- 其余 8 个数字 28→44f 原地失焦淡出（`blur(out·6)`，**不位移**，位移会跟 "5" 的平移抢戏），早于 "5"
-  起飞 4f 先让路；扫动快速段每个数字按切向速度做方向性运动模糊（停稳归零）
-- 盘面层次：数字内侧一圈随盘同速转的细刻度（每 4° 一根、数字位加长）；强调色指针挂在 `rot·0.35`
-  上跟转——**0.35 倍差速**，两条转速造出"盘面 + 指针"的层次；外侧一道静止发丝弧 + 顶部强调色读数标，
-  盘面散去后以 35% 留在海报上（标题像是从仪表上读出来的）
-- 标题三词逐词 `blur((1-p)·10)` + 淡入 + 0.12em 上浮，窗 42–56 / 46–60 / 50–66f（重叠 = 一句话）；
-  末词在 64–76f 从墨色插值到强调色（demo 朱红）——全片唯一的颜色事件；下方 mono 34px 命令行补一句产品事实（demo 为 video-shotcraft 的真实安装命令 `npx skills add Vincentwei1021/video-shotcraft`；右上角是 video-shotcraft 字标）
+## Cuore del movimento
+- Disposizione ad arco: i 9 numeri sono appesi allo stesso centro (la demo disegna in 1920×1080 nativo: centro (960,1150), R=700, vertice dell'arco y=450),
+  `ang = (i-6)·24`°, posizione `x = cx + sin·R`, `y = cy - cos·R`, e ciascuno fa a sua volta `rotate(angolo di posizione)` — **disposizione tangenziale**,
+  i numeri si inclinano seguendo l'arco come incisi sul quadrante; numeri Helvetica grassetto 112px tabular, tutti della stessa dimensione e peso
+- Rotazione dell'intero quadrante: prima 5f di carica inversa +3° (anticipation), poi una spring fisica 99°→0° (damping 12 / stiffness 60,
+  ~24f per superare 0° di circa 2°, ~34f per assestarsi) — «frenata con arresto secco + un rimbalzo della lancetta» è tutta la forza dell'«arrivo in posizione»
+- Dissolvenza alle due estremità dell'arco: `op = clamp((70 - |pa|)/22)`, quando l'angolo di posizione supera ±70° va a zero, da ±48° compare gradualmente —
+  **niente maschera, la trasparenza si calcola con l'angolo**, così i numeri «ruotano dentro il campo visivo»
+- L'angolo del «5» in `i=6` è progettato a 0 (a fine rotazione si ferma esattamente al vertice dell'arco), parte 2f prima dell'assestamento del rimbalzo: 20f di in-out asimmetrico (EASE.swift)
+  per traslare nello slot del primo carattere del titolo, con la stessa curva si ingrandisce da 112 a 150px e si raddrizza la rotazione. Lo slot iniziale del titolo è uno spazio vuoto di larghezza fissa 0.6em,
+  e anche il «5» in volo usa un box centrato della stessa larghezza, quindi il punto di arrivo è allineato rigorosamente con il centro dello slot, senza bisogno di cambiare elemento
+- Gli altri 8 numeri si sfocano e svaniscono sul posto da 28 a 44f (`blur(out·6)`, **senza spostamento**, perché lo spostamento ruberebbe la scena alla traslazione del «5»), con 4f
+  di anticipo sulla partenza del «5» per fargli strada; nella fase rapida della rotazione ogni numero riceve un motion blur direzionale in base alla velocità tangenziale (a riposo torna a zero)
+- Stratificazione del quadrante: all'interno dei numeri una corona di sottili tacche che gira alla stessa velocità del quadrante (una ogni 4°, più lunga in corrispondenza dei numeri); la lancetta di colore d'accento è agganciata a `rot·0.35`
+  e lo segue — **velocità differenziale di 0.35 volte**, due velocità di rotazione producono la stratificazione «quadrante + lancetta»; all'esterno un filetto ad arco fermo + indicatore di lettura di colore d'accento in alto,
+  dopo che il quadrante si è dissolto restano sul poster al 35% (il titolo sembra letto dallo strumento)
+- Le tre parole del titolo entrano una a una con `blur((1-p)·10)` + dissolvenza + salita di 0.12em, finestre 42–56 / 46–60 / 50–66f (sovrapposizione = una frase);
+  l'ultima parola da 64 a 76f interpola dal colore inchiostro al colore d'accento (nella demo vermiglione) — l'unico evento di colore del video; sotto, una riga di comando mono 34px aggiunge un fatto di prodotto (la demo usa il vero comando di installazione di video-shotcraft `npx skills add Vincentwei1021/video-shotcraft`; in alto a destra c'è il marchio video-shotcraft)
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 数列 | `[45,35,28,22,17,10,5,4,3]`，间距 24° | 递减不等距（45→35→28…）才像真量程，等差数列读作刻度尺；"5" 必须在 i=6 位（前 6 个扫过、后 2 个预留） |
-| 弧半径 | R=700px，圆心在画面下方（弧顶 y≈450） | 半径决定弧的曲度：<R/3 帧宽数字挤成小圈，弧近乎直线时表盘感消失；整条可视弧应横跨画面 60–70% |
-| 扫动 | 蓄力 +3° 5f → 弹簧 99°→0°（damping 12 / stiffness 60，~2° 过冲） | 过冲 >4° 读作弹簧玩具；无过冲的 inOut 缓停没有仪表的干脆 |
-| 可视角窗 | `(70-|pa|)/22`（±70° 外全透） | 22 是渐变宽度（约一格）；调大成 40 数字半透着进出，糊；调 0 就是硬切出现 |
-| "5" 落位 | 32→52f（20f，EASE.swift），112→150px，同步回正 | 落位紧接扫停，中间不留静置——留了就断成两个动作；落点必须是标题首字符槽（固定槽宽保证对齐） |
-| 其余淡出 | 28→44f + `blur(out·6)` | 淡出**早于** "5" 起飞起手，先让路；blur 让散去像失焦而非消失 |
-| 刻度差速 | 指针 `rot·0.35`；标题逐词窗重叠约 10f、`blur (1-p)·10`px | 差速是"盘 vs 指针"的层次来源，1.0（同速）读作一整块贴图在转；逐词窗重叠才是"一句话"，排队读作三个词各自出场 |
-| 末词染色 | 64→76f → 强调色 | 全片唯一的颜色事件，落在最后一个词上就是句子的落点 |
+| serie di numeri | `[45,35,28,22,17,10,5,4,3]`, passo 24° | la decrescita a passi disuguali (45→35→28…) dà una vera scala di valori, una progressione aritmetica si legge come un righello; il «5» deve stare in posizione i=6 (i primi 6 scorrono via, 2 sono riservati dopo) |
+| raggio dell'arco | R=700px, centro sotto il quadro (vertice dell'arco y≈450) | il raggio determina la curvatura: <R/3 della larghezza del quadro i numeri si stringono in un cerchietto, quando l'arco è quasi dritto l'effetto quadrante scompare; l'intero arco visibile dovrebbe coprire il 60–70% del quadro |
+| rotazione | carica +3° 5f → spring 99°→0° (damping 12 / stiffness 60, ~2° di overshoot) | un overshoot >4° si legge come un giocattolo a molla; un arresto inOut senza overshoot non ha la nettezza di uno strumento |
+| finestra angolare visibile | `(70-|pa|)/22` (fuori da ±70° totalmente trasparente) | 22 è la larghezza della dissolvenza (circa una tacca); portandola a 40 i numeri entrano e escono semitrasparenti, sfocati; a 0 è una comparsa a taglio netto |
+| posizionamento del «5» | 32→52f (20f, EASE.swift), 112→150px, raddrizzamento sincrono | il posizionamento segue subito l'arresto, senza pause in mezzo — con una pausa si spezza in due azioni; il punto di arrivo deve essere lo slot del primo carattere del titolo (la larghezza fissa dello slot garantisce l'allineamento) |
+| dissolvenza degli altri | 28→44f + `blur(out·6)` | la dissolvenza parte **prima** del decollo del «5», per fargli strada; il blur fa sembrare la scomparsa una perdita di fuoco e non uno sparire |
+| velocità differenziale delle tacche | lancetta `rot·0.35`; finestre delle parole del titolo sovrapposte per circa 10f, `blur (1-p)·10`px | la velocità differenziale è l'origine della stratificazione «quadrante vs lancetta», con 1.0 (stessa velocità) si legge come un unico blocco di texture che ruota; la sovrapposizione delle finestre delle parole è «una frase», in coda si leggono tre parole che entrano ciascuna per conto proprio |
+| colore dell'ultima parola | 64→76f → colore d'accento | l'unico evento di colore del video, posato sull'ultima parola è il punto d'arrivo della frase |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- **33f 是极限压缩**（motion-lab 原稿：扫动 17f、"5" 落位 6f、三词淡入各约 5f），信息密度远高于可读上限；
-  demo 已拉到 100f。再改时长时把各时间窗按**同一比例**缩放（比例关系是调校过的），别只拉扫动段
-- **换文案时要重估标题宽度**：demo 用 `TITLE_EM`（按字宽估算的整行 em 宽）把标题居中，"5" 的落点
-  由固定 0.6em 首槽推出——文案变了只改 `WORDS` 与 `TITLE_EM`，落点自动对齐，但整行居中要重估
-- 盘面数字必须**等大同字重**（demo 112px/700）：大小不一读作数据可视化，
-  不是仪表盘扫过
-- "5" 的角度设计（i=6 → ang=0）是本卡的地基：改数列长度或改哪个数字
-  是主角，都必须让主角的 `ang` 算出来正好是 0，否则扫停时它不在弧顶
-- 浅底优先：暖白纸底 + 墨色数字 + 单一强调色是这卡的干净感来源；深底版
-  需整套重配（且淡出用的 blur 在深底上会发灰）
-- 声音：扫停那一下 + 落位那一下是两个紧连的节奏点（相隔仅数帧），
-  配两记不同音色的短音（扫停用机械止停、落位用轻质落定）；同音连发
-  会糊成一声，配法纪律见 sound-design.md
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- **33f è la compressione estrema** (originale motion-lab: rotazione 17f, posizionamento del «5» 6f, dissolvenza delle tre parole circa 5f ciascuna), la densità di informazioni supera di molto il limite di leggibilità;
+  la demo è già stata portata a 100f. Quando si cambia di nuovo la durata, scalare tutte le finestre temporali **nella stessa proporzione** (i rapporti sono stati calibrati), senza allungare solo la fase di rotazione
+- **Cambiando testo si deve ristimare la larghezza del titolo**: la demo usa `TITLE_EM` (larghezza in em dell'intera riga stimata dalla larghezza dei caratteri) per centrare il titolo, il punto di arrivo del «5»
+  si ricava dallo slot iniziale fisso di 0.6em — cambiato il testo si modificano solo `WORDS` e `TITLE_EM`, il punto di arrivo si allinea da solo, ma il centraggio dell'intera riga va ristimato
+- i numeri del quadrante devono avere **stessa dimensione e stesso peso** (nella demo 112px/700): dimensioni diverse si leggono come visualizzazione di dati,
+  non come un quadrante che scorre
+- l'angolo del «5» (i=6 → ang=0) è la base di questa scheda: cambiando la lunghezza della serie o quale numero è il protagonista,
+  l'`ang` del protagonista deve risultare esattamente 0, altrimenti all'arresto non sta al vertice dell'arco
+- meglio un fondo chiaro: carta bianco caldo + numeri color inchiostro + un solo colore d'accento è l'origine della pulizia di questa scheda; una versione su fondo scuro
+  richiede una ripesatura completa (e il blur usato per la dissolvenza su fondo scuro diventa grigiastro)
+- Suono: l'arresto e il posizionamento sono due punti ritmici ravvicinati (distanti solo pochi fotogrammi),
+  abbinare due brevi suoni di timbro diverso (per l'arresto un fermo meccanico, per il posizionamento un assestamento leggero); lo stesso suono ripetuto
+  si impasta in uno solo; per la disciplina di abbinamento vedi sound-design.md
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/countdown-arc-scatter/
-（CountdownArcScatter.tsx）
+(CountdownArcScatter.tsx)

@@ -1,17 +1,17 @@
-// row-embed —— 内容行从空中降下、rotateX 收平、嵌入瞬间底边亮强调色缝
-// "结构化数据长进页面"的详情页/列表镜头。参考实现从 template SceneDetail 剥离：
-// 行按节拍逐条从上空飞入（perspective translateY(−120·air) + rotateX(16°·air) +
-// scale 略过冲后 press 回弹），行位先盖页面底色补丁占位、落地后消失让纹理透出，
-// 嵌入瞬间行底边 2px 强调色缝从中心向两侧展开后淡出，相机同时缓缓下摇。
-// 节拍（质感改版）：cue = 12/22/31/39/46（间隔 10→7 递减，行雨越落越快），飞行 12f，
-// 末行 58f 落地、强调色缝 66f 收尾 ≤ 镜头 68f 预算。
-// 飞行体 = 整页截图 backgroundImage 负偏移裁片（Q1：裁片不重绘内容）。
-// 质感改版要点：
-// - 空槽补丁取页面真实底色 #f9f6f1（原 #fdfcfa 偏白，五个槽位读成一整块白板），并画一道
-//   极淡的槽位虚线框——观众看得见"这里有个空位在等"，落地就是"扣进去"（Q9）；
-// - 下落改为"加速砸进槽位"（末段仍有速度）+ press 回弹，飞行段按速度加纵向运动模糊；
-// - 槽位接触影随行接近而收紧变实（近地小而实），离地时是大而虚的环境影；
-// - 相机取景改为全程被页面铺满（原起点露出页顶外空白、终点露出页底外 160px 空白）。
+// row-embed —— le righe di contenuto scendono dall'alto, si raddrizzano con rotateX e, nell'istante dell'incastro, sul bordo inferiore si accende una fessura nel colore d'accento
+// Inquadratura di pagina di dettaglio/lista in cui «i dati strutturati crescono nella pagina». L'implementazione di riferimento è estratta da template SceneDetail:
+// le righe entrano una per una dall'alto a ritmo (perspective translateY(−120·air) + rotateX(16°·air) +
+// scale con leggero overshoot e poi rimbalzo press), la posizione della riga è prima coperta da una toppa del colore di fondo della pagina come segnaposto, dopo l'atterraggio scompare e lascia trasparire la texture,
+// nell'istante dell'incastro una fessura da 2px nel colore d'accento sul bordo inferiore della riga si espande dal centro verso i lati e poi sfuma, la camera contemporaneamente scende lentamente in panoramica.
+// Ritmo (rifacimento di matericità): cue = 12/22/31/39/46 (intervallo in calo da 10 a 7, la pioggia di righe cade sempre più veloce), volo 12f,
+// l'ultima riga atterra a 58f, la fessura nel colore d'accento si chiude a 66f ≤ budget dell'inquadratura di 68f.
+// Corpo in volo = ritaglio dell'immagine di fondo dello screenshot dell'intera pagina con offset negativo (Q1: il ritaglio non ridisegna il contenuto).
+// Punti del rifacimento di matericità:
+// - la toppa dello slot vuoto prende il vero colore di fondo della pagina #f9f6f1 (il vecchio #fdfcfa era troppo bianco, i cinque slot si leggevano come un'unica lastra bianca), e disegna una
+//   leggerissima cornice tratteggiata dello slot — lo spettatore vede «qui c'è un posto vuoto che aspetta», all'atterraggio «si incastra» (Q9);
+// - la caduta diventa «si schianta nello slot con accelerazione» (nel tratto finale c'è ancora velocità) + rimbalzo press, nel tratto di volo si aggiunge motion blur verticale in base alla velocità;
+// - l'ombra di contatto dello slot si stringe e si fa solida man mano che la riga si avvicina (vicino a terra piccola e piena), quando è sollevata è un'ombra ambientale grande e sfocata;
+// - l'inquadratura della camera ora è interamente riempita dalla pagina per tutto il tempo (prima il punto di partenza mostrava uno spazio vuoto oltre la cima della pagina e il punto di arrivo 160px di spazio vuoto oltre il fondo).
 import React from 'react';
 import { AbsoluteFill, interpolate, staticFile, useCurrentFrame, Easing } from 'os-engine';
 import { PageCam2D, CamKey2D } from '../../_fixtures/PageCam2D';
@@ -22,10 +22,10 @@ export const ROW_EMBED_DURATION = 68;
 
 const DETAIL_H = layout.detail.pageH;
 const rows = layout.detail.rows;
-const PAGE_BG = '#f9f6f1'; // 截图里内容区的真实底色（逐像素采样）
+const PAGE_BG = '#f9f6f1'; // Il vero colore di fondo dell'area di contenuto nello screenshot (campionato pixel per pixel)
 
-// 起点 cy=500@1.12：页顶刚好出画；终点 cy=740@1.25：边下摇边微推近，页底贴住画框下沿，
-// 画框上沿落在「编辑元数据」分隔线与「项目资料」之间（不切半行字）
+// Partenza cy=500@1.12: la cima della pagina è appena uscita dall'inquadratura; arrivo cy=740@1.25: scendendo in panoramica e avvicinandosi leggermente, il fondo della pagina aderisce al bordo inferiore dell'inquadratura,
+// Il bordo superiore dell'inquadratura cade tra la linea di separazione «Modifica metadati» e «Informazioni sul progetto» (senza tagliare a metà una riga di testo)
 const DETAIL_CAM: CamKey2D[] = [
   { frame: 0, cx: 960, cy: 500, zoom: 1.12 },
   { frame: 68, cx: 960, cy: 740, zoom: 1.25 },
@@ -33,7 +33,7 @@ const DETAIL_CAM: CamKey2D[] = [
 
 const CUES = [12, 22, 31, 39, 46];
 const FLY = 12;
-// 下落：起步慢、末段仍带速度砸进槽位（终点斜率≈1.25），由 press 回弹吸收冲击
+// Caduta: partenza lenta, nel tratto finale si schianta nello slot ancora con velocità (pendenza finale≈1.25), l'urto è assorbito dal rimbalzo press
 const FLY_EASE = Easing.bezier(0.5, 0, 0.8, 0.75);
 const detailSrc = staticFile('textures/live/detail-full.png');
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
@@ -50,9 +50,9 @@ export const RowEmbed: React.FC = () => {
           const cue = CUES[i];
           const land = cue + FLY;
 
-          // 空槽补丁（真实底色）+ 虚线槽位框，落地后 2f 消失
+          // Toppa dello slot vuoto (vero colore di fondo) + cornice tratteggiata dello slot, scompare 2f dopo l'atterraggio
           const patchOpacity = interpolate(frame, [land, land + 2], [1, 0], clamp);
-          // 槽位框在行飞来时略微提亮（"这里"），落地即随补丁消失
+          // La cornice dello slot si schiarisce leggermente quando la riga sta per arrivare («qui»), all'atterraggio scompare insieme alla toppa
           const slotHint = interpolate(frame, [cue - 6, cue + 4], [0.55, 1], clamp);
 
           // flying row: texture-crop dropping in from the air
@@ -66,7 +66,7 @@ export const RowEmbed: React.FC = () => {
               frame < land
                 ? 1.06 - 0.065 * p
                 : interpolate(frame, [land, land + 4], [0.995, 1], { ...clamp, easing: Easing.out(Easing.quad) });
-            // 纵向速度（页面 px/帧）→ 运动模糊，落地为 0
+            // Velocità verticale (px di pagina/fotogramma) → motion blur, 0 all'atterraggio
             const vy = 120 * (airOf(frame - 0.5, cue) - airOf(frame + 0.5, cue));
             const mb = frame < land ? Math.min(3.2, vy * 0.22) : 0;
             flyer = (
@@ -92,7 +92,7 @@ export const RowEmbed: React.FC = () => {
                     backgroundImage: `url(${detailSrc})`,
                     backgroundSize: `1920px ${DETAIL_H}px`,
                     backgroundPosition: `-${r.x}px -${r.y}px`,
-                    // 两层影：离地时大而虚的环境影 + 随高度变淡的近地影；顶部 1px 受光
+                    // Due strati di ombra: ombra ambientale grande e sfocata quando è sollevata + ombra vicina a terra che sbiadisce con l'altezza; luce sul bordo superiore da 1px
                     boxShadow:
                       `inset 0 1px 0 rgba(255,255,255,${(0.9 * air).toFixed(3)}), ` +
                       `0 0 0 1px rgba(60,45,25,${(0.07 * air).toFixed(3)}), ` +
@@ -102,7 +102,7 @@ export const RowEmbed: React.FC = () => {
                 />
               </div>
             );
-            // 槽位接触影：行越近越实越小（落地前 4f 最浓），落地后 3f 淡掉
+            // Ombra di contatto dello slot: più la riga è vicina più è solida e piccola (la più densa 4f prima dell'atterraggio), dopo l'atterraggio svanisce in 3f
             const near = interpolate(air, [0, 0.5], [1, 0], clamp);
             const contactOp = frame < land ? near * 0.5 : interpolate(frame, [land, land + 3], [0.5, 0], clamp);
             contact = (
@@ -118,7 +118,7 @@ export const RowEmbed: React.FC = () => {
           }
 
           // embed flash: 2px amber seam at the row's bottom edge, expanding from
-          // the center on touchdown, then fading out（两端羽化，裁在行宽内）
+          // the center on touchdown, then fading out (estremità sfumate, ritagliata dentro la larghezza della riga)
           let seam: React.ReactNode = null;
           if (frame >= land && frame < land + 8) {
             const spread = interpolate(frame, [land, land + 5], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });

@@ -1,56 +1,55 @@
 ---
 name: crane-rise-reveal
-一句话: 升降臂拉升揭示——开场怼在一行数据特写，相机沿 Y 轴减速升起后拉，行行涌入直到整面 dashboard 铺满全幅
-适用: "从细节到全局"的开场定场；与 drone-dive-landing（全局→单点俯冲）互为反向
-时长: 5.5s（165f：特写 hold 24f + 拉升 102f + 落定/余波/静止 39f）
-能量: 中高（持续单向运动，无冲击拍）
-标签: camera、data
+in breve: rivelazione con braccio di gru che sale — l'apertura inchioda su un primo piano di una riga di dati, la camera sale lungo l'asse Y decelerando e poi arretra, le righe affluiscono finché l'intera dashboard riempie tutto il quadro
+quando usarla: apertura di ambientazione «dal dettaglio al quadro d'insieme»; è l'inverso di drone-dive-landing (dal globale al singolo punto in picchiata)
+durata: 5.5s (165f: hold sul primo piano 24f + salita 102f + assestamento/coda/quiete 39f)
+energia: medio-alta (movimento continuo in un'unica direzione, nessun beat d'impatto)
+tag: camera, data
 ---
 
-## 意图
-开场定场库内已有 drone-dive-landing——从上帝视角砸进 hero 特写，
-"全局→焦点"。本卡是它的镜像："焦点→全局"——先怼在一行真实数据上
-让观众看清"这是什么"，再升降臂式拉升后退，一排排内容涌入画面，
-最后整面产品铺满——"你看到的这一行，只是这一面墙的一格"。
-适合以产品体量/内容丰富度为卖点的开场；两卡同片只用一个方向。
+## Intento
+Per l'apertura di ambientazione la libreria ha già drone-dive-landing: dalla visuale a volo d'uccello ci si schianta su un primo piano dell'hero, «dal globale al fuoco». Questa scheda ne è l'immagine speculare: «dal fuoco al globale». Prima si inchioda su una riga di dati reali,
+così lo spettatore capisce bene «che cos'è»; poi un braccio di gru sale e arretra, file su file di contenuti affluiscono nel quadro
+e alla fine l'intero prodotto riempie la scena: «questa riga che hai visto è solo una casella di tutta questa parete».
+Adatta alle aperture che puntano sulla mole del prodotto e sulla ricchezza dei contenuti; le due schede non si usano nello stesso video: se ne sceglie una sola direzione.
 
-## 动效核心
-- transform-origin 固定左上，联动公式 `translate = 屏幕中心 − 对准点×scale`；
-  对准点沿 (追踪行左段)→(页面中心) 与 scale 3.0→1.0 **共用同一条
-  不对称缓动 bezier(0.2,0,0.25,1) 进度**——一条 p = 一台相机一次机动（同 C 式判例）
-- 减速曲线（先快后慢）是"升降臂"的手感：起步有劲、临顶缓停；零速起步、19% 处达峰
-  （≈2.3× 平均速），不从 hold 瞬间跳到最高速；hold 内相机先"吸一口气"推近 1.5% 作预备
-- 对焦：特写 hold 时只有被追踪的那一行是实的（钴蓝底 + 行首呼吸追踪点），其余行压到 38%，
-  起吊后 ~26f 回满——先让观众看清"这一个镜头"，再看全部
-- 逐行洗光：相机可见区上缘 `visTop = fy − 540/s` 首次越过某行顶边时，
-  该行一道强调色洗光从行首掠到行尾（3f 起、6f 后 18f 落，带 1px 强调色描边）——
-  "涌入"的可读性来源；触发帧逐帧解出，与运镜严格同步
-- 体量感：页头 KPI（今日渲染帧数）与拉升同期从 0 数到 48,210（expo-out，与运镜同帧收），窗口阴影随拉开
-  从贴近升到悬浮高度，舞台点阵按 0.35 视差慢移——窗口最后读作舞台上的一件实物
-- 余波：落定后追踪行的状态胶囊由「Rendering」翻成「Rendered」（弹簧 damping 16 + 对勾描画 + 进度条补满），
-  hold 段里唯一的小事件
-- 白底上"提亮"不可见，**加深/上色才可感**（判例：brightness 提亮在白卡上等于没做）
+## Cuore del movimento
+- Il transform-origin è fisso in alto a sinistra, con la formula collegata `translate = centro dello schermo − punto mirato×scale`;
+  il punto mirato che si sposta da (tratto sinistro della riga inseguita) a (centro della pagina) e lo scale 3.0→1.0 **condividono lo stesso
+  progresso con ease asimmetrico bezier(0.2,0,0.25,1)**: una sola p = una camera, una sola manovra (come il caso di riferimento della variante C)
+- La curva di decelerazione (veloce all'inizio, lenta alla fine) dà la sensazione del «braccio di gru»: partenza decisa, arresto dolce in cima; si parte da velocità zero e il picco arriva al 19%
+  (≈2.3× la velocità media), senza saltare dall'hold alla velocità massima; durante l'hold la camera prima «prende fiato» avvicinandosi dell'1.5% come preparazione
+- Messa a fuoco: durante l'hold sul primo piano solo la riga inseguita è nitida (fondo blu cobalto + punto di inseguimento che «respira» a inizio riga), le altre righe sono abbassate al 38%
+  e tornano al 100% circa 26f dopo il sollevamento: prima si lascia vedere bene «questa singola inquadratura», poi tutto il resto
+- Lavaggio di luce riga per riga: quando il bordo superiore dell'area visibile della camera `visTop = fy − 540/s` supera per la prima volta il bordo alto di una riga,
+  su quella riga passa un lavaggio di luce in colore d'accento dall'inizio alla fine della riga (parte in 3f, ricade in 18f dopo 6f, con un bordino di 1px in colore d'accento):
+  è ciò che rende leggibile l'«affluire»; i fotogrammi di innesco sono risolti uno per uno e restano rigorosamente sincronizzati con il movimento di camera
+- Senso di mole: il KPI in testata (fotogrammi renderizzati oggi) conta da 0 a 48,210 insieme alla salita (expo-out, chiude sullo stesso fotogramma della camera); l'ombra della finestra passa da vicina
+  a un'altezza di «sospensione» man mano che si allarga, e la griglia a punti del palco scorre piano con parallasse 0.35: alla fine la finestra si legge come un oggetto reale sul palco
+- Coda: dopo l'assestamento la capsula di stato della riga inseguita passa da «Rendering» a «Rendered» (spring damping 16 + tratto del segno di spunta + barra di avanzamento che si completa),
+  il solo piccolo evento nel segmento di hold
+- Su fondo bianco «schiarire» non si vede, **scurire/colorare invece si percepisce** (caso di riferimento: un brightness che schiarisce su una scheda bianca equivale a non aver fatto nulla)
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
 |------|--------|----------|
-| 起点特写 | scale 3.0，对准追踪行左段（镜头号 / 转场 63px 大字；取景下缘停在窗口底边上方，不露窗外） | hold ≥20f 让"这是一行数据"可读再起飞 |
-| 拉升 | 102f bezier(0.2,0,0.25,1)，scale 3.0→1.0 | 快于 80f 行洗光追不上；慢于 130f 中段拖 |
-| 对焦 | 非追踪行 38% → 100%，起吊后 26f | 不压暗时特写里每行同权，观众不知道看哪一行 |
-| 行洗光 | 越线触发，强调色从行首掠过 + 细描边，~24f | 洗光跟不上相机（固定间隔触发）立刻穿帮 |
-| 收尾 | 满幅后不再补推，靠状态翻转让 hold 活着，静止 ≥30f | R1；满幅帧即标准构图 |
+| Primo piano di partenza | scale 3.0, puntato sul tratto sinistro della riga inseguita (numero dell'inquadratura / testo grande a 63px della transizione; il bordo inferiore dell'inquadratura si ferma sopra il bordo basso della finestra, senza mostrare l'esterno) | hold ≥20f perché «questa è una riga di dati» sia leggibile prima di decollare |
+| Salita | 102f bezier(0.2,0,0.25,1), scale 3.0→1.0 | sotto gli 80f il lavaggio delle righe non tiene il passo; sopra i 130f il tratto centrale si trascina |
+| Messa a fuoco | righe non inseguite 38% → 100%, 26f dopo il sollevamento | senza abbassare la luminosità nel primo piano ogni riga ha lo stesso peso e lo spettatore non sa quale guardare |
+| Lavaggio delle righe | si innesca al superamento della linea, il colore d'accento attraversa la riga dall'inizio + bordino sottile, ~24f | un lavaggio che non segue la camera (innesco a intervalli fissi) tradisce subito il trucco |
+| Chiusura | a pieno quadro non si aggiunge altra spinta, l'hold resta vivo con il cambio di stato, quiete ≥30f | R1; il fotogramma a pieno quadro è la composizione standard |
 
-## 已知坑
-- demo 在虚构数据的手搓产品窗口（video-shotcraft 渲染队列）上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 起点特写 = 一行内容被放大 3.2 倍盯着看，真实素材先过
-  审美准则 Q2 的高分辨率栅格化技法，低倍截图开场即糊
-- 快速拉升段可包 CameraMotionBlur（参数见 deck-deal-flyin 运动模糊行），
-  但只包前半程快速段——临顶慢速段包了会抹软文字（轮 #8 判例）；
-  半透明洗光叠层别放进 CameraMotionBlur（多重采样叠加出竖条伪影），单独一层同相机
-- 与 drone-dive-landing 同片不并用（一升一降互为镜像，观众读作同一招）；
-  与 crane 语义最近的 tilt-reveal 未入库，别混称
+## Insidie note
+- La demo è stata messa a punto su una finestra di prodotto inventata, fatta a mano (la coda di render di video-shotcraft) con dati fittizi:
+  i parametri sono un punto di partenza, non una versione definitiva per l'uso reale; al primo uso reale vanno riverificati con materiale vero
+- Il primo piano di partenza = una riga di contenuto ingrandita 3.2 volte e fissata a lungo: il materiale reale deve prima passare
+  per la tecnica di rasterizzazione ad alta risoluzione del criterio estetico Q2; uno screenshot a bassa risoluzione sfoca già nell'apertura
+- La rapida salita può essere avvolta in CameraMotionBlur (parametri nella riga motion blur di deck-deal-flyin),
+  ma solo la prima metà veloce: avvolgere il tratto lento in cima ammorbidisce il testo (caso di riferimento del giro #8);
+  gli overlay semitrasparenti del lavaggio di luce non vanno messi dentro CameraMotionBlur (il campionamento multiplo sovrapposto produce artefatti a strisce verticali): tienili su un livello a parte con la stessa camera
+- Non si usa nello stesso video di drone-dive-landing (una sale e una scende, sono specchi l'una dell'altra e lo spettatore le legge come lo stesso trucco);
+  tilt-reveal, il più vicino a crane per significato, non è ancora in libreria: non confonderli nei nomi
 
-## 参考实现
+## Implementazione di riferimento
 demos/opening/crane-rise-reveal/
-（CraneRiseReveal.tsx）
+(CraneRiseReveal.tsx)

@@ -1,57 +1,40 @@
 ---
 name: graze-face-tour
-一句话: 大倾角贴面游走特写——镜头贴着 UI 表面低飞掠过（侧栏树/顶栏/列表当地形），页面文字初始悬浮在界面上空带同形软影，随镜头行进先后加速贴落回界面
-适用: 功能区巡礼（把 UI 当地景飞掠）；配合暗场+霓虹缘光做产品"内部世界"段落；界面内容逐区登场
-时长: 单段 4–5s；可多段接力延长
-能量: 中高（运镜持续推进+元素连续落位，信息密度高）
-标签: ui-entrance
+in breve: primo piano radente con forte inclinazione che percorre la superficie — la camera sfiora a bassa quota la superficie dell'interfaccia (albero della barra laterale / barra superiore / elenco come terreno); il testo della pagina all'inizio fluttua sopra l'interfaccia con un'ombra morbida della stessa forma, e col procedere della camera atterra sull'interfaccia uno dopo l'altro, accelerando
+quando usarla: giro delle aree funzionali (l'interfaccia vista come paesaggio sorvolato); abbinata a fondale scuro + luce di bordo neon per sezioni sul «mondo interno» del prodotto; il contenuto dell'interfaccia entra area per area
+durata: singolo tratto di 4–5s; più tratti possono fare da staffetta per allungare
+energia: medio-alta (camera in avanzamento continuo + elementi che atterrano in sequenza, alta densità di informazione)
+tag: ui-entrance
 ---
 
-## 意图
-把 UI 拍成地形：大倾角特写让侧栏树、导航、列表行变成掠过的地貌，
-浅景深强化"贴面"。戏眼是**文字空中贴落**：文字/组件不是原地淡入，
-而是悬浮在界面上空（3D z 轴抬高），在空中时往界面投同形软影，
-随镜头行进先后加速贴落、影子随高度收敛消失——观众看见界面在
-镜头经过时"完成自己"。影子是可感命门：没有影子，悬浮读作
-普通位移入场；有影子，空间关系瞬间成立。
+## Intento
+Riprendere l'interfaccia come un terreno: un primo piano molto inclinato trasforma l'albero della barra laterale, la navigazione e le righe dell'elenco in un paesaggio che scorre, e la profondità di campo ridotta rafforza la sensazione di «aderenza alla superficie». Il cuore è **il testo che atterra dall'aria**: testo/componenti non compaiono in dissolvenza sul posto, ma fluttuano sopra l'interfaccia (sollevati sull'asse z 3D) e, mentre sono in aria, proiettano sull'interfaccia un'ombra morbida della stessa forma; col procedere della camera atterrano uno dopo l'altro accelerando, e l'ombra si riduce con l'altezza fino a sparire — lo spettatore vede l'interfaccia «completarsi da sola» al passaggio della camera. L'ombra è il punto percepibile decisivo: senza ombra, la fluttuazione si legge come un normale ingresso a spostamento; con l'ombra, la relazione spaziale è immediatamente credibile.
 
-## 动效核心
-- 机位：CSS perspective + rotateX/rotateY 大倾角（面几乎侧掠），
-  沿界面一条路径持续推进；浅景深＝远处 blur 渐强
-- 悬浮元素：初始悬浮高度 H≈120–180px（沿面法线方向抬起），
-  easeFall 加速下落+软着陆（落地不回弹或极微回弹）
-- 同形软影：元素原位渲染模糊压暗投影，blur/offset/opacity 全部
-  随当前悬浮高度变化（高＝影大而糊而淡，落地＝影与本体重合消失）
-- 错峰贴落：各元素落地时刻按镜头行进方向排布（先经过的先落），
-  界面在镜头前"依次完成"
-- 长镜可拆段接力：段间用相邻段交叉淡化（判例：透明度窗口不重叠
-  会产生黑闪帧）
+## Cuore del movimento
+- Posizione della camera: CSS perspective + rotateX/rotateY a forte inclinazione (il piano è quasi visto di fianco), avanzamento continuo lungo un percorso sull'interfaccia; profondità di campo ridotta = blur crescente in lontananza
+- Elementi fluttuanti: altezza iniziale H≈120–180px (sollevati lungo la normale alla superficie), discesa con easeFall in accelerazione + atterraggio morbido (nessun rimbalzo o rimbalzo minimo all'atterraggio)
+- Ombra morbida della stessa forma: l'elemento viene riprodotto sul posto sfocato e scurito come ombra proiettata, e blur/offset/opacity cambiano tutti con l'altezza di fluttuazione corrente (alto = ombra grande, sfocata e leggera; a terra = ombra che coincide con il corpo e sparisce)
+- Atterraggio sfalsato: i momenti di atterraggio degli elementi sono disposti secondo la direzione di avanzamento della camera (chi viene attraversato prima atterra prima), così l'interfaccia «si completa in sequenza» davanti alla camera
+- Un'inquadratura lunga può essere divisa in tratti a staffetta: tra i tratti si usa una dissolvenza incrociata tra tratti adiacenti (caso di riferimento: se le finestre di trasparenza non si sovrappongono compare un fotogramma di lampo nero)
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 悬浮高度 | 120–180px | <80px 影子和位移都读不出；>250px 落地砸得太重 |
-| 影子参数 | blur/offset/opacity 随高度线性收敛 | 影子恒定不随高度变＝贴纸感；落地影必须归零 |
-| 贴落错峰 | 按镜头行进方向 0.2→0.85 归一化排布 | 同帧齐落读作开关；乱序落读作 bug；**错峰=错开起点但下落过程重叠并行**，串行等待（一个落完另一个才开始）被裁 |
-| 下落曲线 | easeFall 加速+软着陆 | ease-out 下落读作气球飘落，重力感靠加速 |
-| 段间接力 | 相邻段交叉淡化 ≥8f | 透明度窗口不搭接会黑闪（返工判例 f100 纯黑帧） |
-| 景深 | 远处 blur 渐强 | 全清晰读作平面滚动，浅景深才有"贴面"体感 |
+| Altezza di fluttuazione | 120–180px | <80px né l'ombra né lo spostamento si leggono; >250px l'atterraggio è troppo pesante |
+| Parametri dell'ombra | blur/offset/opacity convergono linearmente con l'altezza | un'ombra costante che non cambia con l'altezza dà l'effetto adesivo; a terra l'ombra deve azzerarsi |
+| Atterraggio sfalsato | distribuzione normalizzata 0.2→0.85 secondo la direzione di avanzamento della camera | atterraggio nello stesso fotogramma si legge come un interruttore; atterraggio in ordine sparso come un bug; **sfalsato = inizi sfalsati ma cadute che si sovrappongono e procedono in parallelo**, l'attesa in serie (uno finisce di cadere prima che l'altro cominci) è stata bocciata |
+| Curva di caduta | easeFall accelerazione + atterraggio morbido | una caduta in ease-out si legge come un palloncino che scende, il senso di gravità viene dall'accelerazione |
+| Staffetta tra tratti | dissolvenza incrociata tra tratti adiacenti ≥8f | se le finestre di trasparenza non si sovrappongono si ha un lampo nero (caso di rifacimento: fotogramma nero puro a f100) |
+| Profondità di campo | blur crescente in lontananza | tutto nitido si legge come uno scorrimento piatto, solo la profondità di campo ridotta dà la sensazione di «aderenza alla superficie» |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 悬空元素别被环境压黑带吞掉：空中元素
-  需追光/提亮 ~1.3x，否则悬浮状态不可感等于没做
-- 与 space-camera-moves/tension-camera-moves 分工：那两张是相机
-  语言本身；本卡=贴面机位 **+ 元素贴落** 的组合签名，缺一半就
-  改用相机卡
-- **贴落节奏语义判例**（与 neon-frame-orbit-drop 互为反例）：
-  本卡巡礼镜=错峰并行；整体登场镜必须全体同帧齐落（那张卡的
-  错峰版被裁）。选错语法两边都会被裁
-- 原片（clickup-30）是一条连续上行长镜；复刻用三段接力，段落
-  切换藏在交叉淡化里——实战若做真单长镜，路径规划成本高得多
+## Insidie note
+- La demo è stata calibrata e approvata su scala di grigi/materiale segnaposto — i parametri sono un punto di partenza per la regolazione, non una versione definitiva da produzione reale; al primo uso sul campo vanno riverificati con materiale reale
+- Gli elementi sospesi non devono finire inghiottiti dalla fascia di oscuramento ambientale: gli elementi in aria hanno bisogno di una luce che li segua / schiarimento di ~1.3x, altrimenti lo stato di fluttuazione non è percepibile e come se non fosse stato fatto
+- Divisione dei compiti con space-camera-moves/tension-camera-moves: quelle due schede sono il linguaggio della camera in sé; questa scheda = la firma combinata della **posizione di camera radente alla superficie + atterraggio degli elementi**, se ne manca metà si usa una scheda di camera
+- **Caso di riferimento sulla semantica del ritmo di atterraggio** (controesempio reciproco con neon-frame-orbit-drop): nell'inquadratura del giro = atterraggio sfalsato in parallelo; nell'inquadratura di ingresso collettivo tutti devono atterrare nello stesso fotogramma (la versione sfalsata di quella scheda è stata bocciata). Sbagliare grammatica viene bocciato da entrambe le parti
+- Il video originale (clickup-30) è un'unica lunga inquadratura continua in salita; la riproduzione usa tre tratti a staffetta, con i cambi di tratto nascosti nella dissolvenza incrociata — se sul campo si volesse fare un vero piano sequenza unico, il costo di pianificazione del percorso sarebbe molto più alto
 
-## 参考实现
+## Implementazione di riferimento
 demos/camera/graze-face-tour/
-（GrazeFaceTour.tsx）
-原片出处：clickup-30.mp4
+(GrazeFaceTour.tsx)
+Video originale: clickup-30.mp4

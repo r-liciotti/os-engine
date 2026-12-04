@@ -1,50 +1,50 @@
 ---
 name: impact-feedback
-一句话: 命中反馈两式——hit-counter 连招计数（顿帧+伤害数字+combo 跳字）、anime-impact 动漫打击帧（负片+集中线+色散）
-适用: 元素落位/撞击的"命中一瞬"——给砸入、撞停加游戏级手感；按强度阶梯选式
-时长: n/a（元素级技法，寄生在落位动作上；各式占用帧数见参数表）
-能量: 高（瞬时冲击）
+in breve: feedback di colpo a segno, due varianti — hit-counter conteggio della combo (hold frame + numeri di danno + numero combo che salta), anime-impact fotogramma d'impatto da anime (negativo + linee di concentrazione + aberrazione cromatica)
+quando usarla: l'istante «a segno» quando un elemento si posa/si schianta — dà una sensazione da videogioco a schianti e arresti; scegli la variante secondo la scala di intensità
+durata: n/a (tecnica a livello di elemento, parassita dell'azione di atterraggio; i fotogrammi occupati da ciascuna variante sono nella tabella dei parametri)
+energia: alta (urto istantaneo)
 ---
 
-## 意图
-元素砸到位却没有"砸到了"的一瞬，落位读作 PPT 飞入。游戏 juice
-（Vlambeer screenshake 理论）与动漫演出 impact frames 给了同一答案：
-命中的那几帧把时间咬住，冲量才传到观众手上。两式是一条强度阶梯：
-B 用局部顿帧叠伤害数字和 combo 跳字，把功能清单剪成一套连招，
-叙事感最强；C 是最重的一拳——撞停 3 帧翻负片炸集中线，强调级最高、
-最风格化。
+## Intento
+Un elemento sbatte in posizione ma senza l'istante «ha colpito», e l'atterraggio si legge come un ingresso in volo da PowerPoint. Il juice dei videogiochi
+(teoria dello screenshake di Vlambeer) e gli impact frames della regia anime danno la stessa risposta:
+nei fotogrammi del colpo a segno si morde il tempo, e solo così l'impulso arriva nelle mani dello spettatore. Le due varianti formano una scala di intensità:
+B sovrappone a un hold frame locale numeri di danno e il numero combo che salta, montando l'elenco delle funzioni come una serie di combo,
+è la più forte sul piano narrativo; C è il pugno più pesante — all'arresto, per 3 fotogrammi, passa al negativo e fa esplodere le linee di concentrazione, il livello di enfasi più alto
+e più stilizzato.
 
-## 两式选型表
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si realizza | Quando usarla |
 |----|------|------|
-| B hit-counter 连招计数 | 三卡接连砸入，每命中 = 顿帧 2f + 伤害数字上浮 + ×N 计数跳字逐次加码；demo 把"伤害"写成 video-shotcraft 每项功能省下的制作时间，飘走后落进卡片页脚 | 功能点连打段——"功能很多"用连招讲；游戏化语言浓 |
-| C anime-impact 打击帧 | crash-zoom 撞停的 3f 整幅负片反色 + 放射集中线 + 红青色散，第 4f 全撤 | 全片唯一高潮的那一拳；强调级封顶 |
+| B hit-counter conteggio della combo | tre card si schiantano una dopo l'altra, ogni colpo a segno = hold frame di 2f + numero di danno che sale + numero ×N che salta e aumenta a ogni colpo; la demo scrive il «danno» come il tempo di produzione che ogni funzione di video-shotcraft fa risparmiare, che dopo essere volato via si posa nel piè di pagina della card | segmenti di funzioni colpite in sequenza — «ci sono molte funzioni» raccontato con una combo; linguaggio molto da gioco |
+| C anime-impact fotogramma d'impatto | nei 3f dell'arresto del crash-zoom l'intera immagine in negativo invertito + linee di concentrazione radiali + aberrazione cromatica rosso-ciano, al 4° f tutto sparisce | il pugno dell'unico culmine del video; tetto del livello di enfasi |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| B 节奏 | 三卡各隔 28f（动画时间 30/58/86），命中前 10f ease-in(quad) 砸落；每命中全局冻结 2f（背景斜纹滚动也一起冻） | 间隔均匀才有"连招"节拍感 |
-| B 伤害数字 | 打在卡面中下部，scale 1.45→1 + 上浮 150px 出卡沿，4f 后 12f 渐隐；字号逐击 88/104/124px，黄色斜体 + 硬投影 | 渐隐 >16f 拖泥带水，遮住下一击；从卡顶上方起跳会撞上角落计数器 |
-| B 计数器 | 脉冲峰值 1.3/1.45/1.6、rotate −2/−4/−6°、字号 140/166/196px，`exp(−t/2.4)` 回落；三格热度条逐格点亮 | 逐次加码是命门——三次一样大读不出"越打越狠" |
-| C 急推撞停 | 先 6f 预备回拉到 0.985，再 crash-zoom 6f ease-in(cubic) 推到 2.25x（卡高 454×2.25≈画高 95%，描边不被画框切半），卡心收敛到画面正中；飞行帧做时间采样运动模糊 + 中心锐利副本 | 急推参数走 crash-zoom-punch 卡 |
-| C 冲击帧 | 撞停起 3f：`invert(1) grayscale(1) contrast(1.45)` + 34 粗楔 + 22 细针集中线（每帧换形态，内端被径向渐隐吃掉留出焦点）+ 红/青负片副本 screen 叠加 ±8px 错位；第 4f 全撤，卡外页面压暗一拍 | 3f 是甜点——4f 起观众开始"看清"负片，魔术就穿帮 |
-| C 恢复震屏 | 第 4f 起 6px 指数衰减（τ≈2.2f），~12f 收干 | 幅度须过肉眼阈值（可感性判例） |
+| Ritmo di B | tre card a intervalli di 28f (tempo di animazione 30/58/86), caduta con ease-in(quad) nei 10f prima del colpo; a ogni colpo congelamento globale di 2f (anche lo scorrimento delle righe oblique dello sfondo si congela) | solo con intervalli uniformi si ha il senso del battito di una «combo» |
+| Numeri di danno di B | colpiscono nella parte medio-bassa della card, scale 1.45→1 + salgono di 150px fino a uscire dal bordo della card, dopo 4f sfumano in 12f; dimensione del carattere per colpo 88/104/124px, giallo corsivo + ombra netta | una dissolvenza >16f è pesante e copre il colpo successivo; partendo da sopra la cima della card si urta il contatore d'angolo |
+| Contatore di B | picco dell'impulso 1.3/1.45/1.6, rotate −2/−4/−6°, dimensione del carattere 140/166/196px, ricade con `exp(−t/2.4)`; la barra di calore a tre tacche si accende tacca per tacca | l'escalation a ogni colpo è il punto vitale — se i tre sono della stessa grandezza non si legge «sempre più duro» |
+| Spinta rapida e arresto di C | prima 6f di preparazione con arretramento a 0.985, poi crash-zoom 6f ease-in(cubic) fino a 2.25x (altezza della card 454×2.25≈95% dell'altezza dell'immagine, il contorno non viene tagliato a metà dal bordo), il centro della card converge al centro esatto dell'immagine; nei fotogrammi di volo motion blur con campionamento temporale + copia nitida al centro | i parametri della spinta rapida seguono la scheda crash-zoom-punch |
+| Fotogramma d'urto di C | per 3f dall'arresto: `invert(1) grayscale(1) contrast(1.45)` + 34 cunei spessi e 22 aghi sottili di linee di concentrazione (la forma cambia a ogni fotogramma, l'estremità interna viene mangiata dalla dissolvenza radiale lasciando il fuoco) + copie negative rosse/ciano sovrapposte con screen, sfasate di ±8px; al 4° f tutto sparisce, la pagina fuori dalla card si scurisce per un battito | 3f è il punto ideale — dal 4f lo spettatore comincia a «vedere bene» il negativo, e il trucco si scopre |
+| Ripresa con scossa dello schermo di C | dal 4° f 6px con decadimento esponenziale (τ≈2.2f), si esaurisce in ~12f | l'ampiezza deve superare la soglia dell'occhio (caso di riferimento di percepibilità) |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- B 式顿帧**必须全局**——背景滚动也要一起冻，否则读不出"时间被
-  咬住"，只像那张卡掉帧。demo 用统一 remap 帧 df 驱动所有层是命门；
-  唯闪白等"冻结期间也要发生"的效果用真实帧 f 驱动
-- 帧 remap 与 speed-ramp-freeze 同技术根，同一镜头别叠用两卡——
-  两套 remap 互相打架，节奏读作故障
-- C 式负片帧在纸墨审美的片子里非常抢戏——限高潮一次，且必须与
-  impact 音效同帧落地（拟音走 sound-design），无声的负片帧读作闪坏
-- B 式游戏化语言浓（伤害数字/combo 是明晃晃的游戏梗），产品调性
-  偏严肃时慎用
-- B 式多次顿帧后真实帧比动画时间多出累计冻结帧，排镜头预算时
-  按 `真实命中帧 = 动画命中帧 + 已冻结帧数` 折算（demo HITS_REAL）
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza della taratura e non la versione definitiva per la produzione,
+  la prima volta in produzione vanno ricontrollati su materiale reale
+- L'hold frame della variante B **deve essere globale** — anche lo scorrimento dello sfondo deve congelarsi, altrimenti non si legge «il tempo
+  morso» e sembra solo che quella card perda fotogrammi. Il punto vitale è che la demo usa un unico fotogramma rimappato df per pilotare tutti i livelli;
+  solo gli effetti come il flash bianco, che devono accadere «anche durante il congelamento», sono pilotati dal fotogramma reale f
+- La rimappatura dei fotogrammi ha la stessa radice tecnica di speed-ramp-freeze, nella stessa inquadratura non sovrapporre le due schede —
+  le due rimappature litigano e il ritmo si legge come un guasto
+- I fotogrammi in negativo della variante C in un video con estetica carta e inchiostro rubano moltissimo la scena — limitali a un'occorrenza al culmine, e devono
+  atterrare nello stesso fotogramma dell'effetto sonoro di impatto (il foley segue sound-design), un fotogramma in negativo muto si legge come un flash guasto
+- La variante B ha un linguaggio molto da gioco (numeri di danno/combo sono una palese battuta da videogioco), da usare con cautela quando il tono del prodotto
+  è piuttosto serio
+- Dopo più hold frame in B i fotogrammi reali superano il tempo di animazione di quelli congelati accumulati; quando pianifichi il budget delle inquadrature
+  converti con `fotogramma reale del colpo = fotogramma del colpo nell'animazione + fotogrammi già congelati` (demo HITS_REAL)
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/impact-feedback/
-（AnimeImpact.tsx / HitCounter.tsx）
+(AnimeImpact.tsx / HitCounter.tsx)

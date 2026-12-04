@@ -1,24 +1,24 @@
-// list-reveal — 菜单逐项找位 + 整体慢漂移（两层不相干的运动）
+// list-reveal — le voci del menu cercano il posto una a una + lenta deriva d'insieme (due livelli di movimento indipendenti)
 //
-// 第二轮重设计（石墨暗场 · 侧边栏海报）：
-// - look = graphite（近单色暗场，白为强调、香槟金只做点缀）。主体是一列 700×92 的侧边栏条目
-//   （Home / Shots / Renders / Reviews / Settings / Sign out——video-shotcraft 工作台侧栏），46px 字、34px 线性图标、
-//   26px 等宽快捷键；当前项 Home 是一块受光的瓷白实心条（全片唯一的高亮），未读徽章用香槟金。
-//   右侧一句 120px 标题「Every shot, within reach.」+ 36px 副句，构成左列表右标题的发布片海报。
-// - 手法本身（保留并做清楚）：两层运动完全解耦——
-//   ① 逐项找位：每项 24f，scale 0.82→1 + 上移 44→0 + 对焦模糊 8px→0，软 back 过冲（~1.5%，
-//      几乎读不出，只把落位那一帧"扣住"）；错峰 10f（"逐项读得完"的间隔），相邻约 2–3 项同时在动；
-//      图标晚 2f、快捷键晚 4f 落定（跟随）。
-//   ② 整体漂移：列表容器全程匀速上移 96px（≈0.8px/f），量级是单项位移的 2 倍、速度却慢一个数量级，
-//      所以读作"画面在呼吸"而不是"一起往上飘"。末帧不回位（与卡片定义一致）。
-// - 标题等列表铺到一半才进（Q5：开场只给列表一个主角），逐行从线下升起。
+// Secondo giro di riprogettazione (fondo scuro graphite · poster di barra laterale):
+// - look = graphite (fondo scuro quasi monocromo, il bianco come accento, l'oro champagne solo come tocco). Il soggetto è una colonna di voci di barra laterale 700×92
+//   (Home / Shots / Renders / Reviews / Settings / Sign out — barra laterale del banco di lavoro di video-shotcraft), testo da 46px, icone lineari da 34px,
+//   scorciatoie in monospazio da 26px; la voce corrente Home è una barra piena bianco porcellana illuminata (l'unico evidenziato di tutto il video), il badge non letto in oro champagne.
+//   a destra un titolo da 120px «Every shot, within reach.» + sottotitolo da 36px, a formare il poster di lancio con lista a sinistra e titolo a destra.
+// - la tecnica in sé (conservata e resa chiara): i due livelli di movimento sono completamente disaccoppiati —
+//   ① ricerca del posto voce per voce: ogni voce 24f, scale 0.82→1 + salita 44→0 + sfocatura di messa a fuoco 8px→0, overshoot di soft back (~1.5%,
+//      quasi illeggibile, serve solo ad «agganciare» il fotogramma dell'assestamento); stagger di 10f (l'intervallo del «fa in tempo a essere letto»), circa 2–3 voci vicine si muovono insieme;
+//      l'icona si assesta 2f dopo, la scorciatoia 4f dopo (follow-through).
+//   ② deriva d'insieme: il contenitore della lista sale per tutto il tempo a velocità costante di 96px (≈0.8px/f), l'ordine di grandezza è 2 volte lo spostamento di una singola voce, la velocità più lenta di un ordine di grandezza,
+//      quindi si legge come «l'immagine respira» e non «salgono tutte insieme». L'ultimo fotogramma non torna al punto di partenza (coerente con la definizione della scheda).
+// - il titolo entra solo quando la lista è a metà (Q5: in apertura alla lista si dà un solo protagonista), sale riga per riga da sotto la linea.
 //
-// 时间表（30fps，共 120f）：
-//   0–2     舞台光已在，容器开始漂移
-//   2–26    Home 找位（瓷白条，第一拍）
-//   12–86   其余五项按 10f 错峰找位（Sign out 前的分隔线随之显现）
-//   46–80   右侧标题逐行升起、副句淡入
-//   86–120  hold：漂移继续、光呼吸，尾帧是完整海报
+// Tabella dei tempi (30fps, in tutto 120f):
+//   0–2     la luce del palcoscenico c'è già, il contenitore comincia a derivare
+//   2–26    Home cerca il posto (barra bianco porcellana, primo battito)
+//   12–86   le altre cinque voci cercano il posto con stagger di 10f (la linea di separazione prima di Sign out compare di conseguenza)
+//   46–80   il titolo a destra sale riga per riga, il sottotitolo compare in dissolvenza
+//   86–120  hold: la deriva continua, la luce respira, l'ultimo fotogramma è il poster completo
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, bezier, ramp } from '../../_fixtures/Polish';
@@ -41,13 +41,13 @@ const ROW_W = 700;
 const ROW_H = 92;
 const GAP = 14;
 const LIST_X = 170;
-const LIST_Y = 236; // 漂移中点处的列表顶
-const DRIFT = 96; // 全程总漂移（+48 → −48）
+const LIST_Y = 236; // Cima della lista al punto medio della deriva
+const DRIFT = 96; // Deriva totale per tutto il tempo (+48 → −48)
 
-const START = 2; // 首项起点
+const START = 2; // Punto di partenza della prima voce
 const STAGGER = 10;
 const EACH = 24;
-const softBack = bezier(0.3, 1.18, 0.5, 1); // 软过冲 ~1.5%
+const softBack = bezier(0.3, 1.18, 0.5, 1); // Overshoot morbido ~1.5%
 
 const Icon: React.FC<{ i: number; color: string }> = ({ i, color }) => {
   const p = { fill: 'none', stroke: color, strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -65,7 +65,7 @@ const Icon: React.FC<{ i: number; color: string }> = ({ i, color }) => {
 
 export const ListReveal: React.FC = () => {
   const frame = useCurrentFrame();
-  // 整体漂移：全程匀速（"呼吸"层，故意线性，与逐项曲线无关）
+  // Deriva d'insieme: velocità costante per tutto il tempo (strato «respiro», volutamente lineare, indipendente dalle curve delle singole voci)
   const drift = DRIFT / 2 - (DRIFT * frame) / (LIST_REVEAL_DURATION - 1);
 
   return (
@@ -74,7 +74,7 @@ export const ListReveal: React.FC = () => {
         <Dust look={L} count={22} seed={7} drift={0.12} opacity={0.3} />
       </Stage>
 
-      {/* 列表：整体漂移层 */}
+      {/* Lista: strato della deriva d'insieme */}
       <div style={{ position: 'absolute', left: LIST_X, top: LIST_Y, width: ROW_W, transform: `translateY(${drift.toFixed(3)}px)` }}>
         {ITEMS.map((it, i) => {
           const t0 = START + i * STAGGER;
@@ -106,7 +106,7 @@ export const ListReveal: React.FC = () => {
                 transform: `translateY(${((1 - p) * 44).toFixed(2)}px) scale(${(0.82 + 0.18 * p).toFixed(4)})`,
                 transformOrigin: '30% 50%', overflow: 'hidden',
               }}>
-                {/* 当前项落位后一次扫光（Q4：只给主角一次，裁进圆角） */}
+                {/* Una passata di luce dopo l'assestamento della voce corrente (Q4: una sola volta per il protagonista, ritagliata negli angoli arrotondati) */}
                 {active && <Sheen progress={ramp(frame, 22, 26, EASE.swift)} strength={0.6} width={0.18} />}
                 <div style={{
                   width: 56, height: 56, borderRadius: 16, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -133,7 +133,7 @@ export const ListReveal: React.FC = () => {
         })}
       </div>
 
-      {/* 右侧标题：列表铺到一半才进 */}
+      {/* Titolo a destra: entra solo quando la lista è a metà */}
       <div style={{ position: 'absolute', left: 1010, top: 336, width: 780 }}>
         <div style={{ ...type(24, 600, { mono: true }), letterSpacing: '0.16em', color: L.accent2, opacity: ramp(frame, 40, 16, EASE.out) }}>
           video-shotcraft · workbench

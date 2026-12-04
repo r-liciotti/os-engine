@@ -1,38 +1,38 @@
 ---
 name: grain-dissolve
-一句话: 整行字爆裂成沸腾颗粒噪点并浮现斜纹选区框，噪点云急速凝聚成更大号发光短字标，位移衰减归零定格
-适用: 收尾"XX. Now Live"式上线宣告；长句信息压缩成品牌短标的能量聚合拍
-时长: 约 2.0s（60f@30fps；砂化 0.26–0.56s · 凝聚 1.2–1.42s · 凝固回落收尾）
-能量: 中高（短促、一次性的能量脉冲，天然的 outro 卡点）
+in breve: l'intera riga di testo esplode in grani di rumore in ebollizione e fa comparire un riquadro di selezione a righe oblique; la nuvola di rumore si condensa in fretta in un wordmark breve più grande e luminoso, lo spostamento decade fino a zero e tutto si ferma
+quando usarla: chiusura in stile «XX. Now Live», l'annuncio di uscita; è il beat di concentrazione dell'energia in cui una frase lunga si comprime in un marchio breve
+durata: circa 2.0s (60f@30fps; granulazione 0.26–0.56s · condensazione 1.2–1.42s · solidificazione e ricaduta finale)
+energia: medio-alta (impulso di energia breve e unico, un beat naturale per l'outro)
 ---
 
-## 意图
-把"一句话浓缩成一个词"拍成物理事件：句子先失稳沸腾成颗粒（信息解体），选区框暗示"正在选中提取"，然后所有颗粒能量向中心坍缩成更大更亮的短字标——观众读到的是"这一切归结为它"。
+## Intento
+Girare «una frase condensata in una parola» come un evento fisico: prima la frase perde stabilità e bolle in grani (l'informazione si disgrega), il riquadro di selezione suggerisce «si sta selezionando per estrarre», poi tutta l'energia dei grani collassa verso il centro in un wordmark breve più grande e più luminoso: lo spettatore legge «tutto questo si riduce a lui».
 
-## 动效核心
-- 滤镜链是唯一引擎：`feTurbulence`（fractalNoise，baseFrequency 0.9→1.3）+ `feDisplacementMap`（scale 0→52）+ `feGaussianBlur`（0→1.1px），三者由同一条 `burst` 曲线（t=0.13–0.28，outCubic）驱动
-- 噪点"沸腾"靠 `seed = floor(t*46)` 逐帧换种子——每帧一幅新噪声图，颗粒永不静止
-- t=0.60–0.71 交叉淡化：整行字（26px）淡出、短字标（44px 粗体）淡入，两者共用同一滤镜——切换发生在最沸腾时，观众看不到换字
-- t=0.68–0.90 `lock` 曲线把 displacement scale 和 blur 拉回 0，颗粒"凝固"成清晰字形
-- 白辉光三段式：砂化期 0.3 弱光 → 凝聚冲高 0.7 → t=0.88 后回落 0.45，滤镜链内"紧光 + 宽光"两层冷白 bloom（feGaussianBlur → feColorMatrix → feMerge，半径约 4–33px）同步呼吸；SVG 按原生 1920×1080 栅格化，颗粒才细
-- 斜纹选区框（45° 线阵 + 四角像素棋盘手柄）随 burst 浮现、t=0.55–0.64 撤掉——在凝聚前退场，不抢主体
+## Cuore del movimento
+- La catena di filtri è l'unico motore: `feTurbulence` (fractalNoise, baseFrequency 0.9→1.3) + `feDisplacementMap` (scale 0→52) + `feGaussianBlur` (0→1.1px), tutti e tre guidati dalla stessa curva `burst` (t=0.13–0.28, outCubic)
+- Il rumore «bolle» perché `seed = floor(t*46)` cambia seme a ogni fotogramma: a ogni fotogramma c'è una nuova mappa di rumore e i grani non stanno mai fermi
+- t=0.60–0.71 dissolvenza incrociata: l'intera riga (26px) sfuma in uscita, il wordmark breve (44px, grassetto) sfuma in entrata, entrambi sotto lo stesso filtro: il cambio avviene nel momento di massima ebollizione e lo spettatore non vede la sostituzione del testo
+- t=0.68–0.90 la curva `lock` riporta a 0 sia il displacement scale sia il blur, e i grani si «solidificano» in glifi nitidi
+- Alone bianco in tre tempi: fase di granulazione 0.3 luce debole → picco della condensazione 0.7 → dopo t=0.88 ricaduta a 0.45; dentro la catena di filtri due strati di bloom bianco freddo, «luce stretta + luce ampia» (feGaussianBlur → feColorMatrix → feMerge, raggio circa 4–33px), respirano in sincronia; l'SVG viene rasterizzato in 1920×1080 nativo, così i grani restano fini
+- Il riquadro di selezione a righe oblique (reticolo di linee a 45° + maniglie a scacchiera di pixel ai quattro angoli) compare con burst e viene tolto a t=0.55–0.64: esce prima della condensazione, per non rubare la scena al soggetto
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| displacement scale | 峰值 52 | <30 只是"轻微毛边"；>80 颗粒散到认不出轮廓，"隐约可辨"是砂化质感的底线 |
-| baseFrequency | 0.9 → +0.4 | 越高颗粒越细；低于 0.5 变成大块扭曲不是"砂" |
-| seed 换帧率 | floor(t*46)，2s 内 46 次 | 降低会看出噪声图重复；保持 ≥20 次/秒的换图率 |
-| 砂化窗口 | 0.13–0.28（outCubic） | 前 0.13 的干净字停留是"失稳前的常态"，砍掉则没有对比 |
-| 凝聚交叉 | 0.60–0.71（inOutCubic） | 必须落在最沸腾段内完成换字；提前会穿帮看到两行字叠影 |
-| 辉光包络 | burst·0.3 + cond·0.7 − settle·0.45 | 凝聚冲高是卡点位，压 BGM 重音；回落别到 0，留柔光"余温" |
+| displacement scale | picco 52 | <30 dà solo «bordi leggermente sfrangiati»; >80 i grani si disperdono fino a non riconoscere il contorno; «vagamente leggibile» è il limite minimo della resa granulosa |
+| baseFrequency | 0.9 → +0.4 | più è alta, più i grani sono fini; sotto 0.5 diventa una distorsione a blocchi grandi, non «sabbia» |
+| frequenza di cambio seed | floor(t*46), 46 volte in 2s | abbassarla fa notare la ripetizione delle mappe di rumore; mantenere un cambio mappa ≥20 volte al secondo |
+| finestra di granulazione | 0.13–0.28 (outCubic) | il testo pulito dei primi 0.13 è la «normalità prima dell'instabilità»; eliminarlo toglie il contrasto |
+| incrocio di condensazione | 0.60–0.71 (inOutCubic) | il cambio di testo deve completarsi nel tratto di massima ebollizione; se anticipato si vedono le due righe sovrapposte e l'inganno salta |
+| inviluppo dell'alone | burst·0.3 + cond·0.7 − settle·0.45 | il picco della condensazione è il punto di beat, da fare coincidere con l'accento del BGM; la ricaduta non deve arrivare a 0, lascia un «calore residuo» di luce morbida |
 
-## 已知坑
-- demo 的文案是 `{ video-shotcraft. Now Live }` → 凝聚成 `video-shotcraft` 字标（全小写）；换项目短标时两行 `<text>` 都要改：整行句式 `{ XX. Now Live }` 与短标 XX 必须指同一对象，否则叙事断裂
-- 短标变长（>6 字符）需同步缩字号或加宽选区框 bw，否则凝聚后超出框位视觉重心偏移——demo 的 15 字符品牌名把整行字从 33px 缩到 26px、短标从 54px 缩到 44px，游离砂粒的落点范围同步放宽到字标字面
-- `feDisplacementMap` 在 Safari 上性能较差，这张卡是 2s 短拍可接受；拉长时长需实测帧率
-- 选区框撤场（0.55–0.64）必须早于凝聚完成（0.71）——框留到凝固后会读作"还没选完"，语义反了
+## Insidie note
+- Il testo della demo è `{ video-shotcraft. Now Live }` → si condensa nel wordmark `video-shotcraft` (tutto minuscolo); cambiando il marchio breve del progetto vanno modificati entrambi i `<text>`: la frase intera `{ XX. Now Live }` e il marchio breve XX devono riferirsi allo stesso oggetto, altrimenti la narrazione si spezza
+- Se il marchio breve si allunga (>6 caratteri) bisogna ridurre insieme il corpo del testo o allargare il riquadro di selezione bw, altrimenti dopo la condensazione il testo esce dal riquadro e il baricentro visivo si sposta: la demo, con un nome di marchio di 15 caratteri, riduce l'intera riga da 33px a 26px e il marchio breve da 54px a 44px, e allarga di pari passo l'area di atterraggio dei grani vaganti fino alla superficie dei glifi del wordmark
+- `feDisplacementMap` su Safari ha prestazioni piuttosto scarse; per questa scheda, un'inquadratura breve di 2s, è accettabile; se si allunga la durata va misurato il frame rate
+- Il ritiro del riquadro di selezione (0.55–0.64) deve avvenire prima del completamento della condensazione (0.71): se il riquadro resta dopo la solidificazione si legge «non ha ancora finito di selezionare», semantica rovesciata
 
-## 参考实现
+## Implementazione di riferimento
 demos/outro/grain-dissolve/
-（GrainDissolve.tsx）
+(GrainDissolve.tsx)

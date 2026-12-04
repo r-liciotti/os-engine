@@ -1,10 +1,10 @@
-// vertical-word-roll-blur-cycle — Word Roll 竖向词条滚轮（motion-lab 定稿转原生 Remotion）
-// 标语（video-shotcraft 卖点句 "Crafted for ___"）后半词用竖向滚轮循环 Launches→Demos→Promos→Every Shot：中心词清晰上色，相邻行浅灰带
-// 垂直 blur（滚轮景深），每步 outQuint 前快后慢带轻微过冲，落定瞬间中心词从灰染成强调色。
-// 质感：blur 改为真·纵向高斯（SVG feGaussianBlur 只在 y 向，横向笔画不糊），转动时再按滚轮
-// 速度叠一层纵向运动模糊（静止为 0）；离中心越远的行按滚筒曲面轻微压扁；视窗上下沿柔边渐隐，
-// 不再是硬裁切；底景柔光 + 颗粒。
-// 设计坐标 480×270（DesignStage 等比放大），参数表数值以此坐标系标定。
+// vertical-word-roll-blur-cycle — Word Roll rullo verticale di parole (versione definitiva di motion-lab trasposta in Remotion nativo)
+// La seconda metà dello slogan (frase di forza di video-shotcraft "Crafted for ___") usa un rullo verticale che cicla Launches→Demos→Promos→Every Shot: la parola centrale è nitida e colorata, le righe adiacenti in grigio chiaro con
+// blur verticale (profondità di campo del rullo), a ogni passo outQuint veloce all'inizio e lento alla fine con un lieve overshoot, nell'istante dell'assestamento la parola centrale passa dal grigio al colore d'accento.
+// Resa: il blur diventa un vero gaussiano verticale (SVG feGaussianBlur solo in direzione y, i tratti orizzontali non si sfocano), durante la rotazione si somma in più, in base alla velocità
+// del rullo, un motion blur verticale (a riposo 0); le righe più lontane dal centro sono leggermente schiacciate secondo la superficie curva del tamburo; i bordi superiore e inferiore della finestra sfumano con bordo morbido,
+// non più un ritaglio netto; luce morbida di sfondo + grana.
+// Coordinate di progetto 480×270 (DesignStage ingrandisce in proporzione), i valori della tabella dei parametri sono tarati su questo sistema di coordinate.
 import React from 'react';
 import { DesignStage, E, seg, useT } from '../../_fixtures/Motion';
 import { Backdrop, FONT, Grain } from '../../_fixtures/Polish';
@@ -13,14 +13,14 @@ export const VERTICAL_WORD_ROLL_BLUR_CYCLE_DURATION = 150; // 5000ms @30fps
 
 const ROW = 44;
 const WORDS = ['Launches', 'Demos', 'Promos', 'Every Shot'];
-// 3 次换词，每次 0.11（≈0.55s）
+// 3 cambi di parola, ognuno 0.11 (≈0.55s)
 const STEPS = [0.16, 0.36, 0.56];
 
 const ACCENT = '#5b63d3';
 const ACCENT_DIM = '#B9B9BE';
 const INK = '#17181c';
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-// 十六进制颜色按 k 混合（与原 effect.js 的 mixHex 等价）
+// Miscela di colori esadecimali secondo k (equivalente a mixHex dell'effect.js originale)
 const mixHex = (a: string, b: string, k: number) => {
   k = clamp01(k);
   const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
@@ -29,7 +29,7 @@ const mixHex = (a: string, b: string, k: number) => {
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 };
 
-// 滚轮进度 p：每步 0.7·outQuint + 0.3·outBack（前快后极慢 + 轻微过冲回落）
+// Progresso del rullo p: ogni passo 0.7·outQuint + 0.3·outBack (veloce all'inizio e lentissimo alla fine + lieve overshoot e ricaduta)
 const reelAt = (t: number) => {
   let p = 0;
   for (const s of STEPS) {
@@ -38,12 +38,12 @@ const reelAt = (t: number) => {
   }
   return p;
 };
-const DT = 0.5 / (VERTICAL_WORD_ROLL_BLUR_CYCLE_DURATION - 1); // 半帧对应的 t
+const DT = 0.5 / (VERTICAL_WORD_ROLL_BLUR_CYCLE_DURATION - 1); // t corrispondente a mezzo fotogramma
 
 export const VerticalWordRollBlurCycle: React.FC = () => {
   const t = useT();
   const p = reelAt(t);
-  // 滚轮速度（行/帧）→ 纵向运动模糊（设计 px），静止时为 0
+  // Velocità del rullo (righe/fotogramma) → motion blur verticale (px di progetto), a riposo 0
   const speed = Math.abs(reelAt(t + DT) - reelAt(t - DT));
   const motionBlur = Math.min(4, speed * ROW * 0.22);
 
@@ -66,7 +66,7 @@ export const VerticalWordRollBlurCycle: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             gap: 14,
-            // 结束整组淡出
+            // Alla fine l'intero gruppo svanisce
             opacity: 1 - seg(t, 0.9, 0.985) * 0.999,
           }}
         >
@@ -80,7 +80,7 @@ export const VerticalWordRollBlurCycle: React.FC = () => {
           >
             Crafted for
           </div>
-          {/* 三行高的视窗，滚轮列在其中滑动，中心行 = 第二行；上下沿柔边渐隐 */}
+          {/* Finestra alta tre righe, la colonna del rullo scorre al suo interno, riga centrale = seconda riga; i bordi superiore e inferiore sfumano con bordo morbido */}
           <div
             style={{
               position: 'relative',
@@ -101,10 +101,10 @@ export const VerticalWordRollBlurCycle: React.FC = () => {
             >
               {WORDS.map((w, i) => {
                 const d = Math.abs(i - p);
-                // 相邻行纵向 blur：距中心 1 行内线性 0→3px，更远 3→5px；转动时叠运动模糊
+                // Blur verticale delle righe adiacenti: entro 1 riga dal centro lineare 0→3px, più lontano 3→5px; durante la rotazione si somma il motion blur
                 const blur = (d < 1 ? 3 * d : 3 + 2 * Math.min(d - 1, 1)) + motionBlur;
                 const op = d < 1 ? 1 - 0.65 * d : Math.max(0.1, 0.35 - 0.23 * (d - 1));
-                // 滚筒曲面：离中心越远越扁（最多 14%）
+                // Superficie curva del tamburo: più lontano dal centro più schiacciata (al massimo 14%)
                 const squash = 1 - 0.14 * Math.min(1, d / 1.4);
                 const fid = `vroll-${i}`;
                 return (
@@ -122,11 +122,11 @@ export const VerticalWordRollBlurCycle: React.FC = () => {
                         fontSize: 30,
                         fontWeight: 800,
                         letterSpacing: -0.5,
-                        whiteSpace: 'nowrap', // 末词 "Every Shot" 带空格，禁止折行
+                        whiteSpace: 'nowrap', // L'ultima parola "Every Shot" contiene uno spazio, vietato andare a capo
                         filter: blur > 0.05 ? `url(#${fid})` : undefined,
                         opacity: op,
                         transform: `scaleY(${squash.toFixed(4)})`,
-                        // 落定染色：中心词灰→强调色（d 越小越彩）
+                        // Tinteggiatura all'assestamento: la parola centrale da grigio → colore d'accento (più d è piccolo, più è colorata)
                         color: mixHex(ACCENT_DIM, ACCENT, clamp01(1 - d * 2.4)),
                       }}
                     >
@@ -140,7 +140,7 @@ export const VerticalWordRollBlurCycle: React.FC = () => {
         </div>
       </div>
     </DesignStage>
-    {/* 颗粒放在设计坐标容器外，按成片像素取样，不随 4× 放大变粗 */}
+    {/* La grana sta fuori dal contenitore delle coordinate di progetto, campionata sui pixel del video finito, non si ingrossa con l'ingrandimento di 4× */}
     <Grain opacity={0.05} />
     </div>
   );

@@ -1,45 +1,37 @@
 ---
 name: gauge-readout-moves
-一句话: 仪表读数两式——needle-sweep-selftest 满弧扫针（点火自检指针甩满全弧再回落真值）与 tape-scroll-fixed-pointer 滚带定针（针不动刻度带滚过+冲刺刹车）
-适用: dashboard 开场仪式/性能指标揭晓；A 多表盘开机感，B 单指标大跳变
-时长: A 140f（4.7s）/ B 150f（5s）
-能量: 中高（机械仪式型）
+in breve: Letture a strumento, due varianti — needle-sweep-selftest, ago che spazza l'arco intero (all'accensione l'ago scatta a fondo scala lungo tutto l'arco e poi ricade sul valore vero) e tape-scroll-fixed-pointer, nastro che scorre con indice fisso (l'indice non si muove, il nastro graduato gli scorre davanti con scatto finale e frenata)
+quando usarla: Rituale d'apertura di una dashboard / rivelazione di indicatori di prestazione; A per l'effetto «accensione» con più quadranti, B per un singolo indicatore con un grande salto
+durata: A 140f (4.7s) / B 150f (5s)
+energia: medio-alta (rituale meccanico)
 ---
 
-## 意图
-把"报数值"做成仪表的身体动作：A 是汽车点火自检——卡片里三个并排表盘
-指针先"唰"地甩满全弧（270°）、扫过的刻度依次点亮，再弹簧回落定格真实值，
-多表错峰成波浪，落定同帧盘下数值弹出，先亮量程再报数，开场宣誓感；
-B 是飞机空速带语法——读数窗 + 指针钉死画面中线，贯穿全画高的刻度带整体从窗后滚过，先顶着旧上限慢爬、升级后冲刺
-（峰值 ~100px/f）、末尾 spring 刹车带回摆过冲，"世界动、针不动"，
-数值大小变成看得见的位移距离。
+## Intento
+Trasformare il «dire un valore» in un gesto fisico dello strumento. A è l'autodiagnosi all'accensione di un'auto: tre quadranti affiancati in una scheda, gli aghi scattano con un «zac» a fondo scala lungo tutto l'arco (270°), le tacche spazzate si accendono una dopo l'altra, poi gli aghi ricadono a molla e si fermano sul valore reale; i quadranti sono sfalsati nel tempo a formare un'onda, e nello stesso fotogramma in cui si fermano compare sotto il quadrante il valore — prima si accende la scala, poi si dice il numero, con un tono di giuramento d'apertura;
+B usa la grammatica dell'indicatore di velocità di un aereo — una finestra di lettura + un indice inchiodato alla linea centrale del quadro, mentre il nastro graduato, alto quanto l'intera immagine, scorre per intero dietro la finestra: prima sale lento spingendo contro il vecchio limite superiore, dopo l'upgrade scatta (picco ~100px/f) e alla fine una frenata spring riporta il nastro con un rimbalzo in overshoot; «il mondo si muove, l'ago no», e la grandezza del valore diventa una distanza di spostamento visibile.
 
-## 两式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A needle-sweep-selftest | 表面与外环点亮 → 指针去程 12f ease-out 甩满弧（扫过的刻度依次点亮、24f 内回落）→ 弹簧回程 ~8° 过冲回摆落真值；三表错峰 4f；落定同帧盘下数值 overshoot 弹出、指标名淡入，全部落定后自检胶囊 Running self-test… → Ready to render | dashboard 开场/系统就绪仪式 |
-| B tape-scroll-fixed-pointer | 全画高刻度带 translate：慢爬顶住旧上限线→上限线断开→预备回拉 5→冲刺 22f（峰值 ~100px/f，纵向运动模糊）→spring 刹车过冲回摆停位，新上限 bug 停进指针；窗内读数同步刷新 | 单指标大跳变（性能翻倍/配额提升） |
+| A needle-sweep-selftest | si accendono superficie e anello esterno → andata dell'ago 12f ease-out fino a fondo scala (le tacche spazzate si accendono una dopo l'altra, ricaduta entro 24f) → ritorno a molla con overshoot di ~8° che oscilla e si ferma sul valore vero; tre quadranti sfalsati di 4f; nello stesso fotogramma dell'arresto il valore sotto il quadrante compare con overshoot e il nome dell'indicatore appare in dissolvenza; quando tutti sono fermi, una capsula di autodiagnosi Running self-test… → Ready to render | Apertura di dashboard / rituale di sistema pronto |
+| B tape-scroll-fixed-pointer | translate del nastro graduato a tutta altezza: salita lenta contro la linea del vecchio limite superiore → la linea del limite si spezza → richiamo preparatorio 5 → scatto 22f (picco ~100px/f, motion blur verticale) → frenata spring con overshoot e rimbalzo fino alla posizione finale, il bug del nuovo limite superiore si ferma sull'indice; la lettura nella finestra si aggiorna in sincrono | Singolo indicatore con un grande salto (prestazioni raddoppiate / quota aumentata) |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| A 甩弧幅度 | 满量程 270°，到顶即回程 | 只甩到真值=没有自检仪式感；满弧再回落才是"先亮量程"；去程扫过的刻度（含红区）依次点亮 |
-| A 过冲 | 回落带 ~8° 回摆（按行程反算弹簧阻尼） | 无过冲读作电子表；过冲=机械指针的质量 |
-| A 错峰 | 4f/表（左→中→右） | 齐甩读作复制粘贴；错峰成波浪 |
-| B 冲刺速度 | 5px/单位、峰值 ~100px/f（大跳变段） | 慢了读作匀速爬升，"世界动"不成立；带子越长越大，越要配纵向运动模糊 |
-| B 刹车 | spring 过冲（冲过头再弹回停位） | 词汇原案的回摆是"哐"的来源，直停可惜 |
-| 真静止 | 停位后 ≥30f 全锁死（A 末表落定 ~66f、B 110f 锁常数） | 指针类最忌尾漂 |
+## Parametri
+| Parametro | Valore tipico | Come si sente la regolazione |
+|------|------|----------|
+| A ampiezza dello scatto | fondo scala 270°, ritorno appena raggiunto il massimo | Scattare solo fino al valore vero = nessun senso di rituale di autodiagnosi; il fondo scala e poi la ricaduta è il «prima si accende la scala»; le tacche spazzate all'andata (zona rossa inclusa) si accendono in sequenza |
+| A overshoot | oscillazione di ~8° nella ricaduta (smorzamento della molla ricavato dalla corsa) | Senza overshoot si legge come un orologio digitale; l'overshoot è la massa di un ago meccanico |
+| A scaglionamento | 4f per quadrante (sinistra→centro→destra) | Lo scatto simultaneo si legge come copia-incolla; lo scaglionamento forma un'onda |
+| B velocità dello scatto | 5px per unità, picco ~100px/f (tratto del grande salto) | Troppo lento si legge come salita a velocità costante e «il mondo si muove» non regge; più il nastro è lungo e più serve il motion blur verticale |
+| B frenata | overshoot spring (supera la posizione e rimbalza fino a fermarsi) | Il rimbalzo della proposta originale del vocabolario è la fonte del «bang»; fermarsi di colpo sarebbe un peccato |
+| Immobilità vera | dopo la posizione finale ≥30f completamente bloccati (A: l'ultimo quadrante si ferma a ~66f, B: 110f con costante bloccata) | Per gli strumenti a lancetta il difetto peggiore è la deriva in coda |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 同批 ring-close-overfill（合环过盈）改改再看无附言——环形进度类
-  待重做，别急着当第三式并入
-- A 的表盘是自绘 SVG（弧刻度+指针），实战贴真 dashboard 时优先找
-  页面里现成的 gauge 组件特写，没有再造
-- 声音：A 甩针一声"唰"+落定"嗒"（多表错峰各一声）；B 冲刺段
-  低频滚动声、刹车一声闷"哐"
+## Insidie note
+- La demo è stata tarata e approvata su materiale in scala di grigi/segnaposto: i parametri sono un punto di partenza per la taratura, non una versione definitiva per l'uso reale; al primo uso reale vanno riverificati con materiale vero
+- Il ring-close-overfill (chiusura dell'anello con eccesso) dello stesso lotto è stato ritoccato e riesaminato senza note: la categoria dei progressi ad anello è da rifare, non va aggiunta in fretta come terza variante
+- Il quadrante di A è un SVG disegnato a mano (tacche ad arco + ago); nell'uso reale con una vera dashboard conviene cercare prima un primo piano di un componente gauge già presente nella pagina, e costruirne uno solo se non c'è
+- Suono: A lo scatto dell'ago con un «zac» + un «tac» all'arresto (uno per ciascun quadrante sfalsato); B nel tratto di scatto un suono di scorrimento a bassa frequenza, alla frenata un «bang» sordo
 
-## 参考实现
+## Implementazione di riferimento
 demos/data/gauge-readout-moves/
-（NeedleSweepSelftest.tsx / TapeScrollFixedPointer.tsx）
+(NeedleSweepSelftest.tsx / TapeScrollFixedPointer.tsx)

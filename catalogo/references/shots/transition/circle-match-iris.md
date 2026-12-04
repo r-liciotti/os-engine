@@ -1,58 +1,38 @@
 ---
 name: circle-match-iris
-一句话: 圆心匹配光圈切——光圈从页面上圆形元素的圆心炸开，圈内新页的圆形图表接在同一个圆上；匹配剪辑给光圈一个语义锚点
-适用: 前景有圆形元素（头像/图标/圆钮）、后景有圆形主体（donut 图/圆环进度）的接缝；转场技法卡
-时长: 5.5s / 165f（入场+定睛 40f + 蓄力 7f + 接圆开圈 37f + sweep 58f + 静止 47f）
-能量: 中高
+in breve: stacco a iride con corrispondenza di centro — l'iride esplode dal centro di un elemento circolare della pagina, e il grafico circolare della nuova pagina dentro il cerchio si aggancia allo stesso cerchio; il match cut dà all'iride un punto di ancoraggio semantico
+quando usarla: giunzioni con un elemento circolare in primo piano (avatar/icona/pulsante tondo) e un soggetto circolare sullo sfondo (grafico donut/progresso ad anello); scheda di tecnica di transizione
+durata: 5.5s / 165f (ingresso + fissare lo sguardo 40f + carica 7f + aggancio del cerchio e apertura 37f + sweep 58f + fermo 47f)
+energia: medio-alta
 ---
 
-## 意图
-普通 iris 光圈（词汇表原条目）从任意点开圈，观众只读到"换页了"。
-本卡把它和 match-cut 焊死：光圈必须从前景一个**真实圆形元素**的圆心
-炸开，圈内长出的新页里有个圆形图表恰好接在同一个圆上——观众看到的
-是"头像的圆变成了图表的圆"，圆形本身完成叙事（这个人→这个人的数据）。
-这是 match-cut 在 UI 语境里的落地形态：不靠构图巧合，靠语义圆对圆。
-与穿越三式同属"后景在前景里预先在场"，但锚点是抽象形状而非容器。
+## Intento
+La normale iride (voce originale del vocabolario) apre il cerchio da un punto qualsiasi, e lo spettatore legge solo «è cambiata la pagina». Questa scheda la salda al match cut: l'iride deve esplodere dal centro di un **vero elemento circolare** in primo piano, e nella nuova pagina che cresce dentro il cerchio c'è un grafico circolare che si aggancia esattamente allo stesso cerchio — lo spettatore vede «il cerchio dell'avatar diventare il cerchio del grafico», e la forma circolare stessa compie la narrazione (questa persona → i dati di questa persona). È la forma concreta del match cut nel contesto UI: non si affida a una coincidenza di composizione, ma a un cerchio-su-cerchio semantico. Come le tre varianti di attraversamento, appartiene alla famiglia in cui «lo sfondo è già presente in anticipo dentro il primo piano», ma l'ancora qui è una forma astratta e non un contenitore.
 
-## 动效核心
-- **两景的圆严格同心是命门**：锚点圆心写死为一组常量（demo：CX=540,
-  CY=540，= 榜单行左缘 + 内边距 + 名次列 + 头像半径），头像、涟漪、
-  clip-path circle、新景圆环、刻度盘全部引用同一组常量——坐标各算各的必然错心
-- 定睛引导：其余行压到 ~32% 亮度、锚点所在行抬亮；头像两次放大脉冲 +
-  两道扩散光环（18f / 30f）；相机以锚点为 transform-origin 缓推 3%
-  （锚点在屏幕上不动），40–47f 头像收到 0.9 做预备
-- **接圆 = 实心圆镂空成圆环**：开圈瞬间新景圆环的描边宽 = 直径（看上去
-  就是那颗实心头像），28f 内半径 36→300、描边收到 44px（expo-out），
-  颜色由荧光实心退成暗轨；光圈半径 = 圆环外沿 + 一段 ease-in 加速外扩
-  （54–84f 加 2400px），所以是"圆环把光圈撑开"——接圆必然发生在吃满屏之前
-- 旧页同时以锚点为心放大 1.03→1.22 并压暗（ease-in），光圈外沿一圈落影 +
-  一道只在开圈初段出现的荧光受光环——新景"压"在旧页之上
-- 圆环 sweep：strokeDasharray = sweep×周长，rotate(-90) 从顶部起笔，
-  60–118f 慢起长尾到 87%，中央 200px 数字随 sweep 同步计数，弧头柔光跟笔尖
+## Cuore del movimento
+- **I cerchi delle due scene devono essere rigorosamente concentrici, è il punto decisivo**: il centro del cerchio di ancoraggio è scritto fisso in un unico gruppo di costanti (demo: CX=540, CY=540, = bordo sinistro della riga della classifica + padding interno + colonna della posizione + raggio dell'avatar), e avatar, ondulazioni, clip-path circle, anello della nuova scena e quadrante delle tacche fanno tutti riferimento allo stesso gruppo di costanti — calcolare le coordinate ciascuno per conto proprio porta inevitabilmente a centri sbagliati
+- Guida per fissare lo sguardo: le altre righe vengono abbassate a ~32% di luminosità, la riga dove si trova l'ancora viene alzata; l'avatar fa due impulsi di ingrandimento + due anelli di luce che si espandono (18f / 30f); la camera si avvicina lentamente del 3% con l'ancora come transform-origin (l'ancora sul schermo non si muove), e tra 40–47f l'avatar si riduce a 0.9 come preparazione
+- **Aggancio del cerchio = disco pieno svuotato in anello**: nell'istante in cui si apre il cerchio, la larghezza del tratto dell'anello della nuova scena = diametro (sembra proprio quell'avatar pieno), in 28f il raggio va da 36 a 300 e il tratto si riduce a 44px (expo-out), con il colore che da pieno fluorescente si ritira in binario scuro; raggio dell'iride = bordo esterno dell'anello + un'espansione accelerata ease-in (aggiungere 2400px tra 54–84f), quindi è «l'anello a spalancare l'iride» — l'aggancio del cerchio avviene necessariamente prima che riempia lo schermo
+- La vecchia pagina nello stesso tempo si ingrandisce da 1.03 a 1.22 con l'ancora come centro e si oscura (ease-in); un giro di ombra proiettata sul bordo esterno dell'iride + un anello di luce fluorescente che compare solo nella fase iniziale di apertura — la nuova scena «preme» sopra la vecchia pagina
+- Sweep dell'anello: strokeDasharray = sweep×circonferenza, rotate(-90) con partenza del tratto dall'alto, 60–118f partenza lenta e coda lunga fino all'87%, il numero da 200px al centro conta in sincrono con lo sweep, e il bagliore morbido della testa dell'arco segue la punta del tratto
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 锚点脉冲 | 2 次 scale 1→1.16 + 光环扩两道（18f / 30f 起，各 22f） | 没有定睛引导，开圈瞬间观众找不到圆心 |
-| 接圆 | 实心盘→圆环：r 36→300、描边 72→44px / 28f expo-out | 圆环与光圈各长各的，"头像变成图表"就读不出来 |
-| 光圈扩张 | 圆环外沿 + 0→2400px / 30f bezier(.62,0,.32,1) | 快于 20f 接圆读不到；圆心偏移 >10px 一眼穿帮 |
-| 旧页推远 | scale 1.03→1.22 + 亮度 1→0.45 / 34f ease-in | 旧页不动，新景像贴在上面的圆形贴纸 |
-| sweep | 60–118f 到 87%，bezier(.4,0,.12,1)，数字同步计数 | 数字与 sweep 异步读作两个动画；太快（<40f）数字读不出在爬 |
-| 收尾 | sweep 完成后静止 47f（只留刻度盘 0.06°/f 慢转 + 弧光呼吸） | R1 |
+| Impulso dell'ancora | 2 volte scale 1→1.16 + due anelli di luce che si espandono (partenza a 18f / 30f, ciascuno 22f) | Senza la guida per fissare lo sguardo, nell'istante in cui si apre il cerchio lo spettatore non trova il centro |
+| Aggancio del cerchio | disco pieno→anello: r 36→300, tratto 72→44px / 28f expo-out | Se anello e iride crescono ciascuno per conto proprio, non si legge più «l'avatar diventa il grafico» |
+| Espansione dell'iride | bordo esterno dell'anello + 0→2400px / 30f bezier(.62,0,.32,1) | Più veloce di 20f l'aggancio del cerchio non si legge; uno scostamento del centro >10px si vede subito |
+| Allontanamento della vecchia pagina | scale 1.03→1.22 + luminosità 1→0.45 / 34f ease-in | Se la vecchia pagina non si muove, la nuova scena sembra un adesivo circolare incollato sopra |
+| sweep | 60–118f fino all'87%, bezier(.4,0,.12,1), numero che conta in sincrono | Numero e sweep asincroni si leggono come due animazioni; troppo veloce (<40f) non si vede che il numero sta salendo |
+| Chiusura | dopo il completamento dello sweep fermo 47f (resta solo il quadrante delle tacche in rotazione lenta a 0.06°/f + respiro del bagliore dell'arco) | R1 |
 
-## 已知坑
-- demo 是手搓的 video-shotcraft 出片周榜（暗场荧光绿；景 A 创作者排行 → 景 B 本周出片目标圆环）——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 真实素材上锚点坐标从截图量测（devtools/标尺），量到的是元素盒不是
-  视觉圆心——带内边距的头像取内容圆心；量完渲一帧对不齐就调常量，
-  别信第一次量的数（同 transition-travel A 字腔穿越的腔心判例）
-- 前景锚点必须是**真圆**：圆角方块（border-radius < 50%）当锚点，
-  开圈瞬间方圆错型一眼假；真实截图里锚点是圆角方块时，先用同色补丁盖住再叠真圆
-- 语义要成对：头像→个人数据、产品图标→产品指标——圆对圆只是形，
-  "这个圆的内容变成它的展开"才是匹配剪辑成立的因
-- 一缝一式规矩同 shot-transitions；本卡自带图表生长段，圈内新景
-  别再叠入场动效
+## Insidie note
+- La demo è una classifica settimanale di video prodotti di video-shotcraft, costruita a mano (campo scuro verde fluorescente; scena A classifica dei creatori → scena B anello dell'obiettivo di video prodotti della settimana) — i parametri sono un punto di partenza della taratura, non la versione definitiva sul campo; al primo uso reale vanno riverificati con materiale vero
+- Sul materiale reale le coordinate dell'ancora si misurano dallo screenshot (devtools/righello), e ciò che si misura è il riquadro dell'elemento e non il centro visivo del cerchio — per gli avatar con padding interno prendere il centro del cerchio del contenuto; dopo la misura, renderizzare un fotogramma e, se non è allineato, regolare le costanti, senza fidarsi del primo valore misurato (stesso caso di riferimento del centro della cavità nell'attraversamento della cavità della lettera A in transition-travel)
+- L'ancora in primo piano deve essere un **cerchio vero**: usare come ancora un quadrato arrotondato (border-radius < 50%) fa sì che nell'istante dell'apertura la differenza di forma tra quadrato e cerchio sia palesemente finta; se nello screenshot reale l'ancora è un quadrato arrotondato, prima coprirlo con una toppa dello stesso colore e poi sovrapporre un cerchio vero
+- La semantica deve essere in coppia: avatar → dati personali, icona del prodotto → metriche del prodotto — cerchio su cerchio è solo la forma, e la causa per cui il match cut regge è che «il contenuto di questo cerchio diventa il suo sviluppo»
+- Regola «una giunzione, una variante» come in shot-transitions; questa scheda ha già in sé il tratto di crescita del grafico, quindi dentro il cerchio la nuova scena non deve aggiungere altre animazioni di ingresso
 
-## 参考实现
+## Implementazione di riferimento
 demos/transition/circle-match-iris/
-（CircleMatchIris.tsx）
+(CircleMatchIris.tsx)

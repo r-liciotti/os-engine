@@ -1,38 +1,38 @@
 ---
 name: paper-title-card
-一句话: 一句话逐词压印上纸、一个词标强调色斜体、短划线收束
-适用: 章节转场/价值主张字卡；重要功能出场前的引导卡；全片呼吸位
-时长: 1.7–1.8s（50–55f）
-能量: 低（呼吸位，隔开两段高能镜头）
-标签: transition、rhythm
+in breve: una frase pressata sulla carta parola per parola, una parola in corsivo di colore d'accento, chiusa da un breve trattino
+quando usarla: transizioni di capitolo/schede della proposta di valore; scheda guida prima dell'ingresso di una funzione importante; punto di respiro dell'intero video
+durata: 1.7–1.8s (50–55f)
+energia: bassa (punto di respiro, separa due inquadrature ad alta energia)
+tag: transition, rhythm
 ---
 
-## 意图
-在两段产品画面之间给观众一句话的喘息：说清"接下来看什么、它值什么"。letterpress 压印质感让字卡与纸墨风格的产品画面同属一个世界。
+## Intento
+Tra due scene di prodotto, concedere allo spettatore una frase di respiro: dire chiaramente «cosa guarderemo dopo e quanto vale». La resa a pressione letterpress fa appartenere la scheda allo stesso mondo carta e inchiostro delle scene di prodotto.
 
-## 动效核心
-- 单句文案逐词入场：scale 从大压到 1 + blur→0 + opacity（letterpress 压印配方）；demo 文案为 video-shotcraft 口号
-  "Direct the film. / Let the agent shoot it."（强调词 *shoot*），词表可标 `br` 强制换行，两行长度接近、不留孤词
-- 每句恰好一个重点词：italic + 强调色（模板片为琥珀）
-- 强调色短下划线 scaleX 0→1 收束
-- 尾部整卡淡出交棒；可挂 mono 小字副行 + DigitRoll 数字
+## Cuore del movimento
+- Testo di una sola frase che entra parola per parola: scale da grande che si schiaccia a 1 + blur→0 + opacity (ricetta della pressione letterpress); il testo della demo è lo slogan di video-shotcraft
+  "Direct the film. / Let the agent shoot it." (parola d'enfasi *shoot*), l'elenco di parole può segnare `br` per forzare l'a capo, le due righe di lunghezza vicina, senza parole orfane
+- Ogni frase ha esattamente una parola di rilievo: italic + colore d'accento (nel video modello ambra)
+- Breve sottolineatura di colore d'accento con scaleX 0→1 a chiudere
+- In coda l'intera scheda svanisce passando il testimone; si può aggiungere una riga secondaria in piccolo mono + DigitRoll con numeri
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 逐词入场 | 第 i 词 delay = 4 + i·4、9f，bezier(0.2,0.75,0.3,1)；scale 1.28→1 + blur 7px→0 + opacity | scale 起点 1.28 是"压印"读感的甜点——对照暗场版 TitleCard 用 40px 上移+blur 10，同配方明暗两版 |
-| 重点词 | italic + 强调色 oklch(52% 0.115 65)，一句恰好一个 accent | 两个 accent 等于没有 accent；重点词选功能名/收益词（C2） |
-| 下划线 | 16→34f scaleX 0→1，220×6px 强调色 | 下划线是收束信号，出现即预告本卡快结束 |
-| 时长 | 全片 4 张字卡均 50–55f（≈1.8s） | 字卡时长定式化——观众读一句话的时间，长了拖节奏短了读不完 |
-| 版式 | 字号 116/serif；纸底 oklch(97.5% 0.008 82) + 中心暖光 radial；尾部 8f 淡出 | 纸底+暖光与产品画面同色系，字卡才不像广告插播 |
-| 副行 | mono 小字 + DigitRoll（demo "12 shots rendered today"）；digit-roll 参数见 list-stack-press 卡计数器行 | 副行给具体数字最有说服力；数字滚动必须在本卡淡出前落定（教训）——排节拍从本卡淡出帧倒推 |
+| ingresso parola per parola | la parola i ha delay = 4 + i·4, 9f, bezier(0.2,0.75,0.3,1); scale 1.28→1 + blur 7px→0 + opacity | l'inizio scale 1.28 è il punto giusto per la lettura di «pressione» — a confronto la versione su scena buia di TitleCard usa 40px di salita + blur 10, la stessa ricetta in due versioni chiara e scura |
+| parola di rilievo | italic + colore d'accento oklch(52% 0.115 65), una frase ha esattamente un accent | due accent equivalgono a nessun accent; la parola di rilievo si sceglie tra nomi di funzioni/parole di beneficio (C2) |
+| sottolineatura | 16→34f scaleX 0→1, 220×6px colore d'accento | la sottolineatura è un segnale di chiusura, la sua comparsa annuncia che la scheda sta per finire |
+| durata | tutte e 4 le schede del video 50–55f (≈1.8s) | durata delle schede formalizzata — è il tempo in cui lo spettatore legge una frase, più lungo trascina il ritmo, più breve non si fa in tempo a leggere |
+| impaginazione | corpo 116/serif; fondo carta oklch(97.5% 0.008 82) + luce calda centrale radial; in coda 8f di dissolvenza | fondo carta + luce calda dello stesso gruppo cromatico delle scene di prodotto, perché la scheda non sembri una pubblicità inserita |
+| riga secondaria | piccolo mono + DigitRoll (demo "12 shots rendered today"); per i parametri di digit-roll vedi la riga contatore della scheda list-stack-press | la riga secondaria con un numero concreto è la più persuasiva; la rotazione dei numeri deve assestarsi prima della dissolvenza di questa scheda (lezione appresa) — il ritmo si calcola a ritroso dal fotogramma di dissolvenza di questa scheda |
 
-## 声音
-字卡出场统一钉 swoosh-quick（模板片四张字卡钉在 f220/565/725/885 同音）——同类元素同音是词汇表纪律（S2）；字卡本身无落地重音，能量留给前后镜头。
+## Suono
+All'ingresso delle schede si fissa sempre swoosh-quick (le quattro schede del video modello sono fissate a f220/565/725/885 con lo stesso suono) — stesso suono per elementi dello stesso tipo è la disciplina del vocabolario (S2); la scheda in sé non ha accento di atterraggio, l'energia è lasciata alle inquadrature prima e dopo.
 
-## 已知坑
-- 文案要具体：带产品功能名+具体收益，抽象隐喻词被用户逐字改掉（C2——"one board"→"one place to go"、加 "Paper Radar"）；文案在画面锁定后按最终镜头重写一遍（C1）
-- 重要功能出场前要有引导字卡（C2 判例：文档镜头前应加一句引导，如 "Every project, linked to your weekly report"）——字卡不是装饰，是章节路标
+## Insidie note
+- il testo deve essere concreto: con il nome di una funzione del prodotto + un beneficio concreto, le parole astratte e metaforiche sono state corrette dall'utente alla lettera (C2 — "one board"→"one place to go", aggiunto "Paper Radar"); il testo va riscritto sull'ultima inquadratura dopo il blocco dell'immagine (C1)
+- prima dell'ingresso di una funzione importante ci vuole una scheda guida (caso di riferimento C2: prima dell'inquadratura del documento va aggiunta una frase guida, ad esempio "Every project, linked to your weekly report") — la scheda non è decorazione, è un cartello di capitolo
 
-## 参考实现
-demos/typography/paper-title-card/PaperTitleCard.tsx（原 template/src/aifl/PaperTitleCard.tsx，参数化：words/sub/subDigits 可换文案）
+## Implementazione di riferimento
+demos/typography/paper-title-card/PaperTitleCard.tsx (originale template/src/aifl/PaperTitleCard.tsx, parametrizzata: words/sub/subDigits permettono di cambiare il testo)

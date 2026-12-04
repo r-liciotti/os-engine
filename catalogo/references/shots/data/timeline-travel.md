@@ -1,44 +1,38 @@
 ---
 name: timeline-travel
-一句话: 时间轴横移——镜头沿水平刻度轴加速掠过版本刻度，每过一格卡片弹立短停，末刻度急停推近
-适用: changelog/里程碑/发展史段落（"我们一直在发货"的另一种拍法）；与 scroll-brake-moves 分工：那卡是纵向列表急刹，本卡是横向时间旅行
-时长: 4–5s
-能量: 中高（加速→急刹的节奏型镜头）
-标签: camera
+in breve: Spostamento orizzontale sulla linea del tempo — la camera accelera lungo un asse graduato orizzontale superando le tacche delle versioni, a ogni tacca una scheda si alza con un rimbalzo e si ferma un attimo, sull'ultima tacca frenata brusca e avvicinamento
+quando usarla: Sezioni di changelog / milestone / storia dello sviluppo (un altro modo di girare «abbiamo sempre rilasciato»); divisione dei compiti con scroll-brake-moves: quella scheda frena una lista verticale, questa è un viaggio orizzontale nel tempo
+durata: 4–5s
+energia: medio-alta (inquadratura a ritmo accelerazione→frenata brusca)
+tag: camera
 ---
 
-## 意图
-把产品的版本史拍成一次沿时间轴的旅行（《反恐王国》片头判例）：
-镜头缓起→冲刺→急刹三段变速横移，v1.0/v2.0/v3.0 刻度依次掠过，
-每过一格对应卡片从刻度线上 spring 弹立——历史在窗外闪过，
-急停在"今天"并推近。速度本身讲"发展快"，急停讲"现在最重要"。
+## Intento
+Girare la storia delle versioni del prodotto come un viaggio lungo la linea del tempo (caso di riferimento: la sigla di apertura di «The Kingdom» (film del 2007)): la camera compie uno spostamento orizzontale a velocità variabile in tre tempi — partenza lenta → scatto → frenata brusca; le tacche v1.0/v2.0/v3.0 sfilano una dopo l'altra, e a ogni tacca superata la scheda corrispondente si alza dalla linea con un rimbalzo spring — la storia lampeggia fuori dalla finestra, ci si ferma di colpo su «oggi» e si avvicina. La velocità stessa dice «si sviluppa in fretta», la frenata brusca dice «ora è ciò che conta di più».
 
-## 动作阶段
-| 阶段 | 帧段参考 | 内容 |
+## Fasi del movimento
+| Fase | Fotogrammi di riferimento | Contenuto |
 |------|------|------|
-| 1 静置 | f0–12 | 空轴 + 首刻度定住 |
-| 2 加速掠过 | ~f12–100 | 世界层 translateX 分段缓动：缓起→冲刺→末 12% 急刹 |
-| 3 弹卡 | 掠过中 | 相机扫过刻度前 6f 卡片起弹（spring damping ~11 明显过冲），底边为轴 scaleY 立起 |
-| 4 急停推近 | 急停帧起 10f | scale 1→1.28 推近末刻度（out cubic），接静止 ≥30f |
+| 1 Riposo | f0–12 | Asse vuoto + prima tacca ferma |
+| 2 Accelerazione e passaggio | ~f12–100 | translateX del livello mondo con easing a tratti: partenza lenta → scatto → frenata brusca nell'ultimo 12% |
+| 3 Comparsa delle schede | durante il passaggio | La scheda inizia a rimbalzare 6f prima che la camera spazzi la tacca (spring damping ~11, overshoot evidente), si alza con scaleY avendo il bordo inferiore come asse |
+| 4 Arresto e avvicinamento | 10f dal fotogramma di arresto | scale 1→1.28 avvicinandosi all'ultima tacca (out cubic), poi immobilità ≥30f |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| 变速曲线 | 输入断点 [0,0.15,0.88,1]→输出 [0,0.055,0.9,1] | 中段不够快就没有"旅行感"；全程匀速即廉价 PPT |
-| 弹立时机 | 相机到达刻度前 6f 起弹，由 camXAt 反查 | 到了才弹观众已经错过；早太多读作预告 |
-| 刻度密度 | 主刻度 3–5 个 + 次刻度小点若干 | 次刻度点是速度感的参照物，删掉就感觉不到快 |
-| 急停推近 | 1→1.28 / 10f | 不推近急停就只是"停了"，推近才是"到了" |
+## Parametri
+| Parametro | Valore tipico | Come si sente la regolazione |
+|------|------|----------|
+| Curva di velocità | punti di ingresso [0,0.15,0.88,1]→uscita [0,0.055,0.9,1] | Se il tratto centrale non è abbastanza veloce non c'è «senso di viaggio»; a velocità costante dall'inizio alla fine è una presentazione PowerPoint da quattro soldi |
+| Tempismo del rimbalzo | inizia a rimbalzare 6f prima che la camera arrivi alla tacca, ricavato a ritroso con camXAt | Se rimbalza solo all'arrivo lo spettatore se l'è già perso; troppo in anticipo si legge come un'anticipazione |
+| Densità delle tacche | 3–5 tacche principali + alcuni puntini di tacche secondarie | I puntini secondari sono il riferimento per la sensazione di velocità: tolti, non si sente più la rapidità |
+| Avvicinamento all'arresto | 1→1.28 / 10f | Senza avvicinamento la frenata è solo «si è fermato», con l'avvicinamento è «siamo arrivati» |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 中段冲刺快到卡片糊时可叠 CameraMotionBlur（只包快速段，轮 #8 判例）
-- 急停后静止预算前置：demo 首版静止只有 25f 不达标，急停帧前移才够
-  ——排时间线时先给末段留 ≥30f 再倒推行程
-- 每张弹立卡片是信息位：实战放真实版本亮点截图/一句话，
-  掠过速度要保证至少末两张能读（Q6 同源）
-- 声音：每次弹立一声轻打点，急停一声 impact（S2 同源）
+## Insidie note
+- La demo è stata tarata e approvata su materiale in scala di grigi/segnaposto: i parametri sono un punto di partenza per la taratura, non una versione definitiva per l'uso reale; al primo uso reale vanno riverificati con materiale vero
+- Se nel tratto centrale lo scatto è così veloce da sfocare le schede, si può sovrapporre CameraMotionBlur (solo sul tratto veloce, caso di riferimento del giro #8)
+- Il budget di immobilità dopo l'arresto va riservato in anticipo: nella prima versione della demo l'immobilità era di soli 25f, sotto lo standard, e si è dovuto anticipare il fotogramma di arresto — nel costruire la timeline si riservano prima ≥30f per la parte finale e poi si calcola a ritroso la corsa
+- Ogni scheda che si alza è uno spazio informativo: nell'uso reale va uno screenshot vero di un highlight della versione / una frase, e la velocità di passaggio deve garantire che almeno le ultime due schede siano leggibili (stessa origine di Q6)
+- Suono: a ogni comparsa di scheda un leggero tick, all'arresto un impact (stessa origine di S2)
 
-## 参考实现
+## Implementazione di riferimento
 demos/data/timeline-travel/
-（TimelineTravel.tsx）
+(TimelineTravel.tsx)

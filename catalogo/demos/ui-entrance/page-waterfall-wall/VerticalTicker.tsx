@@ -1,6 +1,6 @@
 // origin: vibe-motion/skills remotion-3d-ticker assets/VerticalTicker.tsx
-//         (2026-07-13 扫描，2026-07-15 吸收；改动：items 泛化为 ReactNode、
-//          遮罩高度/透视角/scale/列宽/间距提为 props)
+//         (scansione del 2026-07-13, assorbito il 2026-07-15; modifiche: items generalizzato a ReactNode,
+//          altezza della maschera/angolo di prospettiva/scale/larghezza colonna/spaziatura promossi a props)
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'os-engine';
 
@@ -32,12 +32,12 @@ export interface VerticalTickerProps {
 }
 
 /**
- * 3D 透视多列无限纵向滚动墙。每列 [...items, ...items] 翻倍 +
- * progress 取模 translateY 0→-50%：前半段恰好滚出视口时归零，
- * 后半段与前半段像素级一致，循环点不可见。
- * 接缝无痕的前提：-50% 必须恰等于单副本周期（内容高 + n 个 gap）。
- * 源实现用 flex gap（翻倍后只有 2n-1 个 gap）会差 gap/2 px 跳一下，
- * 这里改为每项 marginBottom = gap，容器高恰为周期两倍。
+ * Muro a scorrimento verticale infinito multicolonna con prospettiva 3D. Ogni colonna ha [...items, ...items] raddoppiati +
+ * progress con modulo translateY 0→-50%: quando la prima metà è appena uscita dal viewport si azzera,
+ * la seconda metà è identica pixel per pixel alla prima, il punto del ciclo è invisibile.
+ * Premessa della giunzione senza tracce: -50% deve essere esattamente uguale al periodo di una singola copia (altezza del contenuto + n gap).
+ * L'implementazione di origine usa flex gap (dopo il raddoppio ci sono solo 2n-1 gap) e sbaglierebbe di gap/2 px con un salto,
+ * qui si usa per ogni voce marginBottom = gap, e l'altezza del contenitore è esattamente il doppio del periodo.
  */
 export const VerticalTicker: React.FC<VerticalTickerProps> = ({
   columns,
@@ -105,7 +105,7 @@ const Column: React.FC<TickerColumn & { width: number; gap: number }> = ({
 
   const loopFrames = durationInSeconds * fps;
   const progress = (frame % loopFrames) / loopFrames;
-  // up: 0 → -50%; down: -50% → 0（起点即偏移半程，首帧无空白）
+  // up: 0 → -50%; down: -50% → 0 (il punto di partenza è già a metà corsa, nel primo fotogramma non c'è spazio vuoto)
   const translateY = direction === -1 ? progress * -50 : -50 + progress * 50;
 
   return (

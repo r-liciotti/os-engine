@@ -1,56 +1,58 @@
 ---
 name: dataviz-landscape-open
-一句话: 暗场支流线束地景开场——多条流线汇入主干、虚构 ID 标签浮在线上、相机重景深低速飞越
-适用: 品牌级抽象开场（"数据宇宙"隐喻），接亮场产品段或字标；与 glow-flyline-moves 分工：那卡是段落内卡片之间的连线叙事，本卡是开场专用的全画幅地景
-时长: 5–8s（开场氛围段，一支片 ≤1 次；demo 180f）
-能量: 低开缓升（起步位，为后续爬升留空间）
-标签: data、camera
+in breve: apertura con paesaggio di fasci di linee affluenti su fondo scuro — più linee di flusso confluiscono in un tronco principale, etichette con ID inventati galleggiano sulle linee, la camera sorvola lentamente con forte profondità di campo
+quando usarla: apertura astratta di livello brand (metafora dell'«universo dei dati»), seguita da un segmento di prodotto su fondo chiaro o da un wordmark; divisione dei compiti con glow-flyline-moves: quella scheda è la narrazione con linee di collegamento tra schede dentro un segmento, questa è il paesaggio a tutto quadro dedicato all'apertura
+durata: 5–8s (segmento di atmosfera iniziale, al massimo 1 volta per video; demo 180f)
+energia: parte bassa e sale piano (posizione di partenza, lascia margine alla crescita successiva)
+tag: data, camera
 ---
 
-## 意图
-Linear Releases 发布片开场实证的品牌级开场品类：把产品背后的数据世界
-拍成一片**暗场地景**——支流线束从画面深处汇入一条主干（"无数工作流
-汇成一个产品"的隐喻），真实感来自三样东西：①虚构 issue/任务 ID 标签
-浮在线上（demo 用 video-shotcraft 的镜头号 + 运镜名：每条支流是一个镜头，汇成一支成片）（观众认出"这是我每天看到的那种东西"）；②重景深——近景大虚焦
-流过、中景标签清晰可读、远景渐隐，三层纵深让平面 SVG 读作空间；
-③相机低速匀稳飞越——这是氛围段不是炫技段，速度感交给后面的镜头。
-手搓 UI 合规依据：非复刻场景（页面上不存在此画面），按核心理念 1
-修订版走质量+表达明确性门槛。
+## Intento
+Categoria di apertura di livello brand attestata dall'apertura del video di rilascio di Linear Releases: il mondo dei dati dietro al prodotto
+diventa un **paesaggio su fondo scuro** — fasci di linee di flusso confluiscono dal fondo del quadro in un unico tronco principale (la metafora
+«innumerevoli workflow che diventano un prodotto»); il realismo nasce da tre cose: ① etichette con ID fittizi di issue/task
+che galleggiano sulle linee (la demo usa i numeri di inquadratura di video-shotcraft + il nome del movimento di camera: ogni linea di flusso è un'inquadratura, tutte insieme formano un video finito) (lo spettatore riconosce «è il tipo di cosa che vedo ogni giorno»); ②
+forte profondità di campo — in primo piano grandi sagome sfocate
+che scorrono, a media distanza etichette nitide e leggibili, sullo sfondo una dissolvenza: tre strati di profondità fanno leggere l'SVG piatto come spazio; ③
+la camera sorvola a bassa velocità, uniforme e stabile: è un segmento di atmosfera, non di sfoggio, e la sensazione di velocità è lasciata
+alle inquadrature successive.
+Base di legittimità dell'UI fatta a mano: scena non da replicare (questa schermata non esiste sulla pagina), quindi secondo la versione rivista del principio
+fondamentale 1 si applica la soglia di qualità + chiarezza espressiva.
 
-## 动作阶段
-| 阶段 | 帧段（@30fps 参考，demo 180f） | 内容 |
+## Fasi del movimento
+| Fase | Intervallo di fotogrammi (@30fps di riferimento, demo 180f) | Contenuto |
 |------|------|------|
-| 1 生长 | f0–70 | 主干由近及远 draw-on 奔向消失点（36f out-cubic，笔尖光点），支流从两侧画外错峰 4–6f 生长、切向汇入 |
-| 2 飞越 | f0–180 | 相机低空沿河道前飞 + 横向缓移（与生长期跨骑），标签 f44–96 非均匀错峰立起，生长完的线上亮脉冲流向汇点 |
-| 3 交棒 | f104–180 | 标签停止新增；消失点亮起一团强调色光，天空落一行大标题；相机 bezier 减速缓停，hold ≥30f |
+| 1 Crescita | f0–70 | Il tronco principale si disegna (draw-on) da vicino a lontano verso il punto di fuga (36f out-cubic, punto luminoso sulla punta del tratto); le linee di flusso crescono dai due lati da fuori quadro, sfalsate di 4–6f, e confluiscono in tangenza |
+| 2 Sorvolo | f0–180 | La camera avanza a bassa quota lungo il corso d'acqua + lento spostamento laterale (a cavallo con la fase di crescita); le etichette si alzano in modo irregolare e sfalsato tra f44–96, e sulle linee ormai cresciute impulsi luminosi scorrono verso il punto di confluenza |
+| 3 Passaggio di testimone | f104–180 | Le etichette smettono di aumentare; nel punto di fuga si accende un alone in colore d'accento, nel cielo cade una riga di titolo grande; la camera decelera con bezier e si ferma dolcemente, hold ≥30f |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
 |------|--------|----------|
-| 线束规模 | 支流 8–14 条汇入 1 条主干（demo 11 条，含 1 条贴镜头掠过的近景支流） | 超过 ~16 条读作屏保/科技模板；主干必须唯一（单主角原则的地景版） |
-| 地景投影 | 线画在真透视地平面上：针孔投影 `sx = 960 + F·(X−camX)/Z'`、`sy = 地平线 + F·camH/Z'`，F 1100、相机高 220、地平线 0.39 帧高 | 平面 SVG 横移要手工凑三层视差；真投影的近大远小、视差、汇聚全部白给 |
-| 汇流拓扑 | 支流以 bezier 切向汇入主干（汇入点切线 = 主干切线），主干走向让消失点落在画面右 1/3 | 垂直相交读作电路图不是水系；消失点居中构图死板 |
-| 景深 | 按投影深度逐段分层：Z' <~1000 进模糊层（blur 11px、线宽 ×1.3）、中景锐利、Z' >2600 起雾化变淡；线宽 = 世界线宽·F/Z' | 近景不虚焦则读作线框图；远景不雾化会在地平线挤成一团亮 |
-| 相机飞越 | 前飞 950 世界单位 / 180f，bezier(0.3,0.3,0.55,1)：开场即在飞、尾段减速缓停；叠横向缓移 −140→110 | 快了变追逐镜头（那是 crash-zoom 的活）；只前推不横移时远近错动弱 |
-| 线段绘制 | 每条线按弧长等距采样后逐段画（逐段线宽/透明度），**butt 端帽** | round 端帽在半透明线上每个接缝叠一圈，整条线读成串珠 |
-| 流动感 | 生长完成后沿线窄峰亮脉冲低速漂向汇点，只在中远景显形（近处一段在屏上很长，逐段明暗读成台阶） | 生长期结束后无流动元素，后半段退化成"路线图飞越"不是"数据流" |
-| 标签 | 中景 5–9 枚（demo 6）：强调色方块图钉落在线上 + 短立杆 + 等宽 ID 胶囊，按 1500/Z' 透视缩放（钳 0.7–1.7）；远的先画近的后画 | **立杆世界高度要远低于相机高度**——杆高≈相机高时所有标签都投影到地平线上挤成一排；位置要逐帧投影核过起止两端都不叠 |
-| 生长节奏 | 主干 30–40f out-cubic 先行，支流每条错峰 3–6f | 全部同帧生长读作 loading 动画 |
-| 收尾 | 交棒帧前 ≥15f 标签停止新增、相机减速不急刹；标题（眉题 + 两行 108px）逐词升起 | 氛围段急刹是一次可见的顿挫（glow-orb 收敛判例同源） |
+| Numero di linee | 8–14 linee di flusso confluiscono in 1 tronco (demo 11, di cui 1 di primo piano che sfiora la camera) | Oltre ~16 si legge come screensaver/template tech; il tronco principale deve essere uno solo (il principio del protagonista unico, in versione paesaggio) |
+| Proiezione del paesaggio | Le linee sono disegnate su un vero piano orizzontale in prospettiva: proiezione stenopeica `sx = 960 + F·(X−camX)/Z'`, `sy = orizzonte + F·camH/Z'`, F 1100, altezza della camera 220, orizzonte a 0.39 dell'altezza del quadro | Con un SVG piatto che trasla lateralmente la parallasse a tre strati va aggiustata a mano; con la proiezione vera vicino-grande/lontano-piccolo, parallasse e convergenza vengono gratis |
+| Topologia di confluenza | Le linee di flusso confluiscono nel tronco con bezier in tangenza (tangente nel punto di innesto = tangente del tronco); la direzione del tronco fa cadere il punto di fuga nel terzo destro del quadro | Un incrocio perpendicolare si legge come schema elettrico, non come rete idrica; un punto di fuga centrato dà una composizione rigida |
+| Profondità di campo | Strati a segmenti secondo la profondità proiettata: Z' <~1000 nello strato sfocato (blur 11px, spessore ×1.3), media distanza nitida, da Z' >2600 nebbia e schiarimento; spessore = spessore nel mondo·F/Z' | Senza sfocare il primo piano si legge come un wireframe; senza nebbia in lontananza sull'orizzonte tutto si ammassa in un grumo luminoso |
+| Sorvolo della camera | Avanzamento di 950 unità di mondo / 180f, bezier(0.3,0.3,0.55,1): già in volo dall'apertura, nel finale decelera e si ferma dolcemente; con spostamento laterale lento −140→110 | Se troppo veloce diventa una ripresa d'inseguimento (compito di crash-zoom); con la sola spinta in avanti e senza movimento laterale lo sfasamento vicino-lontano è debole |
+| Disegno dei segmenti | Ogni linea viene campionata a distanze uguali sulla lunghezza d'arco e disegnata segmento per segmento (spessore/opacità per segmento), **end cap butt** | Con end cap round, su una linea semitrasparente ogni giunzione sovrappone un cerchietto e l'intera linea si legge come una collana di perline |
+| Senso di flusso | A crescita finita, impulsi luminosi dal picco stretto derivano lentamente lungo la linea verso il punto di confluenza e si vedono solo a media e lunga distanza (un tratto vicino sullo schermo è lunghissimo, e la luce segmento per segmento si leggerebbe a gradini) | Se dopo la crescita non resta alcun elemento in movimento, la seconda metà degenera in un «sorvolo di una mappa dei percorsi» invece che in un «flusso di dati» |
+| Etichette | 5–9 a media distanza (demo 6): puntina quadrata in colore d'accento piantata sulla linea + breve asta + capsula con ID in monospace, scalate in prospettiva con 1500/Z' (limitato a 0.7–1.7); le lontane si disegnano prima, le vicine dopo | **L'altezza dell'asta nel mondo deve essere molto inferiore all'altezza della camera** — se l'asta è alta quanto la camera, tutte le etichette si proiettano sull'orizzonte e si ammassano in fila; le posizioni vanno verificate proiettandole fotogramma per fotogramma, perché non si sovrappongano né all'inizio né alla fine |
+| Ritmo di crescita | Il tronco principale per primo, 30–40f out-cubic, le linee di flusso sfalsate di 3–6f ciascuna | Se tutte crescono sullo stesso fotogramma si legge come un'animazione di loading |
+| Chiusura | ≥15f prima del fotogramma del passaggio di testimone le etichette smettono di aumentare, la camera decelera senza frenata brusca; il titolo (sopratitolo + due righe da 108px) sale parola per parola | In un segmento di atmosfera una frenata brusca è un singhiozzo visibile (stessa origine del caso di riferimento sulla convergenza di glow-orb) |
 
-## 已知坑
-- 借鉴来源：Linear Releases 开场（进化轮 #3 breakdown #7），单例样本
-  ——参数给区间不给教条，首次实战以真实素材回验
-- 与 glow-flyline-moves 别混用在相邻段落：两卡都是"暗场发光线"，
-  背靠背出现读作全片只会一招；同片都要用时中间隔 ≥2 个亮场镜头
-- 暗场进出成本同 glow 卡：接亮场产品段用 shot-transitions 藏切族垫，
-  别生切明暗
-- 线条纯白全亮会糊成蛛网——亮度按层拉开（见参数表），中景才是主角层；
-  主干/支流给 1–2px 微辉光（soft glow）压出"发光线"氛围，全无辉光读作线框图（Q4 单点光效许可内）
-- 标签字号在目标画幅下 ≥18px 等效，否则"可读"沦为装饰噪点（Q6 同源）
-- 声音：铺 riser/低频 pad 底噪，标签浮现不逐枚打点（批量不逐个发声，
-  S2 同源）；交棒帧一次 whoosh/impact 交给下一镜头
+## Insidie note
+- Fonte d'ispirazione: apertura di Linear Releases (giro di evoluzione #3, breakdown #7), campione singolo
+  — i parametri sono dati come intervalli e non come dogmi; al primo uso reale vanno riverificati con materiale vero
+- Non usarla insieme a glow-flyline-moves in segmenti adiacenti: entrambe le schede sono «linee luminose su fondo scuro»,
+  e se compaiono una dietro l'altra sembra che il video conosca un solo trucco; se vanno usate entrambe nello stesso video, tra le due si interpongono ≥2 inquadrature su fondo chiaro
+- Il costo dell'entrata e uscita dal fondo scuro è lo stesso della scheda glow: per raccordare con un segmento di prodotto su fondo chiaro si usa una famiglia di tagli nascosti di shot-transitions,
+  senza un taglio secco tra scuro e chiaro
+- Linee bianche pure a piena luminosità si impastano in una ragnatela — la luminosità va differenziata per strati (vedi tabella dei parametri), lo strato di media distanza è il protagonista;
+  al tronco e alle linee di flusso si dà un lieve bagliore (soft glow) di 1–2px per ottenere l'atmosfera di «linee luminose»; senza alcun bagliore si leggono come un wireframe (nei limiti del permesso sull'effetto di luce puntuale di Q4)
+- Il corpo delle etichette deve essere ≥18px equivalenti nel formato di destinazione, altrimenti il «leggibile» diventa rumore decorativo (stessa origine di Q6)
+- Suono: si stende un riser/rumore di fondo di pad a bassa frequenza; le etichette che compaiono non ricevono un punto sonoro ciascuna (in batch, non suono per suono,
+  stessa origine di S2); sul fotogramma del passaggio di testimone un solo whoosh/impact, affidato all'inquadratura successiva
 
-## 参考实现
+## Implementazione di riferimento
 demos/opening/dataviz-landscape-open/
-（DatavizLandscapeOpen.tsx）
+(DatavizLandscapeOpen.tsx)

@@ -1,66 +1,66 @@
 ---
 name: pill-chip-slot-cycle-handled
-一句话: 白底句式 "Your `chip` Handled" 里深色胶囊内词竖向滚轮轮换，胶囊宽度按预量文本宽插值平滑伸缩、两侧文字被自然挤开收拢，胶囊上下露出 13% 透明度的灰色幽灵项
-适用: "我们替你搞定 ___" 这类句式卖点；SaaS 功能列举的一句话收口；浅底品牌片主视觉一拍
-时长: 约 5.0s（150f@30fps：静置 → 3 次切换（0.25/0.47/0.69）→ 尾部静置）
-能量: 中（三拍稳定节拍，宽度伸缩是唯一的连续运动）
+in breve: nella frase su fondo bianco "Your `chip` Handled" la parola dentro la capsula scura ruota a rullo in verticale, la larghezza della capsula si allunga e si accorcia in modo fluido interpolando le larghezze di testo misurate in anticipo, il testo ai due lati viene spinto via e si richiude naturalmente, sopra e sotto la capsula compaiono voci fantasma grigie al 13% di opacità
+quando usarla: punti di forza in frasi del tipo «ci pensiamo noi a ___»; chiusura in una frase di un elenco di funzioni SaaS; il colpo dell'immagine principale in un video di marchio su fondo chiaro
+durata: circa 5.0s (150f@30fps: fermo → 3 cambi (0.25/0.47/0.69) → fermo in coda)
+energia: media (tre battiti stabili, l'allungamento della larghezza è l'unico movimento continuo)
 ---
 
-## 意图
-词槽轮换有两派：让句子躲开变化（宽度固定的滚轮），或者让句子**接受**
-变化（胶囊撑宽、两侧文字被挤开）。这卡是后者，代价是必须把宽度算准，
-回报是句子读起来活的——"Your" 和 "Handled" 被推着走，观众感到胶囊里
-的词有分量。上下露出的灰色幽灵项是第二个记号：它明示"这是个可以滚的
-列表"，让观众预期还有下一个词。
+## Intento
+Esistono due scuole per la rotazione degli slot di parola: far evitare il cambiamento alla frase (un rullo a larghezza fissa), oppure far **accettare** il
+cambiamento alla frase (la capsula si allarga, il testo ai due lati viene spinto via). Questa scheda è la seconda, il prezzo è dover calcolare con precisione la larghezza,
+il ritorno è che la frase si legge come viva — "Your" e "Handled" vengono spinti, lo spettatore sente che la parola
+dentro la capsula ha peso. Le voci fantasma grigie sopra e sotto sono il secondo segno: dichiarano che «questa è una lista che può ruotare»,
+facendo aspettare allo spettatore un'altra parola dopo.
 
-## 动效核心
-- 宽度预量：setup 期用隐藏 `<span>` 逐词量 `offsetWidth`，各加 74px 内边距
-  存成 `widths[]`（带 `o.w.length·13` 兜底，防 setup 时未挂载量不到）
-- 位置量 `pos` 由 3 段窗累加：切换点 `[0.25, 0.47, 0.69]`，每窗 0.12
-  （≈18f），缓动 `E.inOutCubic`——**两头都缓**，对应"滚轮起步与停稳"
-- 内列 `colIn` 竖移 `-pos·48`px（行高 48 = 胶囊高）；胶囊宽度取
-  `lerp(frac, widths[ci], widths[ci+1])`，**帧内插值**所以伸缩是连续的，
-  两侧 `flex:none` 的文字被 flex 布局自然挤开
-- 幽灵项在胶囊外（chipWrap 内）上 -38px / 下 58px，取 `near = round(pos)`
-  的前后邻居文本，随滚动微移 `(pos-near)·48·0.5`（**半速视差**，比胶囊内
-  的词慢一半，才像"外圈"）
-- 幽灵项透明度 `0.13 · (0.4 + settle·0.6)`，`settle = 1 - min(1, |pos-near|·3)`
-  ——滚动中途更淡、落定时最清楚
-- 每行内是 emoji + 词的两段结构（emoji 18px、词 700 22px 白字），
-  胶囊 `#1a1c24` 底 + `0 8px 24px rgba(20,22,40,.22)` 投影 + `overflow:hidden`
+## Cuore del movimento
+- Misura anticipata della larghezza: nella fase di setup si misura `offsetWidth` parola per parola con `<span>` nascosti, a ciascuna si aggiungono 74px di padding interno
+  e si salva in `widths[]` (con un ripiego `o.w.length·13`, per evitare di non riuscire a misurare quando al setup non è ancora montato)
+- La quantità di posizione `pos` è la somma di 3 finestre: punti di cambio `[0.25, 0.47, 0.69]`, ogni finestra 0.12
+  (≈18f), easing `E.inOutCubic` — **lento a entrambe le estremità**, corrisponde a «partenza e arresto del rullo»
+- La colonna interna `colIn` si sposta in verticale di `-pos·48`px (altezza di riga 48 = altezza della capsula); la larghezza della capsula prende
+  `lerp(frac, widths[ci], widths[ci+1])`, **interpolata dentro il fotogramma** quindi l'allungamento è continuo,
+  il testo `flex:none` ai due lati viene spinto via naturalmente dal layout flex
+- Le voci fantasma stanno fuori dalla capsula (dentro chipWrap) a -38px sopra / 58px sotto, prendono il testo dei vicini precedente e successivo di `near = round(pos)`,
+  e si spostano leggermente con lo scorrimento `(pos-near)·48·0.5` (**parallasse a mezza velocità**, la metà più lenta della parola
+  dentro la capsula, perché sembri «il cerchio esterno»)
+- Opacità delle voci fantasma `0.13 · (0.4 + settle·0.6)`, `settle = 1 - min(1, |pos-near|·3)`
+  — a metà scorrimento più tenue, all'assestamento più nitida
+- Ogni riga dentro ha una struttura a due parti emoji + parola (emoji 18px, parola 700 22px bianca),
+  capsula con fondo `#1a1c24` + ombra `0 8px 24px rgba(20,22,40,.22)` + `overflow:hidden`
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 词表 | 4 词 + emoji（Shots/Camera/Sound/Renders——video-shotcraft 包办的镜头/运镜/音效/渲染），3 次切换 | 词长差决定挤开幅度的观感：demo 最短 5 字母最长 7 字母；差 >2 倍胶囊跳变太猛，句子重心左右甩 |
-| 切换点 | `[0.25, 0.47, 0.69]`，窗 0.12（≈18f） | 段间约 0.10（≈15f）静置读词；起手 0.25 前的静置让观众先认出句式 |
-| 缓动 | `E.inOutCubic` | 两头缓才像滚轮起停；outCubic（只后缓）读作被甩上来，胶囊宽度也会跟着突变 |
-| 胶囊 | 高 48px、圆角 99、`#1a1c24`、宽 = 文本宽 + 74 | +74 是左右内边距 + emoji 位；<50 词贴边，>100 胶囊胖成按钮 |
-| 幽灵项 | 上 -38 / 下 58px，基础透明度 0.13 | 0.13 是"看得见但不抢"的甜点；>0.25 读作三行并列文字，不是幽灵；删了列表暗示就没了 |
-| 幽灵视差 | `(pos-near)·48·0.5`（半速） | 半速是"外圈更远"的立体感来源；同速则三行像一整块滑动，幽灵失去意义 |
-| 句子字号 | 两侧 30px/800、胶囊内 22px/700 | 胶囊内比句子小是正确层级（徽章依附句子）；等大或更大就读作两个标题打架 |
-| 配色 | 底 `#fbfbfd`、句子 `#15171d`、胶囊白字 | 浅底 + 单一深色块是本卡的身份证；深底版会让胶囊消失，需整套重配 |
+| lista di parole | 4 parole + emoji (Shots/Camera/Sound/Renders — inquadrature/movimenti di camera/effetti sonori/render di cui video-shotcraft si occupa in tutto), 3 cambi | la differenza di lunghezza delle parole determina la sensazione dell'ampiezza dello spostamento: nella demo la più breve 5 lettere, la più lunga 7; con differenza >2 volte la capsula salta troppo bruscamente, il baricentro della frase oscilla a sinistra e a destra |
+| punti di cambio | `[0.25, 0.47, 0.69]`, finestra 0.12 (≈18f) | tra un tratto e l'altro circa 0.10 (≈15f) fermo per leggere la parola; il fermo prima dell'inizio 0.25 fa riconoscere prima allo spettatore la struttura della frase |
+| easing | `E.inOutCubic` | lento a entrambe le estremità per sembrare un rullo che parte e si ferma; outCubic (lento solo dopo) si legge come lanciato verso l'alto, e anche la larghezza della capsula ha uno scatto improvviso |
+| capsula | altezza 48px, raggio 99, `#1a1c24`, larghezza = larghezza del testo + 74 | +74 è il padding sinistro e destro + lo spazio dell'emoji; <50 la parola tocca i bordi, >100 la capsula si gonfia come un pulsante |
+| voci fantasma | sopra -38 / sotto 58px, opacità di base 0.13 | 0.13 è il punto giusto per «si vede ma non ruba la scena»; >0.25 si legge come tre righe di testo affiancate e non come un fantasma; eliminandolo svanisce il suggerimento di lista |
+| parallasse dei fantasmi | `(pos-near)·48·0.5` (mezza velocità) | la mezza velocità è l'origine della sensazione di profondità del «cerchio esterno più lontano»; a pari velocità le tre righe scorrono come un unico blocco e i fantasmi perdono senso |
+| corpo della frase | ai due lati 30px/800, dentro la capsula 22px/700 | dentro la capsula più piccolo della frase è la gerarchia corretta (il badge dipende dalla frase); di uguale dimensione o più grande si legge come due titoli in conflitto |
+| colori | fondo `#fbfbfd`, frase `#15171d`, testo della capsula bianco | fondo chiaro + un solo blocco scuro è il documento d'identità di questa scheda; la versione su fondo scuro fa sparire la capsula e richiede una ripesatura completa |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- **宽度靠 setup 期 `offsetWidth` 实测**：字体没加载完时量到的是回退字体
-  的宽度，胶囊会偏窄或偏宽——移植时须确保 webfont 就绪后再量，或改用
-  离屏 canvas `measureText`；`length·13` 那条兜底只保证不崩，不保证准
-- 词长差要控制在 2 倍内：宽度自适应是本卡的卖点也是风险，
-  5→8 字母（如 `Sales`→`Workflow`）这一跳已经是可接受上限，再大句子两侧甩得晃眼
-- 两侧文字必须 `flex:none`：不然 flex 会去压缩它们而不是移动它们，
-  "挤开"变成"字被压扁"
-- 幽灵项文本取 `round(pos)` 的邻居，所以在切换的正中间（pos=x.5）会
-  **跳一次文本**——被 `settle` 压到最淡时发生，肉眼基本不可察；但若把
-  透明度调高到 0.25+，这一跳就会露出来
-- emoji 在不同平台字形宽度不一（尤其 `⚙️` 带变体选择符），会让实测宽度
-  漂移几像素；实战建议换成项目自己的单色图标，别依赖系统 emoji
-- 与 vertical-word-roll-blur-cycle 分工：那卡宽度固定、裸词、带滚筒 blur
-  （词是句子成分），本卡宽度自适应、深色胶囊、带幽灵项（词是徽章）——
-  同片只留一个；声音上三次落定是三个节奏点，配轻质开关/胶囊贴合音，
-  连发交替双样本，配法纪律见 sound-design.md
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- **la larghezza si basa sulla misura reale di `offsetWidth` nella fase di setup**: se il font non è ancora caricato si misura la larghezza del font
+  di ripiego, la capsula sarà troppo stretta o troppo larga — nel portare il codice bisogna assicurarsi di misurare dopo che il webfont è pronto, oppure usare
+  `measureText` su un canvas fuori schermo; il ripiego `length·13` garantisce solo di non andare in crash, non la precisione
+- la differenza di lunghezza delle parole va tenuta entro 2 volte: la larghezza adattiva è il punto di forza di questa scheda ma anche il rischio,
+  il salto 5→8 lettere (ad esempio `Sales`→`Workflow`) è già il limite accettabile, più grande e i lati della frase oscillano in modo abbagliante
+- il testo ai due lati deve essere `flex:none`: altrimenti flex lo comprime invece di spostarlo,
+  e lo «spingere via» diventa «testo schiacciato»
+- il testo delle voci fantasma prende i vicini di `round(pos)`, quindi esattamente a metà del cambio (pos=x.5)
+  **il testo salta una volta** — succede quando `settle` lo ha portato al più tenue, a occhio nudo quasi non si nota; ma se
+  si alza l'opacità a 0.25+ questo salto verrà fuori
+- gli emoji hanno larghezza del glifo diversa nelle varie piattaforme (in particolare `⚙️` con il selettore di variante), e fanno derivare
+  la larghezza misurata di qualche pixel; nell'uso reale si consiglia di sostituirli con icone monocromatiche del progetto, senza dipendere dagli emoji di sistema
+- divisione dei compiti con vertical-word-roll-blur-cycle: quella scheda ha larghezza fissa, parola nuda, blur da rullo
+  (la parola è un componente della frase), questa scheda ha larghezza adattiva, capsula scura, voci fantasma (la parola è un badge) —
+  nello stesso video se ne tiene una sola; sul piano sonoro i tre assestamenti sono tre punti ritmici, abbinare un suono leggero di interruttore/aggancio della capsula,
+  nei colpi ravvicinati alternare due campioni, per la disciplina di abbinamento vedi sound-design.md
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/pill-chip-slot-cycle-handled/
-（PillChipSlotCycleHandled.tsx）
+(PillChipSlotCycleHandled.tsx)

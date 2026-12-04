@@ -1,36 +1,36 @@
-// trailer-bumper｜前置速剪预告
-// 结构即全部：三连 9f 速剪（A 整页 / B 整页 / A 中列 Top pages 卡 2.2x 怼脸特写）→ 6f 纯黑喘息
-// → 正式开场大标题淡入+微升 16f 定格。每个速剪镜头内部带 1→1.04 轻推近。
-// 收尾真静止：标题字距 30f 收拢完（63f）后所有动画结束，静止 77f（>40f）。
-// 质感：三镜构图拉开（全景 / 换页全景 / 特写），特写放大走 CSS zoom 按目标尺寸栅格化（Q2）；
-// 三镜统一镜头暗角 + 颗粒，像同一台摄影机拍的；黑场是真正的纯黑空帧（静默一拍）；
-// 开场字卡是成品级标题：柔光底 + 眉题 + 主标题（video-shotcraft 全小写字标）+ 副题（品牌 tagline），主标题在淡入微升的同时字距从
-// 0.05em 缓收到 −0.012em（预告片标题的"呼吸"），副题晚 6f 跟进，63f 后整帧冻结。
+// trailer-bumper｜trailer con montaggio rapido in apertura
+// La struttura è tutto: tre tagli rapidi da 9f di fila (A pagina intera / B pagina intera / A scheda Top pages della colonna centrale a 2.2x in primissimo piano) → 6f di respiro a nero puro
+// → l'apertura vera e propria, il grande titolo in dissolvenza in entrata + leggero sollevamento per 16f e poi fermo. Dentro ogni inquadratura del montaggio rapido c'è una leggera spinta 1→1.04.
+// Chiusura con vera immobilità: dopo che la spaziatura delle lettere del titolo si è raccolta in 30f (63f) tutte le animazioni finiscono, fermo per 77f (>40f).
+// Resa: le tre composizioni sono ben distinte (campo lungo / campo lungo con cambio pagina / primo piano), l'ingrandimento del primo piano usa CSS zoom e viene rasterizzato alla dimensione finale (Q2);
+// le tre inquadrature hanno la stessa vignettatura + grana, come se le avesse girate la stessa macchina da presa; il nero è un vero fotogramma vuoto di nero puro (un battito di silenzio);
+// la scheda di apertura è un titolo da prodotto finito: fondo a luce morbida + sopratitolo + titolo principale (wordmark tutto minuscolo di video-shotcraft) + sottotitolo (tagline del marchio); mentre il titolo principale appare in dissolvenza e si solleva, la spaziatura delle lettere va da
+// 0.05em a −0.012em in lento raccoglimento (il «respiro» del titolo del trailer), il sottotitolo segue 6f dopo, dopo 63f l'intera immagine si congela.
 import React from 'react';
 import { AbsoluteFill, Freeze, useCurrentFrame, interpolate, Easing } from 'os-engine';
 import { G, FakeDashboard } from '../../_fixtures/Fixtures';
 import { Backdrop, EASE, FONT, Grain, Vignette, mix, ramp, tracking } from '../../_fixtures/Polish';
 import { BRAND, PITCH } from '../../_fixtures/Brand';
 
-export const TRAILER_BUMPER_DURATION = 140; // 速剪 27f + 黑场 6f + 标题入场 30f + 静止 77f
+export const TRAILER_BUMPER_DURATION = 140; // montaggio rapido 27f + nero 6f + ingresso del titolo 30f + fermo 77f
 
-// 时间轴（帧）
-const CUT_1 = 0; // 镜头1：variant A 整页
-const CUT_2 = 9; // 镜头2：variant B 整页
-const CUT_3 = 18; // 镜头3：variant A 中列卡片 2.2x 怼脸特写
-const BLACK = 27; // 纯黑静默
-const TITLE = 33; // 正式开场
-const TITLE_IN = 16; // 标题淡入+微升时长
-const SETTLED = TITLE + 30; // 字距收拢完成 = 全片最后一个动画帧
+// linea temporale (fotogrammi)
+const CUT_1 = 0; // inquadratura 1: variant A pagina intera
+const CUT_2 = 9; // inquadratura 2: variant B pagina intera
+const CUT_3 = 18; // inquadratura 3: variant A scheda della colonna centrale a 2.2x in primissimo piano
+const BLACK = 27; // silenzio a nero puro
+const TITLE = 33; // apertura vera e propria
+const TITLE_IN = 16; // durata della dissolvenza in entrata + leggero sollevamento del titolo
+const SETTLED = TITLE + 30; // raccoglimento della spaziatura completato = l'ultimo fotogramma di animazione di tutto il video
 
-// 速剪镜头内部轻推近：镜头内 local 0→9f，scale 1→1.04（匀速：9f 内的恒速蠕动，跨切点读作同一口气）
+// leggera spinta dentro l'inquadratura del montaggio rapido: dentro l'inquadratura local 0→9f, scale 1→1.04 (velocità costante: un lento strisciare a velocità costante in 9f, attraverso i punti di taglio si legge come un unico respiro)
 const push = (frame: number, start: number) =>
   interpolate(frame, [start, start + 9], [1, 1.04], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
-// 镜头 3 对焦点：中列上卡 Top pages（/changelog 等行）中心 → 推到屏幕中心
+// punto di messa a fuoco dell'inquadratura 3: centro della scheda superiore Top pages della colonna centrale (righe come /changelog) → spinta fino al centro dello schermo
 const FOCUS_X = 1071;
 const FOCUS_Y = 335;
 const CLOSE = 2.2;
@@ -46,10 +46,10 @@ const Shot: React.FC<{ children: React.ReactNode; s: number }> = ({ children, s 
 export const TrailerBumper: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // —— 段落 1–3：三连速剪 ——
+  // — tratti 1–3: tre tagli rapidi di fila —
   if (frame < BLACK) {
     if (frame < CUT_2) {
-      // 镜头1：A 整页 + 轻推近
+      // inquadratura 1: A pagina intera + leggera spinta
       return (
         <Shot s={push(frame, CUT_1)}>
           <FakeDashboard variant="A" />
@@ -57,20 +57,20 @@ export const TrailerBumper: React.FC = () => {
       );
     }
     if (frame < CUT_3) {
-      // 镜头2：B 整页 + 轻推近
+      // inquadratura 2: B pagina intera + leggera spinta
       return (
         <Shot s={push(frame, CUT_2)}>
           <FakeDashboard variant="B" />
         </Shot>
       );
     }
-    // 镜头3：A 中列卡片 2.2x 怼脸特写（CSS zoom 布局级放大），叠加同样的轻推近
+    // inquadratura 3: A scheda della colonna centrale a 2.2x in primissimo piano (ingrandimento a livello di layout con CSS zoom), con la stessa leggera spinta sovrapposta
     return (
       <Shot s={push(frame, CUT_3)}>
         <div
           style={{
             position: 'absolute',
-            // zoom 连自身 left/top 一起放大：left = 960/s − cx ⇒ 对焦点落屏幕中心
+            // lo zoom ingrandisce anche i propri left/top: left = 960/s − cx ⇒ il punto di messa a fuoco cade al centro dello schermo
             left: 960 / CLOSE - FOCUS_X,
             top: 540 / CLOSE - FOCUS_Y,
             width: 1920,
@@ -84,12 +84,12 @@ export const TrailerBumper: React.FC = () => {
     );
   }
 
-  // —— 段落 4：纯黑静默 6f，必须纯黑无物 ——
+  // — tratto 4: silenzio a nero puro 6f, deve essere nero puro senza niente dentro —
   if (frame < TITLE) {
     return <AbsoluteFill style={{ background: '#000000' }} />;
   }
 
-  // —— 段落 5：正式开场——标题字卡淡入+微升 16f，字距 30f 缓收后定格 ——
+  // — tratto 5: apertura vera e propria — la scheda del titolo in dissolvenza in entrata + leggero sollevamento 16f, spaziatura delle lettere in lento raccoglimento per 30f e poi fermo —
   const opacity = interpolate(frame, [TITLE, TITLE + TITLE_IN], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -103,7 +103,7 @@ export const TrailerBumper: React.FC = () => {
   const track = mix(0.05, -0.012, ramp(frame, TITLE, SETTLED - TITLE, EASE.out));
   const eyebrow = ramp(frame, TITLE + 2, 16, EASE.out);
   const sub = ramp(frame, TITLE + 6, 18, EASE.out);
-  // 开场底从黑场里"亮起"：背景 12f 由黑淡到柔光底（黑场之后不硬跳到大白）
+  // il fondo dell'apertura si «accende» dal nero: lo sfondo passa in 12f dal nero al fondo a luce morbida (dopo il nero non si salta bruscamente a un grande bianco)
   const lightUp = ramp(frame, TITLE, 12, EASE.out);
 
   return (

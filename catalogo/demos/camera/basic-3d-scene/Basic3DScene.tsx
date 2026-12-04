@@ -1,28 +1,28 @@
-// basic-3d-scene — impress.js 式空间步进（第二轮重设计）
-// 手法不变：卡片散布在 3D 空间（各有 x·y·z + 旋转 + 缩放），相机取每站姿态之逆依次飞行对齐，
-// 末站拉远成 OVERVIEW 总览。核心配方 camera = stepTransform.inverse()。
+// basic-3d-scene — avanzamento spaziale in stile impress.js (seconda riprogettazione)
+// Tecnica invariata: le card sono sparse nello spazio 3D (ognuna con x·y·z + rotazione + scala), la camera vola prendendo l'inversa della posa di ogni tappa per allinearsi,
+// e l'ultima tappa si allontana fino alla vista d'insieme OVERVIEW. Formula centrale: camera = stepTransform.inverse().
 //
-// 设计决定
-// - look：graphite（近单色暗场，白为强调、香槟金只做点缀）——像发布会上"三章节"的空间叙事。
-//   产品是 video-shotcraft，三站 = 品牌短句拆成的三个章节：Frame / Craft / Ship，
-//   总览站是品牌落版「Craft the shot.」（标志 + 字标做眉题）。
-// - 卡片是为镜头设计的海报而不是小 UI：1240×700 原生 1:1 排版（对位时屏幕上就是原生像素，
-//   不经 DesignStage 放大，字不糊），150px 标题 + 44px 说明 + 420px 细体大号章节数字（被卡边裁切的编辑感）。
-// - 空间感：世界里散布 70 颗真 3D 浮尘（各有 z，相机飞/转时有真实视差）；非当前卡按"站距"退焦变暗；
-//   飞行中段相机额外拉远 ~30%（hop）让观众看见"还有别的卡在空间里"，再推近落位。
-// - 每站停留时卡底一条金色进度线走满（像幻灯片计时），停留段不是死帧；落位前 8f 标题逐词从线下升起，
-//   每张卡只揭示一次，之后在总览里保持已读状态。
-// - 运动模糊：飞行段做时间采样（快门 0.5f，子帧 3–8 个按相机位移自适应），停留段零开销。
+// Scelte di progetto
+// - look: graphite (fondale scuro quasi monocromatico, il bianco come enfasi, il champagne-oro solo come accento) — come la narrazione spaziale in «tre capitoli» di una presentazione di lancio.
+//   Il prodotto è video-shotcraft, le tre tappe = tre capitoli ricavati dalla frase del marchio: Frame / Craft / Ship,
+//   la tappa di insieme è la versione definitiva del marchio «Craft the shot.» (logo + wordmark come sopratitolo).
+// - Le card sono poster pensati per la camera e non piccole UI: impaginazione nativa 1:1 da 1240×700 (all'allineamento sullo schermo ci sono i pixel nativi,
+//   senza ingrandimento da DesignStage, il testo non sfoca), titolo da 150px + didascalia da 44px + numero di capitolo grande da 420px in carattere sottile (effetto editoriale, tagliato dal bordo della card).
+// - Senso dello spazio: nel mondo sono sparse 70 particelle di polvere realmente 3D (ognuna con la sua z, con parallasse reale quando la camera vola/ruota); le card non correnti sfocano e si scuriscono in base alla «distanza di tappa»;
+//   a metà volo la camera si allontana in più di ~30% (hop) per far vedere allo spettatore «ci sono altre card nello spazio», e poi si avvicina e si assesta.
+// - A ogni sosta, una linea di avanzamento dorata in fondo alla card si completa (come il timer di una slide), il tratto di sosta non è un fotogramma morto; 8f prima dell'arrivo il titolo sale parola per parola da sotto la linea,
+//   ogni card viene rivelata una sola volta, poi nella vista d'insieme resta nello stato «già letta».
+// - Motion blur: i tratti di volo usano campionamento temporale (otturatore 0.5f, da 3 a 8 sotto-fotogrammi adattati allo spostamento della camera), i tratti di sosta hanno costo zero.
 //
-// 时间表（30fps，225f = 7.5s）
-//   0–36    站 1 Capture：相机从 1.06 倍距离缓推到位（snappy 30f）；2f 起标题逐词升起；进度线走满
-//   36–64   飞行 1→2（28f）：右移 + 世界左转 38°，途中 hop 拉远 30%
-//   64–96   站 2 Connect 停留 32f
-//   96–128  飞行 2→3（32f）：画框侧躺 90° 被转正——最长的一段，观众要看懂"世界在转"
-//   128–158 站 3 Ship 停留 30f
-//   158–190 飞行 3→总览（32f）：相机 1/2.7 拉远，三卡与品牌落版同框
-//   184–212 落版：眉题字距收拢 → 「Craft the shot.」逐词升起 → 副句淡入
-//   206–224 hold：极缓推近 1.5%，尾帧是一张完整海报
+// Tabella dei tempi (30fps, 225f = 7.5s)
+//   0–36    tappa 1 Capture: la camera si avvicina piano da 1.06 volte la distanza fino alla posizione (snappy 30f); dal 2f il titolo sale parola per parola; la linea di avanzamento si completa
+//   36–64   volo 1→2 (28f): spostamento a destra + il mondo ruota a sinistra di 38°, durante il volo hop di allontanamento del 30%
+//   64–96   tappa 2 Connect sosta 32f
+//   96–128  volo 2→3 (32f): il quadro coricato di 90° viene raddrizzato — il tratto più lungo, lo spettatore deve capire che «il mondo sta ruotando»
+//   128–158 tappa 3 Ship sosta 30f
+//   158–190 volo 3→insieme (32f): la camera si allontana a 1/2.7, le tre card e la versione definitiva del marchio sono nella stessa inquadratura
+//   184–212 versione definitiva: la spaziatura del sopratitolo si stringe → «Craft the shot.» sale parola per parola → la frase secondaria compare in dissolvenza
+//   206–224 hold: avvicinamento lentissimo dell'1.5%, il fotogramma finale è un poster completo
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, bezier, mix, ramp } from '../../_fixtures/Polish';
@@ -33,12 +33,12 @@ export const BASIC_3D_SCENE_DURATION = 225; // 7.5s @30fps
 
 const L = LOOKS.graphite;
 const GOLD = L.accent2;
-const CW = 1240; // 卡片原生尺寸（对位时屏幕 1:1）
+const CW = 1240; // Dimensioni native della card (sullo schermo 1:1 all'allineamento)
 const CH = 700;
 const PERSP = 2600;
 
 type Pose = { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number };
-// 每站：卡片自己的 pose（相机取其逆）。站 2 世界左转 38°、站 3 画框侧躺 90°、总览 s=2.7 拉远
+// Per ogni tappa: la posa della card stessa (la camera ne prende l'inversa). Tappa 2 il mondo ruota a sinistra di 38°, tappa 3 il quadro si corica di 90°, insieme s=2.7 allontanamento
 const POSES: Pose[] = [
   { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1 },
   { x: 1690, y: -260, z: -650, rx: 0, ry: -38, rz: 0, s: 1 },
@@ -51,19 +51,19 @@ const CHAPTERS = [
   { no: '03', kicker: 'Ship', title: 'Ship.', body: 'One prompt to a finished promo.' },
 ];
 
-// 飞行时刻表（帧）：[起, 止]
+// Tabella dei voli (fotogrammi): [inizio, fine]
 const FLIGHTS: [number, number][] = [[36, 64], [96, 128], [158, 190]];
-const ARRIVE = [0, 64, 128, 190]; // 每站落位帧（站 0 开场即在）
+const ARRIVE = [0, 64, 128, 190]; // Fotogramma di arrivo di ogni tappa (la tappa 0 è già in posizione all'apertura)
 const HOLD_END = [36, 96, 158, 225];
-const FLY_EASE = bezier(0.62, 0, 0.16, 1); // 起步稳、落位很软的不对称 in-out
-const HOP = 0.3; // 站间飞行途中额外拉远比例
+const FLY_EASE = bezier(0.62, 0, 0.16, 1); // in-out asimmetrico: partenza stabile, arrivo molto morbido
+const HOP = 0.3; // Quota di allontanamento aggiuntivo durante il volo tra le tappe
 
-// 相机姿态（帧的纯函数，可取小数帧：运动模糊子帧采样用）
+// Posa della camera (funzione pura del fotogramma, accetta fotogrammi frazionari: serve al campionamento dei sotto-fotogrammi del motion blur)
 const camAt = (f: number) => {
   const cam: Pose = { ...POSES[0] };
-  // 开场：从 1.06 倍距离缓推到位（不是死帧起手）
+  // Apertura: avvicinamento lento da 1.06 volte la distanza fino alla posizione (non si parte da un fotogramma morto)
   cam.s = mix(1.06, 1, ramp(f, 0, 30, EASE.snappy));
-  let af = 0; // 累计飞行进度（0..3，小数 = 途中）
+  let af = 0; // Avanzamento cumulativo del volo (0..3, la parte frazionaria = a metà percorso)
   let hop = 0;
   FLIGHTS.forEach(([a, b], i) => {
     const u = ramp(f, a, b - a, FLY_EASE);
@@ -75,13 +75,13 @@ const camAt = (f: number) => {
     if (i < 2 && u > 0 && u < 1) hop = HOP * Math.sin(Math.PI * u);
   });
   cam.s *= 1 + hop;
-  // 停留段极缓推近 1.5%：落位后慢慢吃进去，下一段飞行起步时同曲线还原（画面活着但不晃）
+  // Nel tratto di sosta, avvicinamento lentissimo dell'1.5%: dopo l'arrivo la camera «entra» piano, e alla partenza del volo successivo la stessa curva lo riporta indietro (l'immagine è viva ma non traballa)
   let creep = 0;
   for (let i = 0; i < 3; i++) {
     creep += ramp(f, ARRIVE[i] + 4, HOLD_END[i] - ARRIVE[i], EASE.smooth) * (1 - ramp(f, FLIGHTS[i][0], 14, EASE.smooth));
   }
   cam.s *= 1 - 0.015 * creep;
-  // 总览落定后极缓推近 1.5%（hold 段活着，不晃）
+  // Dopo l'assestamento sulla vista d'insieme, avvicinamento lentissimo dell'1.5% (il tratto di hold è vivo, non traballa)
   cam.s *= 1 - 0.015 * ramp(f, 196, 29, EASE.smooth);
   return { cam, af };
 };
@@ -95,7 +95,7 @@ const hash = (n: number) => {
   const x = Math.sin(n * 91.345 + 47.853) * 43758.5453;
   return x - Math.floor(x);
 };
-// 世界里的真 3D 浮尘：位置固定在世界坐标，视差全部来自相机
+// Polvere realmente 3D nel mondo: posizione fissa nelle coordinate del mondo, tutta la parallasse viene dalla camera
 const MOTES = Array.from({ length: 70 }, (_, i) => ({
   x: -2600 + hash(i * 3.1) * 6800,
   y: -2000 + hash(i * 5.7 + 1) * 4800,
@@ -104,24 +104,24 @@ const MOTES = Array.from({ length: 70 }, (_, i) => ({
   a: 0.25 + hash(i * 13.1 + 4) * 0.55,
 }));
 
-// ───────── 章节卡 ─────────
+// ───────── Card capitolo ─────────
 const ChapterCard: React.FC<{ i: number; frame: number; focus: number }> = ({ i, frame, focus }) => {
   const c = CHAPTERS[i];
   const arrive = ARRIVE[i];
-  const reveal = arrive - (i === 0 ? -2 : 8); // 标题在落位前一拍开始升起
-  const hold = ramp(frame, arrive, HOLD_END[i] - arrive, EASE.smooth); // 进度线
+  const reveal = arrive - (i === 0 ? -2 : 8); // Il titolo comincia a salire un battito prima dell'arrivo
+  const hold = ramp(frame, arrive, HOLD_END[i] - arrive, EASE.smooth); // Linea di avanzamento
   const numIn = ramp(frame, reveal - 4, 26, EASE.out);
   const bodyIn = ramp(frame, reveal + 8, 18, EASE.out);
   return (
     <div style={{ position: 'absolute', inset: 0, padding: '74px 84px', boxSizing: 'border-box', fontFamily: FONT.sans }}>
-      {/* 细体大号章节数字：被卡右缘裁掉一截（编辑感），只做纹理层 */}
+      {/* Numero di capitolo grande in carattere sottile: un tratto tagliato dal bordo destro della card (effetto editoriale), solo come livello di texture */}
       <div style={{
         position: 'absolute', right: -36, bottom: -118, ...type(560, 200), letterSpacing: '-0.06em',
         color: 'transparent', backgroundImage: `linear-gradient(170deg, ${alpha('#ffffff', 0.16)} 10%, ${alpha('#ffffff', 0.02)} 70%)`,
         WebkitBackgroundClip: 'text', backgroundClip: 'text',
         transform: `translateY(${((1 - numIn) * 60).toFixed(1)}px)`, opacity: numIn,
       }}>{c.no}</div>
-      {/* 眉题 */}
+      {/* Sopratitolo */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 18, ...type(26, 600, { mono: true }), letterSpacing: '0.14em', color: L.ink3, textTransform: 'uppercase' }}>
         <span style={{ color: GOLD }}>{c.no}</span>
         <span style={{ width: 44, height: 1, background: alpha(GOLD, 0.6) }} />
@@ -130,7 +130,7 @@ const ChapterCard: React.FC<{ i: number; frame: number; focus: number }> = ({ i,
           <ShotcraftMark size={32} tone="dark" />{BRAND.name}
         </span>
       </div>
-      {/* 标题：逐词从线下升起 */}
+      {/* Titolo: sale parola per parola da sotto la linea */}
       <div style={{ marginTop: 150, ...type(156, 760), color: L.ink }}>
         <TextReveal text={c.title} by="char" variant="rise" start={reveal} each={20} gap={1.8} />
       </div>
@@ -138,7 +138,7 @@ const ChapterCard: React.FC<{ i: number; frame: number; focus: number }> = ({ i,
         marginTop: 34, maxWidth: 820, ...type(44, 420), lineHeight: 1.3, color: L.ink2, textWrap: 'balance',
         opacity: bodyIn, transform: `translateY(${((1 - bodyIn) * 18).toFixed(1)}px)`,
       }}>{c.body}</div>
-      {/* 底部：三段章节进度，当前段金色走满 */}
+      {/* In basso: avanzamento dei tre capitoli, il segmento corrente si completa in oro */}
       <div style={{ position: 'absolute', left: 84, right: 84, bottom: 70, display: 'flex', gap: 14 }}>
         {[0, 1, 2].map((k) => (
           <div key={k} style={{ flex: 1, height: 3, borderRadius: 2, background: alpha('#ffffff', 0.1), overflow: 'hidden' }}>
@@ -154,7 +154,7 @@ const ChapterCard: React.FC<{ i: number; frame: number; focus: number }> = ({ i,
   );
 };
 
-// ───────── 总览落版（世界里挂在总览站：放大 s 倍排版，相机 1/s 看回来 = 屏幕 1:1） ─────────
+// ───────── Versione definitiva dell'insieme (agganciata nel mondo alla tappa di insieme: impaginata ingrandita di s volte, la camera la guarda a 1/s = 1:1 sullo schermo) ─────────
 const OverviewPlate: React.FC<{ frame: number }> = ({ frame }) => {
   const st = 184;
   const kick = ramp(frame, st, 22, EASE.snappy);
@@ -178,7 +178,7 @@ const OverviewPlate: React.FC<{ frame: number }> = ({ frame }) => {
   );
 };
 
-// 一个完整的世界（给定帧，可为小数帧）
+// Un mondo completo (dato un fotogramma, può essere frazionario)
 const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
   const { cam, af } = camAt(f);
   const over = ramp(f, FLIGHTS[2][0], FLIGHTS[2][1] - FLIGHTS[2][0], EASE.smooth);
@@ -194,7 +194,7 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
       ))}
       {CHAPTERS.map((_, i) => {
         const p = POSES[i];
-        // enter/exit：按"站距"退焦变暗；总览时全部回到可读（但略压暗，给落版让主次）
+        // enter/exit: sfocano e si scuriscono in base alla «distanza di tappa»; nella vista d'insieme tutto torna leggibile (ma leggermente oscurato, per dare alla versione definitiva la gerarchia)
         const d = Math.min(1, Math.abs(af - i));
         const focus = Math.max(1 - d, over * 0.85);
         const lift = (1 - d) * 18;
@@ -208,13 +208,13 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
             opacity: 0.22 + 0.78 * focus,
             filter: focus < 0.985 ? `blur(${((1 - focus) * 7).toFixed(2)}px)` : undefined,
           }}>
-            {/* 顶沿受光线：中间亮两端隐 */}
+            {/* Luce sul bordo superiore: al centro luminosa, alle estremità svanisce */}
             <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, background: `linear-gradient(90deg, transparent, ${alpha('#ffffff', 0.35 * (0.4 + 0.6 * focus))}, transparent)` }} />
             <ChapterCard i={i} frame={frame} focus={focus} />
           </div>
         );
       })}
-      {/* 总览落版：在总览站姿态上（放大 2.7 倍排版），只在最后一段飞行开始显影 */}
+      {/* Versione definitiva dell'insieme: sulla posa della tappa di insieme (impaginata ingrandita di 2.7 volte), emerge solo all'inizio dell'ultimo volo */}
       <div style={{ position: 'absolute', left: 0, top: 0, transform: poseTransform(POSES[3]), opacity: plateOn }}>
         <OverviewPlate frame={frame} />
       </div>
@@ -222,7 +222,7 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
   );
 };
 
-// 飞行段时间采样：快门 0.5 帧内 N 个子帧逐层 opacity 1/(i+1) 叠加 = 等权平均；N 按相机位移自适应
+// Campionamento temporale dei tratti di volo: N sotto-fotogrammi nella finestra di otturatore di 0.5 fotogrammi, sovrapposti strato per strato con opacity 1/(i+1) = media a pesi uguali; N si adatta allo spostamento della camera
 const SHUTTER = 0.5;
 const samplesAt = (f: number) => {
   const a = camAt(f).cam, b = camAt(f - SHUTTER).cam;

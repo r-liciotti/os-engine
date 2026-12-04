@@ -1,42 +1,42 @@
 ---
 name: typewriter-moves
-一句话: 打字机 error-retype——误删重打的"改口"三幕剧：打出平庸词 → 犹豫 → 退格删掉 → 更快打出卖点词
-适用: slogan/卖点字卡、否定式文案；文字自带时间性的入场
-时长: ~5.3s（160f）
-能量: 中低
-标签: opening
+in breve: macchina da scrivere error-retype — il dramma in tre atti del «ripensamento» con cancellazione e riscrittura: si scrive una parola banale → esitazione → backspace che la cancella → si scrive più in fretta la parola di forza
+quando usarla: schede di slogan/punti di forza, testi in forma negativa; ingresso di testo che porta con sé la temporalità
+durata: ~5.3s (160f)
+energia: medio-bassa
+tag: opening
 ---
 
-## 意图
-打字是唯一自带时间性的文字入场——字符一个个到来本身就是节奏，
-不需要额外动效。A 式把打字当**独白**：逐字打出平庸词
-（demo 眉题 Introducing video-shotcraft 下的 "just a slideshow"）→ 停顿犹豫
-→ 退格删掉 → 更快打出卖点词（"your cinematic crew"），犹豫-否定-宣言的
-三幕剧，戏全在三档速度差里。
+## Intento
+Scrivere a macchina è l'unico ingresso di testo che porta con sé la temporalità — i caratteri che arrivano uno a uno sono già un ritmo in sé,
+senza bisogno di altri movimenti. La variante A tratta la scrittura come un **monologo**: si scrive lettera per lettera una parola banale
+(nella demo "just a slideshow" sotto il sopra-titolo Introducing video-shotcraft) → pausa di esitazione
+→ backspace che la cancella → si scrive più in fretta la parola di forza ("your cinematic crew"), un dramma in tre atti di esitazione-negazione-dichiarazione,
+con tutta la scena nella differenza tra tre velocità.
 
-## 式
-| 式 | 做法 | 适用 |
+## Varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A error-retype | 打 2f/字符 → 停顿 16f 光标闪两下 → 退 1.5f/字符 → 重打 1.5f/字符无犹豫；光标打删常亮、停顿才闪 | slogan 字卡的"改口"戏；否定式文案 |
+| A error-retype | si scrive a 2f/carattere → pausa di 16f con il cursore che lampeggia due volte → si cancella a 1.5f/carattere → si riscrive a 1.5f/carattere senza esitazione; il cursore è sempre acceso durante scrittura e cancellazione, lampeggia solo nella pausa | la scena del «ripensamento» nelle schede di slogan; testi in forma negativa |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 字符节奏 | substring(0, floor((f-起点)/步长))，帧确定无插值 | 任何缓动打字都读作加载动画 |
-| 三档速度 | 打 2f/字符、删 1.5f、重打 1.5f 且零犹豫 | 三档差必须可感——等速改口读作 bug 不是戏，命门 |
-| 光标三态 | 打删常亮＝果断；停顿 4f 半周期闪两下＝犹豫；完稿闪两下后条件摘除 | 光标就是演员的脸，全程等速闪就没有"犹豫" |
-| 排版 | 逐字符固定宽 span（60px 等宽槽），左缘锚定 | 变宽字体/整串测宽会逐帧重排抖动 |
-| 收尾 | 静止 ≥50f | 光标残留 0.05 opacity 都毁真静止 |
+| ritmo dei caratteri | substring(0, floor((f-partenza)/passo)), deterministico per fotogramma, senza interpolazione | qualsiasi scrittura con easing si legge come un'animazione di caricamento |
+| tre velocità | scrittura 2f/carattere, cancellazione 1.5f, riscrittura 1.5f e zero esitazione | la differenza tra le tre velocità deve essere percepibile — un ripensamento a velocità costante si legge come un bug e non come una scena, è il punto vitale |
+| tre stati del cursore | acceso fisso durante scrittura e cancellazione = decisione; durante la pausa semiperiodo di 4f che lampeggia due volte = esitazione; a testo finito dopo due lampeggi viene tolto con una condizione | il cursore è la faccia dell'attore, se lampeggia sempre a velocità costante non c'è «esitazione» |
+| impaginazione | span a larghezza fissa per ogni carattere (slot monospaziato da 60px), bordo sinistro ancorato | un font a larghezza variabile/la misura dell'intera stringa riorganizza e fa tremare l'immagine fotogramma per fotogramma |
+| chiusura | fermo ≥50f | un residuo di cursore con opacity 0.05 rovina la vera immobilità |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 声音强依赖：键击声逐字符对齐、退格音调更低（sound-design
-  §4.5）——无声打字机只剩字幕机
-- 全片 ≤1 次——改口是一次性的戏剧转折，改两次口是口吃
-- 等宽字体或逐字符 span 二选一必须占一个，否则字符到来时
-  整行重排，打字变成抽搐
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- fortemente dipendente dal suono: i colpi dei tasti allineati lettera per lettera, il suono del backspace con tono più basso (sound-design
+  §4.5) — una macchina da scrivere muta è solo un generatore di sottotitoli
+- al massimo 1 volta in tutto il video — il ripensamento è una svolta drammatica irripetibile, ripensarci due volte è una balbuzie
+- font a larghezza fissa o span per carattere: bisogna sceglierne almeno uno, altrimenti all'arrivo dei caratteri
+  l'intera riga si riorganizza e la scrittura diventa uno spasmo
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/typewriter-moves/
-（TypewriterErrorRetype.tsx）
+(TypewriterErrorRetype.tsx)

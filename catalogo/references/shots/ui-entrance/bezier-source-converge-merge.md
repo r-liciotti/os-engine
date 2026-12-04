@@ -1,67 +1,64 @@
 ---
 name: bezier-source-converge-merge
-一句话: 左侧四个来源节点各有一条细贝塞尔曲线连向右侧同一汇聚点，曲线先错峰由左向右 draw-on，节点沿自己的曲线滑向汇聚点并三段式加速缩小到消失，强调色数据包全程沿路径滑行，吞并完成后曲线从左端反向擦除只留品牌标志（demo：白瓷圆片托 video-shotcraft 镜刻标志）
-适用: "多源整合/统一接入/数据汇聚"的核心机制镜头；集成、聚合、单一入口类产品的说明段落
-时长: 约 5.6s（168f@30fps）
-能量: 中（长镜慢速推进，靠数据包滑行维持活性；吞并瞬间是唯一小高点）
+in breve: Quattro nodi sorgente a sinistra, ciascuno con una sottile curva di Bézier verso lo stesso punto di convergenza a destra; le curve si disegnano (draw-on) da sinistra a destra con stagger, i nodi scivolano lungo la propria curva verso il punto di convergenza rimpicciolendo in tre fasi con accelerazione fino a sparire, un pacchetto di dati nel colore d'accento scorre lungo i percorsi per tutto il tempo e, a fusione completata, le curve vengono cancellate al contrario dall'estremo sinistro lasciando solo il marchio (demo: disco di porcellana bianca che regge il marchio Jingke di video-shotcraft)
+quando usarla: inquadratura del meccanismo chiave «più sorgenti integrate / accesso unificato / convergenza dei dati»; sezioni esplicative di prodotti di integrazione, aggregazione o punto d'ingresso unico
+durata: circa 5.6s (168f@30fps)
+energia: media (inquadratura lunga e lenta, tenuta viva dallo scorrere dei pacchetti; il momento dell'assorbimento è l'unico piccolo picco)
 ---
 
-## 意图
-"我们把四个来源统一了"是一句抽象话。这个动效把它变成可看的物理过程：先建立四条独立
-的通路（draw-on 是"连上了"），再让四个来源真的顺着通路走进同一个点并被吸进去（缩小
-到 0 是"被吞并"），最后擦掉通路只留品牌标志（"现在只有一个"）。三段叙事各自有明确的
-起止，观众不需要旁白就能读出因果。
+## Intento
+«Abbiamo unificato quattro sorgenti» è una frase astratta. Questo movimento la trasforma in un processo fisico visibile: prima si costruiscono quattro percorsi indipendenti (il draw-on vale «collegato»), poi i quattro nodi percorrono davvero la strada fino allo stesso punto e vengono risucchiati (rimpicciolire fino a 0 vale «assorbito»), infine i percorsi vengono cancellati e resta solo il marchio («ora ce n'è uno solo»). Ognuno dei tre atti ha un inizio e una fine chiari, e lo spettatore legge la causalità senza bisogno di voce narrante.
 
-## 动效核心
-- 路径几何：每条 `d = "M -22,y L 74,y C 186,y 214,120 332,120"`——起点在画框外 -22，
-  74 处是来源节点的驻留位，之后一段三次贝塞尔弯向汇聚点 (332,120)。四条只差起始 y
-  （36/92/148/204），所以它们的曲率天然不同，汇入角度也不同
-- draw-on 用 `stroke-dasharray = len` + `dashoffset = len*(1-draw)`，`seg(t, 0.04+i*0.045,
-  +0.17, E.outQuad)`——0.045 的错峰让四条线像被依次接通而不是一起亮
-- 节点定位用 `getPointAtLength`：x=74 恰是直线段终点，直接标定路径比例
-  `f0 = 96/len`（原 40 步扫描精度不足，四节点会排不成一列），运行时 `frac = f0 + (1-f0)*conv`，`conv = seg(t, 0.34, 0.74, E.inOutCubic)`——
-  节点是**沿真实曲线**走的，不是两点间插值
-- 三段式缩小：`conv < 0.75` 时 44→15px（缓慢瘦身），`conv ≥ 0.75` 时 15→0px（最后
-  1/4 行程掉光）——后段的尺寸变化率是前段的 4 倍多，这就是"被吸进去"的加速感；
-  字号跟着 `size*0.26` 同步缩，标签不会脱离节点
-- 数据包：`pkCycle = (seg(t, 0.1, 0.74, E.linear)*2) % 1` 走两个整数周期，各路加
-  `i*0.13` 相位偏移；透明度用 `1 - |cycle-0.5|*0.6` 让包在路径中段最亮、两端淡——
-  避免看到包在起点凭空出现
-- 擦除：`erase = seg(t, 0.78, 0.9, E.outQuad)` 把 dashoffset 推成负值（`-erase*len`），
-  于是虚线从**起点**方向退走，方向与 draw-on 相反，读作"通路收回"
-- 徽标：`seg(t, 0.16, 0.26)` 淡入并从 0.7 放到 1，吞并时刻（0.7→0.78 outBack 加 12%，
-  0.78→0.86 outQuad 减回）做一次接收脉冲；末尾 `endCap` 字幕在 0.84 后淡入
+## Cuore del movimento
+- Geometria dei percorsi: ogni `d = "M -22,y L 74,y C 186,y 214,120 332,120"`: l'inizio è fuori dall'inquadratura a -22,
+  a 74 c'è la posizione di sosta del nodo sorgente, poi un tratto di Bézier cubica curva verso il punto di convergenza (332,120). Le quattro curve differiscono solo per la y iniziale
+  (36/92/148/204), quindi hanno curvature diverse in modo naturale e angoli di ingresso diversi
+- Il draw-on usa `stroke-dasharray = len` + `dashoffset = len*(1-draw)`, con `seg(t, 0.04+i*0.045,
+  +0.17, E.outQuad)`: lo stagger di 0.045 fa sembrare le quattro linee collegate una dopo l'altra e non accese tutte insieme
+- I nodi sono posizionati con `getPointAtLength`: x=74 è esattamente la fine del tratto rettilineo, quindi si tara direttamente la frazione del percorso
+  `f0 = 96/len` (la vecchia scansione a 40 passi non era abbastanza precisa e i quattro nodi non si allineavano in colonna); a runtime `frac = f0 + (1-f0)*conv`, con `conv = seg(t, 0.34, 0.74, E.inOutCubic)`:
+  i nodi camminano **lungo la curva reale**, non interpolano tra due punti
+- Rimpicciolimento in tre fasi: con `conv < 0.75` da 44 a 15px (dimagrimento lento), con `conv ≥ 0.75` da 15 a 0px (si perde tutto
+  nell'ultimo quarto di corsa). La velocità di variazione della dimensione nella seconda fase è più di 4 volte quella della prima: è questa l'accelerazione del «venire risucchiato»;
+  la dimensione del testo segue con `size*0.26`, così l'etichetta non si stacca dal nodo
+- Pacchetto di dati: `pkCycle = (seg(t, 0.1, 0.74, E.linear)*2) % 1` percorre due cicli interi, a ogni percorso si aggiunge
+  uno sfasamento di `i*0.13`; l'opacità usa `1 - |cycle-0.5|*0.6` così il pacchetto è più luminoso a metà percorso e sfuma agli estremi,
+  evitando di vederlo comparire dal nulla all'inizio
+- Cancellazione: `erase = seg(t, 0.78, 0.9, E.outQuad)` porta il dashoffset a valori negativi (`-erase*len`),
+  quindi il tratteggio si ritira dall'**inizio**, in direzione opposta al draw-on, e si legge come «il percorso si ritira»
+- Marchio: con `seg(t, 0.16, 0.26)` appare in dissolvenza e passa da 0.7 a 1; nel momento dell'assorbimento (0.7→0.78 outBack con +12%,
+  0.78→0.86 outQuad che torna indietro) fa un impulso di ricezione; alla fine il sottotitolo `endCap` appare in dissolvenza dopo 0.84
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 来源数 | 4 条（y=36/92/148/204，间距 56） | 4 条是曲率差异明显又不打结的甜点；>6 条中间几条的贝塞尔几乎重合，汇入角读不出区别 |
-| draw-on | 起点 `0.04+i*0.045`，窗 0.17，outQuad | 0.045 的错峰约 7f；归零会读作四条线一起刷出，失去"逐路接通"的语义 |
-| 汇聚窗 | 0.34→0.74（inOutCubic） | 占全片 40%，是主段落；inOut 的缓起是"启动"、缓收是"到位"，换 linear 立刻变成匀速传送带 |
-| 三段缩小 | 44→15px（前 75%）→ 0（后 25%） | 拐点 0.75 越靠后吸入越突然；把它挪到 0.5 会变成"一路缩小"，吞并的那一下就没了 |
-| 数据包周期 | 2 个整数周期（0.1→0.74 线性） | 必须是整数周期，否则末帧包停在半路；周期加密到 4 会读作数据流很急，也更容易和节点重叠 |
-| 包相位偏移 | `i*0.13` | 错开四路的包，避免它们排成一行同时汇入；0 会看到四个包整齐并进，像一次发车 |
-| 擦除 | 0.78→0.9，dashoffset 取负 | 12f 完成；擦除必须在节点全部消失（conv=0.74 结束、节点 0.92 前淡完）之后，否则线先没了节点悬在空中 |
-| 徽标脉冲 | outBack +12%（0.7→0.78）→ 回落（0.78→0.86） | 12% 是"接收到了"的量级；>25% 会抢过汇聚本身的注意力 |
+| Numero di sorgenti | 4 percorsi (y=36/92/148/204, passo 56) | 4 è il punto ideale: curvature ben diverse senza groviglio; oltre 6 le Bézier centrali quasi coincidono e gli angoli di ingresso non si distinguono |
+| draw-on | inizio `0.04+i*0.045`, finestra 0.17, outQuad | Lo stagger di 0.045 vale circa 7f; azzerarlo fa leggere le quattro linee come un'unica pennellata e si perde il senso di «collegamento uno per uno» |
+| Finestra di convergenza | 0.34→0.74 (inOutCubic) | Occupa il 40% del video ed è il passaggio principale; la partenza lenta dell'inOut è l'«avvio», la chiusura lenta è l'«arrivo»; con linear diventa subito un nastro trasportatore a velocità costante |
+| Rimpicciolimento in tre fasi | 44→15px (primo 75%) → 0 (ultimo 25%) | Più il punto di flesso 0.75 è spostato in avanti, più l'assorbimento è brusco; portandolo a 0.5 diventa «rimpicciolire per tutto il tragitto» e il momento dell'assorbimento sparisce |
+| Periodo dei pacchetti | 2 cicli interi (0.1→0.74, lineare) | Devono essere cicli interi, altrimenti nell'ultimo fotogramma il pacchetto resta a metà strada; con 4 cicli il flusso dati sembra frenetico e si sovrappone più facilmente ai nodi |
+| Sfasamento dei pacchetti | `i*0.13` | Sfalsa i pacchetti dei quattro percorsi, evitando che si allineino in fila ed entrino insieme; con 0 si vedono i quattro pacchetti entrare in blocco, come una partenza |
+| Cancellazione | 0.78→0.9, dashoffset negativo | Si completa in 12f; la cancellazione deve avvenire dopo la scomparsa di tutti i nodi (conv=0.74 termina, i nodi finiscono di sfumare prima di 0.92), altrimenti le linee spariscono prima e i nodi restano sospesi nel vuoto |
+| Impulso del marchio | outBack +12% (0.7→0.78) → ritorno (0.78→0.86) | Il 12% è l'ordine di grandezza di «ricevuto»; oltre il 25% ruba l'attenzione alla convergenza stessa |
 
-## 已知坑
-- `getTotalLength` / `getPointAtLength` 必须在 SVG 已挂到文档且完成布局之后才有效，
-  代码用 `ready` 标志在首帧 `prime()` 里做——移植到 Remotion 时首帧渲染可能拿不到
-  长度（fallback 写了 `|| 380`）。稳妥做法是在 `useEffect`/layout 后再算，或预先算好
-  常量表，否则首帧会出现一次错位跳变
-- `f0` 直接按直线段长 96 标定（`96/len`）。旧版用 40 步线性扫描，精度只有 1/40，节点驻留位
-  会偏离 74、四个节点排不成一列——改路径（尤其直线段长度）后要同步改这个标定
-- 节点 opacity 在 `conv > 0.92` 后才开始淡出，而 conv 在 t=0.74 就到 1，所以节点是在
-  尺寸缩到 0 时消失而不是淡出消失。这是有意的（被吸进去不该淡出），但如果把三段式
-  拐点改晚，会看到节点在有尺寸时突然消失
-- 节点是灰阶线性图标（demo：页面截图/镜头卡/代码/声音四种素材）的白瓷占位圆（灰度分层仅用于区分四路），落地可换成真实来源
-  logo；强调色只留给数据包与涟漪，不要给节点上色，否则汇聚点的视觉主体被夺走。汇聚点的标志要托在一枚不透明的
-  圆片上——曲线终点与数据包都落在汇聚点中心，开口形标志（如镜刻取景框）直接放上去会从缺口里露出线头
-- 汇聚点 (332,120) 与 SVG 视口 440×240、`overflow:visible` 是绑定的一组坐标。改画布
-  比例要整套重标，路径起点 -22 依赖 `overflow:visible` 才能露出画框外的一截
-- 字幕 "From screenshot to showreel"（video-shotcraft 宣传语），出现在 0.84 之后——如果要配旁白，这句的
-  出现点应对齐旁白落词而非动画节点
+## Insidie note
+- `getTotalLength` / `getPointAtLength` funzionano solo dopo che l'SVG è stato montato nel documento e il layout è completato;
+  il codice usa un flag `ready` e lavora nel `prime()` del primo fotogramma. Portando il tutto in Remotion il primo fotogramma potrebbe non riuscire a ottenere la
+  lunghezza (il fallback è `|| 380`). Il modo sicuro è calcolare dopo `useEffect`/layout, oppure precalcolare una tabella di costanti,
+  altrimenti al primo fotogramma si vede un salto di posizione
+- `f0` è tarato direttamente sulla lunghezza del tratto rettilineo, 96 (`96/len`). La vecchia versione usava una scansione lineare a 40 passi, con precisione di soli 1/40: la posizione di sosta dei nodi
+  si discostava da 74 e i quattro nodi non si allineavano in colonna. Dopo ogni modifica del percorso (soprattutto della lunghezza del tratto rettilineo) questa taratura va aggiornata
+- L'opacity dei nodi inizia a sfumare solo dopo `conv > 0.92`, ma conv arriva a 1 già a t=0.74, quindi i nodi spariscono
+  quando la dimensione arriva a 0 e non per dissolvenza. È voluto (ciò che viene risucchiato non deve sfumare), ma se si sposta più avanti il
+  punto di flesso delle tre fasi, si vedrà un nodo sparire di colpo mentre ha ancora una dimensione
+- I nodi sono segnaposto circolari di porcellana bianca con icone lineari in scala di grigi (demo: quattro materiali, screenshot di pagina / scheda / codice / suono; la gradazione di grigio serve solo a distinguere i quattro percorsi); in produzione si possono sostituire con i logo reali delle sorgenti;
+  il colore d'accento resta riservato a pacchetti e increspature, non colorare i nodi, altrimenti il protagonista visivo del punto di convergenza viene sottratto. Il marchio nel punto di convergenza va appoggiato su un
+  disco opaco: il punto finale delle curve e i pacchetti cadono tutti al centro del punto di convergenza, e un marchio con apertura (come il mirino del marchio Jingke) messo direttamente sopra lascerebbe spuntare le estremità delle linee dalla fessura
+- Il punto di convergenza (332,120), il viewport SVG 440×240 e `overflow:visible` sono un gruppo di coordinate legate. Per cambiare
+  le proporzioni della tela bisogna rifare tutte le coordinate; l'inizio del percorso a -22 dipende da `overflow:visible` per mostrare il tratto fuori dall'inquadratura
+- Il sottotitolo «From screenshot to showreel» (slogan di video-shotcraft) compare dopo 0.84: se si aggiunge una voce narrante, il punto di
+  comparsa di questa frase va allineato alla parola pronunciata, non ai nodi dell'animazione
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/bezier-source-converge-merge/
-（BezierSourceConvergeMerge.tsx）
+(BezierSourceConvergeMerge.tsx)

@@ -1,60 +1,58 @@
 ---
 name: card-stack
-一句话: 一组模板卡（demo 9 张）从屏幕下方逐张 spring 弹入、越落越快叠成一摞，全员落位后整摞一次性展成扇面——每张按序号偏转 6.5°、横移 138px，最后中心卡被抽出
-适用: 需要交代"我们有一组东西"的产品段落；卡片墙/模板库/方案列表的建立镜头，也能当 logo 前的一拍蓄势
-时长: 约 5.0s（150f@30fps）
-能量: 中高（入场是连续小爆发，展开段收成一次平滑的整体动作）
+in breve: Un gruppo di schede modello (demo: 9 schede) entra dal basso dello schermo una alla volta con spring, sempre più veloci, e si accumula in un'unica pila; quando tutte sono a posto, l'intera pila si apre in un unico gesto a ventaglio — ogni scheda ruotata di 6.5° e spostata di 138px in base al suo indice — e alla fine la scheda centrale viene estratta
+quando usarla: sezioni di prodotto che devono comunicare «abbiamo un insieme di cose»; inquadratura di apertura per muri di schede, librerie di modelli, elenchi di soluzioni; può servire anche come battuta di carica prima di un logo
+durata: circa 5.0s (150f@30fps)
+energia: medio-alta (l'ingresso è una serie di piccole esplosioni continue, la fase di apertura si chiude in un unico movimento fluido d'insieme)
 ---
 
-## 意图
-一摞卡先聚成一个物体，再摊开成一组物体——顺序很关键：先给"整体"再给"个体"。
-观众第一眼记住的是有分量的一摞（数量感），第二眼才看清每张不一样（多样性）。
-展开动作留到最后一次性完成，是为了不和入场的节拍打架。
+## Intento
+Una pila di schede si raccoglie prima in un solo oggetto, poi si apre in un gruppo di oggetti: l'ordine è decisivo, prima il «tutto» e poi i «singoli». Al primo sguardo lo spettatore ricorda una pila con peso (il senso della quantità), solo al secondo vede che ogni scheda è diversa (la varietà). L'apertura è lasciata per ultima e compiuta in un unico gesto per non entrare in conflitto con il ritmo dell'ingresso.
 
-## 动效核心
-（demo 版本：瓷白模板库发布——video-shotcraft 镜头配方库，9 张 320×440 镜头 / 模板卡，1920×1080 原生坐标）
-- 两层运动分离叠加：入场（每张自己的弹簧）与扇形（全员共享的一条展开进度），
-  最终 transform 是 `translate3d(tx, y, tz) rotate(rot)` 里两层各自算出的分量合成
-- 入场：起跳帧 `2 + stagger(i, 9, 40, EASE.out)`——EASE.out 映射让间隔先大后小（砰——砰—砰-砰砰，越来越快）；
-  每张 `springAt(f, start, {damping:13, stiffness:150})`，`y` 从 820px 抬到 0（起点在画框外），≈20f 落座；
-  飞行中带 ±9° 交替倾角并随落座收敛，按竖向速度加运动模糊（≤10px）
-- 重量：每张落座（起跳后约 6f 越过终点）时整摞被压低 5px（sin 包络 9f）；成摞时确定性 ±3.2° / ±11px 错位，
-  像随手码齐的一摞；展开前 62–72f 整摞收紧 2%（预备）
-- 扇形：`springAt(f, 68, {damping:20, stiffness:95})` 是唯一的展开时钟（带一次轻微过冲 = 手腕甩开的惯性），
-  终态 `k = i-4`，`rot = k*6.5°`、`tx = k*138px`；`transform-origin: 50% 130%` 把旋转轴放到卡片下缘之外——
-  扇柄在手里，卡片是绕手腕转开的
-- 叠压次序 = 序号（`zIndex = i`，左压右，像手里摊开的一手牌），全程不换——成摞时顶牌就是最后一张，
-  展开时不会出现顶牌跳变
-- 相机：成摞段 1→1.06 极缓推近给"一摞"分量，展开同段（64→106f）拉远到 0.88 让扇面完整入画；
-  地面接触影随扇面从 220 变宽到 760
-- 结尾：中心卡（钴蓝实色封面：镜刻标志反白版 +「Launch」，卡名 Launch film）沿自身轴抽出 72px（overshoot）+ 3px 钴蓝描边 + 一次扫光（Q4），
-  标题 "Start from a shot recipe."（88px）逐词升起、副句跟随，hold 28f
+## Cuore del movimento
+(versione demo: lancio della libreria di modelli in porcellana bianca — la libreria di ricette di inquadrature di video-shotcraft, 9 schede 320×440 di inquadrature / modelli, coordinate native 1920×1080)
+- Due livelli di movimento separati e sovrapposti: l'ingresso (lo spring di ogni scheda) e il ventaglio (un'unica progressione di apertura condivisa da tutte);
+  il transform finale è `translate3d(tx, y, tz) rotate(rot)`, composto dalle componenti calcolate separatamente dai due livelli
+- Ingresso: fotogramma di partenza `2 + stagger(i, 9, 40, EASE.out)`; la mappatura EASE.out rende gli intervalli prima ampi e poi sempre più stretti (bum — bum — bum-bum bum, sempre più veloce);
+  ogni scheda usa `springAt(f, start, {damping:13, stiffness:150})`, con `y` che sale da 820px a 0 (la partenza è fuori dall'inquadratura), si assesta in ≈20f;
+  durante il volo ha un'inclinazione alternata di ±9° che converge man mano che si posa, e un motion blur in base alla velocità verticale (≤10px)
+- Peso: a ogni atterraggio (circa 6f dopo la partenza, quando supera il punto finale) l'intera pila viene schiacciata di 5px (inviluppo sin di 9f); una volta impilate
+  le schede hanno uno sfasamento deterministico di ±3.2° / ±11px, come una pila messa insieme senza cura; prima dell'apertura, tra 62 e 72f, la pila si stringe del 2% (anticipazione)
+- Ventaglio: `springAt(f, 68, {damping:20, stiffness:95})` è l'unico orologio dell'apertura (con un leggero overshoot = l'inerzia di un polso che apre le carte);
+  stato finale `k = i-4`, `rot = k*6.5°`, `tx = k*138px`; `transform-origin: 50% 130%` porta l'asse di rotazione sotto il bordo inferiore della scheda:
+  il perno del ventaglio è nella mano, le schede ruotano attorno al polso
+- L'ordine di sovrapposizione = l'indice (`zIndex = i`, sinistra sopra destra, come una mano di carte aperta), e non cambia mai: nella pila la scheda in cima è l'ultima,
+  e all'apertura la scheda in cima non salta
+- Camera: nella fase di pila uno zoom lentissimo 1→1.06 dà peso alla «pila»; nello stesso intervallo dell'apertura (64→106f) si allontana fino a 0.88 per far entrare tutto il ventaglio;
+  l'ombra di contatto a terra si allarga da 220 a 760 insieme al ventaglio
+- Finale: la scheda centrale (copertina blu cobalto piena: marchio Jingke in versione negativa + «Launch», nome della scheda Launch film) viene estratta di 72px lungo il proprio asse (overshoot) + contorno blu cobalto di 3px + un'unica passata di luce (Q4);
+  il titolo «Start from a shot recipe.» (88px) sale parola per parola, il sottotitolo segue, hold di 28f
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 卡数 | N=9（奇数，中心卡独占中位） | 9 张 × 6.5° = 52° 总张角是舒适上限；>11 张要把每张角度降到 4–5°，否则两端卡飞出画框 |
-| 入场 stagger | 40f 跨度，EASE.out 分布 | 越来越快是"一串"的手感；等差分布读作逐张点名，<20f 读作一团一起冒 |
-| 入场行程 | y 820→0，spring damping 13 | 起点必须在画框外；damping <10 回弹两次以上，成组时抖动互相干扰 |
-| 落座下压 | 5px，sin 9f | 这是"有分量"的来源；>10px 整摞像弹簧床 |
-| 展开弹簧 | damping 20 / stiffness 95 | 一次轻微过冲像手腕甩开；damping >26 无过冲读作机械展开，<16 扇面来回晃 |
-| 扇形张角 | `k*6.5°`，横移 `k*138px` | 角度与横移要同比调：只加角度不加横移，卡会互相穿插 |
-| 深度 | `tz = i*2`，perspective 1800px | 只做叠压的暗示；深度主要靠叠压次序 + 两层软阴影 |
-| 旋转轴 | `transform-origin: 50% 130%` | 130% 决定"扇柄"离卡多远；改成 50% 50% 立刻退化成风车式散开 |
-| 抽卡 | 72px overshoot + 描边 + 扫光 | 只给中心卡一次；抽出量 <40px 看不出"被选中"，>120px 卡与标题打架 |
+| Numero di schede | N=9 (dispari, la scheda centrale occupa da sola il centro) | 9 schede × 6.5° = 52° di apertura totale è il limite confortevole; oltre 11 schede l'angolo per scheda scende a 4–5°, altrimenti le schede estreme escono dall'inquadratura |
+| Stagger d'ingresso | intervallo di 40f, distribuzione EASE.out | Il «sempre più veloce» dà la sensazione di una serie; la distribuzione a passo uguale si legge come una chiamata scheda per scheda, sotto i 20f come un'unica massa che spunta insieme |
+| Corsa d'ingresso | y 820→0, spring damping 13 | La partenza deve essere fuori dall'inquadratura; con damping <10 si rimbalza più di due volte e nel gruppo i tremolii si disturbano a vicenda |
+| Schiacciamento all'atterraggio | 5px, sin 9f | Da qui nasce il «peso»; oltre 10px la pila sembra un trampolino |
+| Spring dell'apertura | damping 20 / stiffness 95 | Un leggero overshoot dà il polso che apre le carte; con damping >26 non c'è overshoot e l'apertura è meccanica, con <16 il ventaglio oscilla avanti e indietro |
+| Apertura del ventaglio | `k*6.5°`, spostamento `k*138px` | Angolo e spostamento vanno regolati in proporzione: aumentare solo l'angolo senza lo spostamento fa compenetrare le schede |
+| Profondità | `tz = i*2`, perspective 1800px | Serve solo a suggerire la sovrapposizione; la profondità dipende soprattutto dall'ordine di sovrapposizione e dalle due ombre morbide |
+| Asse di rotazione | `transform-origin: 50% 130%` | Il 130% decide quanto il «perno del ventaglio» è lontano dalla scheda; con 50% 50% si degrada subito in un'apertura a girandola |
+| Estrazione della scheda | overshoot di 72px + contorno + passata di luce | Solo per la scheda centrale e una volta sola; con un'estrazione <40px non si percepisce la «scelta», oltre 120px la scheda litiga con il titolo |
 
-## 已知坑
-- 两段时间窗刚好首尾相接：末张 42f 起跳、≈62f 落座，62f 预备、68f 展开。
-  加卡数或加大 stagger 会让入场吃进展开段，出现"还在飞就开始转"的浑浊——加卡必须
-  同步把预备与展开起点往后推
-- 卡数为偶数时 `k` 取半整数（±0.5, ±1.5…），没有中心卡，结尾"抽出主角"会偏在一侧；
-  demo 用 9 张。若改用"中间压两边"的 zIndex，要注意成摞→扇面时顶牌会跳变
-- 卡片 320×440 以 `left = CX-CW/2, top = CY-CH/2` 居中，扇柄位置随 CH 变；改尺寸要同步检查
-  两端卡是否出安全边距（相机 0.88 时最外卡角距画边约 100px）
-- 卡面是手搓的模板封面占位（生成式封面图 + 标题 + mono 元信息），落地应换成真实页面切片；
-  封面只用钴蓝 / 青绿 / 墨三色的浅色调，只有中心卡用钴蓝实色——真实素材里也要留一张「主角」
-- 展开同段（64→106f）相机拉远到 0.88，保证两端卡不出画；要接下一镜可在抽卡落定（≈120f）后切，别让扇面白停太久
+## Insidie note
+- Le due finestre temporali sono esattamente consecutive: l'ultima scheda parte a 42f e si posa a ≈62f, anticipazione a 62f, apertura a 68f.
+  Aggiungere schede o aumentare lo stagger fa invadere la fase di apertura dall'ingresso, con il risultato torbido di «ruota mentre sta ancora volando»: aggiungendo schede bisogna
+  spostare in avanti anche l'anticipazione e l'inizio dell'apertura
+- Con un numero pari di schede `k` assume valori semi-interi (±0.5, ±1.5…), non c'è una scheda centrale e il finale «estrarre il protagonista» cade da un lato;
+  la demo usa 9 schede. Se si adotta uno zIndex «il centro sopra i lati», attenzione al salto della scheda in cima nel passaggio da pila a ventaglio
+- Le schede 320×440 sono centrate con `left = CX-CW/2, top = CY-CH/2`, e la posizione del perno del ventaglio cambia con CH; cambiando le dimensioni bisogna verificare di nuovo
+  che le schede estreme restino nei margini di sicurezza (con camera a 0.88 l'angolo della scheda più esterna dista circa 100px dal bordo)
+- La faccia delle schede è un segnaposto di copertine fatte a mano (immagine di copertina generata + titolo + metadati in mono); in produzione va sostituita con ritagli di pagine reali;
+  le copertine usano solo toni chiari di blu cobalto / verde acqua / inchiostro, e solo la scheda centrale è blu cobalto pieno: anche nel materiale reale va lasciata una scheda «protagonista»
+- Nello stesso intervallo dell'apertura (64→106f) la camera si allontana a 0.88 per tenere le schede estreme dentro l'inquadratura; per collegare l'inquadratura successiva si può tagliare dopo l'assestamento dell'estrazione (≈120f), senza lasciare il ventaglio fermo troppo a lungo
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/card-stack/
-（CardStack.tsx）
+(CardStack.tsx)

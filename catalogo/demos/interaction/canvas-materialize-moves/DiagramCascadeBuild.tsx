@@ -1,26 +1,26 @@
 // diagram-cascade-build —— miro-promo 104–116s
-// prompt 打字 → 结构图逐层级联生成（根 → 2 子 → 4 孙），连线先于节点生长，成树后整棵呼吸一拍。
+// Digitazione del prompt → il diagramma strutturale si genera a cascata livello per livello (radice → 2 figli → 4 nipoti), le linee crescono prima dei nodi, ad albero completo l'intero albero fa un respiro.
 //
-// 第二轮重设计（极光暗场 · AI 画布"一句话长出一棵树"）：
-// - look = aurora（深紫夜 · 紫粉光）。主角是"生长"本身：每条连线都带一颗发光的彗星头领跑，
-//   线头到达子端口的那一帧子节点才从端口处"被拉出来"（缩放原点 = 节点顶边中点）——线牵节点，因果可见。
-// - 生成源头清楚：prompt 条（video-shotcraft 的 AI 命令条，36px 大字）提交后描边变成流动的紫粉渐变（生成中），
-//   从 prompt 条底部先滴下一条线接到根节点——树是从这句话里长出来的；生成完毕描边落定、右侧状态变成"7 tables"。
-// - 节点做成为镜头设计的 ER 表卡：34px 表名 + 两行 mono 字段（PK/FK 小签），根节点用渐变描边当主角；
-//   其余是带色相的深紫玻璃面板 + 发丝线 + 顶部内高光 + 两层软阴影。
-// - 相机：开场推近在 prompt 条上（1.3× 居中，读字），提交后随树生长 smooth 拉远到 1.0 揭示整体结构（crane-back），
-//   全程平滑无速度突变；成树后以树心为原点呼吸 1→1.03→1，背后极光同步亮一档。
+// Secondo giro di redesign (fondo scuro aurora · tela AI «da una frase cresce un albero»):
+// - look = aurora (notte viola profonda · luce viola-rosa). Il protagonista è la «crescita» stessa: ogni linea ha una testa di cometa luminosa che fa da apripista,
+//   solo nel fotogramma in cui la testa raggiunge la porta del figlio il nodo figlio viene «tirato fuori» dalla porta (origine dello scale = punto medio del bordo superiore) — la linea tira il nodo, la causalità è visibile.
+// - La sorgente della generazione è chiara: la barra del prompt (la barra di comando AI di video-shotcraft, testo grande da 36px) dopo l'invio ha il contorno che diventa un gradiente viola-rosa in scorrimento (in generazione),
+//   dal fondo della barra del prompt prima gocciola una linea che aggancia il nodo radice — l'albero cresce da questa frase; a generazione finita il contorno si assesta e lo stato a destra diventa «7 tables».
+// - I nodi sono schede di tabella ER pensate per l'inquadratura: nome tabella a 34px + due righe di campi mono (etichette PK/FK), il nodo radice ha il contorno sfumato e fa il protagonista;
+//   gli altri sono pannelli di vetro viola scuro con una tinta + linea sottilissima + highlight interno in alto + due strati di ombra morbida.
+// - Camera: in apertura avvicinamento sulla barra del prompt (1.3× centrata, per leggere il testo), dopo l'invio si allontana con smooth fino a 1.0 seguendo la crescita dell'albero per rivelare la struttura d'insieme (crane-back),
+//   scorrevole per tutta la durata senza salti di velocità; ad albero completo respiro 1→1.03→1 con origine al centro dell'albero, l'aurora sullo sfondo si accende di un gradiente in sincronia.
 //
-// 时间表（30fps，共 180f）：
-//   0–10    舞台 + prompt 条落下（空条 + 光标闪）
-//   8–44    打字 "Map the data model for Shotcraft"（每字 1–2f 不均匀，像真人敲）
-//   46–50   敲完：描边转紫确认；48f 按下提交键（scale 0.9 → 回弹）
-//   50–136  生成中：描边流光；50f 起相机 1.3→1.0 拉远（smooth，72f），prompt 条从画面中心升到顶部
-//   54      prompt 底部滴线 → 62f 根节点从端口拉出（spring damping 14）
-//   82/104  第 1 / 2 层：线先行 10f（16f ease-out + 彗星头），同层兄弟错峰 5f
-//   ~128    末节点落定 → 状态 "7 tables · 6 links"、描边流光收束
-//   138–166 整棵呼吸一拍 + 极光亮一档
-//   166–180 落定 hold：完整海报
+// Tabella dei tempi (30fps, in tutto 180f):
+//   0–10    palcoscenico + la barra del prompt cala (barra vuota + cursore che lampeggia)
+//   8–44    digitazione di "Map the data model for Shotcraft" (1–2f per carattere irregolare, come una persona vera che batte)
+//   46–50   a fine digitazione: il contorno vira al viola come conferma; a 48f premuta del pulsante di invio (scale 0.9 → rimbalzo)
+//   50–136  in generazione: luce che scorre sul contorno; da 50f la camera 1.3→1.0 si allontana (smooth, 72f), la barra del prompt sale dal centro dell'immagine in alto
+//   54      linea che gocciola dal fondo del prompt → a 62f il nodo radice viene tirato fuori dalla porta (spring damping 14)
+//   82/104  1° / 2° livello: la linea anticipa di 10f (16f ease-out + testa di cometa), fratelli dello stesso livello con stagger di 5f
+//   ~128    l'ultimo nodo si assesta → stato "7 tables · 6 links", la luce che scorre sul contorno si spegne
+//   138–166 l'intero albero fa un respiro + l'aurora si accende di un gradino
+//   166–180 hold di assestamento: poster completo
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, mix, ramp, softShadow } from '../../_fixtures/Polish';
@@ -29,12 +29,12 @@ import { Dust, LOOKS, Stage, alpha, springAt, type } from '../../_fixtures/Look'
 export const DIAGRAM_CASCADE_BUILD_DURATION = 180;
 
 const L = LOOKS.aurora;
-const A1 = L.accent; // 紫
-const A2 = L.accent2; // 粉（点缀：渐变另一端）
+const A1 = L.accent; // viola
+const A2 = L.accent2; // rosa (accento: l'altra estremità del gradiente)
 
-const PROMPT = 'Map the data model for Shotcraft'; // 与原句同节奏：提交帧仍是 50f
+const PROMPT = 'Map the data model for Shotcraft'; // stesso ritmo della frase originale: il fotogramma di invio resta 50f
 const TYPE_START = 8;
-// 每个字符的敲击间隔（帧）：确定性"人手节奏"——词间空格多停半拍
+// intervallo di battuta di ogni carattere (fotogrammi): «ritmo da mano umana» deterministico — tra una parola e l'altra lo spazio si ferma mezzo battito in più
 const charGap = (i: number) => (PROMPT[i] === ' ' ? 1.7 : 0.95 + 0.25 * Math.abs(Math.sin(i * 2.17)));
 const CHAR_T: number[] = [];
 {
@@ -47,13 +47,13 @@ const CHAR_T: number[] = [];
 const TYPE_END = CHAR_T[CHAR_T.length - 1];
 const SUBMIT = Math.round(TYPE_END) + 4;
 
-// ── 树布局（画布坐标，节点中心）──
+// ── layout dell'albero (coordinate della tela, centro dei nodi) ──
 const NODE_W = 344;
 const NODE_H = 158;
 type Field = [string, string, '' | 'PK' | 'FK'];
 type Node = { id: number; x: number; y: number; level: number; parent: number; name: string; fields: Field[] };
 const NODES: Node[] = [
-  // video-shotcraft 自己的数据模型：成片工程 → 分镜 / 渲染任务 → 镜头、配方卡、输出、预设
+  // il modello dati di video-shotcraft stesso: progetto del video finito → storyboard / job di render → inquadrature, schede di ricetta, output, preset
   { id: 0, x: 960, y: 372, level: 0, parent: -1, name: 'Project', fields: [['id', 'uuid', 'PK'], ['title', 'text', '']] },
   { id: 1, x: 540, y: 608, level: 1, parent: 0, name: 'Storyboard', fields: [['id', 'uuid', 'PK'], ['proj_id', 'uuid', 'FK']] },
   { id: 2, x: 1380, y: 608, level: 1, parent: 0, name: 'RenderJob', fields: [['id', 'uuid', 'PK'], ['proj_id', 'uuid', 'FK']] },
@@ -62,13 +62,13 @@ const NODES: Node[] = [
   { id: 5, x: 1160, y: 852, level: 2, parent: 2, name: 'Output', fields: [['job_id', 'uuid', 'FK'], ['codec', 'text', '']] },
   { id: 6, x: 1600, y: 852, level: 2, parent: 2, name: 'Preset', fields: [['id', 'uuid', 'PK'], ['fps', 'int', '']] },
 ];
-const PROMPT_Y = 96; // prompt 条顶
+const PROMPT_Y = 96; // bordo superiore della barra del prompt
 const PROMPT_H = 100;
-const ROOT_DRIP = SUBMIT + 6; // 滴线起笔
-const CASCADE_START = SUBMIT + 14; // 根节点出现
+const ROOT_DRIP = SUBMIT + 6; // inizio del tratto della linea che gocciola
+const CASCADE_START = SUBMIT + 14; // comparsa del nodo radice
 const LEVEL_GAP = 22;
 const SIBLING_STAGGER = 5;
-const LEAD = 10; // 线比子节点早到
+const LEAD = 10; // la linea arriva prima del nodo figlio
 const EDGE_DUR = 16;
 
 const nodeStart = (n: Node) => {
@@ -80,7 +80,7 @@ const LAST = nodeStart(NODES[NODES.length - 1]);
 const DONE = LAST + 12;
 const BREATHE = DONE + 10;
 
-// ── 圆角折线（父底端口 → 下探 → 横移 → 下探到子顶端口），用 SVG 圆弧，长度可精确计算 ──
+// ── spezzata con angoli arrotondati (porta inferiore del padre → discesa → spostamento orizzontale → discesa fino alla porta superiore del figlio), con archi SVG, lunghezza calcolabile con precisione ──
 const R = 22;
 const edgeGeom = (p: Node, c: Node) => {
   const x1 = p.x, y1 = p.y + NODE_H / 2 + 8, x2 = c.x, y2 = c.y - NODE_H / 2 - 8;
@@ -92,7 +92,7 @@ const edgeGeom = (p: Node, c: Node) => {
   const d = `M ${x1} ${y1} L ${x1} ${my - r} A ${r} ${r} 0 0 ${sweep1} ${x1 + dir * r} ${my} L ${x2 - dir * r} ${my} A ${r} ${r} 0 0 ${sweep2} ${x2} ${my + r} L ${x2} ${y2}`;
   const s1 = my - r - y1, a = (Math.PI * r) / 2, h = Math.abs(x2 - x1) - 2 * r, s3 = y2 - my - r;
   const len = s1 + a + h + a + s3;
-  // 沿路径弧长 u（px）取点：给彗星头定位
+  // prende il punto alla lunghezza d'arco u (px) lungo il path: serve a posizionare la testa di cometa
   const at = (u: number) => {
     if (u <= s1) return { x: x1, y: y1 + u };
     u -= s1;
@@ -107,7 +107,7 @@ const edgeGeom = (p: Node, c: Node) => {
   return { d, len, at };
 };
 
-// ── 小图标 ──
+// ── icone piccole ──
 const SparkIcon: React.FC<{ c: string; size?: number }> = ({ c, size = 34 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z" fill={c} />
@@ -121,7 +121,7 @@ const TableIcon: React.FC<{ c: string }> = ({ c }) => (
   </svg>
 );
 
-// ── ER 表卡 ──
+// ── scheda di tabella ER ──
 const EntityCard: React.FC<{ n: Node; t: number }> = ({ n, t }) => {
   const root = n.level === 0;
   const head = ramp(t, 3, 8, EASE.out);
@@ -169,14 +169,14 @@ export const DiagramCascadeBuild: React.FC = () => {
   const promptIn = ramp(frame, 0, 14, EASE.snappy);
   const generating = ramp(frame, SUBMIT, 8, EASE.out) * (1 - ramp(frame, DONE, 12, EASE.out));
   const doneIn = ramp(frame, DONE, 14, EASE.snappy);
-  const flow = Math.max(0, frame - SUBMIT) * 0.012; // 描边流光相位
+  const flow = Math.max(0, frame - SUBMIT) * 0.012; // fase della luce che scorre sul contorno
 
-  // ── 相机：推近 prompt → 提交后拉远揭示全树 ──
+  // ── camera: avvicinamento sul prompt → dopo l'invio si allontana per rivelare l'intero albero ──
   const pull = ramp(frame, SUBMIT + 2, 72, EASE.smooth);
   const cam = mix(1.3, 1, pull);
-  const camY = mix(340, 0, pull); // 推近时把 prompt 条拉到画面正中
+  const camY = mix(340, 0, pull); // durante l'avvicinamento porta la barra del prompt esattamente al centro dell'immagine
 
-  // ── 成树呼吸 ──
+  // ── respiro dell'albero completo ──
   const br = ramp(frame, BREATHE, 14, EASE.smooth) - ramp(frame, BREATHE + 14, 14, EASE.smooth);
   const breathe = 1 + 0.03 * br;
   const auroraUp = ramp(frame, BREATHE - 6, 24, EASE.out);
@@ -189,13 +189,13 @@ export const DiagramCascadeBuild: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: L.bg[1], overflow: 'hidden', fontFamily: FONT.sans }}>
       <Stage look={L} keyLight={{ x: 0.5, y: 0.05 }} fill={{ x: 0.82, y: 0.95 }} breathe={0.5}>
-        {/* 树后的极光：随生成逐渐亮起，成树时再亮一档 */}
+        {/* aurora dietro l'albero: si accende gradualmente con la generazione, e ad albero completo si accende ancora di un gradino */}
         <div style={{
           position: 'absolute', left: 260, right: 260, top: 380, height: 640,
           background: `radial-gradient(ellipse 50% 50% at 35% 55%, ${alpha(A1, 0.1 + 0.12 * auroraUp)} 0%, transparent 70%), radial-gradient(ellipse 45% 45% at 70% 60%, ${alpha(A2, 0.05 + 0.08 * auroraUp)} 0%, transparent 70%)`,
           opacity: ramp(frame, SUBMIT, 60, EASE.out),
         }} />
-        {/* 画布点阵 */}
+        {/* griglia di punti della tela */}
         <AbsoluteFill style={{
           backgroundImage: `radial-gradient(${alpha(L.ink, 0.12)} 1.4px, transparent 1.7px)`,
           backgroundSize: '40px 40px', backgroundPosition: '0 16px',
@@ -206,7 +206,7 @@ export const DiagramCascadeBuild: React.FC = () => {
       </Stage>
 
       <AbsoluteFill style={{ transform: `translateY(${camY.toFixed(2)}px) scale(${cam.toFixed(4)})`, transformOrigin: '50% 14%' }}>
-        {/* ── prompt 条：渐变描边（生成中流动）+ 内面板 ── */}
+        {/* ── barra del prompt: contorno sfumato (scorre durante la generazione) + pannello interno ── */}
         <div style={{
           position: 'absolute', left: 960 - 560, top: PROMPT_Y, width: 1120, height: PROMPT_H, borderRadius: 50,
           padding: 2, boxSizing: 'border-box',
@@ -214,7 +214,7 @@ export const DiagramCascadeBuild: React.FC = () => {
           boxShadow: `0 0 ${(30 + 40 * generating).toFixed(1)}px ${alpha(A1, 0.1 + 0.25 * generating)}, ${softShadow(24, { color: L.shadow, strength: 2.4 })}`,
           opacity: promptIn, transform: `translateY(${((1 - promptIn) * -20).toFixed(2)}px)`,
         }}>
-          {/* 生成中：流动的紫粉渐变描边；完成后留一道静止的渐变边 */}
+          {/* in generazione: contorno sfumato viola-rosa che scorre; a fine lavoro resta un bordo sfumato fermo */}
           <div style={{
             position: 'absolute', inset: 0, borderRadius: 50,
             background: `linear-gradient(90deg, ${A1}, ${A2}, ${A1}, ${A2}, ${A1})`, backgroundSize: '300% 100%',
@@ -236,7 +236,7 @@ export const DiagramCascadeBuild: React.FC = () => {
                 background: A1, opacity: caretOn ? 1 : 0,
               }} />
             </span>
-            {/* 右侧：提交键 → 生成中 → 完成状态 */}
+            {/* a destra: pulsante di invio → in generazione → stato di completamento */}
             <div style={{ marginLeft: 'auto', position: 'relative', height: 68, display: 'flex', alignItems: 'center' }}>
               <div style={{
                 position: 'absolute', right: 0, top: 0, whiteSpace: 'nowrap', height: 68, display: 'flex', alignItems: 'center', gap: 12,
@@ -264,7 +264,7 @@ export const DiagramCascadeBuild: React.FC = () => {
           </div>
         </div>
 
-        {/* ── 树（呼吸以树心为原点） ── */}
+        {/* ── albero (il respiro ha origine al centro dell'albero) ── */}
         <div style={{ position: 'absolute', inset: 0, transform: `scale(${breathe.toFixed(4)})`, transformOrigin: '960px 620px' }}>
           <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
             <defs>
@@ -278,7 +278,7 @@ export const DiagramCascadeBuild: React.FC = () => {
                 <stop offset="1" stopColor={A1} stopOpacity={0} />
               </radialGradient>
             </defs>
-            {/* prompt → 根的滴线 */}
+            {/* linea che gocciola dal prompt alla radice */}
             {drip > 0 && (
               <g>
                 <line x1={960} y1={dripY1} x2={960} y2={mix(dripY1, dripY2, drip)} stroke="url(#dcbEdge)" strokeWidth={2.5} strokeLinecap="round" strokeDasharray="2 7" />
@@ -295,7 +295,7 @@ export const DiagramCascadeBuild: React.FC = () => {
               const port = ramp(frame, start + EDGE_DUR - 6, 10, EASE.overshoot);
               return (
                 <g key={n.id}>
-                  {/* 柔光底线 + 实线 */}
+                  {/* linea di base di luce morbida + linea piena */}
                   <path d={g.d} stroke={A1} strokeOpacity={0.18} strokeWidth={9} fill="none" strokeLinecap="round"
                     strokeDasharray={`${g.len} ${g.len}`} strokeDashoffset={g.len * (1 - grow)} />
                   <path d={g.d} stroke="url(#dcbEdge)" strokeWidth={2.5} fill="none" strokeLinecap="round"
@@ -305,13 +305,13 @@ export const DiagramCascadeBuild: React.FC = () => {
                 </g>
               );
             })}
-            {/* 父端口：第一条出线起笔时出现 */}
+            {/* porta del padre: compare quando la prima linea in uscita inizia il tratto */}
             {NODES.filter((n) => n.level < 2).map((n) => {
               const firstChild = NODES.find((c) => c.parent === n.id)!;
               const port = ramp(frame, nodeStart(firstChild) - LEAD - 4, 8, EASE.overshoot);
               return <circle key={`p${n.id}`} cx={n.x} cy={n.y + NODE_H / 2 + 8} r={6 * port} fill={L.bg[1]} stroke={A1} strokeWidth={2.5} />;
             })}
-            {/* 根的顶端口（接滴线） */}
+            {/* porta superiore della radice (aggancia la linea che gocciola) */}
             <circle cx={960} cy={dripY2} r={6 * ramp(frame, ROOT_DRIP + 4, 8, EASE.overshoot)} fill={L.bg[1]} stroke={A1} strokeWidth={2.5} />
           </svg>
 
@@ -320,7 +320,7 @@ export const DiagramCascadeBuild: React.FC = () => {
             if (frame < start) return null;
             const pop = springAt(frame, start, { damping: 14, stiffness: 190 });
             const op = ramp(frame, start, 5, EASE.linear);
-            const lift = (1 - Math.min(1, pop)) * 22; // 弹出时离地更高，落定阴影收紧
+            const lift = (1 - Math.min(1, pop)) * 22; // quando compare è più sollevato da terra, all'assestamento l'ombra si stringe
             const isRoot = n.level === 0;
             return (
               <div key={n.id} style={{
@@ -329,7 +329,7 @@ export const DiagramCascadeBuild: React.FC = () => {
                 background: isRoot ? `linear-gradient(135deg, ${A1}, ${A2})` : undefined,
                 boxShadow: `${softShadow(10 + lift, { color: L.shadow, strength: 2.6 })}${isRoot ? `, 0 0 50px ${alpha(A1, 0.25 + 0.2 * br)}` : ''}`,
                 opacity: op,
-                // 从顶端口"拉出"：缩放原点 = 顶边中点
+                // «tirato fuori» dalla porta superiore: origine dello scale = punto medio del bordo superiore
                 transform: `translateY(${((1 - pop) * -18).toFixed(2)}px) scale(${(0.7 + 0.3 * pop).toFixed(4)})`, transformOrigin: '50% 0%',
               }}>
                 <div style={{

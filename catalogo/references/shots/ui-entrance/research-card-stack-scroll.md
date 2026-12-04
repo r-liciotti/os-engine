@@ -1,57 +1,57 @@
 ---
 name: research-card-stack-scroll
-一句话: 深色论文卡每 12 帧一张沿右下轴线飞入中心叠压，落位带 1 帧压缩，只有最上一张全清晰渲染标题+作者+摘要，下方卡按堆积深度递增模糊变暗只露标题条，背景横向 grid 同步下移做速度参照
-适用: "读了大量资料/处理了海量文档"的量级交代；研究类、检索类、批处理类产品的能力镜头
-时长: 约 4.8s（144f@30fps）
-能量: 中高（匀速高频，无爆发但持续压迫）
+in breve: Schede scure di articoli scientifici, una ogni 12 fotogrammi, volano al centro lungo l'asse in basso a destra e si sovrappongono; all'atterraggio c'è 1 fotogramma di compressione, solo la scheda in cima è resa interamente nitida con titolo + autori + abstract, le schede sotto si sfocano e si scuriscono in misura crescente con la profondità di accumulo lasciando visibile solo la barra del titolo, e la griglia orizzontale di sfondo scende in sincronia come riferimento di velocità
+quando usarla: per comunicare l'ordine di grandezza «ho letto una grande quantità di materiale / ho elaborato una massa di documenti»; inquadratura delle capacità per prodotti di ricerca, di retrieval, di elaborazione batch
+durata: circa 4.8s (144f@30fps)
+energia: medio-alta (frequenza alta a velocità costante, nessuna esplosione ma pressione continua)
 ---
 
-## 意图
-要说的是"数量"，但一次给 13 张卡会读成一堵墙。改成流水线：卡一张一张进，每张都被
-读过（最上一张永远是全文渲染的那张），读完就沉进堆里变模糊。观众感受到的是持续不断
-的吞吐量，而不是一个静态的堆。背景 grid 同速下移是速度参照——没有它，堆积会读作
-"卡在原地缩小"。
+## Intento
+Quello che si vuole dire è la «quantità», ma dare 13 schede in un colpo solo si legge come un muro. Si trasforma in catena di montaggio: le schede entrano una alla volta, ognuna viene
+letta (la scheda in cima è sempre quella resa con il testo completo), e una volta letta affonda nella pila e si sfoca. Lo spettatore percepisce un flusso
+continuo di elaborazione, non una pila statica. La griglia di sfondo che scende alla stessa velocità è il riferimento di velocità — senza di essa l'accumulo si leggerebbe come
+«le schede restano ferme dov'erano e si rimpiccioliscono».
 
-## 动效核心
-- 时间轴用真实帧号而非归一化 t：内部 `F=144`，每张卡的本地时间 `e = t*144 - i*12`，
-  一切编排（入场、堆积、深度）都以 `PER=12` 帧为节拍单位写死
-- 入场是 6 帧短促动作：`seg(clamp((e+6)/6), 0, 1, E.outCubic)`——注意起点是 `e=-6`，
-  即卡在自己的节拍到达前 6 帧就开始飞，`translateY(-40→0)` + `scale(0.94→1)`
-- 落位 squash：`e ∈ [0, 1.6)` 时 y 轴 scale 额外乘 0.97，只压 1.6 帧——短到读不出是
-  变形，只读作"砸实了"
-- 堆积漂移：落位后 `drift = e/12*30`，每个节拍向下 30px、向右 `XOFF=9`px，形成微微
-  向右下的轴线；轴线的存在让 13 张卡不是同心叠放而是有厚度的一叠
-- 深度衰减：`depth = min(1, drift/(30*3))`——三个节拍内衰减到底，`blur(depth*4)` +
-  `brightness(1-depth*0.25)`；再往下 `(drift-30*3.2)/(30*1.6)` 把 opacity 拉到 0 回收
-- 焦点唯一：`focus = floor(f/12)`，只有 `i === focus` 的卡显示 body（作者行 + 4 条摘要
-  骨架），其余卡的 body 直接 `opacity:0` 只留标题——"正在读的那一张"永远只有一张
-- 背景 grid：`translateY((f/12*30*S) % 24)`，位移量与卡的 drift 用同一个 `GAP=30`
-  推导，所以 grid 与卡堆严格同速；对 24px 取模让它无缝循环
+## Cuore del movimento
+- L'asse dei tempi usa i numeri di fotogramma reali e non il t normalizzato: internamente `F=144`, il tempo locale di ogni scheda è `e = t*144 - i*12`,
+  tutta l'orchestrazione (ingresso, accumulo, profondità) è scritta fissa con l'unità di ritmo `PER=12` fotogrammi
+- L'ingresso è un'azione breve di 6 fotogrammi: `seg(clamp((e+6)/6), 0, 1, E.outCubic)` — attenzione, la partenza è `e=-6`,
+  cioè la scheda comincia a volare 6 fotogrammi prima che arrivi il suo ritmo, `translateY(-40→0)` + `scale(0.94→1)`
+- Squash all'atterraggio: con `e ∈ [0, 1.6)` lo scale sull'asse y viene moltiplicato in più per 0.97, schiacciando solo per 1.6 fotogrammi — così breve da non leggersi come
+  deformazione, ma solo come «è stata battuta a fondo»
+- Deriva di accumulo: dopo l'atterraggio `drift = e/12*30`, a ogni battuta 30px in basso e `XOFF=9`px a destra, formando un asse leggermente
+  inclinato verso il basso a destra; l'esistenza dell'asse fa sì che le 13 schede non siano impilate in modo concentrico ma formino un mucchio con spessore
+- Decadimento di profondità: `depth = min(1, drift/(30*3))` — decade fino in fondo entro tre battute, `blur(depth*4)` +
+  `brightness(1-depth*0.25)`; più in basso `(drift-30*3.2)/(30*1.6)` porta l'opacity a 0 per il recupero
+- Un solo fuoco: `focus = floor(f/12)`, solo la scheda con `i === focus` mostra il body (riga degli autori + 4 barre scheletro dell'abstract),
+  le altre schede hanno il body direttamente a `opacity:0` e lasciano solo il titolo — «quella che si sta leggendo» è sempre una sola
+- Griglia di sfondo: `translateY((f/12*30*S) % 24)`, la quantità di spostamento è derivata dallo stesso `GAP=30` del drift delle schede,
+  quindi griglia e pila di schede hanno esattamente la stessa velocità; il modulo 24px la fa ciclare senza giunture
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 节拍 | PER=12 帧/张，13 张 | 12f 是"紧但看得清"的下限；<8f 标题来不及读，>20f 量级感垮掉变成逐张展示 |
-| 入场行程 | 6 帧（outCubic），提前量 -6 帧 | 行程只有节拍的一半 → 每张在下一张来之前已经落定；行程 ≥ PER 时会有两张同时在飞 |
-| 入场位移/缩放 | `translateY(-40→0)`、`scale 0.94→1` | 40px 相对 96px 卡高是小幅——卡是"落进去"不是"飞进来"；缩放差只有 0.06，再大就读作弹窗 |
-| 落位压缩 | 1.6 帧，y 轴 ×0.97 | 3% 是刚好能感知的量；>6% 或时长 >3f 会看出橡皮变形 |
-| 堆积轴线 | 每节拍 y+30px、x+9px | 9/30 的比值决定轴线斜度；x 归零会变成正下方同心叠压，厚度感消失 |
-| 深度衰减 | `depth = drift/90`，blur 0→4px、brightness 1→0.75 | 90px（3 个节拍）内衰减完 → 画面里始终只有约 3 张是"半清晰"的；衰减距离拉长会让下方糊卡堆太厚，画面变脏 |
-| 回收窗 | `drift > 96px` 起淡出，48px 内到 0 | 回收太早会看到卡在画面中央消失；太晚 13 张全在场，DOM 与 blur 开销都上去 |
-| 内容坐标系 | 逻辑 420×250，整体 `scale(min(W/420, H/250))` | 所有像素值写在逻辑坐标系里，改画布尺寸不用重排；卡 296×96、字号 9.5px 都是逻辑值 |
+| Ritmo | PER=12 fotogrammi/scheda, 13 schede | 12f è il limite inferiore del «serrato ma leggibile»; <8f il titolo non fa in tempo a essere letto, >20f il senso di quantità crolla e diventa una presentazione scheda per scheda |
+| Corsa d'ingresso | 6 fotogrammi (outCubic), anticipo -6 fotogrammi | La corsa è solo metà del ritmo → ogni scheda è già assestata prima dell'arrivo della successiva; con corsa ≥ PER due schede volano insieme |
+| Spostamento/scala d'ingresso | `translateY(-40→0)`, `scale 0.94→1` | 40px rispetto all'altezza scheda di 96px è un'ampiezza piccola — la scheda «cade dentro» e non «vola dentro»; la differenza di scala è solo 0.06, di più si legge come popup |
+| Compressione all'atterraggio | 1.6 fotogrammi, asse y ×0.97 | 3% è la quantità appena percepibile; >6% o durata >3f si vede una deformazione gommosa |
+| Asse di accumulo | a ogni battuta y+30px, x+9px | Il rapporto 9/30 decide l'inclinazione dell'asse; azzerando x si diventa una sovrapposizione concentrica direttamente sotto e lo spessore scompare |
+| Decadimento di profondità | `depth = drift/90`, blur 0→4px, brightness 1→0.75 | Decade completamente entro 90px (3 battute) → nell'immagine ci sono sempre circa 3 schede «semi-nitide»; allungando la distanza di decadimento il mucchio di schede sfocate in basso diventa troppo spesso e l'immagine si sporca |
+| Finestra di recupero | dissolvenza da `drift > 96px`, a 0 entro 48px | Recuperare troppo presto fa vedere le schede sparire in mezzo all'immagine; troppo tardi sono in scena tutte e 13 e salgono sia il DOM sia il costo del blur |
+| Sistema di coordinate del contenuto | logico 420×250, nel complesso `scale(min(W/420, H/250))` | Tutti i valori in pixel sono scritti nel sistema logico, cambiando le dimensioni della tela non serve rifare la disposizione; la scheda 296×96 e il corpo 9.5px sono valori logici |
 
-## 已知坑
-- 卡数与节拍是绑定的：`13 张 × 12 帧 = 156 帧 > F=144`，末两张在 t=1 时仍在入场途中，
-  末帧不是干净的静态。要做定格结尾，把卡数压到 `F/PER - 1` 以内（12 帧节拍下 ≤11 张）
-- `focus = floor(f/12)` 会超出卡数上界（f=144 时 focus=12，正好是最后一张）——加卡数
-  或改节拍后要确认 focus 不会长期指向不存在的索引，否则出现"没有任何一张是清晰的"
-- 全部时间常量都写死在 144 帧的假设上（`F=144`, `fr=f/F`）。改时长必须同时改 F，
-  否则节拍会随时长伸缩，12 帧的紧凑感丢失
-- 标题是 13 条真实感的论文标题占位、`preprint:24xx` 编号由索引生成，落地要换成项目
-  真实文档标题；`rand(i*5+k)` 生成的摘要骨架条宽度是确定性伪随机，不要换成 Math.random
-- 深色卡（`INK` 底 + `#2A2A2A` 描边）压在 `#FAFAFA` 浅底上是这套对比度的前提；卡色
-  改浅后 `brightness(0.75)` 的深度衰减几乎看不出来，需要改用 opacity 或灰度衰减
+## Insidie note
+- Numero di schede e ritmo sono legati: `13 schede × 12 fotogrammi = 156 fotogrammi > F=144`, le ultime due a t=1 sono ancora in ingresso,
+  e l'ultimo fotogramma non è statico e pulito. Per un finale in fermo immagine, portare il numero di schede entro `F/PER - 1` (con ritmo di 12 fotogrammi ≤11 schede)
+- `focus = floor(f/12)` può superare il limite superiore del numero di schede (con f=144 focus=12, che è esattamente l'ultima scheda) — aggiungendo schede
+  o cambiando il ritmo bisogna verificare che focus non punti a lungo a un indice inesistente, altrimenti si ha «nessuna scheda è nitida»
+- Tutte le costanti di tempo sono scritte fisse sull'ipotesi dei 144 fotogrammi (`F=144`, `fr=f/F`). Cambiando la durata bisogna cambiare insieme F,
+  altrimenti il ritmo si dilata con la durata e si perde la compattezza dei 12 fotogrammi
+- I titoli sono 13 segnaposto di titoli di articoli dall'aspetto realistico, i numeri `preprint:24xx` sono generati dall'indice, in produzione vanno sostituiti con i titoli
+  dei documenti reali del progetto; le larghezze delle barre scheletro dell'abstract generate da `rand(i*5+k)` sono pseudocasuali deterministiche, non sostituirle con Math.random
+- Schede scure (sfondo `INK` + contorno `#2A2A2A`) sovrapposte a un fondo chiaro `#FAFAFA` sono la premessa di questo contrasto; se il colore delle schede
+  si schiarisce, il decadimento di profondità `brightness(0.75)` quasi non si vede e bisogna passare a un decadimento con opacity o in scala di grigi
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/research-card-stack-scroll/
-（ResearchCardStackScroll.tsx）
+(ResearchCardStackScroll.tsx)

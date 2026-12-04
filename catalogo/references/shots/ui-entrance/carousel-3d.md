@@ -1,66 +1,63 @@
 ---
 name: carousel-3d
-一句话: 8 张卡排成圆环整环自转一圈（匀速底 + 每 45° 一次停靠的分步），每卡只绕 Y 公转、自身 billboard 朝外，正反两层同向贴图配 backface-visibility:hidden 保证任何时刻都正立不倒置，正前方卡被点亮、环下字幕随之换字，相机全程钉在浅俯角
-适用: 作品集/模板库/集成清单的循环展示；需要无缝 loop 的背景拍或落地页 hero
-时长: 约 5.6s（168f@30fps）
-能量: 中（可无限循环的稳态运动，每 45° 一次停靠给出节拍）
+in breve: 8 schede disposte ad anello che compie un giro completo su se stesso (base a velocità costante + un passo con sosta ogni 45°); ogni scheda ruota solo attorno all'asse Y lungo l'anello e fa da billboard rivolta verso l'esterno; due strati, fronte e retro, con la stessa texture nello stesso verso e backface-visibility:hidden garantiscono che in ogni momento la scheda sia dritta e mai capovolta; la scheda davanti si accende, il sottotitolo sotto l'anello cambia testo di conseguenza e la camera resta inchiodata per tutto il tempo a una leggera angolazione dall'alto
+quando usarla: presentazione ciclica di portfolio, librerie di modelli, elenchi di integrazioni; riprese di sfondo o hero di landing page che richiedono un loop senza giunture
+durata: circa 5.6s (168f@30fps)
+energia: media (moto stazionario che può ripetersi all'infinito, con una sosta ogni 45° a dare il ritmo)
 ---
 
-## 意图
-展示"一组东西"最省事的办法是排成一排横滑，但横滑有起点和终点。环形没有——它天然
-循环，观众看多久都不会觉得"放完了"。这张卡真正要解决的是环形 carousel 最容易翻车
-的点：卡片背面。方案是双面同向贴图，所以从环内看和从环外看是同一张正立的卡，环转一圈
-不会有任何一帧出现镜像或倒置。
+## Intento
+Il modo più semplice di mostrare «un gruppo di cose» è disporle in fila e farle scorrere di lato, ma lo scorrimento laterale ha un inizio e una fine. L'anello no: è ciclico per natura e lo spettatore, per quanto guardi, non ha mai l'impressione che «sia finito». Quello che questa scheda risolve davvero è il punto in cui un carousel ad anello più facilmente si rompe: il retro delle schede. La soluzione è la texture doppia nello stesso verso, così guardando dall'interno o dall'esterno dell'anello si vede la stessa scheda dritta, e in un giro completo non c'è un solo fotogramma con testo speculare o capovolto.
 
-## 动效核心
-（demo 版本：酸柠石墨暗场 video-shotcraft 镜头配方画廊，卡 340×460、半径 700px，1920×1080 原生坐标）
-- 环上定位公式只有一行：`transform: rotateY(i*360/N) translateZ(RADIUS)`——先转到自己
-  的方位角再沿新的 Z 轴推出半径。这一步同时完成了排布与 billboard：卡的法向天然朝外；
-  转到正前方的卡沿法向多推出 44px（只平移不旋转），停靠时读作"被选中"
-- 整环自转靠父层：`ring.transform = rotateY(-spin)`，卡自身的 transform 只有定位分量。
-  **卡永不绕 X 或 Z 转**，这是"永远正立"的根本保证
-- 转角不是死匀速：`turn = 0.5·f/168 + 0.5·stepPart(f)`，`stepPart` 每 21f 一步（8f 停靠 + 13f smooth 换位）。
-  匀速底让整环永远在走（loop 稳态），分步层每 45° 给一次"推一把—停靠"；8 步 × 21f = 168f 正好一圈，
-  f=168 时 turn=1，首尾帧逐像素可接
-- 双面同向贴图：front 与 back 用**同一份卡面**，back 额外加 `rotateY(180deg)`，
-  两层都设 `backface-visibility:hidden`。于是环外看到 front、环内看到 back，两者内容
-  朝向一致——如果只用一层，转到环背面时会看到镜像文字
-- 正前方点亮：`hl = smooth(1 - |方位角|/26°)`，驱动荧光描边、图形色（石墨灰 → 荧光黄绿插值）与外推量；
-  环下方字幕（mono 编号 + 72px 名称）在裁切窗里随分步层上滚换字，停靠时定格
-- 相机固定，一帧都不动：`perspective: 2200px`，环容器 `translateZ(-RADIUS) rotateX(-9deg)`——
-  正前方卡落在 z=0（按原生尺寸栅格化，文字不糊），所有运动都来自环的自转，这是"画廊"而不是"过山车"
-- 地面：2.7 倍半径的反光盘 + 96 格刻度环（随环同转）`rotateX(90deg)` 躺平在卡脚下；再叠一份以地面为镜面
-  `scaleY(-1)` 的倒影环（叶子层 8% 透明度 + 渐隐 mask，透明度不能挂在 preserve-3d 容器上，否则整环被拍平）
-- 空气透视：按卡的方位角 `(1-cos θ)/2` 给卡面叠一层底色（最后方 70%），环的前后关系一眼可读
+## Cuore del movimento
+(versione demo: galleria di ricette di inquadrature di video-shotcraft su fondo scuro grafite e lime acido, schede 340×460, raggio 700px, coordinate native 1920×1080)
+- La formula di posizionamento sull'anello è una sola riga: `transform: rotateY(i*360/N) translateZ(RADIUS)`: prima si ruota al proprio
+  azimut, poi si spinge del raggio lungo il nuovo asse Z. Questo passaggio ottiene insieme la disposizione e il billboard: la normale della scheda guarda per natura verso l'esterno;
+  la scheda che arriva davanti viene spinta di altri 44px lungo la normale (solo traslazione, nessuna rotazione), e alla sosta si legge come «selezionata»
+- La rotazione dell'intero anello è affidata al livello padre: `ring.transform = rotateY(-spin)`, mentre il transform della scheda contiene solo la componente di posizionamento.
+  **La scheda non ruota mai attorno a X o Z**: è questa la garanzia fondamentale del «sempre dritta»
+- L'angolo di rotazione non è a velocità costante pura: `turn = 0.5·f/168 + 0.5·stepPart(f)`, con `stepPart` che fa un passo ogni 21f (8f di sosta + 13f di cambio posizione smooth).
+  La base costante fa camminare l'anello sempre (stato stazionario del loop), lo strato a passi dà ogni 45° una «spinta e sosta»; 8 passi × 21f = 168f sono esattamente un giro,
+  a f=168 turn=1, e primo e ultimo fotogramma si raccordano pixel per pixel
+- Texture doppia nello stesso verso: front e back usano **la stessa faccia della scheda**, al back si aggiunge `rotateY(180deg)`,
+  e entrambi gli strati hanno `backface-visibility:hidden`. Così dall'esterno dell'anello si vede il front e dall'interno il back, con contenuto
+  orientato allo stesso modo; con un solo strato, arrivata sul lato posteriore dell'anello si vedrebbe testo speculare
+- Accensione della scheda davanti: `hl = smooth(1 - |azimut|/26°)`, pilota il contorno fluorescente, il colore grafico (interpolazione grafite → giallo-verde fluorescente) e la quantità di spinta in fuori;
+  il sottotitolo sotto l'anello (numero in mono + nome a 72px) scorre verso l'alto nella finestra di ritaglio seguendo lo strato a passi, cambia testo e si ferma alla sosta
+- La camera è fissa, non si muove per un solo fotogramma: `perspective: 2200px`, contenitore dell'anello `translateZ(-RADIUS) rotateX(-9deg)`;
+  la scheda davanti cade a z=0 (rasterizzata alla dimensione nativa, il testo non si sfoca), e tutto il movimento viene dalla rotazione dell'anello: è una «galleria» e non un «otto volante»
+- Pavimento: un disco riflettente di 2.7 volte il raggio + un anello di 96 tacche (che ruota insieme all'anello) steso con `rotateX(90deg)` ai piedi delle schede; sopra, un anello riflesso con il pavimento come specchio
+  `scaleY(-1)` (strato foglia al 8% di opacità + mask con sfumatura; l'opacità non si può applicare al contenitore preserve-3d, altrimenti l'intero anello viene appiattito)
+- Prospettiva atmosferica: in base all'azimut della scheda `(1-cos θ)/2` si sovrappone alla faccia uno strato di colore di fondo (70% nella posizione più arretrata), così il davanti e il dietro dell'anello si leggono a colpo d'occhio
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 卡数 | N=8（方位角间隔 45°） | 8 张在 700px 半径上前后互不遮挡；>12 张卡会互相压边，需要同步加大 RADIUS |
-| 半径 | RADIUS=700px（卡 340×460） | 半径/卡宽 ≈2 是疏密甜点；<1.5 倍时环背面的卡从正面卡的缝里挤出来，画面变乱 |
-| 转速构成 | 50% 匀速 + 50% 分步（21f/步，停靠 8f） | 分步比例 >70% 停靠时整环几乎停住，loop 读出"卡顿"；<30% 停靠感消失，又回到平的匀速 |
-| 圈数 | 全片 1 圈（8 步） | 圈数与步数都必须是整数才能 loop；非整数则末帧跳变 |
-| 透视 | `perspective: 2200px` | 相对 700 半径是较平的透视；调到 1200 以下近处卡会夸张放大，读作鱼眼 |
-| 相机俯角 | `rotateX(-9deg)` | 只是"略微俯视"，刚好露出地面盘与刻度环；>-20° 环会压扁成椭圆 |
-| 点亮窗 | 方位角 ±26° | 窗太宽相邻两张同时半亮，主角不明确；太窄换位途中整环全灰 |
-| 倒影 | 8% 透明度，62% 起渐隐 | >15% 倒影里的文字可读，会和下方字幕打架 |
+| Numero di schede | N=8 (intervallo di azimut 45°) | 8 schede su un raggio di 700px non si coprono tra loro davanti e dietro; oltre 12 le schede si schiacciano i bordi e va aumentato RADIUS di pari passo |
+| Raggio | RADIUS=700px (scheda 340×460) | Raggio/larghezza scheda ≈2 è il punto ideale di densità; sotto 1.5 volte le schede sul retro dell'anello spuntano dalle fessure della scheda frontale e l'immagine si confonde |
+| Composizione della velocità | 50% costante + 50% a passi (21f/passo, sosta 8f) | Con una quota a passi >70% alla sosta l'anello quasi si ferma e il loop si legge come «scatto»; con <30% la sensazione di sosta sparisce e si torna alla velocità costante piatta |
+| Numero di giri | 1 giro in tutto il video (8 passi) | Giri e passi devono essere interi per fare il loop; se non lo sono, l'ultimo fotogramma salta |
+| Prospettiva | `perspective: 2200px` | Rispetto al raggio di 700 è una prospettiva piuttosto piatta; sotto 1200 le schede vicine si ingrandiscono in modo esagerato e si legge un effetto fisheye |
+| Angolo della camera | `rotateX(-9deg)` | È solo uno «sguardo leggermente dall'alto», giusto per mostrare il disco del pavimento e l'anello di tacche; oltre -20° l'anello si schiaccia in un'ellisse |
+| Finestra di accensione | azimut ±26° | Finestra troppo larga: due schede vicine mezze accese insieme e il protagonista non è chiaro; troppo stretta: durante il cambio l'intero anello è grigio |
+| Riflesso | opacità 8%, sfumatura da 62% | Oltre il 15% il testo nel riflesso è leggibile e litiga con il sottotitolo sotto |
 
-## 已知坑
-- 稳态循环是这张卡的特性也是限制：**它没有开头也没有结尾**。分步停靠给了节拍，但当主镜用
-  仍偏平，适合当背景层、loop 素材或与前景文字/相机运动叠加使用
-- 每帧都重设了 8 张卡的 transform（`rotateY(i*45) translateZ(RADIUS + 44·hl)`）——旋转分量恒定，
-  只有沿法向的外推随点亮变化。这让"卡自身不参与旋转"在代码里显式可见；不要把外推挂到旋转上
-- `backface-visibility:hidden` 在部分 WebKit 下需要 `-webkit-` 前缀（代码里已双写）。
-  漏掉前缀会看到两层 face 同时可见，卡片内容叠成一团
-- 卡面是手搓的镜头配方卡占位（mono 编号 + 生成式图形 + 大数字 + 名称），落地要换成真实截图，
-  **且 front/back 必须换成同一份内容**，否则双面同向的前提被破坏
-- 环转到背面时卡是"背对观众的正面"（看的是 back 层），所以内容始终可读——但也意味着
-  没有"翻面揭示"的余地。要做翻面必须放弃 backface-hidden 方案，另起一套
-- 深色柔光背景 + 石墨卡面 + 空气透视压暗是一套；换白底后压暗层与倒影都要重配
-  （压暗改成向背景色混合，倒影透明度降到 5% 左右）
-- 字幕的"当前卡"取自分步层的步号，不取自真实方位角：匀速底在停靠期间会让环多走约 8.6°，
-  正前方卡略偏左是正常的；若改分步比例，要确认停靠时点亮窗（±26°）仍罩得住这段漂移
+## Insidie note
+- Il loop stazionario è una caratteristica di questa scheda ma anche un suo limite: **non ha inizio né fine**. Le soste a passi danno il ritmo, ma come inquadratura principale
+  resta piuttosto piatta, e conviene usarla come strato di sfondo, materiale loop o sovrapposta a testo in primo piano / movimenti di camera
+- A ogni fotogramma si reimposta il transform delle 8 schede (`rotateY(i*45) translateZ(RADIUS + 44·hl)`): la componente di rotazione è costante,
+  cambia solo la spinta lungo la normale in base all'accensione. Questo rende esplicito nel codice che «la scheda non partecipa alla rotazione»; non applicare la spinta sopra la rotazione
+- `backface-visibility:hidden` in alcuni WebKit richiede il prefisso `-webkit-` (nel codice è già scritto due volte).
+  Se si dimentica il prefisso si vedono insieme i due strati face e il contenuto della scheda si impasta
+- La faccia della scheda è un segnaposto fatto a mano di scheda ricetta di inquadratura (numero in mono + grafica generata + grande numero + nome); in produzione va sostituita con screenshot reali,
+  **e front/back devono avere lo stesso contenuto**, altrimenti viene meno la premessa della texture doppia nello stesso verso
+- Quando l'anello arriva sul retro, la scheda è il «fronte che dà le spalle allo spettatore» (si guarda lo strato back), quindi il contenuto è sempre leggibile, ma significa anche che
+  non c'è spazio per una «rivelazione girando la scheda». Per girare le schede bisogna abbandonare la soluzione backface-hidden e costruirne un'altra
+- Sfondo scuro con luce morbida + facce grafite + oscuramento da prospettiva atmosferica formano un insieme; passando a fondo bianco, sia lo strato di oscuramento sia il riflesso vanno ricalibrati
+  (l'oscuramento va cambiato in una miscela verso il colore di sfondo, l'opacità del riflesso ridotta a circa il 5%)
+- La «scheda corrente» del sottotitolo si ricava dal numero del passo dello strato a passi, non dall'azimut reale: durante la sosta la base costante fa avanzare l'anello di circa 8.6° in più,
+  per cui è normale che la scheda frontale sia leggermente a sinistra; se si cambia la quota a passi, bisogna verificare che durante la sosta la finestra di accensione (±26°) copra ancora questa deriva
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/carousel-3d/
-（Carousel3D.tsx）
+(Carousel3D.tsx)

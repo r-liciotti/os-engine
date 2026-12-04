@@ -1,14 +1,14 @@
-// outro-group-photo-launch —— 全片元素四方飞来围住字标合影，crane 落机位 + 舞台光 +
-// 金尘做成发布会收场。outro/品牌收尾，多功能产品"全家福"式终镜，能量推到全片最高。
-// 参考实现从 template SceneOutroLive 剥离（self-contained）：
-// 9 个页面元素从四方带旋转飞入（cue 4 起每 3f 一个，飞 12f，bezier y1>1 真过冲，
-// 渲染顺序=cue 顺序后到者叠上），落地强调色 glow（0.35→0）；字标 letterpress 逐字
-// 登场（delay=42+i·1.8）全员退后排（opacity −12% / saturate −8%）；rule 长出 +
-// 190px 延长线射出；crane 运镜 perspective rotateX(4°→0) + scale 落下后缓推；
-// 发布会三件套：开场光带扫过、字标背后舞台光、20 颗确定性金尘上飘；背景页 blur 化
-// 景深；落定后 sign-off hold 30f。outro 不加解说 caption 保持干净。
-// 品牌轮：字标 = video-shotcraft「镜刻」标志 + 全小写字标（品牌字体），标志与字母同一套 letterpress
-// 入场（标志先压 4f）；下方眉题换成品牌短句。背景页 / 合影元素是真实截图纹理，里面的字保留。
+// outro-group-photo-launch — gli elementi di tutto il video arrivano in volo da ogni lato e circondano il wordmark per la foto di gruppo, atterraggio della camera a gru + luce da palcoscenico +
+// polvere dorata per una chiusura da presentazione di lancio. Outro/chiusura del marchio, inquadratura finale «foto di famiglia» per un prodotto con molte funzioni, energia spinta al punto più alto di tutto il video.
+// L'implementazione di riferimento è estratta dal template SceneOutroLive (self-contained):
+// 9 elementi di pagina entrano in volo da quattro lati con rotazione (cue dal 4, uno ogni 3f, volo di 12f, bezier y1>1 per un vero overshoot,
+// ordine di rendering = ordine dei cue, chi arriva dopo si sovrappone), all'atterraggio glow in colore d'accento (0.35→0); il wordmark entra in letterpress lettera per lettera
+// (delay=42+i·1.8), tutti gli altri fanno un passo indietro (opacity −12% / saturate −8%); la rule cresce +
+// linee di prolungamento da 190px che partono a raggiera; movimento di camera a gru perspective rotateX(4°→0) + scale, dopo la discesa avanza lentamente;
+// trio da presentazione di lancio: banda di luce che spazza all'apertura, luce da palcoscenico dietro il wordmark, 20 granelli di polvere dorata deterministici che salgono; la pagina di sfondo diventa blur per la
+// profondità di campo; dopo l'assestamento sign-off hold di 30f. L'outro non aggiunge caption di spiegazione, per restare pulito.
+// Giro del marchio: wordmark = marchio video-shotcraft «Jingke» + wordmark tutto minuscolo (font del marchio), marchio e lettere con lo stesso letterpress
+// ingresso (il marchio si comprime per primo, 4f prima); il sopratitolo sotto è sostituito dalla frase breve del marchio. La pagina di sfondo / gli elementi della foto di gruppo sono texture di screenshot reali, il testo al loro interno si conserva.
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, Easing } from 'os-engine';
 import { PageCam2D } from '../../_fixtures/PageCam2D';
 import { EASE, Grain, SpeedBlur, ramp, velocity } from '../../_fixtures/Polish';
@@ -55,7 +55,7 @@ const ELS: FlyEl[] = [
 ];
 
 // 20 gold dust motes, all parameters index-derived (deterministic)
-// 质感：每颗带一圈暖光晕（亮场上才看得见"金"），另加 6 颗前景失焦大光斑（bokeh）做景深层
+// Resa: ogni granello ha un alone caldo (solo su campo chiaro si vede l'«oro»), più 6 grandi macchie di luce sfocate in primo piano (bokeh) a fare da strato di profondità di campo
 const DUST = Array.from({ length: 20 }, (_, i) => ({
   x: (i * 439 + 137) % 1920,
   y0: (i * 613 + 271) % 1080,
@@ -85,8 +85,8 @@ export const OutroGroupPhotoLaunch: React.FC = () => {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.3, 0, 0.2, 1),
   });
   const tag = ramp(frame, 68, 12, EASE.out);
-  // 收尾淡到暖墨色（显式底色，不淡到透明），ease-in：先慢后快地"熄灯"
-  const fadeOut = 1 - ramp(frame, duration - 12, 11, EASE.exit); // 末帧恰好全暗，定格尾帧干净
+  // La chiusura sfuma verso un colore inchiostro caldo (colore di fondo esplicito, non sfuma fino alla trasparenza), ease-in: «spegne le luci» prima lentamente e poi più in fretta
+  const fadeOut = 1 - ramp(frame, duration - 12, 11, EASE.exit); // L'ultimo fotogramma è esattamente tutto buio, il fermo immagine finale resta pulito
   const recede = interpolate(frame, [42, 50], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
   });
@@ -95,7 +95,7 @@ export const OutroGroupPhotoLaunch: React.FC = () => {
   const craneT = interpolate(frame, [0, 40], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: CRANE_EASE,
   });
-  // 缓推从零速起步（与 crane 的减速收尾衔接，避免 f40 处速度突变）
+  // L'avanzamento lento parte da velocità zero (si aggancia alla fine in decelerazione della gru, evitando una variazione brusca di velocità a f40)
   const pushT = ramp(frame, 36, duration - 36, EASE.smooth);
   const camScale = 1.06 - 0.06 * craneT + 0.035 * pushT;
   const camTilt = 4 * (1 - craneT);
@@ -139,9 +139,9 @@ export const OutroGroupPhotoLaunch: React.FC = () => {
           transformOrigin: '50% 45%',
         }}
       >
-        {/* blur 只作用背景页：PageCam2D 自闭合，飞入元素放在未过滤的兄弟层
-            （屏幕空间坐标，与 template SceneOutroLive 同构）——放进 children
-            会连"合影元素"一起糊掉，只剩字标清晰 */}
+        {/* il blur agisce solo sulla pagina di sfondo: PageCam2D è autochiuso, gli elementi in volo stanno in uno strato fratello non filtrato
+            (coordinate nello spazio schermo, isomorfo a template SceneOutroLive) — se si mettessero nei children
+            verrebbero sfocati insieme gli «elementi della foto di gruppo», e resterebbe nitido solo il wordmark */}
         <PageCam2D src="textures/live/projects-full.png" pageH={PAGE_H} keys={[{ frame: 0, cx: 960, cy: 700, zoom: 0.75 }]} blur={blur} />
         {/* warm scrim under the flying elements */}
         <AbsoluteFill style={{ background: 'radial-gradient(1200px 800px at 50% 48%, rgba(250,247,242,0.82), rgba(250,247,242,0.55) 60%, rgba(250,247,242,0.35))', pointerEvents: 'none' }} />
@@ -173,7 +173,7 @@ export const OutroGroupPhotoLaunch: React.FC = () => {
                   border: '1px solid oklch(90% .008 82)',
                 }
               : null;
-            // 方向性运动模糊：按屏幕速度（px/帧）沿飞行方向拖影，落地后为 0（替代滞后 ghost 残影）
+            // Motion blur direzionale: in base alla velocità sullo schermo (px/fotogramma) scia lungo la direzione di volo, dopo l'atterraggio è 0 (sostituisce la scia ghost in ritardo)
             const posAt = (fr: number) => {
               const tt = interpolate(fr, [el.cue, el.cue + 12], [0, 1], {
                 extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: FLY_EASE,
@@ -182,7 +182,7 @@ export const OutroGroupPhotoLaunch: React.FC = () => {
             };
             const vx = velocity((fr) => posAt(fr)[0], frame);
             const vy = velocity((fr) => posAt(fr)[1], frame);
-            // 落地压实：过冲回落的那 4f 里接触影收紧、元素 1.5% 轻压
+            // Compattamento all'atterraggio: nei 4f della ricaduta dopo l'overshoot l'ombra di contatto si stringe e l'elemento si comprime leggermente dell'1.5%
             const land = interpolate(frame, [el.cue + 9, el.cue + 12, el.cue + 16], [0, 1, 0], {
               extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
             });
@@ -226,7 +226,7 @@ export const OutroGroupPhotoLaunch: React.FC = () => {
             />
           );
         })}
-        {/* 前景失焦光斑：大而虚、上飘更快，压在合影最前面做景深 */}
+        {/* Macchie di luce sfocate in primo piano: grandi e vaghe, salgono più in fretta, stanno davanti a tutto nella foto di gruppo per dare profondità di campo */}
         {BOKEH.map((b, i) => {
           const y = (((b.y0 - frame * b.rise) % 1180) + 1180) % 1180 - 50;
           return (
@@ -283,11 +283,11 @@ export const OutroGroupPhotoLaunch: React.FC = () => {
           <div style={{
             fontFamily: BRAND.font, fontSize: 118, fontWeight: 700, lineHeight: 1.18, color: BRAND.ink, letterSpacing: `${0.03 + wordSpacing}em`, display: 'flex',
             alignItems: 'center', justifyContent: 'center',
-            // letterpress：下沿 1px 纸面高光 + 一层极软的环境影，让字标"压"在合影之上而不是浮在纸上
+            // letterpress: 1px di luce da carta sul bordo inferiore + uno strato di ombra ambientale morbidissima, per far «premere» il wordmark sopra la foto di gruppo invece di farlo galleggiare sulla carta
             textShadow: '0 1px 0 rgba(255,253,248,0.75), 0 14px 36px rgba(60,44,24,0.14)',
           }}>
             {(() => {
-              // 标志先压：比首字母早 4f，同一套 letterpress（上抬 + 放大 + 虚焦 → 落定）
+              // Il marchio si comprime per primo: 4f prima della prima lettera, con lo stesso letterpress (sollevamento + ingrandimento + sfocatura → assestamento)
               const t = interpolate(frame, [38, 46], [0, 1], {
                 extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.2, 0.75, 0.3, 1),
               });
@@ -335,7 +335,7 @@ export const OutroGroupPhotoLaunch: React.FC = () => {
           </div>
         </div>
       </AbsoluteFill>
-      {/* 极弱胶片颗粒：大面积奶白纸面防色带 */}
+      {/* Grana di pellicola debolissima: sulla grande superficie di carta color latte evita il banding */}
       <Grain opacity={0.045} />
     </AbsoluteFill>
     </AbsoluteFill>

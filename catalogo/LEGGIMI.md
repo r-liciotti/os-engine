@@ -7,6 +7,11 @@ si adattano e si copiano nelle scene di un corso; non vanno usate così come son
 
 **Data della copia:** 2026-12-02, dalla versione di `~/.claude/skills/video-shotcraft` (cartella senza git).
 **File di shotcraft modificato più di recente tra quelli copiati:** 2026-10-27.
+**Traduzione in italiano:** 2026-12-04. Schede, guide, `demos/README.md` e i commenti delle demo erano in cinese e
+sono stati tradotti; il codice delle demo non è cambiato, compresi i testi mostrati a schermo (alcuni restano in
+cinese o giapponese). Convenzioni delle schede: testata con `name:`, `in breve:`, `quando usarla:`, `durata:`,
+`energia:`, `tag:`; sezioni `Intento`, `Cuore del movimento`, `Parametri`, `Insidie note`,
+`Implementazione di riferimento`. Il marchio delle demo (镜刻 nell'originale) è chiamato «Jingke».
 
 ## Struttura
 
@@ -83,7 +88,7 @@ Il foglio da guardare si fa sul Mac (vedi «Caratteri»).
 
 - Cinque demo non hanno la costante di durata (`CrashImpactReal`, `CrashZoomReal`, `MultiplaneReal`,
   `FreezeAnnotateReal`, `WhipBrakeReal`, che usano `<NOME>_DUR`): la durata si legge dal commento in testa al file
-  (tabella dei tempi), altrimenti dalla riga «时长» della scheda, altrimenti 150; nel riepilogo hanno `durataStimata`.
+  (tabella dei tempi), altrimenti dalla riga «durata:» della scheda (nell'originale cinese «时长:», che si legge ancora), altrimenti 150; nel riepilogo hanno `durataStimata`.
 - `ui-entrance/page-waterfall-wall/VerticalTicker.tsx` non ha una composizione: è un componente con props
   obbligatorie (`columns`) usato da `PageWaterfallWall`, che lo verifica.
 
@@ -99,5 +104,7 @@ La cartella predefinita è `~/.claude/skills/video-shotcraft`. Il comando svuota
 **Attenzione: il catalogo è un'istantanea congelata.** Una copia nuova **sovrascrive qualsiasi correzione fatta
 dopo alle demo**. Le demo corrette a mano sono elencate in `NOTICE` («Demo corrette dopo la copia»): dopo ogni
 copia vanno riapplicate. Aggiornare `NOTICE` ogni volta che si corregge una demo.
+Una copia nuova riporta anche **tutto il testo in cinese**: la traduzione del 2026-12-04 va rifatta (o riapplicata
+solo ai file cambiati in shotcraft).
 
 `npm run catalogo` (`sviluppo/verifica-catalogo.mjs`) esegue nel processo Node il codice di primo livello delle demo, per leggere le costanti `_DURATION`: è uno strumento di sviluppo per i file di questo repository, da non usare su codice di altri.
