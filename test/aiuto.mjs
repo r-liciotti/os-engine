@@ -54,22 +54,34 @@ export function alberoProcessi(pid) {
 
 // Priorità di un processo: 'bassa' (Mac: nice ≥ 10; Windows: priorità di base ≤ 6, cioè «sotto il normale» o meno)
 // oppure 'normale'. null se il processo non esiste più.
-export function prioritaProcesso(pid) {
+// Priorità grezza di un processo: classe base di Windows (Win32_Process.Priority: 4 inattiva, 6 sotto il normale,
+// 8 normale, 10 sopra il normale, 13 alta) o nice del Mac. null se il processo non c'è più.
+export function prioritaGrezza(pid) {
   try {
     if (process.platform === 'win32') {
       const powershell = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
       const out = execFileSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").Priority`], {
         encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
       }).trim();
-      if (out === '') return null;
-      return Number(out) <= 6 ? 'bassa' : 'normale';
+      return out === '' ? null : Number(out);
     }
     const out = execFileSync('/bin/ps', ['-o', 'nice=', '-p', String(pid)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    if (out === '') return null;
-    return Number(out) >= 10 ? 'bassa' : 'normale';
+    return out === '' ? null : Number(out);
   } catch {
     return null;
   }
+}
+
+// 'bassa' (Windows: sotto il normale o meno; Mac: nice 10 o più), 'normale' (tutto il resto), null se non c'è più.
+export function prioritaProcesso(pid) {
+  return etichettaPriorita(prioritaGrezza(pid));
+}
+
+// Da priorità grezza a 'bassa' / 'normale' / null.
+export function etichettaPriorita(v) {
+  if (v === null) return null;
+  if (process.platform === 'win32') return v <= 6 ? 'bassa' : 'normale';
+  return v >= 10 ? 'bassa' : 'normale';
 }
 
 function righe(out) {

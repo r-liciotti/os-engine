@@ -9,7 +9,7 @@ import { abbassaGpu, avviaChrome, elencoProcessi } from '../render/chrome.mjs';
 import { ffmpeg, percorsoFfmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { eseguiConPriorita } from '../render/strumenti.mjs';
-import { alberoProcessi, pausa, prioritaProcesso, processiAttivi } from './aiuto.mjs';
+import { alberoProcessi, etichettaPriorita, pausa, prioritaGrezza, prioritaProcesso, processiAttivi } from './aiuto.mjs';
 
 const SCENE = path.resolve('test/scene/Render.tsx');
 const RIGA_DI_COMANDO = path.resolve('render/render.mjs');
@@ -24,23 +24,46 @@ if (process.platform === 'win32' && PRIORITA_INIZIALE > os.constants.priority.PR
 // Processi di Chrome: quelli col profilo nella riga di comando (uno per Chrome) e tutti i loro discendenti.
 const processiChrome = (testo) => processiAttivi(testo).flatMap((p) => alberoProcessi(p.pid));
 
-// Chrome con una scheda aperta (il processo della scheda nasce dopo l'avvio): priorità di tutti i suoi processi.
-async function prioritaChrome(opzioni) {
+// Processi di Chrome con la loro priorità ({ pid, comando, priorita, grezza }), senza quelli già usciti.
+const conPriorita = (processi) =>
+  processi.map((p) => {
+    const grezza = prioritaGrezza(p.pid);
+    return { ...p, grezza, priorita: etichettaPriorita(grezza) };
+  }).filter((p) => p.priorita !== null);
+// Per i messaggi d'errore: tipo di processo e priorità grezza, invece della riga di comando intera.
+const descrivi = (processi) => processi.map((p) => `${p.pid} ${/--type=([\w-]+)/.exec(p.comando)?.[1] ?? 'browser'} priorità ${p.grezza}`);
+
+// Chrome con una scheda aperta (il processo della scheda nasce dopo l'avvio, e su Windows spesso anche quello GPU).
+// `attesa`: la priorità che ogni processo deve raggiungere entro ATTESA_MS e mantenere per altri TENUTA_MS
+// (il motore abbassa il processo GPU con una guardia che ripete il controllo, vedi avviaChrome).
+const ATTESA_MS = 6000;
+const TENUTA_MS = 3000;
+async function prioritaChrome(attesa, opzioni) {
   const c = await avviaChrome(opzioni);
   try {
     await fetch(`http://127.0.0.1:${c.porta}/json/new?about:blank`, { method: 'PUT' });
     await pausa(1000);
-    const processi = processiChrome(c.profilo);
-    assert.ok(processi.length >= 2, `processi di Chrome trovati: ${processi.length}`);
-    return processi.map((p) => ({ ...p, priorita: prioritaProcesso(p.pid) })).filter((p) => p.priorita !== null);
+    const diversi = () => {
+      const processi = conPriorita(processiChrome(c.profilo));
+      assert.ok(processi.length >= 2, `processi di Chrome trovati: ${processi.length}`);
+      return processi.filter((p) => p.priorita !== attesa);
+    };
+    const fine = Date.now() + ATTESA_MS;
+    let restano = diversi();
+    while (restano.length && Date.now() < fine) {
+      await pausa(250);
+      restano = diversi();
+    }
+    assert.deepEqual(descrivi(restano), [], `processi di Chrome non a priorità ${attesa} dopo ${ATTESA_MS / 1000} s`);
+    await pausa(TENUTA_MS);
+    assert.deepEqual(descrivi(diversi()), [], `processi di Chrome tornati a una priorità diversa da ${attesa}`);
   } finally {
     await c.chiudi();
   }
 }
 
 test('avviaChrome priorità bassa: Chrome e i suoi processi', async () => {
-  const processi = await prioritaChrome({ priorita: 'bassa' });
-  assert.deepEqual(processi.filter((p) => p.priorita !== 'bassa'), [], 'processi di Chrome non a priorità bassa');
+  await prioritaChrome('bassa', { priorita: 'bassa' });
 });
 
 // Su Windows il processo GPU si porta da sé a «sopra il normale» (gpu_main.cc di Chromium): l'eredità non basta.
@@ -60,11 +83,13 @@ test('abbassaGpu: il processo GPU scende a priorità bassa, gli altri no', async
 });
 
 test('avviaChrome senza priorità: normale', async () => {
-  const processi = await prioritaChrome();
-  assert.deepEqual(processi.filter((p) => p.priorita !== 'normale'), [], 'processi di Chrome non a priorità normale');
+  await prioritaChrome('normale');
 });
 
-// Render di Marchio (150 fotogrammi, una scheda): al primo fotogramma fatto Chrome e l'FFmpeg della codifica ci sono.
+// Render di Marchio (150 fotogrammi, una scheda): Chrome e l'FFmpeg della codifica si guardano dopo almeno
+// CAMPIONE_DOPO_S secondi di fotogrammi (o all'ultimo, se il render è più veloce): non nell'istante in cui il processo GPU
+// è appena partito e la guardia di avviaChrome non l'ha ancora abbassato (al massimo 250 ms nei primi 5 secondi).
+const CAMPIONE_DOPO_S = 2;
 async function prioritaRender(opzioni) {
   const dir = temporanea('priorita');
   const uscita = path.join(dir, 'v.mp4');
@@ -73,10 +98,10 @@ async function prioritaRender(opzioni) {
     await renderVideo({
       ingresso: SCENE, composizione: 'Marchio', uscita, publicDir: dir, schede: 1, ...opzioni,
       suAvanzamento: (a) => {
-        if (visti || a.fatti < 1) return;
+        if (visti || a.fatti < 1 || (a.trascorsoS < CAMPIONE_DOPO_S && a.fatti < a.totale)) return;
         const chrome = processiChrome(path.join(os.tmpdir(), 'os-engine', 'profili', `${process.pid}-`));
         const ffmpeg = processiAttivi(path.join(dir, 'v.parziale.mp4')).filter((p) => /ffmpeg(\.exe)?"?$/i.test(p.comando.split(/\s+-/)[0].trim()));
-        visti = { chrome: chrome.map((p) => ({ ...p, priorita: prioritaProcesso(p.pid) })), ffmpeg: ffmpeg.map((p) => ({ ...p, priorita: prioritaProcesso(p.pid) })) };
+        visti = { chrome: conPriorita(chrome), ffmpeg: conPriorita(ffmpeg), a };
       },
     });
   } finally {
@@ -85,17 +110,18 @@ async function prioritaRender(opzioni) {
   assert.ok(visti, 'nessun fotogramma visto');
   assert.ok(visti.chrome.length >= 2, `processi di Chrome trovati: ${visti.chrome.length}`);
   assert.equal(visti.ffmpeg.length, 1, `FFmpeg della codifica trovati: ${JSON.stringify(visti.ffmpeg)}`);
-  return [...visti.chrome, ...visti.ffmpeg].filter((p) => p.priorita !== null);
+  console.log(`campione delle priorità a ${visti.a.trascorsoS} s, fotogramma ${visti.a.fatti}/${visti.a.totale}`);
+  return [...visti.chrome, ...visti.ffmpeg.map((p) => ({ ...p, comando: '--type=ffmpeg' }))];
 }
 
 test('render a priorità bassa: Chrome e FFmpeg', async () => {
   const processi = await prioritaRender({});
-  assert.deepEqual(processi.filter((p) => p.priorita !== 'bassa').map((p) => p.comando.slice(0, 80)), []);
+  assert.deepEqual(descrivi(processi.filter((p) => p.priorita !== 'bassa')), []);
 });
 
 test('render con priorita normale', async () => {
   const processi = await prioritaRender({ priorita: 'normale' });
-  assert.deepEqual(processi.filter((p) => p.priorita !== 'normale').map((p) => p.comando.slice(0, 80)), []);
+  assert.deepEqual(descrivi(processi.filter((p) => p.priorita !== 'normale')), []);
 });
 
 // Sul Mac «bassa» è nice 10 assoluto, non +10 rispetto a chi lancia: da un processo a nice 5 il figlio va a 10
