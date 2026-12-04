@@ -1,22 +1,22 @@
-// 拉远孤立收束（pull-back-isolation）——pull-back shot。
-// 相机容器 scale 2.2→0.62（0–110f，Easing.out(cubic)）：开场怼在主卡
-// "99.9%" 特写上，缓缓后拉露出周围 8 张兄弟卡。帧 30 起兄弟卡按离主卡
-// 距离由近到远错峰熄灭（每 8f 一张，opacity→0 + brightness 压暗）；
-// 背景 60–110f 从亮场沉入带色相的深场 #111216；主卡白光晕 60–100f 淡入。
-// 帧 110–150 完全静止：暗场中央孤悬一张发光小卡——全片只为这一个数字。
+// Chiusura con allontanamento che isola (pull-back-isolation) — pull-back shot.
+// Scale del contenitore della camera 2.2→0.62 (0–110f, Easing.out(cubic)): all'inizio è incollata sul primo piano
+// «99.9%» della card principale, si allontana lentamente rivelando intorno le 8 card sorelle. Dal fotogramma 30 le card sorelle, dalla più vicina alla più lontana dalla principale,
+// si spengono sfalsate (una ogni 8f, opacity→0 + brightness abbassata);
+// lo sfondo da 60–110f sprofonda da un campo luminoso a un campo profondo con tinta #111216; l'alone bianco della card principale compare in dissolvenza a 60–100f.
+// Fotogrammi 110–150 completamente fermi: al centro del fondale scuro resta sospesa una piccola card luminosa — l'intero video esiste solo per questo numero.
 //
-// 改版要点：主卡从"白罩压在占位卡上"改为出版级指标卡（标签 + 大数字 +
-// 90 天可用率条带 + 页脚）；相机按 2.2 倍布局（CSS zoom）再缩小，开场特写
-// 文字锐利（审美准则 Q2）；兄弟卡熄灭时轻微下沉（scale 0.97）+ 失焦，而非原地变灰；
-// 背景由柔光亮底交叉沉入深场，光晕带冷色相，卡面受光上沿随暗场浮现。
+// Punti della revisione: la card principale passa da «velo bianco appoggiato su una card segnaposto» a card di metrica di livello editoriale (etichetta + numero grande +
+// banda di disponibilità a 90 giorni + piè di pagina); la camera è impaginata a 2.2 volte (CSS zoom) e poi rimpicciolita, il testo del primo piano iniziale è
+// nitido (criterio estetico Q2); le card sorelle quando si spengono affondano leggermente (scale 0.97) + perdono fuoco, invece di diventare grigie sul posto;
+// lo sfondo passa in dissolvenza incrociata da un fondo chiaro di luce morbida al campo profondo, l'alone ha una tinta fredda, il bordo superiore illuminato della card emerge con il fondale scuro.
 import React from 'react';
 import { useCurrentFrame, interpolate, Easing, AbsoluteFill } from 'os-engine';
 import { Card, G } from '../../_fixtures/Fixtures';
 import { Backdrop, EASE, FONT, Grain, mix, softShadow } from '../../_fixtures/Polish';
 
-export const PULL_BACK_ISOLATION_DURATION = 150; // 110f 后拉 + 40f 孤悬静止
+export const PULL_BACK_ISOLATION_DURATION = 150; // 110f di allontanamento + 40f di sospensione immobile
 
-// 8 张兄弟卡：相对主卡中心 (960,540) 的偏移 + 尺寸 + seed
+// 8 card sorelle: scostamento rispetto al centro della card principale (960,540) + dimensioni + seed
 const SIBS = [
   { dx: -620, dy: -330, w: 360, h: 240, seed: 3 },
   { dx: 10, dy: -390, w: 420, h: 220, seed: 4 },
@@ -28,7 +28,7 @@ const SIBS = [
   { dx: 640, dy: 350, w: 370, h: 250, seed: 10 },
 ].map((s) => ({ ...s, dist: Math.hypot(s.dx, s.dy) }));
 
-// 按离主卡距离排名 → 错峰熄灭顺序（近的先灭）
+// Classifica per distanza dalla card principale → ordine di spegnimento sfalsato (le più vicine si spengono prima)
 const RANKED = SIBS.map((s, i) => i).sort((a, b) => SIBS[a].dist - SIBS[b].dist);
 const FADE_START = RANKED.reduce<number[]>((acc, idx, rank) => {
   acc[idx] = 30 + rank * 8;
@@ -38,10 +38,10 @@ const FADE_DUR = 16;
 
 const clamp = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
 
-// 相机布局倍率 = 起始特写倍率：按 2.2 倍栅格化，之后只做缩小
+// Scala di impaginazione della camera = scala del primo piano iniziale: rasterizzata a 2.2 volte, poi solo riduzione
 const Z = 2.2;
 
-// 90 天渲染成功率条带：确定性，大部分全绿、2 天降级（让 99.9% 可信）
+// Banda del tasso di successo dei render a 90 giorni: deterministica, quasi tutta verde, 2 giorni degradati (per rendere credibile il 99.9%)
 const DAYS = Array.from({ length: 45 }, (_, i) => (i === 17 ? 1 : i === 33 ? 2 : 0));
 
 const HeroCard: React.FC<{ rim: number }> = ({ rim }) => (
@@ -103,16 +103,16 @@ const HeroCard: React.FC<{ rim: number }> = ({ rim }) => (
 export const PullBackIsolation: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // 相机后拉：2.2（怼脸特写）→ 0.62（大远景孤悬）
+  // Allontanamento della camera: 2.2 (primissimo piano in faccia) → 0.62 (grande campo largo sospeso)
   const scale = interpolate(frame, [0, 110], [2.2, 0.62], {
     easing: Easing.out(Easing.cubic),
     ...clamp,
   });
 
-  // 背景沉入黑暗（60–110f）：亮柔光底 → 带色相深场，交叉淡化
+  // Lo sfondo sprofonda nel buio (60–110f): fondo di luce morbida chiara → campo profondo con tinta, dissolvenza incrociata
   const bgT = interpolate(frame, [60, 110], [0, 1], { easing: Easing.inOut(Easing.quad), ...clamp });
 
-  // 主卡光晕淡入（60–100f）
+  // L'alone della card principale compare in dissolvenza (60–100f)
   const glow = interpolate(frame, [60, 100], [0, 1], { easing: Easing.inOut(Easing.quad), ...clamp });
 
   return (
@@ -122,7 +122,7 @@ export const PullBackIsolation: React.FC = () => {
         <Backdrop tone="dark" light={{ x: 0.5, y: 0.5 }} accent="#5b63d3" grain={0} vignette={0.6} />
       </AbsoluteFill>
 
-      {/* 相机容器：按 Z 倍布局，再以主卡中心（画面中心）为原点 scale(scale/Z) */}
+      {/* Contenitore della camera: impaginato alla scala Z, poi con origine nel centro della card principale (centro del quadro) scale(scale/Z) */}
       <div
         style={{
           position: 'absolute',
@@ -135,11 +135,11 @@ export const PullBackIsolation: React.FC = () => {
         }}
       >
         <div style={{ position: 'relative', width: 1920, height: 1080, zoom: Z }}>
-          {/* 兄弟卡：由近到远错峰熄灭，熄灭时轻微下沉 */}
+          {/* Card sorelle: si spengono sfalsate dalla più vicina alla più lontana, quando si spengono affondano leggermente */}
           {SIBS.map((s, i) => {
             const t0 = FADE_START[i];
             const k = interpolate(frame, [t0, t0 + FADE_DUR], [0, 1], clamp);
-            // 透明度先走（ease-out），压暗后走（k²）：熄灭过程不会在亮底上停成一块灰板
+            // L'opacità procede per prima (ease-out), l'oscuramento dopo (k²): il processo di spegnimento non si ferma su un fondo chiaro come una lastra grigia
             const op = 1 - EASE.out(k);
             const dk = k * k;
             return (
@@ -150,7 +150,7 @@ export const PullBackIsolation: React.FC = () => {
                   left: 960 + s.dx - s.w / 2,
                   top: 540 + s.dy - s.h / 2,
                   opacity: op,
-                  // 压暗 + 轻微失焦：像沉进暗处
+                  // Oscuramento + leggera perdita di fuoco: come affondare nel buio
                   filter: k > 0.001 ? `brightness(${mix(1, 0.3, dk).toFixed(3)}) blur(${(k * 5).toFixed(2)}px)` : undefined,
                   transform: `scale(${mix(1, 0.97, k)})`,
                 }}
@@ -160,7 +160,7 @@ export const PullBackIsolation: React.FC = () => {
             );
           })}
 
-          {/* 主卡：520×340 居中；落入暗场后外圈冷白光晕 */}
+          {/* Card principale: 520×340 al centro; dopo essere entrata nel fondale scuro, alone esterno bianco freddo */}
           <div
             style={{
               position: 'absolute',

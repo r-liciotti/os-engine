@@ -1,41 +1,41 @@
 ---
 name: type-entrance-moves
-一句话: 标题文字入场一式——letter-drop-physics 字符坠落（重力砸落、弹跳、歪斜站定，最后一拍集体立正归位）
-适用: 大标题/章节字卡的入场；与 type-assembly-moves（集结系）、document-typewriter-reveal（打字机）同品类互斥选用
-时长: 单式 5s（含 hold 与静止收尾；动作段 ~116f，demo 150f）
-能量: 中高（物理趣味）
+in breve: una variante di ingresso del testo del titolo — letter-drop-physics caduta dei caratteri (cadono per gravità, rimbalzano, si fermano storti, e all'ultimo battito si mettono tutti insieme sull'attenti tornando in posizione)
+quando usarla: ingresso di grandi titoli/schede di capitolo; della stessa categoria di type-assembly-moves (famiglia della raccolta) e document-typewriter-reveal (macchina da scrivere), da scegliere in modo mutuamente esclusivo
+durata: singola variante 5s (compresi hold e chiusura ferma; tratto di movimento ~116f, demo 150f)
+energia: medio-alta (divertimento fisico)
 ---
 
-## 意图
-标题入场库内已有打字机（沉稳文档感）和集结系（字从别处汇聚），本卡补
-物理喜剧感——字符从天而降、砸地弹跳、歪歪扭扭站定，最后一拍
-集体立正归位，适合轻松调性的开场破冰（demo 让品牌名「Shotcraft」砸落站定，
-副标题「Every shot lands on the beat.」随归位一拍浮出）。标题入场同片 ≤2 种（P4）。
+## Intento
+Nella libreria degli ingressi del titolo ci sono già la macchina da scrivere (sensazione di documento composto) e la famiglia della raccolta (lettere che convergono da altrove); questa scheda aggiunge la
+comicità fisica — i caratteri cadono dal cielo, picchiano a terra e rimbalzano, si fermano storti, e all'ultimo battito
+si raddrizzano tutti insieme tornando in posizione, adatta a un'apertura rompighiaccio dal tono leggero (la demo fa cadere e fermare il nome del marchio «Shotcraft»,
+e il sottotitolo «Every shot lands on the beat.» emerge insieme al battito di rimessa in posizione). Ingressi di titolo nello stesso video ≤2 tipi (P4).
 
-## 做法
-| 式 | 做法 | 适用 |
+## Come si realizza
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A letter-drop-physics 字符坠落 | 字符错峰从顶砸落，重力加速+两次衰减弹跳+落地歪斜站定，最后一拍全体齐整回正 | 轻松调性开场；"活物感"的标题破冰 |
+| A letter-drop-physics caduta dei caratteri | i caratteri cadono sfalsati dall'alto, gravità che accelera + due rimbalzi smorzati + si fermano storti all'atterraggio, all'ultimo battito tutti si raddrizzano in ordine | aperture dal tono leggero; rompighiaccio del titolo con la «sensazione di essere vivo» |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 坠落 | 第 i 字符帧 4+36·(1−(1−i/(n−1))^1.5) 起跳（首末字固定在 4f / 40f，间隔越来越密；demo 9 字符 6.5→1.6f）；y = −DROP + DROP·(t/24)²（重力）→ 4u(1−u) 抛物线弹跳 30% → 二跳 9% | 弹跳衰减比 30%/9% 是"有弹性但不闹"的甜点；三跳以上读作果冻 |
-| 歪斜 | 落地瞬间 rotate 到 seed hash ±6° 并保持 | 歪角是"物理感"的一半；全体笔直落地读作普通位移入场 |
-| 归位一拍 | 全员落定后（如帧 110）6f ease-out 集体 rotate→0 + scale 1.06→1 | 集体归位是句号——错峰归位会把"立正"的仪式感拆散 |
-| 收尾 | 动作完毕真静止 ≥20f | R1：静止期所有属性锁死（含歪角归零后） |
+| caduta | il carattere i parte al fotogramma 4+36·(1−(1−i/(n−1))^1.5) (primo e ultimo fissi a 4f / 40f, intervalli sempre più fitti; demo 9 caratteri 6.5→1.6f); y = −DROP + DROP·(t/24)² (gravità) → rimbalzo parabolico 4u(1−u) 30% → secondo rimbalzo 9% | il rapporto di smorzamento del rimbalzo 30%/9% è il punto giusto per «elastico ma non chiassoso»; tre o più rimbalzi si leggono come gelatina |
+| inclinazione | nell'istante dell'atterraggio rotate a ±6° dall'hash del seme e mantenuta | l'angolo storto è metà della «sensazione fisica»; tutti che atterrano dritti si legge come un normale ingresso a spostamento |
+| battito di rimessa | dopo l'assestamento di tutti (ad esempio fotogramma 110) 6f ease-out rotate→0 + scale 1.06→1 collettivi | la rimessa collettiva è il punto fermo — una rimessa sfalsata disperde la ritualità dello «sull'attenti» |
+| chiusura | finito il movimento, davvero fermo ≥20f | R1: nel periodo fermo tutte le proprietà sono bloccate (anche dopo che l'angolo storto è tornato a zero) |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 落地砸声是声音强依赖候选位（sound-design §4.5）：逐字钉帧会让重量感翻倍，
-  无声版也成立但少一半劲
-- 字符间不做真实碰撞（demo 为各字符独立轨迹）——字距排开即可；
-  想要"互相撞歪"需预烘焙轨迹，成本高收益薄
-- 选词避开带下行笔画的字母（g/j/p/q/y）或按字形单独校地面——demo 按基线贴地，
-  下行笔画会"插进"地面
-- 标题入场自带高注意力——别和其他高能量入场同帧抢戏
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- il tonfo dell'atterraggio è una posizione candidata fortemente dipendente dal suono (sound-design §4.5): fissare i fotogrammi lettera per lettera raddoppia la sensazione di peso,
+  la versione muta regge ma perde metà della forza
+- tra i caratteri non c'è collisione reale (nella demo ogni carattere ha una traiettoria indipendente) — basta distanziarli con la spaziatura;
+  per «si urtano e si inclinano a vicenda» servono traiettorie pre-calcolate, costo alto e resa scarsa
+- scegliere parole che evitino lettere con tratti discendenti (g/j/p/q/y) oppure calibrare il suolo lettera per lettera — la demo appoggia a terra sulla linea di base,
+  i tratti discendenti «si infilano» nel suolo
+- l'ingresso del titolo di per sé attira molta attenzione — non farlo competere nello stesso fotogramma con altri ingressi ad alta energia
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/type-entrance-moves/
-（LetterDropPhysics.tsx）
+(LetterDropPhysics.tsx)

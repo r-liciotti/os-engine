@@ -1,56 +1,56 @@
 ---
 name: radial-ripple-phone-chips
-一句话: 暖沙底四层同心圆错相呼吸如水波，中央手机 mockup 屏内 feed 自动缓滚，两侧白色 chip 先后 spring pop 入场并悬浮
-适用: 移动端产品的"这就是它"定格镜头；功能点分列两侧的介绍段；片头/片尾的产品全景
-时长: 约5.6s（168f@30fps）
-能量: 低（安静、有呼吸感，靠同心圆的持续起伏撑住不冷场）
+in breve: su fondo sabbia caldo quattro cerchi concentrici sfasati respirano come onde d'acqua, il feed nello schermo del mockup di telefono al centro scorre lentamente da solo, ai due lati compaiono con spring pop e poi fluttuano chip bianchi, uno dopo l'altro
+quando usarla: inquadratura fissa «ecco il prodotto» per prodotti mobile; segmenti di presentazione con le funzioni disposte ai due lati; panoramica del prodotto in apertura/chiusura del video
+durata: circa 5.6s (168f@30fps)
+energia: bassa (tranquilla, con senso di respiro, i continui alti e bassi dei cerchi concentrici evitano che la scena si raffreddi)
 ---
 
-## 意图
-用最少的动作把手机放在画面正中并让它"活着"：同心圆负责氛围呼吸，
-屏内自动滚屏负责证明"里面有内容在跑"，两侧 chip 负责点出功能名。
-三层动作各自极慢，叠起来才不会显得静止——这是产品定格镜头的标准配法。
+## Intento
+Con il minimo di movimento mettere il telefono al centro dell'immagine e farlo «vivere»: i cerchi concentrici
+si occupano del respiro dell'atmosfera, lo scorrimento automatico nello schermo dimostra che «dentro c'è del contenuto che gira», i chip ai due lati
+indicano i nomi delle funzioni. Ognuno dei tre livelli di movimento è lentissimo, ma sovrapposti non sembrano fermi — è la configurazione standard dell'inquadratura fissa del prodotto.
 
-## 动效核心
-- demo 画面（look = sand，手机里是 video-shotcraft 的镜头库 feed）：1080p 原生尺寸布局（不走 DesignStage 放大），
-  手机 430×900 占画高 83%，左下角镜刻标志 + video-shotcraft 字标在两枚 chip 落定后升起，收尾是一张产品海报
-- 4 层同心圆（2240/1760/1280/840px，#dccbb4→#f2eadf 由深到浅，最外两层出画铺满）各自
-  `scale 1 ± 0.06`，全片走 1.5 个正弦周期，相邻层相位差 1.7 rad
-  ——错相是"水波"而不是"整体缩放"的关键；每层带受光上沿 + 白色发丝外缘，中心一团暖白柔光托住手机
-- 手机：暖钛金属边框 12px + 黑边 9px、70px 圆角、灵动岛/侧键/玻璃斜反光，两层落地投影；
-  0–26f 从下方 90px snappy 升起，投影随落位收紧
-- 屏内为镜头设计的 feed：大标题 + 精选大卡 + 8 条单集卡（几何插画封面 / 标题 / 时长·节目 / 收听进度），
-  底部常驻迷你播放条（进度匀速推进、波形确定性轻跳），状态栏与播放条下方各一层屏幕底色渐隐
-- feed `translateY 0→−560px`，窗口 `t 0.08→0.98` **匀速无缓动**
-- chip pop：`springAt(t0, damping 13, stiffness 190)` 驱动 scale 0.8→1（一次可见过冲），
-  同时从手机一侧 snappy 外移 28px、opacity 5f 跳满；左 chip 起 37f、右 chip 起 67f
-- pop 完接 `sin` 悬浮 ±8px（2 周期/全片），并由 pop 后 18f 起 24f 的 smooth 渐渐介入
-  ——不是一落位就开始飘
+## Cuore del movimento
+- Immagine della demo (look = sand, nel telefono c'è il feed della libreria di inquadrature di video-shotcraft): layout nelle dimensioni native 1080p (senza ingrandire con DesignStage),
+  il telefono 430×900 occupa l'83% dell'altezza dell'immagine, in basso a sinistra il marchio Jingke (incisione di inquadratura) + il wordmark video-shotcraft salgono dopo che i due chip si sono posati, la chiusura è un poster del prodotto
+- 4 strati di cerchi concentrici (2240/1760/1280/840px, #dccbb4→#f2eadf dal più scuro al più chiaro, i due più esterni escono dall'immagine e la riempiono) ciascuno con
+  `scale 1 ± 0.06`, per 1.5 periodi sinusoidali su tutto il video, con differenza di fase di 1.7 rad tra strati adiacenti
+  — lo sfasamento è la chiave perché sia «onda d'acqua» e non «zoom d'insieme»; ogni strato ha un bordo superiore illuminato + un sottile bordo esterno bianco, al centro una macchia di morbida luce bianco caldo sostiene il telefono
+- Il telefono: cornice di metallo titanio caldo da 12px + bordo nero da 9px, angoli arrotondati da 70px, Dynamic Island/tasti laterali/riflesso obliquo del vetro, due strati di ombra portata;
+  0–26f sale dal basso di 90px con snappy, l'ombra si stringe man mano che si posa
+- Nello schermo c'è il feed progettato per le inquadrature: titolo grande + grande card in evidenza + 8 card di episodio (copertina con illustrazione geometrica / titolo / durata · programma / avanzamento dell'ascolto),
+  in basso una mini barra del player sempre presente (l'avanzamento procede a velocità costante, la forma d'onda saltella leggermente in modo deterministico), sopra la barra di stato e sotto la barra del player una dissolvenza del colore di fondo dello schermo
+- feed `translateY 0→−560px`, finestra `t 0.08→0.98` **a velocità costante, senza easing**
+- chip pop: `springAt(t0, damping 13, stiffness 190)` pilota scale 0.8→1 (un overshoot visibile),
+  contemporaneamente si sposta verso l'esterno di 28px dal lato del telefono con snappy, opacity che arriva a pieno in 5f; chip sinistro parte a 37f, chip destro a 67f
+- dopo il pop segue una fluttuazione `sin` di ±8px (2 periodi su tutto il video), che entra gradualmente con uno smooth di 24f a partire da 18f dopo il pop
+  — non comincia a fluttuare appena si posa
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 同心圆层数/尺寸 | 4 层 2240/1760/1280/840px（1080p） | 3 层撑不满画面；最外层要出画，否则读作一块圆形色板 |
-| 呼吸幅度 | scale 1±0.06，1.5 周期/全片 | 0.06 已是上限；到 0.1 就读作"脉冲动画"而非水波 |
-| 相位差 | 相邻层 1.7 rad | 相位全同 = 整块放大缩小；差 1.7 才有波从中心荡开的错觉 |
-| 手机投影 | 贴近实影 0 4px 10px + 远影 0 40px 80px -20px + 环境影 0 90px 140px -40px（sand.shadow 带色相） | 投影是手机"浮在波上"的唯一依据，去掉就贴平了 |
-| 自动滚屏 | translateY 0→−560px，t 0.08→0.98 匀速 | 加 ease 立刻读作"有人在滑"；匀速才是自动播放 |
-| chip pop | spring damping 13 / stiffness 190，scale 0.8→1，外移 28px | 过冲量是"弹出"的全部质感，damping >20 就平了 |
-| chip 时序 | 左 37f / 右 67f（1s 差） | 同时出现读作两个标签；错开才有"一个一个说"的节奏 |
-| chip 悬浮 | ±8px、2 周期，pop 后 18f 起 24f 渐入 | 幅度超过 ~12px 就和同心圆的呼吸抢戏 |
-| chip 字号 | 36px / 600 字重 + 60px 强调色图标圆 | 1080p 下 chip 是要读的字，别回到 12–20px 的贴纸尺寸 |
+| Numero/dimensione dei cerchi concentrici | 4 strati 2240/1760/1280/840px (1080p) | 3 strati non riempiono l'immagine; lo strato più esterno deve uscire dall'inquadratura, altrimenti si legge come una tavolozza circolare |
+| Ampiezza del respiro | scale 1±0.06, 1.5 periodi su tutto il video | 0.06 è già il limite; a 0.1 si legge come «animazione a impulsi» e non come onda d'acqua |
+| Differenza di fase | 1.7 rad tra strati adiacenti | fasi tutte uguali = ingrandire e rimpicciolire a blocco; solo con 1.7 c'è l'illusione di un'onda che si propaga dal centro |
+| Ombra del telefono | ombra ravvicinata 0 4px 10px + ombra lontana 0 40px 80px -20px + ombra ambientale 0 90px 140px -40px (sand.shadow con tinta) | l'ombra è l'unico indizio che il telefono «galleggia sull'onda», senza si appiattisce |
+| Scorrimento automatico | translateY 0→−560px, t 0.08→0.98 a velocità costante | con un ease si legge subito come «qualcuno sta scorrendo»; solo la velocità costante è riproduzione automatica |
+| chip pop | spring damping 13 / stiffness 190, scale 0.8→1, spostamento esterno 28px | la quantità di overshoot è tutta la consistenza del «saltar fuori», con damping >20 diventa piatto |
+| Tempistica dei chip | sinistro 37f / destro 67f (1s di differenza) | se compaiono insieme si leggono come due etichette; sfalsati hanno il ritmo del «dire una cosa alla volta» |
+| Fluttuazione dei chip | ±8px, 2 periodi, entra gradualmente in 24f a partire da 18f dopo il pop | con un'ampiezza oltre ~12px ruba la scena al respiro dei cerchi concentrici |
+| Dimensione del testo dei chip | 36px / peso 600 + cerchio-icona da 60px nel colore di accento | a 1080p il chip è testo da leggere, non tornare alle dimensioni da adesivo di 12–20px |
 
-## 已知坑
-- chip 用 `right: 1920 − PX + CHIP_GAP` / `left: PX + PW + CHIP_GAP` 贴着手机外缘定位；
-  改手机宽度 PW 后两侧 chip 自动跟随，但要确认长文案 chip 的外缘仍在 96px 安全边距内
-- 屏内 feed 是假条目的占位内容，落地换真实截图时总高必须
-  大于「560px + 屏高」，否则滚到底露白
-- 手机屏只有 ~390px 宽：单集卡标题控制在 ~18 个字符、元信息 `nowrap + ellipsis`，否则折行把卡片撑高
-- 同心圆是实色叠放（不是描边圆环），层序必须由大到小 append，
-  顺序反了就只看得见最大那层
-- ACCENT（默认 sand 的赤陶 #c4552d）作用于屏内封面/进度条/播放键与 chip 图标，
-  换项目品牌色只改这一个变量即可换肤
+## Insidie note
+- I chip si posizionano accostati al bordo esterno del telefono con `right: 1920 − PX + CHIP_GAP` / `left: PX + PW + CHIP_GAP`;
+  cambiando la larghezza del telefono PW i chip ai due lati seguono automaticamente, ma controlla che il bordo esterno dei chip con testo lungo resti entro il margine di sicurezza di 96px
+- Il feed nello schermo è contenuto segnaposto con voci finte, quando in produzione lo sostituisci con screenshot veri l'altezza totale deve essere
+  maggiore di «560px + altezza dello schermo», altrimenti a fine scorrimento resta uno spazio bianco
+- Lo schermo del telefono è largo solo ~390px: tieni il titolo delle card di episodio a ~18 caratteri, le metainformazioni `nowrap + ellipsis`, altrimenti l'a capo allunga le card
+- I cerchi concentrici sono pieni sovrapposti (non anelli di contorno), l'ordine degli strati deve essere append dal più grande al più piccolo,
+  se l'ordine è invertito si vede solo lo strato più grande
+- ACCENT (di default il terracotta di sand #c4552d) si applica a copertine/barra di avanzamento/tasto play nello schermo e alle icone dei chip,
+  per usare il colore di brand di un altro progetto basta cambiare questa sola variabile per cambiare pelle
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/radial-ripple-phone-chips/
-（RadialRipplePhoneChips.tsx）
+(RadialRipplePhoneChips.tsx)

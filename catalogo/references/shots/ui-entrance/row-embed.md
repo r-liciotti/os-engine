@@ -1,36 +1,36 @@
 ---
 name: row-embed
-一句话: 内容行像卡片一样从空中降下、rotateX 收平、嵌入瞬间底边亮一道强调色的缝
-适用: "结构化数据长进页面"的详情页/列表镜头；行级内容的批量入场
-时长: 约 2s（12–68f）
-能量: 中
+in breve: Le righe di contenuto scendono dall'alto come schede, si raddrizzano con rotateX e, nell'istante dell'incastro, sul bordo inferiore si accende una fessura nel colore d'accento
+quando usarla: inquadrature di pagine di dettaglio/liste in cui «i dati strutturati crescono nella pagina»; ingresso in blocco di contenuti a livello di riga
+durata: circa 2s (12–68f)
+energia: media
 ---
 
-## 意图
-详情页的行不是"显示出来"而是"长进去"——每一行从空中降下并严丝合缝嵌入页面布局，嵌入瞬间的强调色缝是"咔哒"扣上的视觉拟音。
+## Intento
+Le righe di una pagina di dettaglio non «vengono mostrate» ma «crescono dentro»: ogni riga scende dall'alto e si incastra perfettamente nel layout della pagina, e la fessura nel colore d'accento nell'istante dell'incastro è l'onomatopea visiva dello «scatto» di aggancio.
 
-## 动效核心
-- 行按越落越快的节拍逐条从上空飞入（末段带速度砸进槽位 + 纵向运动模糊），rotateX 从仰角收平，scale 略过冲后 press 回弹
-- 行位先盖页面真实底色补丁 + 极淡虚线槽位框占位，落地后补丁消失让纹理透出；槽位接触影随行接近收紧变实
-- 嵌入瞬间行底边一道 2px 强调色缝从中心向两侧展开后淡出
-- 相机同时缓缓下摇并微推近，行雨与运镜并行；取景全程被页面铺满
+## Cuore del movimento
+- Le righe entrano una per una dall'alto con un ritmo sempre più veloce (nel tratto finale si schiantano nello slot con velocità + motion blur verticale), rotateX si raddrizza dall'inclinazione, lo scale ha un lieve overshoot e poi un rimbalzo press
+- La posizione della riga è prima coperta da una toppa del vero colore di fondo della pagina + un riquadro di slot tratteggiato leggerissimo come segnaposto, dopo l'atterraggio la toppa scompare e lascia trasparire la texture; l'ombra di contatto dello slot si stringe e si fa solida man mano che la riga si avvicina
+- Nell'istante dell'incastro, sul bordo inferiore della riga una fessura da 2px nel colore d'accento si espande dal centro verso i lati e poi sfuma
+- La camera contemporaneamente scende lentamente in panoramica e si avvicina leggermente, la pioggia di righe e il movimento di camera procedono in parallelo; l'inquadratura è sempre interamente riempita dalla pagina
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 节拍 | cue = 12/22/31/39/46（间隔 10→7 递减），飞行 12f，最后一行 58f 落地、强调色缝 66f 收尾 ≤ 镜头 68f 预算 | 先算"最后一行何时落地"再定 cue 间隔——节拍×行数要对预算（同 document-typewriter-reveal 卡的核心算术） |
-| 飞行姿态 | `perspective(900px) translateY(−120·air) rotateX(16°·air)`，进度缓动 bezier(.5,0,.8,.75)（末段仍有速度），scale 1.06→0.995 再 4f press-bounce 回 1 | rotateX 收平是"嵌入"的关键读感；纯垂直下落读作贴纸 |
-| 飞行体 | backgroundImage 取整页截图、backgroundPosition 负偏移裁出该行 | 纹理裁片不重绘内容（Q1）——重绘的行和页面字体渲染有肉眼可见差异 |
-| 空槽补丁 | 行位先盖页面真实底色 #f9f6f1 patch（逐像素采样，偏白会读成一整块白板）+ 20% 虚线槽位框，落地后 2f 消失 | 无补丁时纹理里烤入的行会先透出来，飞入变成"重影" |
-| 嵌入闪光 | 底边 2px 强调色缝（两端羽化）从中心向两侧 5f 展开（Easing.out cubic）、8f 淡出，带 7px 辉光 | 缝只在底边、只闪一次；四边都闪读作选中框 |
-| 相机 | cy 500→740、zoom 1.12→1.25，68f 缓动下摇 + 微推 | 运镜与行雨并行制造"边看边长"的感觉；相机若等行落完再动，镜头会拖；起止两端都要让页面铺满画框，露出页顶/页底外就是空白死区 |
+| Ritmo | cue = 12/22/31/39/46 (intervallo in calo da 10 a 7), volo 12f, l'ultima riga atterra a 58f, la fessura nel colore d'accento si chiude a 66f ≤ budget dell'inquadratura di 68f | Prima calcolare «quando atterra l'ultima riga» e poi fissare l'intervallo dei cue — ritmo×numero di righe deve tornare con il budget (stessa aritmetica di base della scheda document-typewriter-reveal) |
+| Posa di volo | `perspective(900px) translateY(−120·air) rotateX(16°·air)`, easing del progresso bezier(.5,0,.8,.75) (nel tratto finale c'è ancora velocità), scale 1.06→0.995 poi con press-bounce di 4f torna a 1 | Il raddrizzarsi di rotateX è la lettura chiave dell'«incastro»; una caduta puramente verticale si legge come un adesivo |
+| Corpo in volo | backgroundImage presa dallo screenshot dell'intera pagina, backgroundPosition con offset negativo che ritaglia quella riga | Il ritaglio di texture non ridisegna il contenuto (Q1) — le righe ridisegnate hanno una differenza di rendering dei caratteri rispetto alla pagina visibile a occhio nudo |
+| Toppa dello slot vuoto | la posizione della riga è prima coperta dalla toppa del vero colore di fondo della pagina #f9f6f1 (campionato pixel per pixel, se troppo bianco si legge come una lastra bianca intera) + riquadro di slot tratteggiato al 20%, dopo l'atterraggio scompare in 2f | Senza toppa la riga cotta nella texture traspare per prima e il volo diventa un «doppione» |
+| Lampo di incastro | fessura da 2px nel colore d'accento sul bordo inferiore (estremità sfumate) che si espande dal centro verso i lati in 5f (Easing.out cubic), dissolvenza di 8f, con bagliore da 7px | La fessura solo sul bordo inferiore e solo un lampo; se lampeggiano tutti e quattro i lati si legge come un riquadro di selezione |
+| Camera | cy 500→740, zoom 1.12→1.25, 68f di panoramica discendente con easing + leggero avvicinamento | Il movimento di camera in parallelo alla pioggia di righe crea la sensazione di «cresce mentre si guarda»; se la camera aspetta che le righe siano atterrate prima di muoversi, l'inquadratura si trascina; a entrambi gli estremi la pagina deve riempire l'inquadratura, se si vede oltre la cima/il fondo della pagina c'è una zona vuota morta |
 
-## 声音
-段落切入钉 transition-soft（模板片钉在 f475）；行落地不逐条配音——行数多、间隔匀时逐条 pop 会机枪化，靠画面的强调色缝做"视觉拟音"即可（S2 反面自检）。
+## Suono
+L'ingresso del tratto si aggancia a transition-soft (nel video modello agganciato a f475); l'atterraggio delle righe non ha un suono per ciascuna — con molte righe a intervalli regolari un pop per riga diventa una mitragliatrice, basta la fessura nel colore d'accento a fare da «onomatopea visiva» (autocontrollo negativo S2).
 
-## 已知坑
-- 飞入终点必须是页面布局真实槽位、落地即嵌入（Q9）——要"从空中飞入，嵌入 dashboard"；悬浮其上不落地会显得假
-- 强调色缝等光效必须裁进承载元素圆角边界内（Q4 判例），光溢出圆角是廉价感典型来源
+## Insidie note
+- Il punto d'arrivo del volo deve essere il vero slot del layout della pagina, e l'atterraggio è subito incastro (Q9) — serve «volare dall'aria, incastrarsi nella dashboard»; restare sospesi sopra senza atterrare sembra finto
+- Gli effetti di luce come la fessura nel colore d'accento devono essere ritagliati dentro il confine degli angoli arrotondati dell'elemento che li ospita (caso di riferimento Q4), la luce che sborda dagli angoli arrotondati è la tipica fonte di sensazione dozzinale
 
-## 参考实现
-demos/ui-entrance/row-embed/RowEmbed.tsx（原 template/src/aifl/live/SceneDetail.tsx）
+## Implementazione di riferimento
+demos/ui-entrance/row-embed/RowEmbed.tsx (originale template/src/aifl/live/SceneDetail.tsx)

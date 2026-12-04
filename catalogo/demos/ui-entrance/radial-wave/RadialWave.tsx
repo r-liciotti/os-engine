@@ -1,7 +1,7 @@
-// radial-wave — Grid Radial Wave 点阵涟漪（motion-lab 定稿转原生 Remotion）
-// 17×9 圆点阵列，波从中心向外按欧氏距离 stagger 扩散：每点 scale 0→1.5→1 +
-// 亮度脉冲，波前过后留下常亮点阵；第二道波反向收拢。offset = k·dist(cell, origin)。
-// 设计坐标 480×270（DesignStage 等比放大），参数表数值以此坐标系标定。
+// radial-wave — Grid Radial Wave, increspatura di una griglia di punti (versione definitiva di motion-lab portata in Remotion nativo)
+// Griglia di 17×9 punti, l'onda si diffonde dal centro verso l'esterno con stagger secondo la distanza euclidea: ogni punto scale 0→1.5→1 +
+// impulso di luminosità, dopo il fronte d'onda resta una griglia di punti sempre accesi; la seconda onda si richiude al contrario. offset = k·dist(cell, origin).
+// Coordinate di progetto 480×270 (DesignStage ingrandisce in proporzione), i valori della tabella dei parametri sono tarati su questo sistema di coordinate.
 import React from 'react';
 import { DesignStage, E, seg, useT } from '../../_fixtures/Motion';
 
@@ -28,7 +28,7 @@ export const RadialWave: React.FC = () => {
   return (
     <DesignStage bg="#0a0b10">
       {DOTS.map(({ left, top, dist }, i) => {
-        // 第一道波：扩散点亮；第二道波：反向脉冲
+        // Prima onda: accensione per diffusione; seconda onda: impulso inverso
         const w1 = seg(t, dist * 0.35, dist * 0.35 + 0.18, E.outCubic);
         const w2 = seg(t, 0.62 + (1 - dist) * 0.25, 0.62 + (1 - dist) * 0.25 + 0.15);
         const pulse2 = Math.sin(w2 * Math.PI);

@@ -1,54 +1,54 @@
 ---
 name: gradient-word-sweep
-一句话: 黑底标语里关键词被渐变彩光从左到右快速扫过"充能"——波前字符辉光最强向后衰减，填满后字符间勾连细紫红闪电、整词稳态泛光呼吸
-适用: 标语里给单个动词/卖点词充能（Supercharged/faster/AI…）；能量高潮段的文字戏；黑场品牌片的口号帧
-时长: 扫充 ~15–20f（要快）+ 稳态闪电呼吸 1–2s；全段 2.5–3.5s
-能量: 高（一词爆点，前后都该让位）
-标签: effects
+in breve: in uno slogan su fondo nero la parola chiave viene «caricata» da una luce colorata sfumata che la attraversa rapidamente da sinistra a destra — il fronte d'onda ha il bagliore più forte che decade verso dietro, a riempimento completo tra i caratteri si agganciano sottili fulmini viola-rossastri e l'intera parola respira con un bagliore stabile
+quando usarla: dare «carica» a un singolo verbo/parola di vendita dello slogan (Supercharged/faster/AI…); scene di testo nei momenti di picco energetico; fotogramma dello slogan in video di marchio su nero
+durata: carica con scansione ~15–20f (deve essere veloce) + respiro stabile con fulmini 1–2s; intero tratto 2.5–3.5s
+energia: alta (una parola è il punto di esplosione, prima e dopo tutto deve cedere il passo)
+tag: effects
 ---
 
-## 意图
-整句白字里只有关键词被"通电"：渐变彩光从左到右快速扫过字符，
-像能量注入——扫过的瞬间最亮（波前尾迹），随后衰减到稳态；
-填满后字符之间跳起勾连的细闪电，词保持泛光呼吸。三个命门：
-**快**（扫充 15–20f，慢了读作进度条）、**波前最亮**（刚点亮的
-字符效果最强，没有这个梯度就是静态渐变裁切）、**辉光克制**
-（AE 式多层泛光但别糊成一团，闪电细而稀疏才是点缀）。
+## Intento
+In tutta la frase di testo bianco, solo la parola chiave viene «messa sotto tensione»: una luce colorata sfumata attraversa rapidamente i caratteri da sinistra a destra,
+come un'energia che viene iniettata — l'istante in cui passa è il più luminoso (scia del fronte d'onda), poi decade fino allo stato stabile;
+una volta riempita, tra i caratteri saltano sottili fulmini agganciati, e la parola mantiene un bagliore che respira. Tre punti vitali:
+**veloce** (scansione di 15–20f, più lenta si legge come una barra di avanzamento), **fronte d'onda più luminoso** (il carattere appena acceso
+ha l'effetto più forte, senza questo gradiente è solo un ritaglio di gradiente statico), **bagliore contenuto** (bagliore multistrato alla AE ma senza impastarsi
+in un blocco, fulmini sottili e radi sono l'ornamento giusto).
 
-## 动效核心
-- 渐变填充：关键词做双层文字（白/渐变彩），彩层用从左到右推进的
-  mask 揭开；斜切 mask 边缘略糊（~8% 词宽）
-- 波前尾迹增亮：跟随 mask 前沿一条 ~34% 词宽的增亮带，波前处
-  辉光最强、向后衰减；填充结束后 ~10f 淡出到稳态
-- 辉光：4 层泛光（环境大柔光+中晕+近核+亮核），稳态 opacity
-  0.55–0.72 档（实测：0.75–0.95 档被裁"泛光感有点强"）
-- 闪电：填满后字符间勾连细闪电，紫红系三层描边（外晕 6/中 2.4/
-  亮核 1.4），mulberry32 种子随机跳位闪烁，稀疏零星（不是持续电弧）
-- 禁：填充过程不带跟随移动的光点/星光（实测判例：跟随白色光点读作廉价装饰，删）
-- 带模糊的辉光层不能直接用文字盒做 mask/clip：模糊溢出盒外会被切成矩形"方框光"——
-  demo 把这些层放进四周外扩 90px 的盒子，mask 色标用 `calc(PAD + (100% − 2·PAD)·x)` 换算回文字坐标
-- demo 时长 `GRADIENT_WORD_SWEEP_DURATION = 105`（3.5s）：入场两行错峰 blur-slide，
-  12→30f 扫充，33f 起 7 次排期闪电（末次 ~92f 熄灭），整段极缓推近 1→1.025
+## Cuore del movimento
+- Riempimento con gradiente: la parola chiave è fatta a doppio livello di testo (bianco/gradiente colorato), il livello colorato viene svelato da una
+  mask che avanza da sinistra a destra; il bordo della mask obliqua è leggermente sfocato (~8% della larghezza della parola)
+- Aumento di luminosità della scia del fronte d'onda: una fascia di luminosità aumentata di ~34% della larghezza della parola segue il bordo anteriore della mask, al fronte d'onda
+  il bagliore è il più forte e decade verso dietro; dopo la fine del riempimento svanisce in ~10f fino allo stato stabile
+- Bagliore: 4 strati di glow (ampio morbido ambientale + alone medio + vicino al nucleo + nucleo luminoso), nello stato stabile opacity
+  nella fascia 0.55–0.72 (misurato: la fascia 0.75–0.95 è stata giudicata «bagliore un po' troppo forte»)
+- Fulmini: dopo il riempimento, sottili fulmini agganciati tra i caratteri, contorno a tre strati nei toni viola-rossastri (alone esterno 6 / medio 2.4 /
+  nucleo luminoso 1.4), seme mulberry32 per far lampeggiare in posizioni casuali, radi e sporadici (non un arco continuo)
+- Vietato: durante il riempimento niente punti luce/scintille che seguono il movimento (caso di riferimento misurato: un punto bianco che segue si legge come decorazione a basso costo, eliminato)
+- Gli strati di bagliore con blur non possono usare direttamente il box del testo come mask/clip: lo sfocato che trabocca dal box verrebbe tagliato in un rettangolo, la «luce a riquadro» —
+  la demo mette questi strati in un box espanso di 90px su tutti i lati, e i color stop della mask si riconvertono in coordinate del testo con `calc(PAD + (100% − 2·PAD)·x)`
+- Durata della demo `GRADIENT_WORD_SWEEP_DURATION = 105` (3.5s): ingresso con le due righe in blur-slide sfalsato,
+  carica con scansione 12→30f, dal 33f 7 fulmini programmati (l'ultimo si spegne a ~92f), lo zoom-in lentissimo dell'insieme 1→1.025
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 扫充时长 | 15–20f | 原片"速度很快"；>28f 读作进度条 |
-| 波前增亮带 | ~34% 词宽，波前最亮向后衰减 | 无梯度＝静态渐变；带太宽＝整词一起亮没有"注入"感 |
-| 稳态泛光 | 4 层 opacity 0.55/0.55/0.62/0.72 | 0.75+ 档被裁太强；辉光层数<3 读作纯色 |
-| 闪电线宽 | 外 6/中 2.4/核 1.4 @1080p | 加倍即被裁"粗"；颜色偏紫红（magenta 216,60,190 系） |
-| 闪电频率 | 稀疏零星（同屏 ≤2 道，间歇 >8f；demo 排期 7 次、同屏 1 道、间隔 ≥4–11f） | 频率高读作电弧故障 |
+| durata della scansione | 15–20f | nel video originale «la velocità è molto alta»; >28f si legge come una barra di avanzamento |
+| fascia di luminosità del fronte d'onda | ~34% della larghezza della parola, fronte più luminoso e decadimento verso dietro | senza gradiente = gradiente statico; fascia troppo larga = l'intera parola si illumina insieme e manca la sensazione di «iniezione» |
+| bagliore stabile | 4 strati opacity 0.55/0.55/0.62/0.72 | la fascia 0.75+ è stata giudicata troppo forte; con meno di 3 strati di bagliore si legge come tinta unita |
+| spessore dei fulmini | esterno 6/medio 2.4/nucleo 1.4 @1080p | raddoppiandolo viene giudicato «grosso»; colore sul viola-rossastro (serie magenta 216,60,190) |
+| frequenza dei fulmini | rada e sporadica (nella stessa schermata ≤2 fulmini, intermittenza >8f; demo 7 programmati, 1 sullo schermo alla volta, intervallo ≥4–11f) | una frequenza alta si legge come un guasto con archi elettrici |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 判例三条（用户逐字意见沉淀）：①填充过程禁跟随光点；②闪电
-  必须紫红+细；③泛光宁弱勿强，波前梯度补足冲击力
-- 与 type-rhythm-sync 分工：那张是节拍；
-  本卡是单词"充能"的能量语义，词必须是句中卖点词
-- 关键词外的正文保持纯白静止——全句都动就没有"只有它通电"的戏
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- tre casi di riferimento (pareri dell'utente depositati alla lettera): ① durante il riempimento vietati i punti luce che seguono; ② i fulmini
+  devono essere viola-rossastri e sottili; ③ meglio un bagliore debole che forte, il gradiente del fronte d'onda compensa l'impatto
+- divisione dei compiti con type-rhythm-sync: quella scheda riguarda il ritmo dei battiti;
+  questa scheda ha la semantica energetica della «carica» di una singola parola, e la parola deve essere la parola di vendita della frase
+- il testo del corpo fuori dalla parola chiave resta bianco puro e fermo — se si muove tutta la frase non c'è più la scena «solo questa parola è sotto tensione»
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/gradient-word-sweep/
-（GradientWordSweep.tsx）
-原片出处：clickup-30.mp4
+(GradientWordSweep.tsx)
+Video originale: clickup-30.mp4

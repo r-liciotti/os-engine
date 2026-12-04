@@ -1,25 +1,25 @@
-// cloner-depth-echo —— 克隆纵队（第二轮重设计 · 酸柠暗场 · 边缘部署）
-// 手法不变：一张主卡"复印"出 7 个克隆体沿纵深等距排开成队 → 停一拍让观众数清 → 全体同步加速吸回本体 → 合体弹一下。
+// cloner-depth-echo — colonna di cloni (secondo giro di riprogettazione · fondo scuro lime acido · dispiegamento ai margini)
+// Tecnica invariata: una scheda principale «fotocopia» 7 cloni che si allineano a distanza uguale in profondità formando una fila → una battuta di sosta perché lo spettatore conti → tutti insieme accelerano in sincronia e vengono risucchiati nell'originale → l'unione rimbalza.
 //
-// 设计决定
-// - look = lime（石墨黑 + 荧光黄绿）。主角是一张 video-shotcraft 渲染卡「launch-film」（顶栏 video-shotcraft 标志）：
-//   大号 30fps 读数 + 柠檬绿折线 + 底部 8 个镜头位。语义从"多副本"落到具体卖点：一句提示词 = 8 个镜头同时出片。
-// - 纵深：真 3D 透视（perspective 1500），消失点放在左上——克隆体只做 translateZ 后退就自动排向左上，
-//   再叠一点 dx/dy 让纵队张开；越远越淡、越虚、越"只剩轮廓"（填充褪掉、柠檬绿描边留下），像 C4D Cloner 的线框回声。
-//   每个克隆体顶栏换成它自己的镜头号（S02 / S03 …）——同一配方、不同镜头。
-// - 版式：主卡右侧中位（占画宽 ~36%），纵队伸向左上；左下是全片的计数器「×8」（260px 柠檬绿 tabular），
-//   克隆每弹出一个它就滚一格；合体后左上空出的位置升起标题「One prompt. / Eight shots.」，尾帧是一张海报。
-// - 合体：8 个镜头位在吸回到达的同一帧全部点亮（克隆"回到"本体里），主卡 1→1.06→1 单脉冲 + 一次柠檬绿描边光（Q4 只给主角一次）。
+// Decisioni di progetto
+// - look = lime (nero grafite + giallo-verde fluorescente). La protagonista è una scheda di rendering video-shotcraft «launch-film» (barra superiore con il marchio video-shotcraft):
+//   grande lettura a 30fps + linea spezzata verde limone + in basso 8 slot di inquadratura. Il significato passa da «più copie» a un punto di forza concreto: un prompt = 8 inquadrature che escono insieme.
+// - profondità: vera prospettiva 3D (perspective 1500), punto di fuga in alto a sinistra — i cloni fanno solo translateZ all'indietro e si dispongono da soli verso l'alto a sinistra,
+//   si aggiunge un po' di dx/dy perché la colonna si apra; più sono lontani più sono pallidi, sfocati, «solo contorno» (il riempimento sbiadisce, resta il contorno verde limone), come un'eco in wireframe di C4D Cloner.
+//   la barra superiore di ogni clone riporta il proprio numero di inquadratura (S02 / S03 …) — stessa ricetta, inquadrature diverse.
+// - impaginazione: scheda principale a destra a metà altezza (circa 36% della larghezza dell'immagine), la colonna si estende verso l'alto a sinistra; in basso a sinistra il contatore di tutto il video «×8» (260px verde limone tabular),
+//   a ogni clone che spunta scorre di una cifra; dopo l'unione nello spazio libero in alto a sinistra sale il titolo «One prompt. / Eight shots.», l'ultimo fotogramma è un poster.
+// - unione: gli 8 slot di inquadratura si accendono tutti nello stesso fotogramma in cui arriva il risucchio (i cloni «tornano» nell'originale), la scheda principale 1→1.06→1 con un impulso singolo + un'unica luce di contorno verde limone (Q4 solo alla protagonista, una volta).
 //
-// 时间表（30fps，共 138f）
-//   0–16    入场：主卡自下 40px 升起 + 由虚到实（snappy），卡内内容 2f 错峰；计数器 ×1 已在左下
-//   16–24   预备：主卡按压到 0.96、描边提亮（"复印键按下"）
-//   24–44   排开：7 个克隆 spring 错峰 2.2f/个弹向纵深（damping 15，一次轻过冲），每弹出一个计数 +1，顶栏镜头号同时浮现
-//   44–76   停 32f：相机极缓推近 2%、纵队整体轻微视差漂移——数得清"有很多个"
-//   76–86   吸回 10f：全体同步强 ease-in（越来越快），沿纵深方向按速度加拖影模糊
-//   86–104  合体：镜头位全亮、主卡单脉冲 1.06、描边光一次；计数器同帧一记缩放回弹
-//   92–118  标题逐词从线下升起（左上），副行淡入
-//   118–138 hold 20f：光的呼吸 + 0.6% 极缓推近，干净落定
+// Tabella dei tempi (30fps, in tutto 138f)
+//   0–16    ingresso: la scheda principale sale da 40px sotto + da vago a nitido (snappy), il contenuto nella scheda con stagger di 2f; contatore ×1 già in basso a sinistra
+//   16–24   preparazione: la scheda principale viene premuta a 0.96, contorno schiarito («tasto fotocopia premuto»)
+//   24–44   apertura: 7 cloni con spring sfalsati di 2.2f ciascuno schizzano in profondità (damping 15, un leggero overshoot), a ogni clone che spunta il conteggio +1, contemporaneamente affiora il numero di inquadratura nella barra superiore
+//   44–76   sosta di 32f: la camera si avvicina lentissimo del 2%, la colonna nel suo insieme ha una lieve deriva di parallasse — si riesce a contare «ce ne sono tanti»
+//   76–86   risucchio di 10f: tutti in sincronia con ease-in forte (sempre più veloce), motion blur di scia lungo la direzione della profondità in base alla velocità
+//   86–104  unione: slot di inquadratura tutti accesi, impulso singolo 1.06 della scheda principale, luce di contorno una volta; il contatore nello stesso fotogramma un rimbalzo di scale
+//   92–118  il titolo sale parola per parola da sotto la linea (in alto a sinistra), la riga secondaria compare in dissolvenza
+//   118–138 hold di 20f: respiro della luce + zoom lentissimo dello 0.6%, assestamento pulito
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, mix, ramp } from '../../_fixtures/Polish';
@@ -29,40 +29,40 @@ import { ShotcraftMark } from '../../_fixtures/Brand';
 export const CLONER_DEPTH_ECHO_DURATION = 138;
 
 const L = LOOKS.lime;
-const N = 7; // 克隆数
-const GAP_Z = 250; // 相邻克隆的纵深间隔（px）
-const SPREAD = 24; // 排开起始帧
-const EACH = 2.2; // 克隆错峰（帧/个）
-const MERGE = 76; // 吸回起始帧
+const N = 7; // Numero di cloni
+const GAP_Z = 250; // Intervallo in profondità tra cloni vicini (px)
+const SPREAD = 24; // Fotogramma di partenza dell'apertura
+const EACH = 2.2; // Stagger dei cloni (fotogrammi/clone)
+const MERGE = 76; // Fotogramma di partenza del risucchio
 const MERGE_DUR = 10;
-const LAND = MERGE + MERGE_DUR; // 合体帧 86
+const LAND = MERGE + MERGE_DUR; // Fotogramma di unione 86
 
-// 主卡几何（屏幕 px，z=0 平面）
+// Geometria della scheda principale (px dello schermo, piano z=0)
 const CW = 660;
 const CH = 420;
-const CX = 1130; // 左上角
+const CX = 1130; // Angolo in alto a sinistra
 const CY = 352;
-// 透视：消失点在左上，克隆体后退即排向左上
+// Prospettiva: il punto di fuga è in alto a sinistra, i cloni arretrando si dispongono verso l'alto a sinistra
 const PERSP = 1500;
 const VP = { x: 360, y: 120 };
 
-const TYPE_H1 = 112; // 标题字号（h1 档略收，两行放进左上空位）
+const TYPE_H1 = 112; // Corpo del titolo (nella fascia h1 leggermente ridotto, due righe nello spazio in alto a sinistra)
 
-const REGIONS = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08']; // 镜头号（沿用原变量名）
+const REGIONS = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08']; // Numero di inquadratura (mantiene il nome della variabile originale)
 const SPARK = [0.62, 0.58, 0.66, 0.52, 0.55, 0.44, 0.48, 0.36, 0.4, 0.3, 0.33, 0.26, 0.3, 0.22];
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
-// 第 idx（1..N）个克隆的排开进度：物理弹簧，错峰 EACH 帧
+// Progresso di apertura del clone idx (1..N): molla fisica, sfalsata di EACH fotogrammi
 const spreadOf = (f: number, idx: number) => (f < SPREAD + (idx - 1) * EACH ? 0 : springAt(f, SPREAD + (idx - 1) * EACH, { damping: 15, stiffness: 150, mass: 0.9 }));
-// 吸回：全体同步强 ease-in
+// Risucchio: tutti in sincronia con ease-in forte
 const mergeOf = (f: number) => ramp(f, MERGE, MERGE_DUR, EASE.exit);
-// 克隆的纵深位置（0 = 本体平面，1 = 排开位）
+// Posizione in profondità del clone (0 = piano dell'originale, 1 = posizione aperta)
 const depthOf = (f: number, idx: number) => spreadOf(f, idx) * (1 - mergeOf(f));
 
-// ───────────── 实例卡 ─────────────
+// ───────────── Scheda istanza ─────────────
 const InstanceCard: React.FC<{ region: string; clone: number; lit: number; frame: number; inP: number }> = ({ region, clone, lit, frame, inP }) => {
-  // clone: 0 = 本体，>0 越大越远 —— 越远填充越淡、只剩轮廓
+  // clone: 0 = originale, >0 più grande è più è lontano — più è lontano più il riempimento è pallido, resta solo il contorno
   const c = clone / N;
   const fill = clone === 0 ? 1 : mix(0.55, 0.06, c);
   const rise = (k: number) => {
@@ -82,12 +82,12 @@ const InstanceCard: React.FC<{ region: string; clone: number; lit: number; frame
         fontFamily: FONT.sans, color: L.ink,
       }}
     >
-      {/* 卡面顶部受光：一道很淡的柠檬绿内光（只本体） */}
+      {/* Luce sulla parte alta della faccia della scheda: una leggerissima luce interna verde limone (solo l'originale) */}
       {clone === 0 && (
         <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 70% 50% at 30% 0%, ${alpha(L.accent, 0.1)} 0%, transparent 70%)` }} />
       )}
       <div style={{ position: 'absolute', left: 42, right: 42, top: 36, display: 'flex', alignItems: 'center', gap: 14, ...rise(0) }}>
-        {/* video-shotcraft 标志（暗底反白版）；克隆体上随卡一起变淡 */}
+        {/* Marchio video-shotcraft (versione negativa per fondo scuro); sui cloni sbiadisce insieme alla scheda */}
         <ShotcraftMark size={34} tone="dark" style={{ margin: '-4px 0' }} />
         <div style={{ ...type(32, 600, { mono: true }), color: clone === 0 ? L.ink : alpha(L.ink, 0.85) }}>launch-film</div>
         <div style={{ flex: 1 }} />
@@ -101,7 +101,7 @@ const InstanceCard: React.FC<{ region: string; clone: number; lit: number; frame
           {region}
         </div>
       </div>
-      {/* 读数：30fps 出片 —— 克隆体上降成轮廓字（纹理），只有本体是实心 */}
+      {/* Lettura: uscita a 30fps — sui cloni scende a testo in contorno (texture), solo l'originale è pieno */}
       <div style={{ position: 'absolute', left: 40, top: 104, display: clone === 0 ? 'flex' : 'none', alignItems: 'baseline', gap: 16, ...rise(1) }}>
         <div
           style={{
@@ -114,7 +114,7 @@ const InstanceCard: React.FC<{ region: string; clone: number; lit: number; frame
         </div>
         <div style={{ ...type(26, 500, { caps: true }), color: L.ink3, letterSpacing: '0.12em', opacity: clone === 0 ? 1 : 0 }}>1080p</div>
       </div>
-      {/* 折线 */}
+      {/* Linea spezzata */}
       <svg width={576} height={130} style={{ position: 'absolute', left: 42, top: 246, overflow: 'visible', ...rise(2) }}>
         {clone === 0 && (
           <polygon points={`0,130 ${pts} 576,130`} fill={`url(#cdeFill)`} opacity={0.9} />
@@ -127,7 +127,7 @@ const InstanceCard: React.FC<{ region: string; clone: number; lit: number; frame
         </defs>
         <polyline points={pts} fill="none" stroke={L.accent} strokeWidth={clone === 0 ? 4 : 2.5} strokeLinejoin="round" strokeLinecap="round" opacity={clone === 0 ? 1 : 0.8} />
       </svg>
-      {/* 镜头位：本体底部 8 格，合体时全部点亮 */}
+      {/* Slot di inquadratura: 8 celle sul fondo dell'originale, all'unione si accendono tutte */}
       {clone === 0 && (
         <div style={{ position: 'absolute', left: 42, right: 42, bottom: 30, display: 'flex', gap: 8, ...rise(3) }}>
           {REGIONS.map((r, i) => {
@@ -153,20 +153,20 @@ const InstanceCard: React.FC<{ region: string; clone: number; lit: number; frame
   );
 };
 
-// ───────────── 计数器：每一格从下滚上来 ─────────────
+// ───────────── Contatore: ogni cifra sale scorrendo dal basso ─────────────
 const Counter: React.FC<{ value: number; tickAge: number; punch: number }> = ({ value, tickAge, punch }) => {
-  // tickAge：距上一次 +1 过了几帧（滚动 5f）；punch：合体回弹 0..1..0
+  // tickAge: quanti fotogrammi sono passati dall'ultimo +1 (scorrimento 5f); punch: rimbalzo dell'unione 0..1..0
   const roll = ramp(tickAge, 0, 5, EASE.snappy);
   const size = 260;
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', transform: `scale(${(1 + 0.06 * punch).toFixed(4)})`, transformOrigin: '0% 70%' }}>
       <span style={{ ...type(size * 0.62, 500), color: alpha(L.accent, 0.55), marginTop: size * 0.2, marginRight: 8 }}>×</span>
-      {/* 不用 overflow 裁切（会把泛光裁出方框）：出场格上移淡出、入场格自下升起淡入 */}
+      {/* Non si usa il ritaglio con overflow (taglierebbe il glow a riquadro): la cifra uscente sale e sfuma, quella entrante sale dal basso e compare in dissolvenza */}
       <div style={{ position: 'relative', height: size * 1.02, width: size * 0.62 }}>
         {[value - 1, value].map((v, k) => {
           if (v < 1) return null;
           const y = k === 0 ? -roll * 45 : (1 - roll) * 45;
-          // 滚动中两格都按速度竖向虚化（静止为 0）
+          // Durante lo scorrimento entrambe le cifre sono sfocate in verticale in base alla velocità (0 da ferme)
           const spd = roll < 1 ? 1 - roll : 0;
           return (
             <div
@@ -190,7 +190,7 @@ const Counter: React.FC<{ value: number; tickAge: number; punch: number }> = ({ 
 export const ClonerDepthEcho: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // 主卡入场 / 预备按压 / 合体脉冲
+  // Ingresso della scheda principale / pressione di preparazione / impulso di unione
   const enter = ramp(frame, 0, 16, EASE.snappy);
   const press = ramp(frame, 16, 8, EASE.swift) * (1 - ramp(frame, SPREAD, 10, EASE.overshoot));
   const popT = clamp01((frame - LAND) / 16);
@@ -199,7 +199,7 @@ export const ClonerDepthEcho: React.FC = () => {
   const rimFlash = frame >= LAND ? Math.max(0, 1 - (frame - LAND) / 14) : 0;
   const lit = ramp(frame, LAND - 1, 5, EASE.snappy);
 
-  // 计数：每个克隆弹出过 30% 就 +1；记录最近一次 +1 的帧给滚动用
+  // Conteggio: quando ogni clone è spuntato oltre il 30% si fa +1; si registra il fotogramma dell'ultimo +1 per lo scorrimento
   let count = 1;
   let lastTick = -99;
   for (let idx = 1; idx <= N; idx++) {
@@ -208,18 +208,18 @@ export const ClonerDepthEcho: React.FC = () => {
   }
   const counterPunch = frame >= LAND ? Math.sin(clamp01((frame - LAND) / 12) * Math.PI) : 0;
 
-  // 相机：停留段极缓推近；合体后再极缓推进；纵队在停留段轻微视差漂移
+  // Camera: zoom lentissimo nel tratto di sosta; dopo l'unione avanza ancora lentissimo; la colonna ha una lieve deriva di parallasse nel tratto di sosta
   const dolly = 1 + 0.02 * ramp(frame, 40, 40, EASE.smooth) + 0.006 * ramp(frame, 100, 38, EASE.smooth);
   const drift = 14 * ramp(frame, 40, 40, EASE.smooth) * (1 - mergeOf(frame));
 
-  // 标题 & 计数器标签
+  // Titolo e etichetta del contatore
   const labelIn = ramp(frame, 6, 16, EASE.out);
 
   return (
     <AbsoluteFill style={{ fontFamily: FONT.sans, overflow: 'hidden' }}>
       <Stage look={L} keyLight={{ x: 0.62, y: 0.42 }} fill={{ x: 0.1, y: 0.95 }} breathe={0.6} intensity={0.45}>
         <Dust look={L} count={26} seed={5} drift={0.18} opacity={0.35} color={L.accent} />
-        {/* 主卡脚下的柠檬绿地光 */}
+        {/* Luce verde limone a terra ai piedi della scheda principale */}
         <div
           style={{
             position: 'absolute', left: CX - 160, top: CY + CH - 40, width: CW + 320, height: 220,
@@ -229,11 +229,11 @@ export const ClonerDepthEcho: React.FC = () => {
         />
       </Stage>
 
-      {/* 相机层：推近以主卡中心为锚 */}
+      {/* Livello camera: lo zoom ha come ancora il centro della scheda principale */}
       <AbsoluteFill style={{ transform: `scale(${dolly.toFixed(5)})`, transformOrigin: `${CX + CW / 2}px ${CY + CH / 2}px` }}>
         <AbsoluteFill style={{ perspective: PERSP, perspectiveOrigin: `${VP.x}px ${VP.y}px` }}>
           <div style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d' }}>
-            {/* 克隆纵队：从远到近渲染，遮挡正确 */}
+            {/* Colonna di cloni: renderizzata dal lontano al vicino, occlusione corretta */}
             {Array.from({ length: N }, (_, k) => N - k).map((idx) => {
               const d = depthOf(frame, idx);
               const sp = spreadOf(frame, idx);
@@ -242,10 +242,10 @@ export const ClonerDepthEcho: React.FC = () => {
               const z = -GAP_Z * idx * d;
               const dx = (-58 * idx - drift * idx * 0.4) * d;
               const dy = -6 * idx * d;
-              // 速度 → 拖影模糊（沿纵深的屏幕方向，近似用各向同性小模糊 + 方向拉伸）
+              // Velocità → motion blur di scia (nella direzione dello schermo lungo la profondità, approssimato con un piccolo blur isotropo + stiramento direzionale)
               const v = Math.abs(depthOf(frame + 0.5, idx) - depthOf(frame - 0.5, idx)) * GAP_Z * idx;
               const blur = Math.min(10, v * 0.06);
-              // 出生闪：弹出的前 8 帧描边更亮（一次复印的"啪"）
+              // Lampo di nascita: nei primi 8 fotogrammi dopo la comparsa il contorno è più luminoso (il «clic» di una fotocopia)
               const born = clamp01(1 - (frame - (SPREAD + (idx - 1) * EACH)) / 8);
               return (
                 <div
@@ -262,7 +262,7 @@ export const ClonerDepthEcho: React.FC = () => {
               );
             })}
 
-            {/* 本体 */}
+            {/* Originale */}
             <div
               style={{
                 position: 'absolute', left: CX, top: CY, width: CW, height: CH,
@@ -272,7 +272,7 @@ export const ClonerDepthEcho: React.FC = () => {
               }}
             >
               <InstanceCard region={REGIONS[0]} clone={0} lit={lit} frame={frame} inP={1} />
-              {/* 合体描边光（一次，裁在圆角里） */}
+              {/* Luce di contorno dell'unione (una volta, ritagliata dentro gli angoli arrotondati) */}
               <div
                 style={{
                   position: 'absolute', inset: 0, borderRadius: 30, pointerEvents: 'none',
@@ -285,14 +285,14 @@ export const ClonerDepthEcho: React.FC = () => {
         </AbsoluteFill>
       </AbsoluteFill>
 
-      {/* 左上：合体后升起的标题 */}
+      {/* In alto a sinistra: titolo che sale dopo l'unione */}
       <div style={{ position: 'absolute', left: 140, top: 168, ...type(TYPE_H1, 780), color: L.ink }}>
         <TextReveal text={'One prompt.'} by="word" variant="rise" start={92} each={16} gap={4} />
         <br />
         <TextReveal text={'Eight shots.'} by="word" variant="rise" start={98} each={16} gap={4} unitStyle={(i) => (i === 1 ? { color: L.accent } : {})} />
       </div>
 
-      {/* 左下：计数器 */}
+      {/* In basso a sinistra: contatore */}
       <div style={{ position: 'absolute', left: 128, top: 622, opacity: labelIn, transform: `translateY(${((1 - labelIn) * 20).toFixed(2)}px)` }}>
         <Counter value={count} tickAge={frame - lastTick} punch={counterPunch} />
       </div>

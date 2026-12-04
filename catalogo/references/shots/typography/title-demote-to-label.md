@@ -1,64 +1,64 @@
 ---
 name: title-demote-to-label
-一句话: 大标题降格为节标签两式——A 大标题居中显影站稳一拍后连续缩小 0.3x 平移到左上角落成小节标签、内容区在其下生长；B 同套路但登场时带文本选中态高亮块扫入再撤掉
-适用: 章节开场（标题先当主角再让位给内容）；教程/功能演示片的小节交接；B 式给"文字/编辑"类产品加身份暗示
-时长: A ~3.7s（112f）/ B ~4.5s（134f）；demo 两式串播 246f
-能量: 低中（版式变换型，氛围镜头）
-标签: transition
+in breve: due varianti del titolo grande che viene retrocesso a etichetta di sezione — A: il titolo grande si rivela al centro, resta fermo per un battito e poi si riduce in modo continuo a 0.3x traslando nell'angolo in alto a sinistra e assestandosi come piccola etichetta di sezione, mentre sotto cresce l'area dei contenuti; B: stesso schema, ma all'ingresso entra e poi viene tolto un blocco di evidenziazione dello stato di selezione del testo
+quando usarla: aperture di capitolo (il titolo fa prima da protagonista e poi cede il posto ai contenuti); passaggi di consegna tra sezioni in video tutorial/dimostrazioni di funzioni; la variante B per dare un'allusione di identità ai prodotti di «testo/editing»
+durata: A ~3.7s (112f) / B ~4.5s (134f); la demo le manda in sequenza per 246f
+energia: medio-bassa (tipo trasformazione di impaginazione, inquadratura d'atmosfera)
+tag: transition
 ---
 
-## 意图
-章节标题的常规命运是"出现→消失→内容登场"，标题和内容互不认识。
-本卡让标题**降格而不退场**：居中大字站稳一拍宣告主题，然后一次连续
-补间缩到 0.3x 飞到左上角，落成这一节的栏目标签——它还在屏幕上，
-只是从主角变成了门牌。观众获得免费的空间记忆：刚才那个大词就是
-现在左上角那个小词，本节讲的就是它。内容骨架在降格进行中就开始
-生长，交接零空档。
+## Intento
+Il destino ordinario del titolo di un capitolo è «compare → scompare → entrano i contenuti», e titolo e contenuti non si conoscono.
+Questa scheda **retrocede il titolo senza farlo uscire di scena**: il grande testo centrale resta fermo per un battito a proclamare il tema, poi una sola interpolazione continua
+lo riduce a 0.3x e lo fa volare nell'angolo in alto a sinistra, dove si assesta come etichetta di rubrica di questa sezione — è ancora sullo schermo,
+solo che da protagonista è diventato una targhetta sulla porta. Lo spettatore ottiene gratis una memoria spaziale: quella parola grande di prima è la
+piccola parola in alto a sinistra di adesso, ed è di quella che parla questa sezione. Lo scheletro dei contenuti inizia a
+crescere mentre la retrocessione è in corso, il passaggio di consegna non ha vuoti.
 
-## 动效核心
-- 降格是**单次连续补间**，26f 不对称 in-out（bezier(0.6,0,0.18,1)：起步果断、落点很软）：
-  scale 1→0.22（220px 标题 → ≈48px 标签）+ 位置 (960,540)→(216,196) 同一条曲线——分两段（先缩后飞）读作两个动作
-- transform-origin 左中；居中修正量 translate(-50%) 随补间同步归零
-  （`translate(${-(1-dem)*50}%, -50%)`）——不归零终点会偏一个半宽
-- 登场显影：标题逐字从遮罩线下升起（rise，16f/字、1.6f 错峰），朱红句点晚 10f 过冲弹出；
-  mono 眉题「CHAPTER 01」字距由宽收紧。显影后必须站稳 ≥18f 再降格（demo 20f，期间 1.5% 极缓推近）——
-  没站稳就缩，宣告拍被吃掉。眉题随起飞 6f 淡出，落位前标签前缀「01 /」从左擦入接班
-- 内容错峰生长（demo 为 video-shotcraft 的分镜工作台页，两节标题取品牌短句「Frame.」「Craft.」：
-  A = 60px 导语 + 三张卡（镜头配方卡 / 用户评价 / 卡点节拍）；B = 58px 分镜脚本 + 句内选区 → 连线 → 旁注匹配镜头卡）：每块裁切从左揭开（宽 0.3→1，字不压扁）+ 上移 30px 淡入，
-  先密后疏错峰；生长起点在降格进行到 12f 时，标题还在飞内容已在长——这个重叠是"交接无空档"的来源。
-  横跨全宽的分隔线晚几帧再画，别让它在标题飞行路径上同帧生长
-- B 式选中高亮：左缘/宽度两个百分比分别补间——扫入时宽度 0→100%
-  （盖住，10f），撤掉时左缘 0→100%（从左让开，8f）；高亮撤净后再起降格
-- 降格飞行按位置差分速度加方向性运动模糊（静止为 0）；B 式选区用强调色 20% 透明 + 跟随右缘的插入光标
-- 两式串播不再白闪：共用一个舞台，A 内容 ease-in 上移 12f 退场 → B 大标题原地显影；
-  B 降格前 A 标签上移一行、缩到 0.7、变灰成"上一节"，B 标签落进同一个槽位（多节连用不叠放的做法）
-  （demo 导出 `TITLE_DEMOTE_TO_LABEL_DURATION` = 246f，look = paper）
+## Cuore del movimento
+- La retrocessione è **una sola interpolazione continua**, 26f in-out asimmetrico (bezier(0.6,0,0.18,1): partenza decisa, atterraggio morbidissimo):
+  scale 1→0.22 (titolo 220px → etichetta ≈48px) + posizione (960,540)→(216,196) con la stessa curva — divisa in due tratti (prima si rimpicciolisce, poi si vola) si legge come due azioni
+- transform-origin al centro a sinistra; la correzione di centraggio translate(-50%) torna a zero in sincrono con l'interpolazione
+  (`translate(${-(1-dem)*50}%, -50%)`) — se non torna a zero il punto di arrivo sarebbe spostato di mezza larghezza
+- Rivelazione all'ingresso: il titolo sale lettera per lettera da sotto la linea della maschera (rise, 16f/lettera, sfalsamento 1.6f), il punto vermiglione parte 10f dopo e spunta con overshoot;
+  il sopra-titolo mono «CHAPTER 01» con la spaziatura tra le lettere che passa da larga a stretta. Dopo la rivelazione si deve restare fermi ≥18f prima di retrocedere (demo 20f, nel frattempo 1.5% di zoom-in lentissimo) —
+  se si rimpicciolisce senza essersi fermati, il battito di proclamazione è mangiato. Il sopra-titolo svanisce 6f dopo la partenza, prima dell'atterraggio il prefisso dell'etichetta «01 /» viene cancellato da sinistra a subentrare
+- Crescita sfalsata dei contenuti (la demo è la pagina del banco di storyboard di video-shotcraft, i titoli delle due sezioni prendono la frase breve del marchio «Frame.» «Craft.»;
+  A = introduzione da 60px + tre schede (scheda di ricetta dell'inquadratura / recensione di utenti / battito del ritmo); B = sceneggiatura dello storyboard da 58px + selezione dentro la frase → linea di collegamento → nota a margine che abbina la scheda dell'inquadratura): ogni blocco viene svelato da sinistra con un ritaglio (larghezza 0.3→1, il testo non si schiaccia) + salita di 30px con dissolvenza,
+  sfalsato prima fitto e poi rado; il punto di partenza della crescita è quando la retrocessione è a 12f, il titolo sta ancora volando e i contenuti già crescono — questa sovrapposizione è l'origine del «passaggio di consegna senza vuoti».
+  La linea di separazione a tutta larghezza si disegna qualche fotogramma dopo, non lasciarla crescere nello stesso fotogramma sul percorso di volo del titolo
+- Evidenziazione della selezione nella variante B: le due percentuali di bordo sinistro/larghezza vengono interpolate separatamente — all'ingresso la larghezza 0→100%
+  (copre, 10f), alla rimozione il bordo sinistro 0→100% (si scosta da sinistra, 8f); la retrocessione inizia dopo che l'evidenziazione è stata tolta del tutto
+- Il volo della retrocessione aggiunge motion blur direzionale in base alla differenza di posizione e velocità (a riposo 0); nella variante B la selezione usa il colore d'accento al 20% di trasparenza + un cursore di inserimento che segue il bordo destro
+- Le due varianti in sequenza non lampeggiano più di bianco: condividono un unico palco, il contenuto A esce con ease-in salendo in 12f → il titolo grande B si rivela sul posto;
+  prima della retrocessione di B l'etichetta di A sale di una riga, si riduce a 0.7, diventa grigia come «sezione precedente», e l'etichetta di B atterra nello stesso slot (il modo per non sovrapporre quando si usano più sezioni)
+  (la demo esporta `TITLE_DEMOTE_TO_LABEL_DURATION` = 246f, look = paper)
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 降格补间 | 26f 不对称 in-out，scale→0.22（落成 ≈48px） | <14f 读作标题被弹走；终点 >0.45 标签太大压内容；标签 <40px 不可读 |
-| 站稳拍 | 显影后 ≥18f 静置 | 省掉这拍，观众没读完标题它就跑了，降格白做 |
-| 内容错峰 | 先密后疏，块 18–22f，宽 0.3→1 | 全部同时长出读作页面刷新而非"生长" |
-| 生长起点 | 降格开始后 +12f | 等标题完全落位才生长会空 8f 冷场 |
-| 选中高亮 | 扫入 10f / hold 10f / 撤 8f，强调色 20% 透明 | 高亮 hold <5f 读作闪烁 bug；不撤干净就降格，色块跟着飞很脏 |
-| 两节交接 | 旧内容 exit 12f 上移退场；旧标签 16f 上移一行变灰 | 旧标签不让位，新标签落在它身上 = 标签坟场 |
+| interpolazione di retrocessione | 26f in-out asimmetrico, scale→0.22 (si assesta a ≈48px) | <14f si legge come un titolo cacciato via; punto finale >0.45 l'etichetta è troppo grande e schiaccia i contenuti; etichetta <40px illeggibile |
+| battito di fermo | ≥18f fermo dopo la rivelazione | tolto questo battito, il titolo scappa prima che lo spettatore abbia finito di leggerlo, e la retrocessione è fatta per niente |
+| sfalsamento dei contenuti | prima fitto e poi rado, blocchi 18–22f, larghezza 0.3→1 | tutti che crescono insieme si legge come un refresh della pagina e non come «crescita» |
+| punto di partenza della crescita | +12f dopo l'inizio della retrocessione | aspettare che il titolo sia completamente in posizione per far crescere lascia 8f di vuoto freddo |
+| evidenziazione della selezione | ingresso 10f / hold 10f / rimozione 8f, colore d'accento al 20% di trasparenza | un hold dell'evidenziazione <5f si legge come un bug di lampeggio; se si retrocede senza togliere bene il blocco di colore, esso vola insieme ed è molto sporco |
+| passaggio tra due sezioni | il vecchio contenuto esce con exit 12f salendo; la vecchia etichetta sale di una riga in 16f e diventa grigia | se la vecchia etichetta non cede il posto, e la nuova atterra sopra di essa = cimitero di etichette |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与"标题钉进 3D 空间随相机透视变形"的场景锁定拍法（已退役）分工
-  （空间型），本卡是 2D 版式层级的连续降格（版式型）——要"标题住进
-  产品空间"用那卡，要"标题变栏目名"用本卡，同片选一
-- 降格路径上不许有其他元素动——标题飞行是全屏唯一焦点，骨架生长
-  在它落点下方不抢（起点错开），但弹窗/光标类同帧入场必抢
-- 多节连用（每节一次降格）时左上角标签要**换行不叠放**：新标签落位
-  旧标签上移让位，否则第二节起左上角变成标签坟场
-- B 式的选中高亮是"文字可被选中"的产品暗示，非编辑器/文档类产品
-  用了语义空转，别为了好看加
-- 标题文案 ≤3 个词——降格到 0.3x 后还要当可读标签，长句缩完就是一条灰线
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- divisione dei compiti con la tecnica di scena bloccata «titolo inchiodato nello spazio 3D che si deforma con la prospettiva della camera» (già ritirata)
+  (tipo spaziale), questa scheda è una retrocessione continua di gerarchia nell'impaginazione 2D (tipo di impaginazione) — per «il titolo abita nello
+  spazio del prodotto» usare quella scheda, per «il titolo diventa il nome della rubrica» usare questa, nello stesso video se ne sceglie una
+- sul percorso della retrocessione nessun altro elemento deve muoversi — il volo del titolo è l'unico punto focale a tutto schermo, la crescita dello scheletro
+  sotto il suo punto di atterraggio non ruba la scena (punti di partenza sfalsati), ma un popup/cursore che entra nello stesso fotogramma la ruba di sicuro
+- con più sezioni in sequenza (una retrocessione per sezione) l'etichetta in alto a sinistra deve **andare a capo e non sovrapporsi**: la nuova etichetta atterra
+  mentre la vecchia sale cedendo il posto, altrimenti dalla seconda sezione in poi l'angolo in alto a sinistra diventa un cimitero di etichette
+- l'evidenziazione della selezione della variante B è un'allusione di prodotto del tipo «il testo può essere selezionato», per prodotti che non sono editor/documenti
+  usarla è un'inutile semantica a vuoto, non aggiungerla solo perché è bella
+- il testo del titolo ≤3 parole — dopo la retrocessione a 0.3x deve ancora fare da etichetta leggibile, una frase lunga una volta rimpicciolita è una linea grigia
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/title-demote-to-label/
-（TitleDemoteToLabel.tsx）
-原片出处：perplexity-promo 16–18.5s；B 式变体源自 framer text-selection-title
+(TitleDemoteToLabel.tsx)
+Video originale: perplexity-promo 16–18.5s; la variante B deriva da framer text-selection-title

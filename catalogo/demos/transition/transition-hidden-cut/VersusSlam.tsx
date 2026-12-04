@@ -1,24 +1,24 @@
-// versus-slam 对撞开屏：左右两个半屏（78° 斜切边）从画外加速对冲，沿斜缝砰地撞合；
-// 撞击帧白闪 + 整机震屏指数衰减 + "VS" 圆章盖章压出，切点就是撞击本身，结尾静止 hold。
+// versus-slam apertura per collisione: due metà dello schermo a sinistra e a destra (bordo tagliato a 78°) accelerano da fuori campo e si scontrano frontalmente, schiantandosi lungo la giunzione obliqua;
+// nel fotogramma d'impatto flash bianco + scossa dell'intera macchina con decadimento esponenziale + timbro rotondo «VS» che si imprime, il punto di taglio è l'impatto stesso, e alla fine hold fermo.
 //
-// 第二轮重设计（瑞士海报 · 对阵比较 "一支发布片要花多少"）：
-// - look = paper（暖白纸 · 墨 · 朱红），粗黑体海报排版，不用 dashboard。两方 = 两张色块海报：
-//   左「THE OLD WAY」墨黑底 + 纸白 340px「14 days」，右「WITH VIDEO-SHOTCRAFT」朱红底 + 纸白「1 prompt」——
-//   一墨一朱撞在一起，数字本身就是对比结论；说明文字 44px、清单 32px，都按"能读"排。
-// - 建立段（0–18f）不是空屏：纸面上一行「What does a promo take?」（124px，墨线在字带处留空），
-//   斜缝位置一根墨线从中点向两端长出（预示撞线）；两半屏 ease-in(cubic) 10f 对冲，扫过时把设问吞掉。
-// - 撞击三件套同帧起跑（28f）：纸白闪 0.85→0 共 3f、整机震屏 16px·e^(−t/1.7)、VS 圆章弹簧压出
-//   （damping 12，一次可见过冲）；同帧再发一圈墨色冲击环 + 12 根放射速度线（6f 收）。
-//   撞合后斜缝是一道 6px 纸白"切口"，两侧各压窄投影——像两张卡纸被压在一起。
-// - 对冲按速度给横向运动模糊（末速 ~360px/帧，封顶 36px）；撞后两侧数字 1.04→1 回弹落座（晚 2f，跟随）。
+// Seconda rielaborazione (poster svizzero · confronto frontale «quanto costa un video di pubblicazione»):
+// - look = paper (carta bianco caldo · inchiostro · rosso vermiglio), impaginato da poster in grassetto nero, senza dashboard. Le due parti = due poster a blocchi di colore:
+//   a sinistra «THE OLD WAY» su fondo nero inchiostro + «14 days» bianco carta da 340px, a destra «WITH VIDEO-SHOTCRAFT» su fondo rosso vermiglio + «1 prompt» bianco carta —
+//   uno inchiostro e uno vermiglio che si scontrano, il numero stesso è la conclusione del confronto; testo di descrizione da 44px, elenco da 32px, tutto impaginato per essere «leggibile».
+// - il segmento di impostazione (0–18f) non è uno schermo vuoto: sulla carta una riga «What does a promo take?» (124px, il filo d'inchiostro lascia vuoto nella fascia della scritta),
+//   in corrispondenza della giunzione obliqua un filo d'inchiostro cresce dal punto centrale verso i due estremi (anticipa la linea d'urto); le due metà dello schermo si scontrano con ease-in(cubic) in 10f, e passando inghiottono la frase interrogativa.
+// - il trio d'impatto parte nello stesso fotogramma (28f): flash bianco carta 0.85→0 per 3f, scossa dell'intera macchina 16px·e^(−t/1.7), timbro rotondo VS premuto a molla
+//   (damping 12, un overshoot visibile); nello stesso fotogramma parte anche un anello d'urto color inchiostro + 12 linee di velocità radiali (si esauriscono in 6f).
+//   Dopo lo scontro la giunzione obliqua è un «taglio» bianco carta di 6px, con ai due lati un'ombra proiettata stretta — come due cartoncini premuti insieme.
+// - alla collisione si dà un motion blur orizzontale in base alla velocità (velocità finale ~360px/fotogramma, tetto 36px); dopo lo scontro i numeri dei due lati rimbalzano 1.04→1 e si posano (2f dopo, a seguire).
 //
-// 时间表（30fps，共 105f）：
-//   0–18    建立：设问逐词升起（1–14），斜缝墨线长出
-//   18–28   对冲 10f（ease-in cubic：越来越快 = 砸）
-//   28      撞击：闪 / 震 / 章 / 冲击环 / 速度线
-//   30–44   数字回弹落座；36–60 两侧说明与清单错峰升起（左先右后，4f 错位）
-//   54–70   底部结论条（镜刻标志 +「Direct the film. Let the agent shoot it.」）从下升起，压在斜缝上
-//   70–105  hold 35f：整机 1 → 1.015 极缓推进
+// Tabella dei tempi (30fps, in tutto 105f):
+//   0–18    impostazione: la frase interrogativa sale parola per parola (1–14), il filo d'inchiostro della giunzione obliqua cresce
+//   18–28   collisione 10f (ease-in cubic: sempre più veloce = schianto)
+//   28      impatto: flash / scossa / timbro / anello d'urto / linee di velocità
+//   30–44   i numeri rimbalzano e si posano; 36–60 le descrizioni e gli elenchi dei due lati salgono sfalsati (prima la sinistra poi la destra, sfasamento di 4f)
+//   54–70   la barra di conclusione in basso (marchio dell'inquadratura + «Direct the film. Let the agent shoot it.») sale dal basso e si appoggia sulla giunzione obliqua
+//   70–105  hold 35f: l'intera macchina avanza lentissima 1 → 1.015
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, Grain, SpeedBlur, mix, ramp, velocity } from '../../_fixtures/Polish';
@@ -32,26 +32,26 @@ const INK = P.ink;
 const RED = P.accent;
 const PAPER = '#f8f4ec';
 const PAD = 120;
-const RUSH = 18; // 对冲起
-const IMPACT = 28; // 撞击帧
+const RUSH = 18; // Inizio della collisione
+const IMPACT = 28; // Fotogramma d'impatto
 
-// 斜缝几何：78° 斜边 → 1080 高度上水平偏移 ≈ 230px，中线 x=960 ±115
+// Geometria della giunzione obliqua: bordo obliquo di 78° → sull'altezza di 1080 spostamento orizzontale ≈ 230px, linea mediana x=960 ±115
 const SEAM_TOP_X = 1075;
 const SEAM_BOT_X = 845;
 const SEAM_DEG = (Math.atan2(SEAM_TOP_X - SEAM_BOT_X, 1080) * 180) / Math.PI; // ≈ +12°
-// 建立段墨线的留空带（线长 1400，从 y=−160 起；字在 y≈380–560 → 线内 39%–52%）
+// Fascia vuota del filo d'inchiostro nel segmento di impostazione (lunghezza del filo 1400, parte da y=−160; la scritta è a y≈380–560 → 39%–52% dentro il filo)
 const SEAM_GAP = 'linear-gradient(180deg, #000 0%, #000 35%, transparent 37.5%, transparent 53%, #000 55.5%, #000 100%)';
 
-// 两半屏对冲：ease-in cubic，10f 从 ±1240px 冲到位
+// Le due metà dello schermo si scontrano: ease-in cubic, in 10f da ±1240px arrivano in posizione
 const leftXAt = (f: number) => -1240 * (1 - Math.pow(ramp(f, RUSH, IMPACT - RUSH, EASE.linear), 3));
 
-// 一侧海报
+// Poster di un lato
 const Side: React.FC<{ side: 'L' | 'R'; f: number }> = ({ side, f }) => {
   const left = side === 'L';
   const fg = PAPER;
   const sub = left ? alpha(PAPER, 0.62) : alpha(INK, 0.82);
   const x0 = left ? PAD : 1190;
-  // 撞后数字回弹落座（晚 2f 跟随）
+  // Rimbalzo dei numeri dopo lo scontro (seguono con 2f di ritardo)
   const settle = springAt(f, IMPACT + 2, { damping: 14, stiffness: 220 });
   const numScale = f < IMPACT ? 1 : mix(1.05, 1, settle);
   const d = left ? 0 : 4;
@@ -94,7 +94,7 @@ export const VersusSlam: React.FC = () => {
   const v = velocity(leftXAt, frame);
   const impacted = frame >= IMPACT;
 
-  // 撞击帧起：整机震屏指数衰减（~5f 收干）
+  // Dal fotogramma d'impatto: scossa dell'intera macchina con decadimento esponenziale (si esaurisce in ~5f)
   const since = frame - IMPACT;
   const env = since >= 0 ? 16 * Math.exp(-since / 1.7) : 0;
   const shakeX = env * Math.sin(since * 3.3);
@@ -106,7 +106,7 @@ export const VersusSlam: React.FC = () => {
   const wave = ramp(frame, IMPACT, 16, EASE.out);
   const lines = ramp(frame, IMPACT, 7, EASE.out);
 
-  // 建立段墨线：中点向两端长出，逼近时加粗
+  // Filo d'inchiostro del segmento di impostazione: cresce dal punto centrale verso i due estremi, e si ispessisce avvicinandosi
   const preGrow = ramp(frame, 2, 14, EASE.snappy);
   const preW = mix(2, 6, ramp(frame, RUSH, IMPACT - RUSH, EASE.exit));
   const verdict = ramp(frame, IMPACT + 26, 18, EASE.snappy);
@@ -133,7 +133,7 @@ export const VersusSlam: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: P.bg[1], overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, transform: `translate(${shakeX.toFixed(2)}px, ${shakeY.toFixed(2)}px) scale(${push.toFixed(5)})` }}>
-        {/* 建立段：纸面 + 设问 + 斜缝墨线 */}
+        {/* Segmento di impostazione: carta + frase interrogativa + filo d'inchiostro della giunzione obliqua */}
         {!impacted && (
           <>
             <Stage look={P} keyLight={{ x: 0.5, y: 0.2 }} fill={null} vignette={0.14} grain={0} />
@@ -146,7 +146,7 @@ export const VersusSlam: React.FC = () => {
             <div style={{
               position: 'absolute', left: 960 - preW / 2, top: 540 - 700, width: preW, height: 1400, background: INK,
               transform: `rotate(${SEAM_DEG}deg) scaleY(${preGrow.toFixed(4)})`,
-              // 设问那一带留空：墨线只在字的上下长出，不划过字
+              // La fascia della frase interrogativa è lasciata vuota: il filo d'inchiostro cresce solo sopra e sotto la scritta, senza attraversarla
               WebkitMaskImage: SEAM_GAP, maskImage: SEAM_GAP,
             }} />
           </>
@@ -157,12 +157,12 @@ export const VersusSlam: React.FC = () => {
 
         {impacted && (
           <>
-            {/* 撞合切口：纸白 6px + 两侧窄投影 */}
+            {/* Taglio dello scontro: 6px bianco carta + ombre proiettate strette ai due lati */}
             <div style={{
               position: 'absolute', left: 960 - 22, top: 540 - 700, width: 44, height: 1400, transform: `rotate(${SEAM_DEG}deg)`,
               background: `linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(10,6,4,0.35) 38%, ${PAPER} 43%, ${PAPER} 57%, rgba(10,6,4,0.35) 62%, rgba(0,0,0,0) 100%)`,
             }} />
-            {/* 冲击环 + 放射速度线（单次） */}
+            {/* Anello d'urto + linee di velocità radiali (una sola volta) */}
             {wave < 1 && (
               <div style={{
                 position: 'absolute', left: 960 - mix(130, 640, wave), top: 540 - mix(130, 640, wave),
@@ -183,7 +183,7 @@ export const VersusSlam: React.FC = () => {
                 })}
               </svg>
             )}
-            {/* VS 圆章 */}
+            {/* Timbro rotondo VS */}
             <div style={{
               position: 'absolute', left: 960 - 130, top: 540 - 130, width: 260, height: 260, borderRadius: '50%',
               transform: `rotate(${(SEAM_DEG - 8 * (1 - stamp)).toFixed(3)}deg) scale(${mix(1.9, 1, stamp).toFixed(4)})`,
@@ -197,7 +197,7 @@ export const VersusSlam: React.FC = () => {
                 VS
               </span>
             </div>
-            {/* 结论条 */}
+            {/* Barra di conclusione */}
             <div style={{
               position: 'absolute', left: 960, top: 930, transform: `translate(-50%, ${((1 - verdict) * 40).toFixed(2)}px)`, opacity: verdict,
               height: 84, padding: '0 44px', borderRadius: 42, background: PAPER, display: 'flex', alignItems: 'center', gap: 18, whiteSpace: 'nowrap',
@@ -209,7 +209,7 @@ export const VersusSlam: React.FC = () => {
           </>
         )}
       </div>
-      {/* 撞击白闪（不随震屏） */}
+      {/* Flash bianco d'impatto (non segue la scossa dello schermo) */}
       <AbsoluteFill style={{ background: PAPER, opacity: flash, pointerEvents: 'none' }} />
       <Grain opacity={0.06} step={2} blend="overlay" />
     </AbsoluteFill>

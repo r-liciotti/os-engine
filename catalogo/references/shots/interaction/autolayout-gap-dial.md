@@ -1,60 +1,45 @@
 ---
 name: autolayout-gap-dial
-一句话: 间距拨盘驱动布局——一排链接块带框选描边+缝隙间距标注，徽章数字逐格跳动、块被参数实时推开再弹簧回弹归位；"参数驱动布局"的可视化
-适用: 设计工具/低代码产品的"改一个数、界面跟着动"卖点镜头；"用设计工具语义做包装"的品类语言
-时长: ~5s（150f：框选入场 + 预备回收 10f + 拉松 34f + 屏息 hold 20f + 弹簧回弹 + 落定 hold）
-能量: 中（工具理性型，爽点在数字与位移的锁定同步）
+in breve: il dial della spaziatura guida il layout — una fila di blocchi link con contorno di selezione e quota dello spazio tra i blocchi; il numero del badge scatta un passo alla volta, i blocchi vengono spinti via in tempo reale dal parametro e poi rientrano al loro posto con un rimbalzo a molla; visualizzazione del «layout guidato da parametri»
+quando usarla: inquadratura da punto di forza per prodotti di design tool e low-code, «cambi un numero e l'interfaccia lo segue»; linguaggio di categoria «confezionato con la semantica dei design tool»
+durata: ~5s (150f: ingresso della selezione + ritrazione preparatoria 10f + allargamento 34f + pausa trattenuta (hold) 20f + rimbalzo a molla + hold di assestamento)
+energia: media (tono razionale da strumento; la soddisfazione sta nella sincronia bloccata tra numero e spostamento)
 ---
 
-## 意图
-"参数改了、UI 变了"是设计工具的核心承诺，但通常拍成"点面板→切
-结果"的前后对比，因果被剪掉了。本卡把因果拍成连续镜头：间距徽章
-数字逐格跳，链接块**同帧**被推开，测量线实时拉长——数字就是缰绳，
-布局就是马。框选描边+8 手柄+间距标注全是设计工具的母语，观众一眼
-认出"这是在工具里调参数"。回程故意用欠阻尼弹簧过冲（缩到比起点
-更紧再回稳），把"归位"做成一次有弹性的收尾。与 type-and-filter
-分工：那是"输入内容→列表收敛"的检索因果，本卡是"拨数值→几何
-重排"的参数因果。
+## Intento
+«Cambio il parametro, cambia la UI» è la promessa centrale di un design tool, ma di solito viene girata come un confronto prima/dopo («clic sul pannello → cambia il risultato»), con la causalità tagliata via dal montaggio. Questa scheda gira la causalità come un'unica inquadratura continua: il numero del badge della spaziatura scatta un passo alla volta, i blocchi link vengono spinti via **nello stesso fotogramma**, la linea di misura si allunga in tempo reale — il numero è le redini, il layout è il cavallo. Contorno di selezione + 8 maniglie + quota della spaziatura sono la lingua madre dei design tool: lo spettatore riconosce subito «sta regolando un parametro dentro lo strumento». Il ritorno usa di proposito una molla sottosmorzata con overshoot (si stringe più dell'inizio e poi si stabilizza), così «tornare al posto» diventa una chiusura elastica. Divisione dei compiti con type-and-filter: quella è la causalità di ricerca («digito contenuto → la lista converge»), questa è la causalità di parametro («giro un valore → la geometria si riordina»).
 
-## 动效核心
-- **gap 一个参数管全部**：块位置由 gap 重算（整排保持居中）、测量
-  线宽=gap、徽章钉缝隙中心、顶部大读数与拨盘刻度尺——所有元素从同一数值派生，锁定同步
-  是本卡的全部说服力
-- 参数曲线：先预备回收 12→6（10f swift，"往回收再冲出去"）；去程 6→104 走 34f swift
-  （不对称 in-out：起步稍快、落点很软）；屏息 hold 20f；回程 spring(damping 9, stiffness 80,
-  mass 1.1) 故意过冲到起点以下再回稳（过冲段 ×0.45 压缩：104→约 7 再回 12，gap 永不为负）
-- 读数做主角：顶部 196px 细体 tabular 数值 + px 单位 + 760px 拨盘刻度尺（刻度随 gap 横滚过中心
-  金针）；拨动中读数由白转测量金（带 ~6f 余温），松手回稳后褪回白；数值步进 2 显示，
-  跳数 scale 脉冲 1+0.06·|sin| × 速度门限
-- 导航块按自身速度做横向运动模糊（块速度 = (i−2)·dgap/dt，外侧块拖影最长），静止为 0
-- 框选描边 spring 从外侧 26px 收拢，8 手柄 1.2f 错峰弹出，图层名旁实时显示整排尺寸；
-  间距标注 = 虚线延长线 ×2 + 测量线带端刺 + 跟随徽章，错峰升起
-- demo 美术：graphite 暗场，选择白 + 测量金两色语义（画面里只有被拨动的数是有颜色的）；
-  相机整段极缓推近 2.5%
+## Cuore del movimento
+- **Un solo parametro, gap, governa tutto**: la posizione dei blocchi viene ricalcolata da gap (l'intera fila resta centrata), la larghezza della linea di misura = gap, il badge è fissato al centro della fessura, la grande lettura in alto e la scala del dial — tutti gli elementi derivano dallo stesso valore; la sincronia bloccata è tutta la forza persuasiva della scheda
+- Curva del parametro: prima ritrazione preparatoria 12→6 (10f swift, «si tira indietro per poi scattare»); andata 6→104 in 34f swift (in-out asimmetrico: partenza un po' più rapida, arrivo molto morbido); pausa trattenuta (hold) 20f; ritorno spring(damping 9, stiffness 80, mass 1.1) con overshoot voluto sotto il valore di partenza prima di stabilizzarsi (tratto di overshoot compresso ×0.45: 104→circa 7 e poi di nuovo 12, gap non diventa mai negativo)
+- La lettura è la protagonista: in alto un valore tabular a 196px in peso sottile + unità px + scala del dial di 760px (le tacche scorrono in orizzontale sotto l'ago dorato centrale in funzione di gap); durante la regolazione la lettura passa dal bianco all'oro di misura (con ~6f di calore residuo) e, una volta rilasciato e stabilizzato, sfuma di nuovo in bianco; il valore viene mostrato a passi di 2, e a ogni scatto una pulsazione di scale 1+0.06·|sin| × soglia di velocità
+- I blocchi di navigazione hanno motion blur orizzontale in base alla propria velocità (velocità del blocco = (i−2)·dgap/dt, i blocchi esterni hanno la scia più lunga), a riposo vale 0
+- Il contorno di selezione si richiude a molla da 26px all'esterno, le 8 maniglie compaiono con stagger di 1.2f, accanto al nome del livello compare in tempo reale la dimensione dell'intera fila; la quota della spaziatura = 2 linee di prolungamento tratteggiate + linea di misura con terminali + badge che segue, che salgono con stagger
+- Arte della demo: fondo scuro graphite, semantica a due colori — bianco di selezione + oro di misura (nell'immagine solo il numero in regolazione è colorato); la camera si avvicina lentissima del 2.5% per tutta la durata
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| gap 幅度 | 12→104px（原片 20→24，demo 按裁决加大） | 原片幅度肉眼几乎不可感——可感性判例：看不出就加大做极端版；实战至少 4–5 倍行程 |
-| 预备 | 12→6，10f swift | 先收后放给主动作蓄力；回收 >30% 读作数值抖动 |
-| 去程时长 | 34f swift | 快了读作抽搐；慢过 60f 数字跳动和位移的绑定感松掉 |
-| 屏息 hold | 20f | 让观众读清"最松"的那一帧；<12f 读不到峰值 |
-| 回程弹簧 | damping 9 → 过冲到起点以下再回稳（过冲段 ×0.45，最紧约 7px） | 过冲是"松手回弹"的手感来源；damping ≥13 直落可惜 |
-| 数字步进 | 步进 2 + 跳数 scale 脉冲 0.06 × 速度门限 | 逐 1 跳太碎读作毫秒表；步进是"拨盘咔哒"的颗粒感 |
-| 运动模糊 | 横向 stdDeviation = min(9, |块速度|×0.5) | 只在拨动段出现；全程常驻会让块字读不清 |
-| 标注几何 | 延长线 58px、测量线钉块底 +74px、徽章钉缝隙中心 | 标注必须随 gap 实时重算——任何一处滞后即穿帮 |
-| 块宽 | 不等宽（252/206/278/268/220，高 120） | 等宽读作示意图；不等宽才像真导航 |
+| ampiezza di gap | 12→104px (video originale 20→24, la demo l'ha aumentata per decisione) | L'ampiezza del video originale è quasi impercettibile a occhio — caso di riferimento sulla percepibilità: se non si vede, aumenta fino a una versione estrema; in produzione almeno 4–5 volte la corsa |
+| preparazione | 12→6, 10f swift | Prima si ritrae e poi si rilascia, per caricare l'azione principale; una ritrazione >30% si legge come tremolio del valore |
+| durata dell'andata | 34f swift | Più veloce si legge come uno spasmo; oltre 60f il legame tra scatto del numero e spostamento si allenta |
+| pausa trattenuta (hold) | 20f | Fa leggere con chiarezza il fotogramma «più largo»; <12f il picco non si legge |
+| molla di ritorno | damping 9 → overshoot sotto il valore di partenza e poi stabilizzazione (tratto di overshoot ×0.45, il punto più stretto è circa 7px) | L'overshoot è la fonte della sensazione «rilascio e rimbalzo»; con damping ≥13 cade dritto, un peccato |
+| passo del numero | passo 2 + pulsazione di scale 0.06 × soglia di velocità | A passi di 1 è troppo frammentato e si legge come un cronometro; il passo è la grana del «clic del dial» |
+| motion blur | stdDeviation orizzontale = min(9, |velocità del blocco|×0.5) | Compare solo nel tratto di regolazione; se resta sempre acceso, il testo dei blocchi non si legge |
+| geometria della quota | linee di prolungamento 58px, linea di misura fissata a +74px dal fondo del blocco, badge fissato al centro della fessura | La quota va ricalcolata in tempo reale con gap — qualsiasi ritardo in un punto smaschera il trucco |
+| larghezza dei blocchi | disuguale (252/206/278/268/220, altezza 120) | Larghezze uguali si leggono come uno schema; solo larghezze disuguali sembrano una vera navigazione |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 数字与位移必须同源同帧：徽章显示值和块坐标都从同一个 gap 派生，分开动画哪怕差 1f，"参数驱动"的信任即碎
-- demo 顶部大读数 + 拨盘刻度尺与布局同源同帧，实战里若画面已有真实工具面板（检查器数值框）就删掉大读数，别双重报数
-- 同族扩展：gap 只是一维，radius/padding/rotation 同语法可换参数——但一镜只拨一个参数，两个以上读作乱调
-- 框选描边+手柄是"设计工具语义"借用（figma/framer 母语），非设计工具受众的片子慎用，读不懂框选就只剩块在挪
-- 声音：徽章每跳一格一声极轻 tick（拨盘咔哒），回弹落定一声 pop；tick 密度跟步进走
+## Insidie note
+- la demo è stata tarata su scale di grigio/materiali segnaposto — i parametri sono un punto di partenza per la taratura, non la versione definitiva per la produzione;
+  al primo uso in produzione vanno ricontrollati con materiali reali
+- Numero e spostamento devono avere la stessa origine e lo stesso fotogramma: il valore mostrato dal badge e le coordinate dei blocchi derivano dallo stesso gap; se animati separatamente, anche solo 1f di differenza manda in frantumi la fiducia nel «guidato da parametri»
+- Nella demo la grande lettura in alto + la scala del dial hanno la stessa origine e lo stesso fotogramma del layout; in produzione, se nell'immagine c'è già un vero pannello dello strumento (la casella numerica dell'inspector), elimina la grande lettura, non dare il numero due volte
+- Estensione della stessa famiglia: gap è una sola dimensione, radius/padding/rotation si possono cambiare con la stessa grammatica — ma una inquadratura muove un solo parametro, con due o più si legge come una regolazione caotica
+- Contorno di selezione + maniglie sono un prestito della «semantica dei design tool» (lingua madre di figma/framer); da usare con cautela in video per un pubblico che non usa design tool: se la selezione non si capisce, restano solo blocchi che si spostano
+- Suono: a ogni scatto del badge un tick leggerissimo (clic del dial), un pop quando il rimbalzo si assesta; la densità dei tick segue il passo del numero
 
-## 参考实现
+## Implementazione di riferimento
 demos/interaction/autolayout-gap-dial/
-（AutolayoutGapDial.tsx）
-原片出处：framer-ai 4.5–5.5s
+(AutolayoutGapDial.tsx)
+Video originale: framer-ai 4.5–5.5s

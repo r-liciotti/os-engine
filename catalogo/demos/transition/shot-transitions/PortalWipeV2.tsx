@@ -1,24 +1,24 @@
-// portal-wipe 穿窗入景（纵深款）——网格里一张卡放大成全屏窗口，窗内是被点开那张卡的"世界"，
-// 只 2 层视差（远景面板 0.08 + 近景 2 枚浮卡 0.3，不加 blur），穿窗完成后 8f 缓停 → 静止读清新景。
+// portal-wipe ingresso in scena attraverso la finestra (variante di profondità) — nella griglia una card si ingrandisce fino a diventare una finestra a schermo intero, e dentro la finestra c'è il «mondo» della card aperta,
+// solo 2 livelli di parallasse (pannello di sfondo 0.08 + 2 card flottanti in primo piano 0.3, senza blur), dopo l'attraversamento 8f di arresto morbido → fermo per leggere bene la nuova scena.
 //
-// 第二轮重设计（瓷白工作台 → 钴蓝预测世界）：
-// - look = porcelain（冷白 · 钴蓝）。不再用通用灰阶 FakeDashboard：外景是为镜头设计的 video-shotcraft
-//   「Workspace」主页（眉题前挂字标）——96px 问候标题 + 3×2 张「影片项目」卡，每张卡有自己的程序化封面
-//   （同心圆 / 柱 / 点阵 / 斜纹 / 弧 / 波形）、40px 标题与 32px 元信息。目标卡 = 第 2 行居中的
-//   「Premiere Forecast」（发布片的观看量预测，钴蓝封面 + 三道波形）。
-// - 语义闭环：目标卡的**封面就是窗内世界的样子**——窗内是深钴蓝空间，三道同款波形放大成背景地貌；
-//   远景层 = 一块玻璃预测面板（64px 标题 + 面积图：实线历史 + 虚线预测区间 + TODAY 标线），
-//   近景层 = 两枚浮卡（+18.4% vs last launch / 94% confidence 环），落点压住面板两角，做出前后景。
-// - 运动：目标卡先悬浮抬起作预备（−10px、1.03×、阴影变大变虚），邻卡同时退暗；窗放大 40f 用
-//   bezier(0.7,0,0.3,1) 先慢后快再缓收；窗内整景 0.42→1 与窗几何同一个 t；面积图的线随 t 画出、
-//   与穿窗同时完成；视差散开 Easing.out(cubic) 在穿窗完成后 8f 内速度归零，之后画面真静止。
+// Seconda rielaborazione (banco di lavoro bianco porcellana → mondo di previsione blu cobalto):
+// - look = porcelain (bianco freddo · blu cobalto). Non più il generico FakeDashboard in scala di grigi: la scena esterna è la home «Workspace» di video-shotcraft progettata per l'inquadratura
+//   (con il marchio davanti al sopratitolo) — titolo di saluto da 96px + 3×2 card «progetto video», ciascuna con la propria copertina procedurale
+//   (cerchi concentrici / barre / griglia di punti / righe oblique / archi / onde), titolo da 40px e meta-informazioni da 32px. La card di destinazione = «Premiere Forecast» al centro della seconda riga
+//   «Premiere Forecast» (previsione delle visualizzazioni del video di pubblicazione, copertina blu cobalto + tre onde).
+// - chiusura semantica: la **copertina della card di destinazione è l'aspetto del mondo nella finestra** — dentro la finestra c'è uno spazio blu cobalto scuro, e le tre onde dello stesso tipo ingrandite diventano il paesaggio dello sfondo;
+//   livello di sfondo = un pannello di vetro di previsione (titolo da 64px + grafico ad area: linea continua dello storico + intervallo di previsione tratteggiato + linea TODAY),
+//   livello in primo piano = due card flottanti (+18.4% vs last launch / anello 94% confidence), con il punto di arrivo che copre i due angoli del pannello, creando primo piano e sfondo.
+// - movimento: la card di destinazione prima fluttua e si solleva come preparazione (−10px, 1.03×, l'ombra diventa più grande e più sfumata), mentre le card vicine si abbassano di luminosità; la finestra si ingrandisce in 40f con
+//   bezier(0.7,0,0.3,1) prima lenta poi veloce e poi con un arresto morbido; l'intera scena nella finestra 0.42→1 con lo stesso t della geometria della finestra; la linea del grafico ad area si disegna con t,
+//   completandosi insieme all'attraversamento; la dispersione della parallasse con Easing.out(cubic) porta la velocità a zero entro 8f dal completamento dell'attraversamento, e poi l'immagine è davvero ferma.
 //
-// 时间表（30fps，共 140f）：
-//   0–14    hold：Workspace 主页建立（第 0 帧即完整画面）
-//   14–26   预备：目标卡抬起、邻卡退暗 18%
-//   26–66   窗放大 40f：卡变全屏窗，卡面 0–28% 行程内渐隐露出窗内世界（再慢会被拉成巨字残影）
-//   42–74   近/远两层视差散开（66f 穿窗完成后 8f 缓停）
-//   74–140  静止 hold 66f：新世界完整可读
+// Tabella dei tempi (30fps, in tutto 140f):
+//   0–14    hold: la home del Workspace si stabilisce (il fotogramma 0 è già un'immagine completa)
+//   14–26   preparazione: la card di destinazione si solleva, le card vicine si abbassano del 18%
+//   26–66   la finestra si ingrandisce per 40f: la card diventa finestra a schermo intero, la superficie della card sfuma nel 0–28% del percorso lasciando vedere il mondo nella finestra (più lenta verrebbe stirata in un'ombra residua di lettere giganti)
+//   42–74   i due livelli di parallasse vicino/lontano si disperdono (arresto morbido di 8f dopo il completamento dell'attraversamento a 66f)
+//   74–140  hold fermo 66f: il nuovo mondo è pienamente leggibile
 import React from 'react';
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, ramp, mix, softShadow } from '../../_fixtures/Polish';
@@ -30,7 +30,7 @@ export const PORTAL_WIPE_V2_DURATION = 140;
 const L = LOOKS.porcelain;
 const COBALT = { deep: '#040a26', mid: '#0b1a5c', hi: '#2f5bff', glow: '#7d9bff', mint: '#3fe0c5' };
 
-// ───────── 外景：Workspace 网格 ─────────
+// ───────── Scena esterna: griglia del Workspace ─────────
 const TILE = { w: 520, h: 300, gap: 32, cover: 176 };
 const GRID_X = (1920 - (3 * TILE.w + 2 * TILE.gap)) / 2;
 const GRID_Y = 330;
@@ -46,7 +46,7 @@ const SPACES: Space[] = [
 const TARGET = 4;
 const slotOf = (i: number) => ({ x: GRID_X + (i % 3) * (TILE.w + TILE.gap), y: GRID_Y + Math.floor(i / 3) * (TILE.h + TILE.gap) });
 
-// 三道波形（封面与窗内世界共用同一组曲线 = 语义闭环）
+// Tre onde (la copertina e il mondo nella finestra condividono lo stesso gruppo di curve = chiusura semantica)
 const wavePath = (w: number, h: number, k: number, phase: number) => {
   const pts: string[] = [];
   for (let i = 0; i <= 48; i++) {
@@ -82,8 +82,8 @@ const Tile: React.FC<{ s: Space }> = ({ s }) => (
   </div>
 );
 
-// ───────── 窗内世界：钴蓝预测空间 ─────────
-// 预测曲线：确定性序列（0–39 历史实线，39–59 预测虚线 + 区间带）
+// ───────── Mondo nella finestra: spazio di previsione blu cobalto ─────────
+// Curva di previsione: sequenza deterministica (0–39 linea continua dello storico, 39–59 linea tratteggiata di previsione + banda dell'intervallo)
 const SERIES = Array.from({ length: 60 }, (_, i) => 0.28 + i * 0.007 + 0.065 * Math.sin(i * 0.55) + 0.02 * Math.sin(i * 1.7 + 1));
 const NOW = 39;
 const CH = { x: 64, y: 196, w: 1112, h: 360 };
@@ -140,24 +140,24 @@ const ForecastPanel: React.FC<{ draw: number }> = ({ draw }) => (
   </div>
 );
 
-// 近景两枚浮卡的**终点**（散开 ×1.3 之后），按 960/540 中心反推散开前的位置
+// I **punti di arrivo** delle due card flottanti in primo piano (dopo la dispersione ×1.3), con la posizione prima della dispersione ricavata a ritroso dal centro 960/540
 const NEAR_K = 1.3;
 const nearPos = (x: number, y: number) => ({ x: 960 + (x - 960) / NEAR_K, y: 540 + (y - 540) / NEAR_K });
-const CHIP_A = nearPos(1380, 64); // 右上：压住面板右上角
-const CHIP_B = nearPos(104, 790); // 左下：压住面板左下角
+const CHIP_A = nearPos(1380, 64); // In alto a destra: copre l'angolo in alto a destra del pannello
+const CHIP_B = nearPos(104, 790); // In basso a sinistra: copre l'angolo in basso a sinistra del pannello
 
 const World: React.FC<{ spread: number; draw: number }> = ({ spread, draw }) => (
   <AbsoluteFill style={{ background: `radial-gradient(ellipse 80% 70% at 50% 30%, ${COBALT.mid} 0%, #071244 50%, ${COBALT.deep} 100%)` }}>
-    {/* 背景地貌：封面同款三道波形放大成世界的地平线 */}
+    {/* Paesaggio di sfondo: le stesse tre onde della copertina ingrandite diventano l'orizzonte del mondo */}
     <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, opacity: 0.5 }}>
       {[0, 1, 2].map((k) => <path key={k} d={wavePath(1920, 1080, k, 0)} transform="translate(0 210)" fill="none" stroke={k === 0 ? COBALT.mint : COBALT.glow} strokeOpacity={k === 0 ? 0.35 : 0.22} strokeWidth={k === 0 ? 3 : 2} />)}
     </svg>
     <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 40% 34% at 50% 18%, ${alpha(COBALT.hi, 0.35)} 0%, ${alpha(COBALT.hi, 0)} 100%)` }} />
-    {/* 远景层（系数 0.08） */}
+    {/* Livello di sfondo (coefficiente 0.08) */}
     <div style={{ position: 'absolute', inset: 0, transform: `scale(${(1 + spread * 0.08).toFixed(4)})`, transformOrigin: '960px 540px' }}>
       <ForecastPanel draw={draw} />
     </div>
-    {/* 近景层（系数 0.3）：两枚浮卡 */}
+    {/* Livello in primo piano (coefficiente 0.3): due card flottanti */}
     <div style={{ position: 'absolute', inset: 0, transform: `scale(${(1 + spread * (NEAR_K - 1)).toFixed(4)})`, transformOrigin: '960px 540px' }}>
       <div style={{ position: 'absolute', left: CHIP_A.x, top: CHIP_A.y, width: 400 / NEAR_K, height: 200 / NEAR_K, borderRadius: 22 / NEAR_K, ...glass, background: 'linear-gradient(180deg, rgba(30,55,160,0.92), rgba(14,30,110,0.92))' }}>
         <div style={{ position: 'absolute', left: 30 / NEAR_K, top: 26 / NEAR_K, ...type(84 / NEAR_K, 750), color: COBALT.mint }}>+18.4%</div>
@@ -178,26 +178,26 @@ const World: React.FC<{ spread: number; draw: number }> = ({ spread, draw }) => 
 export const PortalWipeV2: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // 预备：目标卡悬浮抬起、邻卡退暗
+  // Preparazione: la card di destinazione fluttua e si solleva, le card vicine si abbassano di luminosità
   const hover = ramp(frame, 14, 12, EASE.snappy);
   const slot = slotOf(TARGET);
   const s0 = 1 + 0.03 * hover;
   const c0 = { x: slot.x - (TILE.w * (s0 - 1)) / 2, y: slot.y - 10 * hover - (TILE.h * (s0 - 1)) / 2, w: TILE.w * s0, h: TILE.h * s0, r: 22 };
 
-  // 窗放大：40f 先慢后快再缓收
+  // Ingrandimento della finestra: 40f prima lenta poi veloce e poi con arresto morbido
   const t = interpolate(frame, [26, 66], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.7, 0, 0.3, 1) });
   const x = mix(c0.x, 0, t), y = mix(c0.y, 0, t), w = mix(c0.w, 1920, t), h = mix(c0.h, 1080, t), r = mix(c0.r, 0, t);
-  // 视差散开：穿窗完成（66f）后 8f 内速度归零（74f）
+  // Dispersione della parallasse: entro 8f dal completamento dell'attraversamento (66f) la velocità va a zero (74f)
   const spread = interpolate(frame, [42, 74], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
   const innerScale = mix(0.42, 1, t);
-  const draw = ramp(frame, 34, 32, EASE.swift); // 曲线与穿窗同时画完
+  const draw = ramp(frame, 34, 32, EASE.swift); // La curva viene completata insieme all'attraversamento
   const elev = (4 + 18 * hover) * (1 - t) + 56 * Math.sin(Math.PI * Math.min(1, t * 1.1)) * (1 - t);
   const oldDim = 0.26 * ramp(frame, 26, 34, EASE.out);
   const neighbours = 1 - 0.18 * hover;
 
   return (
     <AbsoluteFill style={{ background: L.bg[1], overflow: 'hidden' }}>
-      {/* 外景：Workspace 主页（穿窗完成后不再渲染） */}
+      {/* Scena esterna: home del Workspace (non più renderizzata dopo il completamento dell'attraversamento) */}
       {t < 1 && (
         <>
           <Stage look={L} keyLight={{ x: 0.35, y: 0.0 }} fill={{ x: 0.9, y: 0.95 }} />
@@ -221,7 +221,7 @@ export const PortalWipeV2: React.FC = () => {
         </>
       )}
 
-      {/* 窗（放大的卡）——内藏新世界 */}
+      {/* Finestra (la card ingrandita) — dentro cui sta il nuovo mondo */}
       <div style={{
         position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: r, overflow: 'hidden',
         boxShadow: t < 1 ? softShadow(elev, { color: L.shadow, strength: 1.6 }) : 'none',
@@ -234,7 +234,7 @@ export const PortalWipeV2: React.FC = () => {
             <World spread={spread} draw={draw} />
           </div>
         )}
-        {/* 卡正面：放大初期渐隐，露出窗内世界 */}
+        {/* Superficie frontale della card: sfuma nella fase iniziale dell'ingrandimento, lasciando vedere il mondo nella finestra */}
         {t < 0.3 && (
           <div style={{ position: 'absolute', inset: 0, opacity: Math.max(0, 1 - t * 3.6) }}>
             <div style={{ position: 'absolute', left: 0, top: 0, width: TILE.w, height: TILE.h, transform: `scale(${(w / TILE.w).toFixed(4)}, ${(h / TILE.h).toFixed(4)})`, transformOrigin: '0 0' }}>

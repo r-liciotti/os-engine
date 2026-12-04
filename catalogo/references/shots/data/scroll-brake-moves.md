@@ -1,46 +1,38 @@
 ---
 name: scroll-brake-moves
-一句话: 长卷急刹两式——changelog-scroll-brake 基本款（高速长卷指数减速精准停位+目标抬升）与 brake-reticle-lock 组合款（急刹帧同帧准星咬合）
-适用: changelog/发布史/长列表段落："一直在发货，今天这条最大"；要给停点更强打击感用 B
-时长: A 4–5s / B 5s
-能量: 高开中收（速度对比型）
-标签: rhythm
+in breve: Frenata brusca di una lunga lista, due varianti — changelog-scroll-brake versione base (scorrimento velocissimo con decelerazione esponenziale, arresto preciso e sollevamento dell'elemento bersaglio) e brake-reticle-lock versione combinata (nello stesso fotogramma della frenata il mirino si aggancia)
+quando usarla: Sezioni di changelog / storico dei rilasci / liste lunghe: «abbiamo sempre rilasciato, ma oggi questa voce è la più grande»; usa B per dare più impatto al punto di arresto
+durata: A 4–5s / B 5s
+energia: alta in apertura, media in chiusura (contrasto di velocità)
+tag: rhythm
 ---
 
-## 意图
-Linear changelog 视频语法：一整年的更新日志作为长卷高速掠过
-（糊成色带），指数减速精准急刹停在本次发布那条上，该条抬升离面
-高亮、其余退暗——密度感讲"一直在发货"，急停讲"今天这条最大"。
-B 是组合变异：急刹帧**同帧**四个 L 角标从画外飞入咬合锁定停点
-条目——急刹的"哐"与咬合的"咔"叠在同一帧共振（组合命门：
-角标起跳帧=列表首停帧，错开退化成两招并置）。
+## Intento
+La grammatica video del changelog di Linear: il registro degli aggiornamenti di un intero anno diventa una lunga lista che scorre velocissima (sfocata in una banda di colore), poi una decelerazione esponenziale la frena con precisione sulla voce del rilascio attuale; quella voce si solleva dal piano e si illumina, le altre si attenuano — la densità dice «abbiamo sempre rilasciato», l'arresto brusco dice «oggi questa è la più grande».
+B è una variante combinata: **nello stesso fotogramma** della frenata quattro angoli a L entrano dal fuori campo e si agganciano alla voce dove la lista si è fermata — il «bang» della frenata e lo «scatto» dell'aggancio si sovrappongono nello stesso fotogramma e vanno in risonanza (il punto cruciale della combinazione: il fotogramma in cui parte l'angolo = il primo fotogramma in cui la lista è ferma; se sono sfalsati degenera in due mosse giustapposte).
 
-## 两式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A changelog-scroll-brake | translateY 扫 ~2400px（cubic-bezier(.45,0,.06,1)：~5f 拉满速再长尾指数式减速，共 50f），纵向方向性 blur 由帧间位移差分驱动（×0.32 封顶 30px，停稳自动清零）；停点行 scale 1.03 抬升+阴影+2px 强调色描边，其余 opacity 退 0.38 | changelog 段落基本款 |
-| B brake-reticle-lock | 滚动三段：sin-in 加速→cubic-out 猛减速冲过头 +30px→回弹落定；纵向方向性 blur=v×0.15 封顶 32px；角标从 ±620/±320 画外 Easing.back(2.4) 飞入咬合，高亮 6f 内完成、标签 back(2.6) 弹出 | 停点需要更强打击感的高光段 |
+| A changelog-scroll-brake | translateY che spazza ~2400px (cubic-bezier(.45,0,.06,1): ~5f per arrivare a piena velocità, poi una lunga coda di decelerazione esponenziale, in tutto 50f); blur direzionale verticale guidato dalla differenza di spostamento tra fotogrammi (×0.32 con tetto a 30px, si azzera da solo quando si ferma); la riga dove si ferma ha scale 1.03 con sollevamento + ombra + contorno di 2px nel colore d'accento, le altre scendono a opacity 0.38 | Versione base per le sezioni changelog |
+| B brake-reticle-lock | scorrimento in tre tratti: accelerazione sin-in → decelerazione brusca cubic-out con superamento di +30px → rimbalzo e assestamento; blur direzionale verticale = v×0.15 con tetto a 32px; gli angoli entrano da ±620/±320 fuori campo con Easing.back(2.4) e si agganciano, l'evidenziazione si completa entro 6f, l'etichetta compare con back(2.6) | Sezioni di highlight in cui il punto d'arresto richiede più impatto |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| 减速曲线 | A 快起步 + 长尾减速（bezier .45,0,.06,1）；B 加"冲过头 30px 回弹" | 匀速滚读作跑马灯；B 的过头回弹是"哐"的来源 |
-| blur 驱动 | 帧间位移差分 `|p(f)-p(f-1)|`×系数 | 手排模糊关键帧必然对不上速度；差分法帧确定（模式已沉为 assets/lib/helpers/motion.ts velocityAt） |
-| 行高节奏 | 72/94/116 三档错落 | 等高行高速掠过时色带无节奏 |
-| 停位 | 目标行停画面纵向正中 | 停偏读作事故 |
-| B 共振帧 | 角标挂载起跳帧 = 列表首次停住帧（严格同帧） | 组合命门，错 2f 以上就散 |
+## Parametri
+| Parametro | Valore tipico | Come si sente la regolazione |
+|------|------|----------|
+| Curva di decelerazione | A partenza rapida + lunga coda di decelerazione (bezier .45,0,.06,1); B aggiunge «superamento di 30px e rimbalzo» | Uno scorrimento a velocità costante si legge come un'insegna a scorrimento; il superamento e rimbalzo di B è la fonte del «bang» |
+| Guida del blur | differenza di spostamento tra fotogrammi `|p(f)-p(f-1)|`×coefficiente | I keyframe di blur messi a mano non coincidono mai con la velocità; il metodo della differenza è deterministico per fotogramma (il pattern è diventato helper in assets/lib/helpers/motion.ts velocityAt) |
+| Ritmo delle altezze di riga | tre livelli 72/94/116 alternati | Con righe tutte alte uguali la banda di colore ad alta velocità non ha ritmo |
+| Posizione di arresto | la riga bersaglio si ferma esattamente al centro verticale dell'immagine | Un arresto fuori centro si legge come un incidente |
+| B fotogramma di risonanza | fotogramma in cui parte l'angolo al montaggio = primo fotogramma in cui la lista si ferma (rigorosamente lo stesso) | È il punto cruciale della combinazione: con 2f o più di scarto si disfa |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 timeline-travel 分工：本卡纵向列表急刹停"最新"，
-  那卡横向时间轴旅行看"历史"——同片双用时先后错开且各 ≤1 次
-- 高速段条目内容不用真实可读文本——反正糊成色带，占位灰块即可；
-  停点条目必须出版级真内容（Q10）
-- 停点后其余行退暗 0.38 是构图动作：别退到 0（上下文消失）
-- 声音：高速段低频 riser 铺垫，急刹一声 impact；B 咬合帧
-  再叠一声"咔"（与 impact 同帧不同声部）
+## Insidie note
+- La demo è stata tarata e approvata su materiale in scala di grigi/segnaposto: i parametri sono un punto di partenza per la taratura, non una versione definitiva per l'uso reale; al primo uso reale vanno riverificati con materiale vero
+- Divisione dei compiti con timeline-travel: questa scheda frena una lista verticale fermandosi sull'«ultimo», quell'altra è un viaggio orizzontale sulla linea del tempo per guardare la «storia» — se si usano entrambe nello stesso video, una dopo l'altra e ciascuna al massimo 1 volta
+- Nel tratto ad alta velocità il contenuto delle voci non deve essere testo vero leggibile: tanto si sfoca in una banda di colore, bastano blocchi grigi segnaposto; la voce dove ci si ferma deve avere contenuto vero di qualità da pubblicazione (Q10)
+- Dopo l'arresto le altre righe scendono a 0.38: è un'azione di composizione, non portarle a 0 (il contesto sparirebbe)
+- Suono: nel tratto veloce un riser a bassa frequenza come preparazione, alla frenata un impact; per B nel fotogramma d'aggancio si aggiunge uno «scatto» (stesso fotogramma dell'impact ma voce diversa)
 
-## 参考实现
+## Implementazione di riferimento
 demos/data/scroll-brake-moves/
-（BrakeReticleLock.tsx / ChangelogScrollBrake.tsx）
+(BrakeReticleLock.tsx / ChangelogScrollBrake.tsx)

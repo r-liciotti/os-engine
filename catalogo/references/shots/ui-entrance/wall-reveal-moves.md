@@ -1,47 +1,47 @@
 ---
 name: wall-reveal-moves
-一句话: 整墙批量入场两式——bento 逐格点亮、蓝图描线成形，全部原位显形不位移，与 deck-deal-flyin 的飞入位移型互补成品类矩阵
-适用: 功能墙/卡片墙/整页界面的整体亮相；内容已在原位、要"显形"而非"涌入"的段落
-时长: 单式约 5s（A 150f / B 150f @30fps，含建立 hold 与静止收尾）
-能量: 中
+in breve: Due varianti di ingresso in blocco di un intero muro — bento con accensione cella per cella, blueprint con tracciamento delle linee che prende forma; tutto si rivela al suo posto senza spostamenti, complementare al tipo con volo e spostamento di deck-deal-flyin a formare una matrice di categorie
+quando usarla: presentazione d'insieme di muri di funzioni/muri di schede/interfacce a pagina intera; sezioni in cui il contenuto è già al suo posto e deve «rivelarsi» e non «affluire»
+durata: ogni variante circa 5s (A 150f / B 150f @30fps, comprensivi di hold di avvio e finale fermo)
+energia: media
 ---
 
-## 意图
-"一墙内容怎么出场"库内此前只有 deck-deal-flyin 一个答案——高能量、位移型、
-"东西涌进来"。但不是每面墙都该涌：品牌段要庄重、
-"从设计到实物"要讲工序。这两式共同点是**非位移批量入场**——元素原地显形，
-版式从第一帧就成立，观众看的是"状态变化的波前扫过一面墙"而不是"物体飞行"。
-选型先问一句：这面墙该"涌进来"还是"亮起来"？前者去 deck-deal-flyin，后者进本卡。
+## Intento
+Alla domanda «come entra in scena un muro di contenuti» nella libreria finora c'era una sola risposta, deck-deal-flyin — alta energia, a spostamento,
+«le cose affluiscono». Ma non ogni muro deve affluire: una sezione di marca deve essere solenne,
+«dal progetto all'oggetto reale» deve raccontare le fasi di lavorazione. Il punto in comune di queste due varianti è l'**ingresso in blocco senza spostamento**: gli elementi si rivelano sul posto,
+l'impaginazione regge fin dal primo fotogramma, e lo spettatore guarda «il fronte d'onda di un cambio di stato che attraversa un muro» e non «oggetti che volano».
+Per scegliere, prima ci si chiede: questo muro deve «affluire» o «accendersi»? Nel primo caso si va a deck-deal-flyin, nel secondo si entra in questa scheda.
 
-## 两式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A bento-light-up 逐格点亮 | 暗场 3×2 bento 墙（两行宽窄互补 600/420/420 ↔ 420/420/600，暗色卡面）压暗待命，强调色彗星流光逐格描边一圈、内容随即提亮上浮，全亮后镜头缓推收住；墙上方眉标是 video-shotcraft 标志 + 字标，主标题「Every shot, tuned in one place.」 | 内容庄重/暗场品牌段；节奏沉稳的功能总览 |
-| B wireframe-draw-on 蓝图描线成形 | 界面先以 SVG 细线蓝图分组描画，再一条强调色发光竖线左→右扫过，扫过处线框实体化成真实界面（demo 里是 video-shotcraft 工作台，侧栏 logo 方块内描出镜刻标志） | "从设计到实物/从想法到产品"叙事；产品首次整体亮相 |
+| A bento-light-up accensione cella per cella | Muro bento 3×2 su fondo scuro (due righe con larghezze complementari 600/420/420 ↔ 420/420/600, superfici scure delle schede) oscurato in attesa; una cometa di luce nel colore d'accento traccia il contorno cella per cella, subito dopo il contenuto si illumina e sale; quando è tutto acceso la camera si avvicina lentamente e si ferma; la sopratitolo sopra il muro è il marchio video-shotcraft + wordmark, il titolo principale «Every shot, tuned in one place.» | Sezioni di marca solenni/su fondo scuro; panoramiche di funzioni dal ritmo posato |
+| B wireframe-draw-on tracciamento blueprint che prende forma | L'interfaccia viene prima tracciata a gruppi con un blueprint di linee SVG sottili, poi una linea verticale luminosa nel colore d'accento passa da sinistra a destra, e dove passa il wireframe si materializza nella vera interfaccia (nella demo è il banco di lavoro di video-shotcraft, nel quadratino del logo della barra laterale viene tracciato il marchio Jingke) | Narrazioni «dal progetto all'oggetto reale / dall'idea al prodotto»; prima apparizione d'insieme del prodotto |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| A 节拍 | hold 20f → 每格间隔 12f 依次激活（六格 ~96f 全亮）→ scale 1→1.04 缓推 25f（bezier 0.33,0,0.2,1）→ 静止收尾 | 12f 级联是"逐格可辨"与"整墙拖沓"的平衡点；格数增多可压到 8–10f，但间隔均匀本身就是这一式的庄重感来源，别学发牌加速 |
-| A 单格 | 暗态 opacity 0.18 + translateY 20px；SVG rect pathLength=100 描边 8f：22% 周长的彗星段（#e8b45e 6px 高斯辉光 + #ffe3ae 2.5px 亮芯）领跑，身后留 1.5px 细边；描边过半（+6f）内容 back-out(0.3,1.4,0.5,1) 弹出 8f 提亮归位；描完 +12f 流光退火到 0.4 常亮细边 | 描边与内容弹出要**接力不同步**——同帧起读作整格闪现；点亮中段辉光脉冲用 lit·(1−lit)·4 抛物线，峰值幅度按格 seed 微差（正弦哈希，禁真随机） |
-| B 描线 | hold 20f → 分组错峰各 30f 描完：侧栏 20f 起/顶栏 30f 起/6 卡 40+i*3f 起/折线图 52f 起；SVG pathLength=1 + dashoffset 1→0，蓝图冷灰蓝 #6c7894（外框 1.6px / 内件 1.25px）round，淡蓝 24px 点阵底 + 卡角裁切标记 | 分组错峰是"手在画"的感觉来源，全部同帧起笔读作打印机；卡内占位线再按 +3f 细错峰，长短用 seed 哈希微差 |
-| B 实体化 | 88–118f 实体层 clip-path inset(0 right% 0 0) 从左向右展开 30f，bezier(0.55,0,0.25,1)；前沿跟 4px 强调色竖线（#ffc46b + 双层辉光 boxShadow），86–92f 淡入、112–120f 淡出；竖线身后 260px 一段渐隐暖光（刚显影的余温） | 竖线位置与 clip 前沿必须同一个 scan 值驱动，异步读作穿帮；描线段与扫描段之间留 ~6f 喘息（82→88f），线框画完立刻扫读作赶工 |
-| 静止收尾 | 两式动作全部落定后真静止 ≥15f（A 在缓推结束后、B 在扫描线淡出后起算） | R1 呼吸判例：静止期一切属性锁死，包括辉光/阴影/高光残留 |
+| A ritmo | hold 20f → ogni cella si attiva a intervalli di 12f (sei celle ~96f tutte accese) → scale 1→1.04 lenta spinta di 25f (bezier 0.33,0,0.2,1) → chiusura ferma | La cascata a 12f è il punto di equilibrio tra «celle distinguibili una per una» e «muro che si trascina»; con più celle si può comprimere a 8–10f, ma l'intervallo uniforme è esso stesso la fonte della solennità di questa variante, non imitare l'accelerazione della distribuzione di carte |
+| A singola cella | stato scuro opacity 0.18 + translateY 20px; contorno SVG rect pathLength=100 di 8f: segmento di cometa del 22% del perimetro (#e8b45e con bagliore gaussiano di 6px + nucleo luminoso #ffe3ae da 2.5px) in testa, dietro un bordo sottile da 1.5px; a contorno oltre metà (+6f) il contenuto salta fuori con back-out(0.3,1.4,0.5,1) per 8f, si schiarisce e torna al suo posto; a +12f dalla fine del tracciamento la luce scorrevole si smorza a un bordo sottile sempre acceso allo 0.4 | Contorno e comparsa del contenuto devono **passarsi il testimone senza essere sincroni** — se partono nello stesso fotogramma si legge come lampeggio dell'intera cella; l'impulso di bagliore a metà accensione usa la parabola lit·(1−lit)·4, con l'ampiezza di picco leggermente diversa per cella in base a un seed (hash sinusoidale, vietato il vero casuale) |
+| B tracciamento | hold 20f → gruppi sfalsati ciascuno tracciato in 30f: barra laterale da 20f/barra superiore da 30f/6 schede da 40+i*3f/grafico a linea da 52f; SVG pathLength=1 + dashoffset 1→0, blueprint grigio-blu freddo #6c7894 (cornice esterna 1.6px / elementi interni 1.25px) round, fondo a punti azzurro tenue da 24px + crocini di taglio agli angoli delle schede | Lo sfasamento a gruppi è la fonte della sensazione di «una mano che disegna», se tutti partono nello stesso fotogramma si legge come una stampante; le linee segnaposto dentro le schede si sfalsano ancora di +3f, e le lunghezze differiscono leggermente con un hash seed |
+| B materializzazione | 88–118f lo strato reale con clip-path inset(0 right% 0 0) si apre da sinistra a destra in 30f, bezier(0.55,0,0.25,1); il fronte è seguito da una linea verticale da 4px nel colore d'accento (#ffc46b + boxShadow con doppio bagliore), dissolvenza in entrata 86–92f, in uscita 112–120f; dietro la linea verticale un tratto di 260px di luce calda che sfuma (il tepore residuo di ciò che si è appena sviluppato) | La posizione della linea verticale e il fronte del clip devono essere guidati dallo stesso valore scan, se asincroni si legge il difetto; tra il tratto di tracciamento e quello di scansione lasciare ~6f di respiro (82→88f), se la scansione parte subito dopo che il wireframe è stato disegnato si legge come lavoro affrettato |
+| Chiusura ferma | dopo che tutti i movimenti delle due varianti sono assestati, vera immobilità ≥15f (per A conta dalla fine della lenta spinta, per B dalla dissolvenza della linea di scansione) | Caso di riferimento R1 sul respiro: durante la fase ferma tutte le proprietà sono bloccate, compresi bagliore/ombra/residuo di luce |
 
-## 已知坑
-- **demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验**
-- A/B 的强调色描边/扫描线属"单点高质量光效"范畴（Q4 三约束内合规），但一支片
-  整墙点亮 ≤1 次（P4 手法去重）——A 和 B 同片共用即算两次整墙光效，选一
-- B 式线框几何必须与实体层布局逐像素对位（demo 里按 FakeDashboard A 手排），
-  换素材要重排线框——对不齐则扫描线扫过瞬间元素跳位，一眼穿帮；改了品牌名 / logo
-  也算换素材（字宽变了，面包屑后面的元素会整组右移），线长要按实体层实测字宽重对
-- 两式都是"原位显形"，别混入位移入场（如逐格点亮时再加 translateX 飞入）——
-  位移需求去 deck-deal-flyin，杂交会两头不像
-- A 式暗态 opacity 0.18 依赖暗底（#2a2a28）成立，亮底下压暗读作褪色故障
+## Insidie note
+- **La demo è stata tarata e approvata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza per la taratura e non una versione definitiva di produzione,
+  al primo uso reale vanno riverificati con il materiale vero**
+- Il contorno/la linea di scansione nel colore d'accento di A/B rientrano nella categoria dell'«effetto di luce singolo di alta qualità» (conformi ai tre vincoli di Q4), ma in un video
+  l'accensione dell'intero muro è ≤1 volta (P4, deduplicazione delle tecniche) — usare insieme A e B nello stesso video vale due effetti di luce sull'intero muro, se ne sceglie uno
+- La geometria del wireframe di B deve essere allineata pixel per pixel con il layout dello strato reale (nella demo disposta a mano secondo FakeDashboard A),
+  cambiando materiale il wireframe va ridisposto — se non è allineato, nell'istante in cui passa la linea di scansione gli elementi saltano di posizione, difetto evidente a colpo d'occhio; cambiare il nome del marchio / il logo
+  conta anch'esso come cambiare materiale (la larghezza del testo cambia e il gruppo di elementi dopo il breadcrumb si sposta tutto a destra), le lunghezze delle linee vanno riallineate sulle larghezze misurate dello strato reale
+- Entrambe le varianti sono «rivelazione sul posto», non mescolarvi ingressi con spostamento (per esempio aggiungere un volo translateX durante l'accensione cella per cella) —
+  per le esigenze di spostamento si va a deck-deal-flyin, l'ibrido non somiglia a nessuno dei due
+- Lo stato scuro opacity 0.18 della variante A funziona grazie al fondo scuro (#2a2a28), su fondo chiaro l'oscuramento si legge come un difetto di sbiadimento
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/wall-reveal-moves/
-（BentoLightUp.tsx / WireframeDrawOn.tsx）
+(BentoLightUp.tsx / WireframeDrawOn.tsx)
 
-实现状态：两式均有参考实现与 Gallery 动态样片。
+Stato dell'implementazione: entrambe le varianti hanno un'implementazione di riferimento e un campione animato in Gallery.

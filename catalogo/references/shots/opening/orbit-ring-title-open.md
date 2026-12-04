@@ -1,87 +1,87 @@
 ---
 name: orbit-ring-title-open
-一句话: 石墨暗场上八张 16:9 暗色内容卡按 45° 均布在 720×380 椭圆上匀速公转（卡身永不倾斜，纵深只由 sin θ 给出 ±12% 缩放、z 序与远处压暗失焦），环撑开期间卡内容冻结首帧、f24 之后八张一起开播；居中两级标题逐字解糊下沉落定，关键词到位那一刻荧光马克块自左横扫铺满、扫过处字反白为墨，mono 副行随后浮出；可选末段整行失焦淡出、环继续转着交棒下一镜
-适用: 开场第一镜 = 「这个产品有一整套东西」；素材库/模板库/功能矩阵/案例集的门面拍；需要用真实运动的产品画面托住一句主张，而不是把截图摆成静态九宫格
-时长: 150f（5s@30fps；马克块 f64 落定后 2.9s 稳态巡回 + 极缓推近；开 HANDOFF_EXIT 时 f118 起退场交棒）
-能量: 中（唯一的持续运动是匀速公转，全片只有马克块横扫一次冲击）
-标签: ui-entrance
+in breve: su un fondo scuro color grafite otto schede di contenuto scure 16:9, distribuite a 45° su un'ellisse 720×380, orbitano a velocità costante (il corpo della scheda non si inclina mai, la profondità è data solo da sin θ con scala ±12%, ordine z e scurimento/sfocatura in lontananza); mentre l'anello si apre, il contenuto delle schede resta congelato sul primo fotogramma e dopo f24 tutte e otto partono insieme; al centro un titolo a due livelli si sfoca-risolve lettera per lettera e scende fino ad assestarsi, e nell'istante in cui la parola chiave arriva, un blocco evidenziatore fluorescente la copre con un passaggio da sinistra e le lettere attraversate diventano inchiostro sul chiaro, poi emerge la riga secondaria in mono; opzionalmente nel finale l'intera riga sfuma sfocandosi, mentre l'anello continua a girare e passa il testimone all'inquadratura successiva
+quando usarla: prima inquadratura di apertura = «questo prodotto ha un intero set di cose»; inquadratura di vetrina per libreria di materiali/libreria di template/matrice di funzioni/raccolta di casi; quando serve sostenere un'affermazione con immagini di prodotto in movimento reale, e non disporre screenshot in una griglia statica 3×3
+durata: 150f (5s@30fps; dopo l'assestamento del blocco evidenziatore a f64, 2.9s di regime con giro e avvicinamento lentissimo; con HANDOFF_EXIT attivo l'uscita con passaggio di testimone parte a f118)
+energia: media (l'unico movimento continuo è l'orbita a velocità costante, in tutto il video c'è un solo impatto: il passaggio del blocco evidenziatore)
+tag: ui-entrance
 ---
 
-## 意图
-开场想说"我们有一整套东西"，最常见的做法是把截图排成网格——但网格是静止的，观众
-读到的是"一堆图片"，不是"一套会动的产品"。这张卡把陈列改成**环形巡回**：八张卡沿
-椭圆匀速公转，永远有卡在进画、有卡在出画，画面自带"还有更多"的暗示，而标题稳稳
-钉在正中间不受影响。
+## Intento
+Un'apertura vuole dire «abbiamo un intero set di cose» e il modo più comune è disporre gli screenshot in una griglia — ma la griglia è ferma, lo spettatore
+legge «un mucchio di immagini», non «un set di prodotti in movimento». Questa scheda trasforma l'esposizione in un **giro ad anello**: otto schede
+orbitano a velocità costante lungo un'ellisse, c'è sempre una scheda che entra nel quadro e una che esce, l'immagine suggerisce da sola «c'è dell'altro», mentre il titolo
+resta saldamente inchiodato al centro senza esserne disturbato.
 
-关键的取舍是**卡内容要真的在播**。静态截图上环，观众只会认出"轮播图"；卡里跑着真
-动效，同一个环立刻变成"产品在工作"。但八张卡同时开播会八个动效抢戏，谁也读不进去
-——所以入场期把卡内容**冻结在首帧**，等环撑开、标题起手之后再统一开播。观众的注意
-力顺序因此是：先认出这是一圈产品画面 → 读标题 → 才注意到卡里都在动。
+Il compromesso chiave è che **il contenuto delle schede deve davvero essere in riproduzione**. Con screenshot statici sull'anello lo spettatore riconosce solo «un carosello»; con animazioni vere
+dentro le schede lo stesso anello diventa subito «il prodotto al lavoro». Ma se otto schede partono insieme, otto animazioni si contendono la scena e nessuna si legge
+— perciò nella fase di ingresso il contenuto delle schede viene **congelato sul primo fotogramma**, e solo dopo che l'anello si è aperto e il titolo è partito si avvia la riproduzione di tutte. L'attenzione
+dello spettatore segue quindi quest'ordine: prima riconosce che è un giro di immagini di prodotto → legge il titolo → solo dopo nota che dentro le schede tutto si muove.
 
-## 动效核心
-- **环上定位**：`θ = -π/2 + i·2π/8 + t·0.3`，`x = 960 + cos θ·RX·ringScale`、
-  `y = 540 + sin θ·RY·ringScale`。RY/RX ≈ 0.53 的椭圆读作"俯视的环"；正圆会读作转盘。
-  椭圆轨道本身画成一圈 16% 透明度的强调色发丝线，入场 0–30f 用 pathLength 描出来
-- **卡身永不倾斜**：卡只跟着 θ 换位置，自身 transform 只有缩放，没有任何旋转。
-  纵深完全交给 `depth = sin θ`（+1 = 画面下方，近；−1 = 上方，远）：
-  `scale = 1 + 0.12·depth`、`zIndex = 10 + round(depth·5)`；远处（depth<0）再叠
-  `blur(1.6·|depth|px)` + 压暗层（景深 + 空气透视），近处带一点顶光。缩放、z 序、
-  明暗必须由同一个 depth 驱动，否则会出现"远处的卡压住近处的卡"
-- **环入场**：f0–24 `ringScale 0.62→1`（expo-out，前 1/3 时间走完八成）从中心撑开；
-  同时逐卡淡入，第 i 张从 `2+1.5i` 帧起 11f 淡入并 0.9→1 长大。撑开与淡入叠在一起，
-  读作"环长出来"而不是"卡片一张张贴上来"
-- **冻结首帧再开播**：卡内容包在 `<Freeze frame={max(0, frame - 24)}>` 里。f24 之前
-  八张卡都停在自己的第 0 帧，f24 起同时进入正常时间轴
-- **卡内坐标解耦**：卡内容按 960×540 作画，外层用 `scale((CW·s)/960)` 缩到卡宽 +
-  `transform-origin: top left`。内容组件不需要知道自己被缩小了，落地换成真实截图或
-  库内其他镜头卡组件时不用改一行。描线类卡用 `pathLength={1}` 做 dash，路径长短不影响首帧
-- **两级标题 blur-slide 逐字**：上行 64px 次级灰（f10 起、错峰 1f、单字 27f），下行
-  156px 主角大字（f18 起、错峰 2f、单字 32f——更重更慢）。每字两条通道同起不同终：
-  解糊走满单字时长（`blur (1-p)·fontSize/6`），下沉只占前 1/3（`translateY (1-p)·fontSize·0.22`），
-  缓动 quint-out。位移先停、模糊后停，字才有"落定后继续对上焦"的手感
-- **马克块横扫 + 反白**：`spring(frame-50, damping 20, stiffness 190)` 驱动 `scaleX`
-  （封顶 1.03），`transform-origin: left center`，块比字宽出左右各 0.14em 垫在字底下。
-  字画两层：白字层裁掉块前沿左侧、墨字层（onAccent）裁掉前沿右侧，前沿位置按
-  `(m·(W+0.28em) − 0.14em)/W` 换算到字盒——扫过即反白，读作"被荧光笔划过"
-- **标题 scrim**：卡层之上、字层之下垫一团暗色径向 scrim，近处卡从标题背后经过时被压暗
-- **hold**：f40–150 整个画面 smooth 推近 2.5%，环继续匀速公转
-- **退场（可选，HANDOFF_EXIT）**：f118 起 10f 整行 `opacity 1→0` + `blur 0→6.5px`，
-  之后只有环在转——成片里接 crash-zoom / 穿浅场直切时打开；单镜头演示停在完整海报
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Cuore del movimento
+- **Posizionamento sull'anello**: `θ = -π/2 + i·2π/8 + t·0.3`, `x = 960 + cos θ·RX·ringScale`,
+  `y = 540 + sin θ·RY·ringScale`. Un'ellisse con RY/RX ≈ 0.53 si legge come «un anello visto dall'alto»; un cerchio perfetto si legge come un piatto girevole.
+  L'orbita ellittica stessa è disegnata come un filo sottilissimo in colore d'accento al 16% di trasparenza, tracciato con pathLength nell'ingresso 0–30f
+- **Il corpo della scheda non si inclina mai**: la scheda cambia solo posizione seguendo θ, il suo transform è solo scala, senza alcuna rotazione.
+  La profondità è affidata interamente a `depth = sin θ` (+1 = parte bassa del quadro, vicino; −1 = parte alta, lontano):
+  `scale = 1 + 0.12·depth`, `zIndex = 10 + round(depth·5)`; in lontananza (depth<0) si sovrappone inoltre
+  `blur(1.6·|depth|px)` + uno strato di scurimento (profondità di campo + prospettiva aerea), mentre in primo piano c'è un po' di luce dall'alto. Scala, ordine z e
+  chiaroscuro devono essere guidati dallo stesso depth, altrimenti si ottiene «una scheda lontana che copre una vicina»
+- **Ingresso dell'anello**: f0–24 `ringScale 0.62→1` (expo-out, nel primo terzo del tempo percorre l'80%), si apre dal centro;
+  contemporaneamente le schede entrano in dissolvenza una per una, la scheda i parte da `2+1.5i` fotogrammi con dissolvenza di 11f e cresce da 0.9→1. Apertura e dissolvenza sovrapposte
+  si leggono come «l'anello cresce», e non come «le schede incollate una a una»
+- **Congelare il primo fotogramma e poi avviare**: il contenuto delle schede è avvolto in `<Freeze frame={max(0, frame - 24)}>`. Prima di f24
+  tutte e otto le schede restano sul proprio fotogramma 0, da f24 entrano insieme nella normale linea temporale
+- **Disaccoppiamento delle coordinate dentro la scheda**: il contenuto della scheda è disegnato a 960×540, all'esterno si riduce con `scale((CW·s)/960)` alla larghezza della scheda +
+  `transform-origin: top left`. I componenti di contenuto non devono sapere di essere rimpiccioliti: nell'uso reale, sostituendoli con screenshot veri o con
+  componenti di altre schede della libreria non si cambia una riga. Le schede di tratto usano `pathLength={1}` per il dash, e la lunghezza del path non influisce sul primo fotogramma
+- **Titolo a due livelli con blur-slide lettera per lettera**: la riga superiore 64px in grigio secondario (parte da f10, sfalsamento 1f, 27f per lettera), la riga inferiore
+  156px lettere grandi da protagonista (parte da f18, sfalsamento 2f, 32f per lettera — più pesante e più lenta). Ogni lettera ha due canali che partono insieme ma finiscono diversamente:
+  la messa a fuoco dura l'intera durata della lettera (`blur (1-p)·fontSize/6`), la discesa occupa solo il primo terzo (`translateY (1-p)·fontSize·0.22`),
+  ease quint-out. Prima si ferma lo spostamento e dopo la sfocatura: così la lettera ha la sensazione di «mettersi a fuoco anche dopo essersi assestata»
+- **Passaggio del blocco evidenziatore + inversione**: `spring(frame-50, damping 20, stiffness 190)` guida `scaleX`
+  (limite 1.03), `transform-origin: left center`, il blocco è più largo del testo di 0.14em a sinistra e a destra e sta sotto le lettere.
+  Il testo si disegna in due strati: lo strato di testo bianco ritagliato a sinistra del fronte del blocco, lo strato di testo inchiostro (onAccent) ritagliato a destra del fronte;
+  la posizione del fronte si converte nel box del testo con `(m·(W+0.28em) − 0.14em)/W` — dove passa, il testo si inverte, e si legge come «passato dall'evidenziatore»
+- **Scrim del titolo**: sopra lo strato delle schede e sotto lo strato del testo si stende uno scrim radiale scuro, così le schede vicine che passano dietro il titolo vengono scurite
+- **Hold**: da f40 a f150 tutto il quadro si avvicina del 2.5% in modo smooth, mentre l'anello continua a girare a velocità costante
+- **Uscita (opzionale, HANDOFF_EXIT)**: da f118, per 10f, l'intera riga `opacity 1→0` + `blur 0→6.5px`,
+  poi gira solo l'anello — si attiva quando nel video finito segue un crash-zoom / un taglio diretto attraverso una scena chiara; nella demo di una singola inquadratura ci si ferma sul poster completo
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
 |------|--------|----------|
-| 椭圆半径 | RX=720 / RY=380（卡 400×225） | RY/RX≈0.53 是"俯视环"的甜点；比值 →1 读作正圆转盘，→0.3 卡会在上下缘挤成一条 |
-| 卡数 | 8（方位角间隔 45°） | 8 张在这个半径上任意转角互不遮挡；≥10 张必须同步加大 RX/RY，否则近处卡压边 |
-| 公转速度 | 0.3 rad/s（5s 转约 86°） | **别因为"看起来慢"就调快**：>0.5 rad/s 时卡扫过画面边缘会有频闪感，且喧宾夺主 |
-| 环入场 | f0–24，scale .62→1，expo-out | <15f 像弹窗；>30f 标题起手时环还在长，两件事互相盖 |
-| 逐卡淡入 | 第 i 张 `2+1.5i` 帧起 11f | 步长 1.5f 刚够读出"依次"；>3f 最后一张会晚到标题之后 |
-| 开播帧 | PLAY_START=24f | 必须 ≥ 环撑开结束帧；提前会让八个动效在入场期一起抢戏 |
-| 纵深 | 缩放 ±12%，远处失焦 ≤1.6px + 压暗 | 缩放 >15% 顶部卡会缩成图标，环读作"透视隧道"；失焦 >3px 远处卡读作脏 |
-| 标题 | 上行 64px/500 灰 + 下行 156px/600 白 | 环一直在动，主角行必须够大够重才压得住；两行同字号会失去层级 |
-| 逐字节奏 | 上行错峰 1f/单字 27f；下行错峰 2f/单字 32f | 错峰 1–2f 是"整体解糊"的手感；≥3f 会读成逐字打字机 |
-| 马克块 | f50 起，spring damping 20，荧光黄绿 #c6f432 | damping <14 会回弹出色块边缘；暗场里它是唯一高饱和色块，别给第二处 |
-| 副行 | video-shotcraft 标志 + 小写字标 30px + mono 26px「SHOT RECIPE CARDS」（字距 0.2em），f60 起 16f 浮出 | 大字距 mono 是"产品代号"的读法；跟标题同字体会读作第二行标题；别写卡片数这类会过时的数字 |
-| 退场（可选） | f118–128，blur 0→6.5px | 整行统一失焦；**逐字退场会读作第二次入场** |
-## 已知坑
-- **卡不能跟着 θ 倾斜**。给卡加 `rotate(θ)` 后环立刻从"陈列"变成"过山车"，而且卡内
-  文字会歪，可读性直接归零。卡只换位置，不换角度
-- 卡内容首帧必须自带静态骨架（底色/边框/标签/暗底轨迹）。冻结期显示的就是第 0 帧，
-  如果卡的动效是"从零画出来"，入场那 24f 就是八张空白卡。demo 里每个占位卡都补了
-  暗底 sparkline / 淡稿线 / 常驻提示符，就是为了让首帧不空
-- `zIndex` 必须跟着 depth 走。只做缩放不排 z 序时，DOM 顺序会让后面的卡压住前面的，
-  近大远小的立体感当场作废
-- 马克色块和字的层级是一对：色块 `zIndex:0` + 字 `position:relative; zIndex:1`。漏掉
-  字上的 relative，色块会盖住字（stacking context 里 static 元素排在 positioned 之后）
-- 标题 `white-space: nowrap` 是马克块的前提——块的左右外扩 0.14em 与反白裁切都假设高亮
-  词组在同一行盒里。换行后色块会跨行断裂成两截。改了高亮词的字数要同步改前沿换算里的 W
-- 环是背景层但它一直在动，所以**不要在环上再叠第二个动的东西**（粒子、扫光、渐变
-  呼吸）。已经有一个持续运动在场，第二个会让画面读不出主次
-- 与 `carousel-3d` 的分工：那张卡是真 3D（`rotateY + translateZ` + backface-hidden），
-  卡会转到环背面，适合无缝 loop 的纯陈列；这张卡是 2D 椭圆伪纵深，卡永远正面朝观众，
-  适合"环托底 + 前景标题"的开场。要卡片翻面用前者，要标题压得住用后者
-- demo 的八张卡是原创通用 DOM 占位（暗色产品卡 + 唯一荧光强调色，卡框阴影/明暗随纵深变化），不含任何产品截图；
-  落地时整块替换成你自己的镜头卡组件或真实页面截图即可，环的语法一行都不用改
+| Raggi dell'ellisse | RX=720 / RY=380 (scheda 400×225) | RY/RX≈0.53 è il punto ideale per un «anello visto dall'alto»; con rapporto →1 si legge come piatto circolare, →0.3 le schede si ammassano in una striscia sui bordi alto e basso |
+| Numero di schede | 8 (intervallo angolare 45°) | 8 schede su questo raggio non si coprono a nessun angolo; con ≥10 schede RX/RY vanno aumentati insieme, altrimenti le schede vicine schiacciano il bordo |
+| Velocità di orbita | 0.3 rad/s (in 5s circa 86°) | **Non accelerarla perché «sembra lenta»**: con >0.5 rad/s, le schede che attraversano il bordo del quadro danno una sensazione di strobo e rubano la scena |
+| Ingresso dell'anello | f0–24, scale .62→1, expo-out | <15f sembra un popup; >30f quando il titolo parte l'anello sta ancora crescendo e le due cose si coprono a vicenda |
+| Dissolvenza per scheda | scheda i da `2+1.5i` fotogrammi per 11f | Passo di 1.5f appena sufficiente a leggere «una dopo l'altra»; >3f l'ultima scheda arriva dopo il titolo |
+| Fotogramma di avvio | PLAY_START=24f | Deve essere ≥ il fotogramma in cui l'anello ha finito di aprirsi; se anticipato, otto animazioni si contendono la scena già durante l'ingresso |
+| Profondità | scala ±12%, sfocatura in lontananza ≤1.6px + scurimento | Con scala >15% le schede in alto si riducono a icone e l'anello si legge come un «tunnel prospettico»; con sfocatura >3px le schede lontane si leggono sporche |
+| Titolo | riga superiore 64px/500 grigio + riga inferiore 156px/600 bianco | L'anello è sempre in movimento, la riga protagonista deve essere abbastanza grande e pesante da reggere; due righe con lo stesso corpo perdono la gerarchia |
+| Ritmo lettera per lettera | riga superiore sfalsamento 1f/27f per lettera; riga inferiore sfalsamento 2f/32f per lettera | Lo sfalsamento di 1–2f dà la sensazione di «messa a fuoco d'insieme»; ≥3f si legge come macchina da scrivere lettera per lettera |
+| Blocco evidenziatore | da f50, spring damping 20, verde-giallo fluorescente #c6f432 | Con damping <14 il bordo del blocco di colore rimbalza; su fondo scuro è l'unico blocco ad alta saturazione, non ne va dato un secondo |
+| Riga secondaria | logo di video-shotcraft + wordmark minuscolo 30px + mono 26px «SHOT RECIPE CARDS» (spaziatura 0.2em), da f60 emerge in 16f | Il mono con spaziatura larga si legge come «nome in codice del prodotto»; con lo stesso font del titolo si legge come seconda riga di titolo; non scriverci numeri che invecchiano, come il numero di schede |
+| Uscita (opzionale) | f118–128, blur 0→6.5px | L'intera riga si sfoca insieme; **un'uscita lettera per lettera si legge come un secondo ingresso** |
+## Insidie note
+- **La scheda non può inclinarsi seguendo θ**. Aggiungendo `rotate(θ)` alla scheda l'anello passa subito da «vetrina» a «montagne russe», e il testo
+  dentro le schede si storce azzerando la leggibilità. La scheda cambia solo posizione, non angolo
+- Il primo fotogramma del contenuto della scheda deve avere già uno scheletro statico (colore di fondo/bordo/etichetta/traccia su fondo scuro). Nella fase di congelamento si vede il fotogramma 0,
+  e se l'animazione della scheda «si disegna dal nulla», nei 24f di ingresso si vedono otto schede vuote. Nella demo ogni scheda segnaposto è stata completata con
+  una sparkline su fondo scuro / linee di bozza sbiadite / un prompt sempre presente, proprio perché il primo fotogramma non sia vuoto
+- `zIndex` deve seguire depth. Se si fa solo la scala senza ordinare lo z, l'ordine del DOM fa sì che le schede dietro coprano quelle davanti,
+  e l'effetto stereoscopico vicino-grande/lontano-piccolo salta all'istante
+- Il blocco di colore del marker e il testo sono una coppia di livelli: blocco `zIndex:0` + testo `position:relative; zIndex:1`. Se manca
+  il relative sul testo, il blocco copre il testo (nello stacking context gli elementi static vengono dopo quelli positioned)
+- `white-space: nowrap` sul titolo è la premessa del blocco evidenziatore — l'espansione di 0.14em a sinistra e a destra del blocco e il ritaglio dell'inversione presuppongono che la
+  locuzione evidenziata stia in un solo line box. Se va a capo, il blocco di colore si spezza su due righe in due tronconi. Se cambia il numero di lettere della parola evidenziata, va cambiata di pari passo la W nella conversione del fronte
+- L'anello è uno strato di sfondo ma è sempre in movimento, perciò **non sovrapporgli un secondo elemento in movimento** (particelle, passaggio di luce, respiro
+  del gradiente). C'è già un movimento continuo in scena, e un secondo impedisce di leggere la gerarchia
+- Divisione dei compiti con `carousel-3d`: quella scheda è vero 3D (`rotateY + translateZ` + backface-hidden),
+  le schede girano fino al retro dell'anello, adatte a una pura vetrina in loop senza giunzioni; questa scheda è una falsa profondità ellittica 2D, le schede sono sempre frontali verso lo spettatore,
+  adatta all'apertura «anello di sfondo + titolo in primo piano». Se serve far voltare le carte si usa la prima, se serve un titolo che regga si usa questa
+- Le otto schede della demo sono segnaposto DOM originali e generici (schede di prodotto scure + un unico colore d'accento fluorescente, ombra/chiaroscuro del bordo che variano con la profondità), senza alcuno screenshot di prodotto;
+  nell'uso reale basta sostituire l'intero blocco con i tuoi componenti di schede o con screenshot reali di pagina, senza toccare una riga della grammatica dell'anello
 
-## 参考实现
+## Implementazione di riferimento
 demos/opening/orbit-ring-title-open/
-（OrbitRingTitleOpen.tsx）
+(OrbitRingTitleOpen.tsx)

@@ -1,22 +1,22 @@
-// hit-counter 连招计数：三张功能卡接连砸入槽位，每次命中 = 全局顿帧 2f + 落点伤害数字上浮渐隐
-// + 右上角 ×N combo 跳字（脉冲 / 倾斜 / 字号逐次加码）。组合：hitstop + damage-number-pop + combo-counter。
+// hit-counter conteggio della combo: tre card di funzione si schiantano una dopo l'altra negli slot, ogni colpo a segno = hold frame globale di 2f + il numero di danno nel punto di caduta sale e sfuma
+// + in alto a destra il numero combo ×N che salta (impulso / inclinazione / dimensione del carattere in escalation). Combinazione: hitstop + damage-number-pop + combo-counter.
 //
-// 第二轮重设计（钴蓝街机海报 · 构建工具更新日）：
-// - look = custom「cobalt arcade」：满版高饱和钴蓝色场（不是深海军蓝暗场）+ 白卡 + 街机黄。
-//   格斗游戏 combo UI 的语言直接拿来讲"功能连招"：伤害数字是黄色斜体 900 字重 + 硬投影（漫画式错位影），
-//   计数器是 150→210px 的斜体「×N」，底下三格热度条逐格点亮。
-// - 内容：video-shotcraft 的三项能力，每一击的"伤害"= 做一支宣传片省下的制作时间（−2 h / −1 day / −3 days，示意值），
-//   三击打完收尾一行「Up to a week back on every promo.」——游戏梗落到真实收益上。
-// - 顿帧是全局的：背景斜纹滚动、浮尘、卡片、特效全部由同一个 remap 时间 t 驱动，命中时整幅画面一起冻 2f；
-//   只有卡面闪白与槽位受光用真实帧（冻结期间也要发生）。
-// - 触地：卡按速度竖向拉伸 + 运动模糊 → 触地压扁回弹（指数回落）→ 白色冲击环外扩 + 黄色火花八向迸射 + 槽底受光。
+// Seconda rielaborazione (poster arcade blu cobalto · giorno dell'aggiornamento dello strumento di build):
+// - look = custom «cobalt arcade»: campo di blu cobalto ad alta saturazione a tutta pagina (non una scena scura blu marino) + card bianche + giallo arcade.
+//   Il linguaggio dell'UI delle combo dei picchiaduro è preso direttamente per raccontare la «combo di funzioni»: i numeri di danno sono gialli in corsivo con peso 900 + ombra netta (ombra sfalsata in stile fumetto),
+//   il contatore è un «×N» corsivo da 150→210px, sotto una barra di calore a tre tacche che si accende tacca per tacca.
+// - Contenuto: tre capacità di video-shotcraft, il «danno» di ogni colpo = il tempo di produzione risparmiato per fare un video promozionale (−2 h / −1 day / −3 days, valori indicativi),
+//   dopo i tre colpi la riga di chiusura «Up to a week back on every promo.» — la battuta da videogioco atterra su un beneficio reale.
+// - L'hold frame è globale: scorrimento delle righe oblique dello sfondo, polvere fluttuante, card, effetti sono tutti pilotati dallo stesso tempo remap t, al colpo l'intera immagine si congela insieme per 2f;
+//   solo il flash bianco sulla superficie della card e l'illuminazione dello slot usano il fotogramma reale (devono accadere anche durante il congelamento).
+// - Contatto con il suolo: la card si allunga in verticale in base alla velocità + motion blur → al contatto si schiaccia e rimbalza (ricaduta esponenziale) → anello d'urto bianco che si espande + scintille gialle che schizzano in otto direzioni + il fondo dello slot si illumina.
 //
-// 时间表（动画时间 t，30fps；真实帧 = t + 已冻结帧）：
-//   0–22    建立：钴蓝场、三个虚线槽位（01/02/03）、眉题、暗色 ×0 计数器
-//   20/48/76 → 30/58/86  三张卡各 10f ease-in(quad) 砸落（间隔 28f 的均匀连招节拍）
-//   每命中   全局顿帧 2f；伤害数字打在卡面上 scale 1.45→1 + 上浮 150px 出卡沿，4f 后 12f 渐隐；计数器 exp(−t/2.4) 回落
-//   100–124 收尾行逐词升起，"a week" 用街机黄
-//   124–176 hold：背景斜纹极缓滚动，干净海报
+// Tabella dei tempi (tempo di animazione t, 30fps; fotogramma reale = t + fotogrammi già congelati):
+//   0–22    si stabilisce: campo blu cobalto, tre slot tratteggiati (01/02/03), sopratitolo, contatore ×0 scuro
+//   20/48/76 → 30/58/86  le tre card si schiantano ciascuna in 10f con ease-in(quad) (battito uniforme della combo con intervallo di 28f)
+//   a ogni colpo   hold frame globale di 2f; il numero di danno colpisce sulla card con scale 1.45→1 + sale di 150px fino a uscire dal bordo, dopo 4f sfuma in 12f; il contatore ricade con exp(−t/2.4)
+//   100–124 la riga di chiusura sale parola per parola, «a week» in giallo arcade
+//   124–176 hold: scorrimento lentissimo delle righe oblique dello sfondo, poster pulito
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, Grain, SpeedBlur, Vignette, bezier, mix, ramp } from '../../_fixtures/Polish';
@@ -25,17 +25,17 @@ import { BRAND, ShotcraftMark } from '../../_fixtures/Brand';
 
 export const HIT_COUNTER_DURATION = 176;
 
-// 自定义 look「cobalt arcade」
+// Look personalizzato «cobalt arcade»
 const C = {
   bg0: '#1b3fd6', bg1: '#1230b0', bg2: '#0a1d78',
   card: '#f7f8ff', ink: '#0b1240', ink2: '#4a5488', ink3: '#8a93bf',
-  hit: '#ffd23f', // 街机黄：只给伤害数字 / 计数器 / 火花 / 关键收益
-  deep: '#06104a', // 硬投影色
+  hit: '#ffd23f', // Giallo arcade: solo per numeri di danno / contatore / scintille / beneficio chiave
+  deep: '#06104a', // Colore dell'ombra netta
 };
 
-const HITS_T = [30, 58, 86]; // 命中时刻（动画时间）
-const STOP = 2; // 每次顿帧帧数
-const HITS_REAL = HITS_T.map((h, i) => h + i * STOP); // 真实命中帧 = 动画命中帧 + 已冻结帧
+const HITS_T = [30, 58, 86]; // Istanti dei colpi a segno (tempo di animazione)
+const STOP = 2; // Numero di fotogrammi di ogni hold frame
+const HITS_REAL = HITS_T.map((h, i) => h + i * STOP); // Fotogramma reale del colpo = fotogramma d'animazione del colpo + fotogrammi già congelati
 
 const SLOT_W = 480;
 const SLOT_H = 330;
@@ -46,7 +46,7 @@ const DROP_FROM = -460;
 const inQuad = bezier(0.55, 0.085, 0.68, 0.53);
 
 const DMG = ['−2 h', '−1 day', '−3 days'];
-const DMG_SIZE = [88, 104, 124]; // 伤害数字逐击加大
+const DMG_SIZE = [88, 104, 124]; // I numeri di danno crescono a ogni colpo
 const PULSE = [1.3, 1.45, 1.6];
 const TILT = [-2, -4, -6];
 const COUNTER_SIZE = [140, 166, 196];
@@ -61,16 +61,16 @@ const Icon: React.FC<{ name: string }> = ({ name }) => {
   const sw = { fill: 'none', stroke: C.bg1, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <svg width={34} height={34} viewBox="0 0 24 24">
-      {/* 镜头配方卡 */}
+      {/* Scheda dell'inquadratura */}
       {name === 'recipe' && (
         <>
           <rect x="4" y="3.5" width="16" height="17" rx="2.5" {...sw} />
           <path d="M8 8.5h8M8 12h8M8 15.5h5" {...sw} />
         </>
       )}
-      {/* 踩点：波形 */}
+      {/* Sul battito: forma d'onda */}
       {name === 'beat' && <path d="M3 12h1.5M7 8.5v7M11 4.5v15M15 8v8M19 10.5v3M21 12h0.5" {...sw} />}
-      {/* 2.5D：层叠景深 */}
+      {/* 2.5D: profondità di campo a strati */}
       {name === 'layers' && (
         <>
           <path d="M3 8.5L12 4l9 4.5-9 4.5-9-4.5z" {...sw} />
@@ -81,7 +81,7 @@ const Icon: React.FC<{ name: string }> = ({ name }) => {
   );
 };
 
-// saved = 伤害数字飘走后，收益「落」进卡片页脚的进度（0–1）
+// saved = avanzamento (0–1) con cui il beneficio «si posa» nel piè di pagina della card dopo che il numero di danno è volato via
 const FeatureCard: React.FC<{ i: number; elev: number; saved: number }> = ({ i, elev, saved }) => {
   const f = FEATURES[i];
   return (
@@ -124,7 +124,7 @@ const hash = (n: number) => {
 export const HitCounter: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // —— 全局帧 remap：每个真实命中帧起冻结 2f ——
+  // —— Remap globale dei fotogrammi: da ogni fotogramma reale del colpo si congela per 2f ——
   const remap = (fr: number) => {
     let t = fr;
     for (const h of HITS_REAL) t -= Math.min(Math.max(fr - h, 0), STOP);
@@ -133,7 +133,7 @@ export const HitCounter: React.FC = () => {
   const t = remap(frame);
   const count = HITS_T.filter((h) => t >= h).length;
 
-  // —— 计数器 ——
+  // —— Contatore ——
   let cScale = 1;
   let cRot = 0;
   let cSize = 130;
@@ -146,12 +146,12 @@ export const HitCounter: React.FC = () => {
   }
   const stamp = count > 0 ? 1 - ramp(t, HITS_T[count - 1], 7, EASE.out) : 0;
 
-  // 背景斜纹滚动（t 驱动 → 顿帧时一起冻住）
+  // Scorrimento delle righe oblique dello sfondo (pilotato da t → si congela insieme durante l'hold frame)
   const stripeShift = t * 2.2;
 
   return (
     <AbsoluteFill style={{ overflow: 'hidden', fontFamily: FONT.sans, background: `linear-gradient(170deg, ${C.bg0} 0%, ${C.bg1} 55%, ${C.bg2} 100%)` }}>
-      {/* 背景：主光 + 斜纹（速度线的静态版）+ 网点 */}
+      {/* Sfondo: luce principale + righe oblique (versione statica delle linee di velocità) + retino */}
       <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 60% 55% at 38% 30%, ${alpha('#6f8dff', 0.45)} 0%, ${alpha('#6f8dff', 0)} 70%)` }} />
       <div
         style={{
@@ -168,18 +168,18 @@ export const HitCounter: React.FC = () => {
         }}
       />
 
-      {/* 眉题 */}
+      {/* Sopratitolo */}
       <div style={{ position: 'absolute', left: 120, top: 104, display: 'flex', alignItems: 'center', gap: 18, opacity: ramp(frame, 0, 14, EASE.out) }}>
         <ShotcraftMark size={52} tone="dark" />
         <div style={{ ...type(34, 760), color: '#fff', letterSpacing: '-0.02em' }}>{BRAND.name}</div>
         <div style={{ ...type(24, 650, { caps: true }), color: alpha('#ffffff', 0.62), letterSpacing: '0.24em', marginLeft: 8 }}>What’s new</div>
       </div>
 
-      {/* 槽位：虚线 + 大号序号，建立期就立预期 */}
+      {/* Slot: tratteggio + grande numero d'ordine, già in fase di costruzione si stabilisce l'attesa */}
       {SLOT_XS.map((x, i) => {
         const near = ramp(t, HITS_T[i] - 10, 10, inQuad);
         const df = frame - HITS_REAL[i];
-        const glowA = df >= 0 ? Math.exp(-df / 6) : 0; // 槽底受光（真实帧）
+        const glowA = df >= 0 ? Math.exp(-df / 6) : 0; // Illuminazione del fondo dello slot (fotogramma reale)
         return (
           <React.Fragment key={`slot-${i}`}>
             <div
@@ -212,7 +212,7 @@ export const HitCounter: React.FC = () => {
         );
       })}
 
-      {/* 三张功能卡 */}
+      {/* Tre card di funzione */}
       {HITS_T.map((hit, i) => {
         if (t < hit - 10) return null;
         const y = dropY(t, hit);
@@ -235,7 +235,7 @@ export const HitCounter: React.FC = () => {
         );
       })}
 
-      {/* 触地冲击：白色冲击环 + 八向黄色火花（t 驱动，顿帧时冻住） */}
+      {/* Urto al contatto con il suolo: anello d'urto bianco + scintille gialle in otto direzioni (pilotato da t, si congela durante l'hold frame) */}
       {HITS_T.map((hit, i) => {
         const s = t - hit;
         if (s < 0 || s > 16) return null;
@@ -245,7 +245,7 @@ export const HitCounter: React.FC = () => {
         const cx = x0 + SLOT_W / 2;
         const cy = SLOT_Y + SLOT_H / 2;
         const burst = ramp(t, hit, 12, EASE.snappy);
-        const n = 10 + i * 3; // 火花逐击加码
+        const n = 10 + i * 3; // Le scintille aumentano a ogni colpo
         return (
           <React.Fragment key={`fx-${i}`}>
             <div
@@ -276,7 +276,7 @@ export const HitCounter: React.FC = () => {
         );
       })}
 
-      {/* 伤害数字：黄色斜体 + 漫画式硬投影 */}
+      {/* Numero di danno: corsivo giallo + ombra netta in stile fumetto */}
       {HITS_T.map((hit, i) => {
         const s = t - hit;
         if (s < 0 || s > 17) return null;
@@ -287,7 +287,7 @@ export const HitCounter: React.FC = () => {
           <div
             key={`dmg-${i}`}
             style={{
-              // 落点在卡面中下部（打在目标身上），上浮出卡沿：不与右上角计数器抢位置
+              // Il punto di caduta è nella parte medio-bassa della card (colpisce il bersaglio), sale fino a uscire dal bordo: non contende il posto al contatore in alto a destra
               position: 'absolute', left: SLOT_XS[i] + SLOT_W / 2, top: SLOT_Y + SLOT_H * 0.62 - DMG_SIZE[i] + rise,
               transform: `translateX(-50%) scale(${scale.toFixed(3)}) skewX(-8deg)`, transformOrigin: 'center bottom', opacity,
               ...type(DMG_SIZE[i], 900), fontStyle: 'italic', letterSpacing: '-0.04em', lineHeight: 1, color: C.hit, whiteSpace: 'nowrap',
@@ -299,7 +299,7 @@ export const HitCounter: React.FC = () => {
         );
       })}
 
-      {/* 右上角 combo 计数器 */}
+      {/* Contatore combo in alto a destra */}
       <div
         style={{
           position: 'absolute', right: 120, top: 64, width: 400, height: 280,
@@ -324,7 +324,7 @@ export const HitCounter: React.FC = () => {
         </div>
       </div>
 
-      {/* 收尾：真实收益 */}
+      {/* Chiusura: beneficio reale */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: 866, textAlign: 'center' }}>
         <TextReveal
           text="Up to a week back on every promo."

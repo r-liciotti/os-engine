@@ -1,58 +1,58 @@
 ---
 name: pill-slot-cycle
-一句话: 句中词槽轮换——固定句干钉死不动，句尾 pill 徽章每 ~0.7s 老虎机滚一格（旧的上飞加速淡出、新的从下带模糊滑入），连换 N 个功能词后落成完整句子收束
-适用: "功能列举"类文案的最优雅解法（比逐条列表快、比字符级滚动有语义）；一句话卖点 + 多个动词短语的段落
-时长: 入场 12f + 每拍 21f × 词数 + 收束 14f + hold；6 词约 6.7s（demo 200f，含 48f 完整句 hold）
-能量: 中（稳定节拍器，无峰值）
+in breve: rotazione di parole in uno slot dentro la frase — il tronco fisso della frase è inchiodato e immobile, il badge pill in fondo alla frase ogni ~0.7s gira di una posizione come una slot machine (il vecchio vola in alto accelerando e sfumando, il nuovo scivola da sotto con blur), dopo aver cambiato N parole di funzione si compone la frase completa a chiudere
+quando usarla: la soluzione più elegante per testi del tipo «elenco di funzioni» (più veloce di un elenco puntato, più semantica di uno scorrimento a livello di carattere); un punto di forza in una frase + paragrafi con più sintagmi verbali
+durata: ingresso 12f + 21f a battito × numero di parole + chiusura 14f + hold; con 6 parole circa 6.7s (demo 200f, compresi 48f di hold della frase completa)
+energia: media (un metronomo stabile, senza picchi)
 ---
 
-## 意图
-罗列六个功能，列表要六行、逐条淡入要六拍还占满屏。词槽轮换把它们
-塞进**一句话的一个槽位**里：句干 "One skill to ___"（demo 讲 video-shotcraft：Storyboard it → Capture the page →
-Move the camera → Cut on the beat → Design the sound → Render the film）是承诺，槽里
-滚过的每个 pill 是证据，最后 pill 飞走、"do it all." 落位——证据
-列举完毕，结论盖章。结构自带三幕：承诺→列举→收束。命门是句干
-**纹丝不动**：观众的眼睛全程钉在槽位上，句干一晃列举感就散。
+## Intento
+Elencare sei funzioni richiede una lista di sei righe, e la dissolvenza una per una richiede sei battiti e riempie lo schermo. La rotazione di parole in uno slot le
+infila in **un solo slot di una sola frase**: il tronco "One skill to ___" (la demo parla di video-shotcraft: Storyboard it → Capture the page →
+Move the camera → Cut on the beat → Design the sound → Render the film) è la promessa, ogni pill che
+scorre nello slot è una prova, alla fine l'ultimo pill vola via, "do it all." si posiziona — l'elenco delle prove
+è terminato, la conclusione viene timbrata. La struttura ha di suo tre atti: promessa → elenco → chiusura. Il punto vitale è che il tronco della frase
+**non si muove di un millimetro**: l'occhio dello spettatore resta inchiodato allo slot per tutto il tempo, e se il tronco ondeggia la sensazione di elenco si dissolve.
 
-## 动效核心
-- 句干绝对定位左端锚死——**不能用 flex 居中**，pill 宽度变化会带着
-  句干重排（首轮踩过的坑，已是判例）
-- 每拍 21f（~0.7s），前 8f 完成换位、后 13f 静置——静置段是给观众
-  读词的，读不完的拍子等于没换
-- 入场：translateY 120→0 + blur 14→4→0，Easing.out(cubic)；
-  离场：translateY 0→-130 + blur 0→10，Easing.in(cubic) 加速飞出
-  ——新来的减速落定、旧的加速逃走，方向感是"向上翻页"
-- 槽内用隐形占位 pill（visibility hidden）撑宽度，新旧两枚绝对定位
-  叠放——槽宽随当前词自然变化但不抖
-- 收束拍：末 pill 上飞（7f ease-in），"do it all." 从下 90px 带
-  Easing.back(1.4) 过冲落位——全片唯一一次过冲，留给结论；落位后整行用 smooth 26f 缓缓居中
-  （列举期间句干仍左锚死，只在结论句完整后才移动），"to do" 之间收回普通词距
+## Cuore del movimento
+- Il tronco della frase è posizionato in modo assoluto con l'estremità sinistra ancorata — **non si può usare il centraggio con flex**, perché la variazione di larghezza del pill trascinerebbe
+  il tronco a riorganizzarsi (un'insidia in cui si è inciampati al primo giro, ormai un caso di riferimento)
+- Ogni battito 21f (~0.7s), i primi 8f completano il cambio di posto e gli ultimi 13f sono fermi — il tratto fermo serve a far
+  leggere la parola allo spettatore, un battito che non si fa in tempo a leggere è come se non fosse cambiato
+- Ingresso: translateY 120→0 + blur 14→4→0, Easing.out(cubic);
+  uscita: translateY 0→-130 + blur 0→10, Easing.in(cubic) vola via accelerando
+  — il nuovo arriva decelerando e si assesta, il vecchio fugge accelerando, il senso di direzione è «girare la pagina verso l'alto»
+- Dentro lo slot un pill segnaposto invisibile (visibility hidden) tiene la larghezza, i due nuovo e vecchio sono posizionati in modo assoluto
+  e sovrapposti — la larghezza dello slot cambia naturalmente con la parola corrente ma senza tremare
+- Battito di chiusura: l'ultimo pill vola in alto (7f ease-in), "do it all." sale da 90px più in basso con
+  overshoot Easing.back(1.4) — l'unico overshoot di tutto il video, riservato alla conclusione; dopo l'assestamento l'intera riga si centra lentamente con smooth 26f
+  (durante l'elenco il tronco resta ancorato a sinistra, si muove solo quando la frase della conclusione è completa), tra "to do" si ritorna alla normale spaziatura tra parole
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 拍长 | 21f/词，5–7 词 | <16f 读不完短语；>28f 节拍器感散掉；8+ 词观众开始数数 |
-| 换位窗 | 拍内前 8f | 拉长到 12f+ 新旧同屏太久，读作两个 pill 打架 |
-| 飞行距离 | 入 +120 / 出 -130px | <80px 读作原地闪换；入出不对称（出略远）让离场更决绝 |
-| 运动模糊 | 入 ≤14 / 出 ≤12px 竖向 blur，按真实速度计算（静止为 0）；入 rotateX -38°→0、出 0→34° 绕滚筒翻页 | 去掉 blur 换位读作硬弹；>20px 中间帧糊成色块 |
-| 收束过冲 | Easing.back(1.4)，14f | >2 结论落位像卡通；无过冲结论与列举没有档次差 |
-| 收尾 hold | 完整句静置 ≥45f | 这句话是全段目的，不 hold 等于白列举 |
+| durata del battito | 21f/parola, 5–7 parole | <16f non si fa in tempo a leggere i sintagmi; >28f la sensazione di metronomo si dissolve; con 8+ parole lo spettatore comincia a contare |
+| finestra del cambio | i primi 8f del battito | allungata a 12f+ nuovo e vecchio restano insieme sullo schermo troppo a lungo, si leggono come due pill in conflitto |
+| distanza di volo | entrata +120 / uscita -130px | <80px si legge come un lampeggio sul posto; l'asimmetria tra entrata e uscita (uscita un po' più lontana) rende l'uscita più decisa |
+| motion blur | entrata ≤14 / uscita ≤12px blur verticale, calcolato sulla velocità reale (a riposo 0); entrata rotateX -38°→0, uscita 0→34° che gira la pagina intorno al tamburo | senza blur il cambio di posto si legge come un rimbalzo secco; >20px i fotogrammi intermedi si impastano in macchie di colore |
+| overshoot di chiusura | Easing.back(1.4), 14f | >2 l'assestamento della conclusione sembra un cartone animato; senza overshoot la conclusione non ha differenza di livello rispetto all'elenco |
+| hold finale | frase completa ferma ≥45f | questa frase è lo scopo dell'intero tratto, senza hold l'elenco è inutile |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 本卡是整词级 pill 轮换且嵌在活句子里（不是字符/数位级机械滚动）——文案是
-  "句干+动词短语"结构才用本卡，纯数字/纯标题词别硬套
-- 与 typewriter-moves 分工：打字机是"一个字一个字造句"，本卡是
-  "句子造好了换零件"——同片可共存但别在同一句文案上连用
-- 与 type-rhythm-sync 分工：那是既有文字随音轨变属性（不换内容），
-  本卡换内容——绑音轨时本卡拍点对鼓点即可，别再叠字重脉冲
-- pill 短语长度要接近（demo 最长 "Capture the page" / "Design the sound"）——长短差 >2 倍
-  槽宽跳变太猛，句子重心左右甩
-- 收束句与句干字号字重必须完全一致（demo 都是 96px/800）——
-  "do it all." 若比句干大，读作新标题而非句子补完
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- questa scheda è una rotazione di pill a livello di parola intera e incorporata in una frase viva (non uno scorrimento meccanico a livello di carattere/cifra) — si usa solo se il testo ha
+  la struttura «tronco + sintagma verbale», per numeri puri/titoli puri non forzarla
+- divisione dei compiti con typewriter-moves: la macchina da scrivere «costruisce la frase lettera per lettera», questa scheda
+  «cambia i pezzi a frase già costruita» — possono coesistere nello stesso video ma non usarle di seguito sulla stessa frase
+- divisione dei compiti con type-rhythm-sync: quella fa cambiare le proprietà di un testo già esistente al ritmo della traccia audio (senza cambiare il contenuto),
+  questa scheda cambia il contenuto — collegandola alla traccia audio basta far coincidere i punti di battito con la batteria, senza sovrapporre un'ulteriore pulsazione di peso del carattere
+- la lunghezza dei sintagmi dei pill deve essere simile (nella demo i più lunghi sono "Capture the page" / "Design the sound") — con una differenza di lunghezza >2 volte
+  la larghezza dello slot salta troppo bruscamente, il baricentro della frase oscilla a sinistra e a destra
+- la frase di chiusura e il tronco devono avere esattamente stesso corpo e peso (nella demo entrambi 96px/800) —
+  se "do it all." è più grande del tronco si legge come un nuovo titolo e non come il completamento della frase
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/pill-slot-cycle/
-（PillSlotCycle.tsx）
-原片出处：notion-ai 4.5–8.5s
+(PillSlotCycle.tsx)
+Video originale: notion-ai 4.5–8.5s

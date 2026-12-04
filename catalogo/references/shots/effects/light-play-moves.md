@@ -1,46 +1,46 @@
 ---
 name: light-play-moves
-一句话: 光效两式——spotlight-sweep 聚光扫字、sheen 单点扫光
-适用: 把光当另一种笔触（扫/擦）：暗场标题揭示（A）、主角卡加冕（B）
-时长: A 170f ~5.7s / B 150f ~5s
-能量: A 中 / B 低
-标签: typography
+in breve: effetti di luce, due varianti — spotlight-sweep un faro che spazza il testo, sheen un riflesso di luce che passa su un punto solo
+quando usarla: usare la luce come un altro tipo di pennellata (spazzare/strofinare): rivelazione di un titolo su scena scura (A), incoronazione della card protagonista (B)
+durata: A 170f ~5.7s / B 150f ~5s
+energia: A media / B bassa
+tag: typography
 ---
 
-## 意图
-库内"光"一直只有 spotlight-hero-card 一个点射手法；这两式把光做成
-体系，两种笔触两种职责：A 是**扫**——暗场里几乎不可见的标题被锥形
-光摆动扫亮，光到哪哪亮，与 spotlight-hero-card 的区别是那个打卡片、
-这个扫文字；B 是**擦**——深墨主角卡上一道 45° 高光带缓扫一次，被
-圆角裁住，无声的加冕。
-全部深底或深主角——**白底上提亮不可见**（判例）是这整张卡的地基。
+## Intento
+Nella libreria la «luce» è stata a lungo solo la tecnica puntuale spotlight-hero-card; queste due varianti fanno della luce
+un sistema, con due pennellate e due compiti: A è **spazzare** — su scena scura un titolo quasi invisibile viene acceso da un cono
+di luce che oscilla, dove arriva la luce si accende, la differenza da spotlight-hero-card è che quella illumina una card,
+questa spazza il testo; B è **strofinare** — su una card protagonista in inchiostro scuro una fascia di luce a 45° passa lentamente una volta sola, tagliata
+dagli angoli arrotondati, un'incoronazione silenziosa.
+Tutto su fondo scuro o protagonista scuro — **sul fondo bianco l'illuminazione non si vede** (caso di riferimento) ed è la base di questa intera scheda.
 
-## 两式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si realizza | Quando usarla |
 |----|------|------|
-| A spotlight-sweep | 双层同文本：暗版 0.07 常驻，亮版 radial mask 随光斑走，钟摆式追光摆两个半来回阻尼停在正中，iris 张开全亮定格（demo 标题「Craft the shot.」，收在 video-shotcraft 字标） | 暗场大标题揭示开场 |
-| B sheen-sweep | 深墨卡（demo：钛黑金属卡，蚀刻 video-shotcraft 单色标志与字标）转向光源的同时，115° 高光带扫一次，overflow hidden 圆角裁剪 | 主角卡静止段的一次加冕 |
+| A spotlight-sweep | doppio layer con lo stesso testo: versione scura a 0.07 sempre presente, versione chiara con radial mask che segue la macchia di luce, il faro a pendolo fa due mezze oscillazioni di andata e ritorno e si ferma smorzato al centro, l'iris si apre e tutto si accende fissandosi (titolo della demo «Craft the shot.», chiuso sul wordmark video-shotcraft) | apertura con rivelazione di un grande titolo su scena scura |
+| B sheen-sweep | una card in inchiostro scuro (demo: card di metallo nero titanio, con il marchio monocromo e il wordmark video-shotcraft incisi) mentre si volge verso la sorgente di luce, una fascia di luce a 115° passa una volta sola, overflow hidden taglia gli angoli arrotondati | un'incoronazione nel tratto fermo della card protagonista |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| A 反差 | 暗版 0.07 vs 全亮 1.0；demo 为暖白 #f8efe2 衬线字对酒红黑天鹅绒幕布（#1a0a0d→#070203），幕布本身也只在光斑里被照亮 | 反差是本式全部；暗版 >0.15 就没有"点亮"了 |
-| A 光斑 | ellipse 360px（硬芯+长软边），钟摆：x = 960+600·sin θ·env，θ 从 −π/2（最左）起、周期 50f、走 2.25 个周期至 f121；y 走下凹弧（中心最低 44px）；env 第一来回后 smooth 收到 0，x 与速度在 f121 同时归零（纯 sin 会在中心最快时急刹）；开灯 4–10f 钨丝预热闪两下 | f121–141 iris 张开 360→1080px 全亮（out-cubic）、光锥线性收成柔和顶光（扩散/消散解耦判例） |
-| B 高光带 | 宽 2×卡宽，115° 渐变：宽柔光 0.14 + 窄亮芯 0.5（暖白，screen），58–90f swift 扫一次；同段卡 rotateY 21°→14°（转向光源 = 扫光的物理动机）；光带下拉丝纹与蚀刻字的亮版副本被同一遮罩揭开 | 0.5 芯在钛黑上足够响又不糊；双向 clamp + 条件挂载保证只扫一次 |
-| 摘罩 | 扫光（B）条件挂载，扫完即卸载；A 光锥收成常驻柔和顶光 | opacity 0 残留层照样每帧合成——不用的光效层直接卸载 |
-| 收尾 | A ~30f / B ~55f hold；hold 段只留极缓运动（A 浮尘与顶光呼吸、B 卡 rotateY 再转 1.5°） | 不加手持抖动（Q3） |
+| Contrasto di A | versione scura 0.07 vs tutto acceso 1.0; la demo ha testo serif bianco caldo #f8efe2 su un sipario di velluto nero vinaccia (#1a0a0d→#070203), anche il sipario stesso è illuminato solo dentro la macchia di luce | il contrasto è tutta la variante; con la versione scura >0.15 non c'è più «l'accensione» |
+| Macchia di luce di A | ellipse 360px (nucleo duro + lungo bordo morbido), pendolo: x = 960+600·sin θ·env, θ parte da −π/2 (all'estrema sinistra), periodo 50f, percorre 2.25 periodi fino a f121; y segue un arco concavo (centro più basso di 44px); env dopo la prima andata e ritorno con smooth scende a 0, x e velocità si azzerano insieme a f121 (un sin puro frenerebbe di colpo al centro dove è più veloce); all'accensione, in 4–10f, due lampeggi di preriscaldamento del filamento di tungsteno | f121–141 l'iris si apre 360→1080px tutto acceso (out-cubic), il cono di luce si riduce linearmente a una morbida luce dall'alto (caso di riferimento sul disaccoppiamento tra diffusione/dissolvenza) |
+| Fascia di luce di B | larghezza 2× la larghezza della card, gradiente a 115°: ampia luce morbida 0.14 + stretto nucleo luminoso 0.5 (bianco caldo, screen), passa una volta con swift in 58–90f; nello stesso tratto la card rotateY 21°→14° (volgersi verso la sorgente = motivazione fisica del passaggio di luce); le texture a filamenti sotto la fascia e la copia chiara delle lettere incise vengono rivelate dalla stessa maschera | il nucleo 0.5 sul nero titanio suona abbastanza forte senza impastare; clamp bidirezionale + montaggio condizionale garantiscono un solo passaggio |
+| Rimozione della maschera | il passaggio di luce (B) viene montato in modo condizionale e smontato appena finito; il cono di luce di A si riduce a una morbida luce dall'alto sempre presente | i layer a opacity 0 rimasti vengono comunque composti a ogni fotogramma — i layer di effetti luce non usati vanno smontati direttamente |
+| Chiusura | A ~30f / B ~55f di hold; nel tratto di hold resta solo un movimento lentissimo (A pulviscolo e respiro della luce dall'alto, B la card ruota ancora rotateY di 1.5°) | niente tremolio da camera a mano (Q3) |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- **全片光效合计 ≤2 次**——光是最快掉价的手法，每个卡都闪一下
-  等于廉价模板
-- B 式是高标准重试通过：旧否决（2026-07-13 判例）针对当时实现不好看，
-  非路径不可行；四约束 = 单点+主角+圆角裁剪+只扫一次，违反任何
-  一条回到否决区
-- 深底是地基：两式全部依赖深底/深主角，白底上做光效直接跳过本卡
-- A 与 spotlight-hero-card 同片二选一，都是"聚光"语汇
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza della taratura e non la versione definitiva per la produzione,
+  la prima volta in produzione vanno ricontrollati su materiale reale
+- **In tutto il video gli effetti di luce sono al massimo 2** — la luce è la tecnica che si svaluta più in fretta, far lampeggiare ogni card
+  equivale a un template economico
+- La variante B è passata dopo un nuovo tentativo con standard alto: la vecchia bocciatura (caso di riferimento del 2026-07-13) riguardava un'implementazione di allora
+  poco bella, non l'impraticabilità della strada; i quattro vincoli = punto singolo + protagonista + taglio con angoli arrotondati + un solo passaggio, violandone uno qualsiasi
+  si torna nella zona della bocciatura
+- Il fondo scuro è la base: entrambe le varianti dipendono interamente da fondo scuro/protagonista scuro, fare effetti di luce su fondo bianco significa saltare direttamente questa scheda
+- A e spotlight-hero-card nello stesso video: ne va scelta una sola, sono entrambe il linguaggio del «faro»
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/light-play-moves/
-（SheenSweepRetry.tsx / SpotlightSweepReveal.tsx）
+(SheenSweepRetry.tsx / SpotlightSweepReveal.tsx)

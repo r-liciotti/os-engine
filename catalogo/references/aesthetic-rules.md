@@ -1,187 +1,187 @@
-# 审美准则（判例式）
+# Criteri estetici (a casi di riferimento)
 
-来源：多支宣传片实战返工的判例沉淀（成片模板见 `template/`）。
+Fonte: casi di riferimento accumulati dalle rilavorazioni di diversi video promozionali reali (il modello del video finito è in `template/`).
 
-**使用方式**：
-- 每条 = 规则（一句可执行的话）+ 判例（用户原话 / 返工经过）+ 自检问题，三要素缺一不可。
-- pipeline.md 阶段 7 验收时**逐条过一遍**，输出自检报告，格式：`编号 ✓` 或 `编号 ✗(位置)`（位置 = 镜头名/帧号）。
-- 准则可以有意识违反（风格需要时），但每次违反必须写进该项目的说明文档（写明违反了哪条、为什么）。
-- 编号体系：R(节奏) / Q(质感·运镜·构图) / S(声音) / C(文案) / P(流程)，编号一经发布不重排，新增条目只追加。
+**Come si usa**:
+- Ogni voce = regola (una frase eseguibile) + caso di riferimento (parole dell'utente / storia della rilavorazione) + domanda di autoverifica; i tre elementi sono tutti obbligatori.
+- Alla fase 7 di pipeline.md (collaudo) si passa **voce per voce** e si produce un rapporto di autoverifica, nel formato `numero ✓` oppure `numero ✗(posizione)` (posizione = nome dell'inquadratura / numero di fotogramma).
+- I criteri si possono violare consapevolmente (quando lo stile lo richiede), ma ogni violazione va scritta nel documento di spiegazione del progetto (indicando quale criterio è stato violato e perché).
+- Sistema di numerazione: R (ritmo) / Q (resa visiva · movimenti di camera · composizione) / S (suono) / C (testi) / P (processo). Una volta pubblicato, un numero non si riassegna; le nuove voci si aggiungono solo in coda.
 
-## 目录
+## Indice
 
-- 节奏（R）
-- 质感、运镜与构图（Q）
-- 声音（S）
-- 文案（C）
-- 流程（P）
-
----
-
-## 节奏（R）
-
-### R1. 关键信息落定后必须呼吸，品牌字标 hold 满 1 秒
-规则：承载信息的元素（字卡/数字/网格全貌）落定后静止 ≥1s 再切镜；呼吸感停顿优先给品牌记忆点（wordmark 落定时刻），不给普通内容卡片。
-判例：用户："第一个标题打出来之后停留一秒"、"不是第一个字卡，我说的是开头和结尾的AI field lab出现的动画，出现后延长停留1秒"。先停错了对象、revert 后重做，定案为开头结尾两处 wordmark 各 hold 满 1 秒。
-自检：每个"想让观众记住的画面"是否有完整静止时刻？停顿给的是品牌/关键信息，还是随手给了普通元素？
-
-### R2. 速度感来自加速度，不是匀速快；群体运动挂物理隐喻，收尾留 0.5s 停顿
-规则：飞入/滚动一律非线性缓动 + 非均匀错峰，匀速运动读作廉价 PPT；大量同类元素入场用"越来越快"的硬加速节拍，最好绑一个物理隐喻（如牌堆发牌），满板后静止 0.5s 再切下一拍。
-判例：用户："卡片不断往下堆叠时，应该越来越快，scroll的速度也越来越快，并在最后停顿0.5秒"、"最后速度也不够快……卡片自动按顺序飞向自己的位置，归位越来越快"。先做成加速 scroll + 0.5s 停顿，再改成发牌式硬加速——抽象 flood 五轮不收敛、换成发牌隐喻一轮通过。
-自检：有没有任何元素在做匀速直线运动？批量入场是否越来越快、末尾有无静止呼吸？
-
-### R3. 节奏宁慢勿快：初版默认放慢一档，主体动作弧 ≥3s，交互演示按真人操作速度
-规则：开场主体动作（聚焦→悬浮→归位一条完整弧线）至少 3 秒；模拟真实交互（打字、筛选、点击）按人真实操作的速度走，观众要能跟着做一遍；排时间线时预留 hold/rest 帧预算——第一版几乎总是偏快。
-判例：全片六次独立反馈全部指向"放慢/停留"，从未有一次"太慢了"的反向反馈。用户："第一个镜头还是太快了，放慢到3秒"、"进入搜索框打字，然后筛选出卡片的过程太快了，放慢一些"。开场几经放慢到 3s macro opening，交互段落改成不慌不忙的 type-and-filter。
-自检：把每个镜头当第一次看：哪里没看清？交互段落自己能不能跟着操作一遍？
-
-### R4. 卡点约束时机不放大幅度：全画面级节拍冲击全片 ≤3 处，默认只动元素层
-规则：强节奏 BGM 片"切点落拍"不等于"逐拍打画面"——作用于整画面/相机层的冲击（整画面 scale 泵/震屏/闪帧/负片帧）视同大 slam 管理：全片 ≤3 处、钉 music-beat-sync §2b 的最强 hit 清单、相邻两处间隔 ≥16 拍；其余拍点动效只作用主角元素层；节拍泵类连打单次 ≤4 拍、全片 ≤1 次。kick 命中表是候选池不是触发器。**计数单位是一次手法/set-piece 使用，不按内部子事件数**：一张卡的一次应用（paparazzi 三连闪、trailer-bumper 三刀切）算一个名额，卡自身标注的连发结构与全片次数上限照旧生效，不因本条被逐帧重复计数。
-判例：用户反馈（2026-08-22）："如果给音乐，镜头会随节奏抖动，影响观感"——根因是把 music-beat-sync 的 kick→冲击映射执行成了逐拍全画面泵：强鼓点曲 kick 几乎每拍都有，逐拍"被砸"叠上相机层就是节拍频率的画面抖动。与 Q3 同族：Q3 封噪声性抖动（handheld），本条封节拍性抖动。
-自检：高能段任取连续 8 拍逐帧回放：整画面 scale/位移是否在逐拍脉冲？数全片作用于整画面/相机层的冲击：超过 3 处了吗？每处对得上最强 hit 清单吗？
+- Ritmo (R)
+- Resa visiva, movimenti di camera e composizione (Q)
+- Suono (S)
+- Testi (C)
+- Processo (P)
 
 ---
 
-## 质感·运镜·构图（Q）
+## Ritmo (R)
 
-### Q1. 复刻既有页面必须真实截图；手搓 UI 限非复刻场景且质量/表达达标；数据按风险口径处理
-规则：凡是表现产品既有页面的镜头，第一步就用无头浏览器截真实页面（整页纹理 + 元素级抠图 + 坐标 json），不手搓仿真贴图复刻；非复刻场景（抽象开场/品牌段/页面上不存在的独立展示组件）允许手搓 UI，但质量（出版级质感，对照 Q10 标准）与表达明确性（观众一眼看懂它是什么）是硬门槛，达不到回截图路线。公开演示数据只有在产品简报明确确认后可保留；客户、个人、内部、密钥、实时或其他敏感内容必须先虚构、脱敏或冻结。对手搓素材同样适用该口径。
-判例：用户："我希望的是用真实的页面，然后加入动画"、"不要用真实数据，造一份fake的，不要提到客户名字"。改用真实 dashboard 页面重建，此前一下午手搓纹理复刻版整体作废。修订（2026-07-13 用户裁决）："不一定都要来自真实页面截图，可以手搓UI组件，只是要保证质量和表达的明确性"——判例约束收窄为"不用手搓复刻既有页面"。
-自检：每块 UI 素材：它在复刻既有页面吗？是则必须来自截图；手搓件的质感和表达能过 Q10 级审视吗？源数据是否符合已确认的数据口径，且不含未授权的客户、个人、内部或密钥信息？
+### R1. Dopo che l'informazione chiave si è assestata serve una pausa di respiro; il marchio (wordmark) resta fermo per un secondo intero
+Regola: un elemento che porta informazione (scheda di testo / numero / veduta completa della griglia), una volta assestato, resta fermo ≥1s prima dello stacco; la pausa di respiro va data in via prioritaria al punto che deve restare in memoria come marchio (il momento in cui il wordmark si assesta), non alle normali schede di contenuto.
+Caso di riferimento: l'utente: «dopo che è comparso il primo titolo, fermati un secondo», «non è la prima scheda di testo, intendevo l'animazione in cui compare AI field lab all'inizio e alla fine: dopo la comparsa, allunga la sosta di 1 secondo». La pausa era stata data all'oggetto sbagliato; dopo il revert è stata rifatta, e la versione definitiva è: wordmark fermo per 1 secondo intero sia in apertura sia in chiusura.
+Autoverifica: ogni «immagine che vuoi far ricordare allo spettatore» ha un momento di immobilità completo? La pausa è andata al marchio / all'informazione chiave, o è stata data a caso a un elemento qualsiasi?
 
-### Q2. 3D 透视下 UI 纹理按原生尺寸 rasterize 后缩小使用；文字发糊先查纹理分辨率链路
-规则：3D 场景里的 UI 纹理按显示尺寸的 2–4 倍原生栅格化、在 3D 里向下采样（放大走布局级 CSS zoom 而非 transform scale）；文字模糊先查栅格化路径，别先动相机/DoF。
-判例：用户三轮追打："明显卡片变得模糊了"、"还是不够高清……有像素点的方块"、"第一个镜头的文字清晰度还是没有解决"。先调 DoF 治标无效，改成按原生尺寸 rasterize 拿到真正 4x 锐度，最后把 CSS zoom 推广到全部 3D 页面层根治。
-自检：放大/透视镜头逐帧截图看文字边缘：有没有像素方块？纹理源分辨率是否 ≥ 显示尺寸 2 倍？
+### R2. La sensazione di velocità viene dall'accelerazione, non dalla velocità costante; i movimenti di gruppo si appoggiano a una metafora fisica, e in chiusura resta una pausa di 0,5s
+Regola: ingressi e scorrimenti usano sempre easing non lineare + stagger non uniforme; il movimento a velocità costante si legge come una presentazione PowerPoint scadente. Per l'ingresso di molti elementi dello stesso tipo si usa un ritmo di accelerazione netta («sempre più veloce»), meglio se legato a una metafora fisica (per esempio un mazzo di carte distribuito); a piano pieno si resta fermi 0,5s prima del colpo successivo.
+Caso di riferimento: l'utente: «quando le schede si impilano verso il basso devono andare sempre più veloci, anche la velocità dello scroll deve aumentare sempre di più, e alla fine una pausa di 0,5 secondi», «alla fine la velocità non basta ancora… le schede volano in ordine verso la propria posizione, con un assestamento sempre più rapido». Prima è stato fatto uno scroll con accelerazione + pausa di 0,5s, poi è stato cambiato in una distribuzione di carte con accelerazione netta: con il flood astratto cinque giri non convergevano, con la metafora della distribuzione è passato al primo giro.
+Autoverifica: c'è qualche elemento che si muove in linea retta a velocità costante? L'ingresso in blocco diventa sempre più veloce, e alla fine c'è una pausa di respiro?
 
-技法展开（原 hires-rasterize-3d-text 技法卡沉淀于此，参考实现 template/src/aifl/live/PageCam.tsx）：
-- **根因**：Chromium 对 3D 合成层按 1920 布局宽栅格化再 GPU 放大——内容先降采样后放大必糊，与相机/景深参数无关。
-- **解法**：放大量不走 `transform: scale(zoom)` 而走 CSS `zoom` 属性（布局级缩放），让 Chromium 按放大后的设备尺寸栅格化，从高清源向下采样。坐标要按 `Tx = 960/zoom − cx` 换算保持与平面模式取景一致（PageCam.tsx:100-114 有完整推导），漏换算会跑焦点。
-- **配套**：全页 2x（deviceScaleFactor: 2）、hero 元素单独 4x 元素级截图，推进期 6f 交叉淡入盖住低倍页面纹理（淡入太长会看到两层错位）。
-- **排查顺序**：文字糊 → 先查纹理源分辨率链路（截图倍率→栅格化路径→缩放方式），最后才考虑相机。DoF 只做氛围，永远不是清晰度的解法（实证无效）。验证用逐帧截图裁剪放大看字边缘，肉眼看缩略图发现不了。
+### R3. Meglio lento che veloce: la prima versione va rallentata di un gradino per default, l'arco del movimento principale dura ≥3s, le dimostrazioni di interazione vanno alla velocità di un operatore reale
+Regola: il movimento principale di apertura (messa a fuoco → sospensione → assestamento, un arco completo) dura almeno 3 secondi; la simulazione di un'interazione reale (digitare, filtrare, cliccare) segue la velocità con cui lavora una persona vera, in modo che lo spettatore possa rifare l'operazione insieme al video; quando si imposta la timeline va riservato un budget di fotogrammi di hold/rest: la prima versione è quasi sempre troppo veloce.
+Caso di riferimento: tutti e sei i feedback indipendenti sull'intero video chiedevano di «rallentare / fermarsi di più», e non c'è mai stato un feedback contrario del tipo «troppo lento». L'utente: «la prima inquadratura è ancora troppo veloce, rallentala a 3 secondi», «il processo di entrare nella casella di ricerca, digitare e poi filtrare le schede è troppo veloce, rallentalo un po'». L'apertura è stata rallentata più volte fino a un macro opening di 3s; la parte interattiva è diventata un type-and-filter senza fretta.
+Autoverifica: guarda ogni inquadratura come se la vedessi per la prima volta: dove non si capisce bene? Nelle parti interattive riesci a rifare l'operazione insieme al video?
 
-### Q3. 镜头要稳：产品宣传片默认不加手持抖动
-规则：亮场 UI 宣传片禁用 handheld shake；相机噪声只在暗场氛围片明确追求纪实感时用极小值，且必须自查渲染帧确认无意外抖动。
-判例：用户："镜头视角很差，而且有小抖动不知道怎么回事"。去掉 handheld shake、重新构图后抖动零投诉；另一支暗场氛围片保留 shake=0.02 未被投诉——适用边界由此划定（推测边界）。
-自检：逐镜头看渲染帧：有没有任何非叙事意图的相机抖动？
-
-### Q4. 高光/扫光特效宁缺毋滥：不群发，一个镜头最多给主角一次，且必须裁进圆角边界
-规则：glint/泛光划过类特效不做群发——批量元素入场靠运动本身而非逐个发光；保留的光效必须被承载元素的 border-radius/overflow 裁剪，光溢出圆角是廉价感的典型来源。光效类技术路径本身不封杀：单点、给主角、实现质量过硬的 sheen/泛光可以做，做完对着渲染帧自问"好看吗"再交。
-判例：用户两次否决："不需要每个卡片都闪烁一下"、"卡片出现时的泛光划过的特效取消，不好看"。据此去掉逐卡 glint、撤掉泛光划过、把 chip 高光扫光裁进圆角边界内。澄清（2026-07-13 用户）：否决针对的是"实现的版本不好看"，"不代表这个技术路径/特效类型就不可行"——群发禁令与圆角裁剪不变，但泛光/扫光类手法可以带着更高实现标准重试。
-自检：数一数全片 glint/sweep 出现次数：有没有超过"主角元素一次"？每处光效是否被圆角裁剪？留下的每处光效，正常速度回放自己看过并觉得好看吗？
-
-### Q5. 开场只给一个主角：单主体 + 完整动作弧，胜过群体群舞
-规则：开场信息宁少而聚焦——一个主角元素、一条完整弧线（聚光→推近→悬浮→描边光→归位），多元素并舞撑不起第一印象。
-判例：用户："第一个镜头，只需要聚焦在一张卡片，并让它更有质感"。开场一夜推倒六次，单卡结构定型后直到成片未再动结构。
-自检：开场镜头有几个"想让观众看"的东西？主角的动作弧是否完整（起-承-落）？
-
-### Q6. 机位服务可读性：信息密集镜头正视，文字特写侧向水平，风格化倾斜逐镜头验证
-规则：风格化机位按镜头逐个决定——叙事/情绪镜头可倾斜，列表/堆叠等信息密集镜头保持正视；含文字的卡片特写用侧向水平机位，避免大角度仰拍/俯拍破坏文字可读性；禁止全局一刀切套用某种机位风格。
-判例：全片统一倾斜化被用户否决"做的并不好……对于内容列表页（模板片中为论文列表）的改动也不好，回滚"，随即单独把列表页 revert 回正视；用户："聚焦到一个卡片……是从左侧拍摄而不是从下方"，改为左侧 hero 机位。
-自检：每个倾斜机位镜头：斜的理由是什么？画面里的文字在这个角度还读得清吗？
-
-### Q7. 物件特写四件套：侧面倾斜角 + 可感知高度 + orbit 环绕 + 反差深色材质背景
-规则：物件/资产特写镜头做足环境戏——侧面倾斜机位、堆叠出可感知的体积高度、镜头绕主体环绕，背景用与主场景反差的深色材质（如拉丝金属），再用拉远同步过渡回主场景。
-判例：用户："镜头应该是倾斜从侧面拍摄，堆叠的项目应该有一定的高度，然后镜头围着堆叠做旋转。真个场景应该是暗色的金属质感背景。然后在镜头拉远，同时出现dashboard背景"。从 pile 特写 orbit 初版做到定稿——暗色拉丝金属背景 + 更高的堆叠 + 环绕运镜。
-自检：特写镜头的主体有没有体积感和环境反差？相机是死机位还是有环绕/拉远？
-
-### Q8. 结尾做成"发布会合影"：全片元素四方飞入围住字标，能量推到全片峰值
-规则：多功能产品的收尾用"全家福"结构——每个已展示过的功能抽一个代表元素多方向飞入定格；规格匹配全片能量峰值（crane 运镜 + 舞台光 + 粒子），初版收尾几乎总是偏保守，默认加码一档。
-判例：用户："各个页面的核心元素从不同方向飞来……形成一个类似于合影的画面"、"加一些更多的特效、动画、运镜……像一个产品发布"。从合影式组装做到发布会级别——crane 运镜、舞台光、金粉。
-自检：结尾是不是全片能量最高点？合影里是否每个已展示的功能都有代表元素？
-
-### Q9. 飞入动画的终点必须是页面布局里的真实槽位，元素不悬浮在页面上方
-规则：元素飞入后要"嵌入"页面（归位到真实格位、扩展滚动流），不落地悬浮其上会显得假。
-判例：用户："研究问题的list应该从空中飞入，嵌入dashboard"、"不要让10张项目卡悬浮其上，而是接着往下scroll，然后排到下面去，不要重叠"。据此让行元素飞入并嵌入布局、把网格改成随滚动延展（近整文件重写）。
-自检：每个飞入元素落定后，它在页面布局里有真实坐标吗？有没有元素永久浮在页面之上？
-
-### Q10. 文档类镜头的 mock 内容要出版级：原生排版、文字铺满、完整版式入镜
-规则：观众会读清屏幕上每个字——文档/报告类镜头的 mock 必须用产品原生排版灌满真实密度的假内容，侧栏/评论栏等版式元素完整入镜；"贴图+标语"级别的假文档整镜头返工。
-判例：用户："周报内容的文字要用和现在排版和风格一致的，只是内容mock，文字内容铺满，且要完整展示左边栏和右边评论栏"（模板片中该镜头为周报页）。初版"贴图+标语"级假文档被整镜头重做，最终版为原生排版全量 mock、双栏完整入镜。
-自检：暂停在文档镜头任意一帧：内容读起来像真的吗？版式（侧栏/评论/页眉）完整吗？
-
-### Q11. 要被读的文字有最低有效字高：字幕 ≥5% 帧高，辅助文字 ≥3%；按最终像素量，不按 fontSize
-规则：1080p 成片按手机/内嵌小窗播放校准可读性——镜头叙事字幕**有效字高 ≥56px（≥5.2% 帧高，推荐 60px 档）**，副标题/统计/URL 等辅助文字 ≥32px（≥3%）；有效字高 = fontSize × 全部祖先 scale × 透视压缩（3D 镜头按 `cos(rotY)` 估算），验收量渲染帧上的实际像素，不看代码里的 fontSize。文字只有两态：**"纹理"**（截图 cutout 里的装饰小字，必须明显虚化/降亮度让观众不去读）或 **"要读"**（达标字号 + 足够对比度，压过浅色背景时配 scrim/投影），不存在"重排了但仍读不清"的中间态——读不到的文字宁可删掉。收尾 URL/行动号召是全片最不该小的一行。
-判例：用户（2026-07-25）："里面有几个镜头，你可以发现它配的字很小……现在那些镜头里面的字太小了，根本就看不见"。审查 gallery 介绍片：S1/S2/S4 字幕 38–40px（约 3.5% 帧高）、S6 副句 30px、收尾 URL 25px 全部低于线，其中 S2 面板"为可读性重排"的副标题只给了 19px——重排却没达标即中间态反例；六处统一提到 60/40/34px 档后整改通过。
-自检：抽每个含字幕的镜头一帧缩到 480px 宽（模拟手机小窗）：每句还读得清吗？逐帧量"要读"文字的实际像素高：字幕 ≥56px、辅助 ≥32px 吗？有没有哪块文字处于"想让人读但读不清"的中间态？
+### R4. Il sync sul beat vincola il momento, non amplifica l'ampiezza: gli urti di beat a livello di quadro intero sono ≤3 in tutto il video, per default si muove solo il livello degli elementi
+Regola: in un video con BGM dal ritmo forte, «stacco sul beat» non significa «colpire il quadro a ogni beat»: gli urti che agiscono sul quadro intero / sul livello della camera (pompaggio di scale sull'intero quadro, camera shake, frame flash, fotogramma in negativo) si gestiscono come grandi slam: ≤3 in tutto il video, agganciati all'elenco degli hit più forti di music-beat-sync §2b, con un intervallo ≥16 beat tra due consecutivi; gli altri punti di beat muovono solo l'elemento protagonista; le raffiche di pompaggio sul beat sono ≤4 beat per volta e ≤1 volta in tutto il video. La tabella dei colpi di kick è un serbatoio di candidati, non un innesco. **L'unità di conteggio è un uso di una tecnica / set-piece, non il numero di sotto-eventi interni**: un'applicazione di una scheda (la tripla fiammata paparazzi, il triplo taglio trailer-bumper) vale un posto; la struttura a raffica indicata dalla scheda stessa e il limite complessivo di volte per video restano in vigore, e questa voce non li fa contare fotogramma per fotogramma.
+Caso di riferimento: feedback dell'utente (2026-08-22): «se metti la musica, le inquadrature tremano a ritmo e questo rovina la visione». La causa era l'aver eseguito la mappatura kick→urto di music-beat-sync come un pompaggio di quadro intero a ogni beat: in un brano con kick forti c'è un kick quasi a ogni beat, e «essere schiacciati» a ogni beat, sommato al livello della camera, produce un tremolio dell'immagine alla frequenza del beat. Stessa famiglia di Q3: Q3 vieta il tremolio da rumore (handheld), questa voce vieta il tremolio da beat.
+Autoverifica: prendi 8 beat consecutivi del tratto ad alta energia e riguardali fotogramma per fotogramma: scale / spostamento del quadro intero pulsano a ogni beat? Conta gli urti sul quadro intero / sul livello camera in tutto il video: sono più di 3? Ognuno corrisponde all'elenco degli hit più forti?
 
 ---
 
-## 声音（S）
+## Resa visiva · movimenti di camera · composizione (Q)
 
-### S1. 配乐与音效按"片种"选，不按"事件"选：强鼓点电子底 + 电影系 SFX 词汇，禁游戏音包音色（禁音色不禁动作）
-规则：产品宣传片 SFX 词汇表 = whoosh(运镜)/impact(落地)/riser(铺垫)/sparkle(光效)/transition(转场)，禁用游戏音包音色；BGM 选强鼓点、强节奏的电子底（tech-house 类），候选曲必须垫进成片试听——单听曲子无法判断气质。
-判例：用户："这个配乐和音效都太像游戏了。你帮我找那种鼓点强的，节奏感强的，然后音效要那种典型的产品宣传视频的音效"。用 Mixkit tech-house + whoosh/impact/riser/sparkle 整批替换掉此前引入的全部 Kenney CC0 游戏音；BGM 34 分钟内三易其稿后定稿沿用。
+### Q1. Per riprodurre una pagina esistente servono screenshot reali; l'interfaccia fatta a mano è limitata ai casi non di riproduzione e solo se qualità/espressività sono all'altezza; i dati si trattano secondo il livello di rischio
+Regola: in qualsiasi inquadratura che mostri una pagina già esistente del prodotto, il primo passo è fotografare la pagina reale con un browser headless (texture di pagina intera + ritagli a livello di elemento + json delle coordinate), senza ricostruire a mano texture simulate; nei casi che non sono riproduzione (aperture astratte / sezioni di brand / componenti autonomi che nella pagina non esistono) è consentito costruire l'interfaccia a mano, ma qualità (resa da pubblicazione editoriale, secondo lo standard Q10) ed esplicitezza (lo spettatore capisce a colpo d'occhio cos'è) sono soglie rigide: se non si raggiungono, si torna alla via dello screenshot. I dati dimostrativi pubblici si possono conservare solo dopo conferma esplicita nel brief di prodotto; contenuti di clienti, personali, interni, chiavi, in tempo reale o comunque sensibili vanno prima inventati, anonimizzati o congelati. Lo stesso criterio vale anche per il materiale fatto a mano.
+Caso di riferimento: l'utente: «quello che voglio è usare la pagina reale e poi aggiungere le animazioni», «non usare dati reali, inventane di finti, e non nominare i clienti». La ricostruzione è stata rifatta su una vera pagina dashboard, e un intero pomeriggio di replica con texture fatte a mano è stato scartato. Revisione (2026-07-13, decisione dell'utente): «non tutto deve venire per forza da screenshot di pagine reali, si possono costruire a mano componenti UI, basta garantire qualità ed esplicitezza»: il caso di riferimento si restringe a «non ricostruire a mano pagine esistenti».
+Autoverifica: per ogni pezzo di materiale UI: sta riproducendo una pagina esistente? Se sì, deve venire da screenshot; il livello di resa e di espressività dei pezzi fatti a mano regge uno sguardo da Q10? I dati di origine rispettano il criterio di dati confermato e non contengono informazioni non autorizzate su clienti, persone, uso interno o chiavi?
 
-**禁的是音色，不是动作**（易误读，务必分清）：本条否掉的是"合成器 pluck/bloop、卡通弹跳、game-over 音阶"这类游戏音包**质感**，不是"不许给点击配声"。画面里真有点击/开关/碎裂，就该配它的拟音——那是 S4 的要求。判别问句：这个音像**真实世界里那个物件发出的声音**（快门、机械开关、玻璃、纸），还是像**游戏引擎里的反馈提示音**？前者用，后者弃。
-- 模板片自己就用 `click-camera.mp3` 且给了全片最高 SFX 响度 0.6——真实快门声，不是 UI 提示音。
-- **`sfx/ui/` 不是"整目录放行"，恰恰是全库最需要逐个试听的一类**：18 个文件里既有真实物件拟音（`switch-light` `switch-tap` `switch-click-quick`，Mixkit 原名就是 light switch），也有一半以上是合成 UI 反馈音（`ui-confirm-bleep` `ui-confirm-tone` `ui-notify-tech` `ui-success-soft` `ui-tone-quick` `ui-popup-dry` `ui-message-pop` 等，原名 tone/bleep/alert/notification）——**后者正是本条要排除的质感**，除非片子刻意要"系统提示"的叙事。名单与取舍见 sound-design 3.3。
-- `sfx/glass/` 是真实碎裂材质音（4 个），不在禁列。
+### Q2. In prospettiva 3D le texture UI si rasterizzano alla dimensione nativa e poi si riducono; se il testo è sfocato si controlla prima la catena di risoluzione della texture
+Regola: nelle scene 3D le texture UI vanno rasterizzate a 2–4 volte la dimensione di visualizzazione e campionate al ribasso dentro il 3D (l'ingrandimento passa per un CSS zoom a livello di layout, non per un transform scale); se il testo è sfocato si controlla prima il percorso di rasterizzazione, non si tocca per prima la camera/DoF.
+Caso di riferimento: l'utente ha insistito per tre giri: «le schede sono diventate evidentemente sfocate», «non è ancora abbastanza nitido… ci sono quadratini pixelati», «la nitidezza del testo della prima inquadratura non è ancora risolta». Ritoccare il DoF era solo un palliativo e non ha funzionato; passando alla rasterizzazione a dimensione nativa si è ottenuta una vera nitidezza 4x, e infine il CSS zoom è stato esteso a tutti i livelli di pagina 3D, risolvendo il problema alla radice.
+Autoverifica: negli zoom / nelle inquadrature in prospettiva, cattura fotogramma per fotogramma e guarda i bordi del testo: ci sono quadratini di pixel? La risoluzione della texture di origine è ≥ 2 volte la dimensione di visualizzazione?
 
-自检：闭眼只听音轨：像产品发布会预告，还是像手机游戏？BGM 是在成片里试听后选定的吗？每个 UI 类音效，是真实物件质感还是游戏反馈提示音？
+Sviluppo della tecnica (la scheda tecnica originale hires-rasterize-3d-text è confluita qui; implementazione di riferimento template/src/aifl/live/PageCam.tsx):
+- **Causa**: Chromium rasterizza i livelli compositi 3D alla larghezza di layout di 1920 e poi li ingrandisce con la GPU: il contenuto prima viene sottocampionato e poi ingrandito, quindi è per forza sfocato, indipendentemente dai parametri di camera/profondità di campo.
+- **Soluzione**: l'ingrandimento non passa per `transform: scale(zoom)` ma per la proprietà CSS `zoom` (scala a livello di layout), così Chromium rasterizza alla dimensione di dispositivo ingrandita, campionando al ribasso da una sorgente ad alta definizione. Le coordinate vanno convertite con `Tx = 960/zoom − cx` per restare coerenti con l'inquadratura in modalità piana (PageCam.tsx:100-114 ha la derivazione completa); dimenticare la conversione sposta il punto di fuoco.
+- **Accorgimenti collegati**: pagina intera a 2x (deviceScaleFactor: 2), screenshot a livello di elemento a 4x per l'elemento hero, e durante l'avvicinamento una dissolvenza incrociata di 6f che copre la texture di pagina a bassa risoluzione (se la dissolvenza è troppo lunga si vedono due livelli sfasati).
+- **Ordine di diagnosi**: testo sfocato → controlla prima la catena di risoluzione della texture di origine (fattore di scala dello screenshot → percorso di rasterizzazione → metodo di scala), e solo per ultima la camera. Il DoF serve solo per l'atmosfera e non è mai la soluzione alla nitidezza (verificato: non funziona). Per verificare, ritaglia e ingrandisci fotogrammi catturati uno per uno e guarda i bordi delle lettere; a occhio, sulle miniature, non lo si scopre.
 
-### S2. SFX 逐拍钉帧管理；连发音效做双样本交替 + 音量阶梯递减 + 间隔加速，不同响度复读
-规则：SFX 用"帧号 + 音源 + 音量"的声明式表集中管理，逐条注释对应的画面动作，杜绝凭感觉铺音效；同类元素连发时防机枪感靠三招——双样本交替、沿序列音量阶梯递减（如 0.40→0.25 六级）、间隔跟随动画曲线加速，密到糊成一片时让声音淡出成 swoosh（本仓库实证无 playbackRate 变调，防机枪不靠变调）。
-判例：用户："周报左侧栏的每周出现时可以换个音效，能配合每个周的出现的"（模板片中为周报页）。先立起逐拍钉帧的 SFX 帧号表结构（沿用至成片），再做 pluck 双样本交替、间隔 8→3f 加速，最后把 per-week pop 六连发音量做成 0.40→0.25 阶梯递减。
-自检：每条 SFX 是否钉在具体帧号并注释了对应动作？连发段落听起来是"数得出来的节奏"还是机械复读？
+### Q3. L'inquadratura deve essere stabile: nei video promozionali di prodotto per default niente handheld shake
+Regola: nei video promozionali con UI su scena chiara l'handheld shake è vietato; il rumore di camera si usa solo nei video d'atmosfera su scena scura che cercano esplicitamente un effetto documentaristico, con valori minimi, e bisogna comunque controllare da sé i fotogrammi renderizzati per assicurarsi che non ci siano tremolii imprevisti.
+Caso di riferimento: l'utente: «il punto di vista dell'inquadratura è pessimo, e c'è un piccolo tremolio, non so come mai». Dopo aver tolto l'handheld shake e ricomposto l'inquadratura, zero lamentele sul tremolio; un altro video d'atmosfera su scena scura ha mantenuto shake=0.02 senza lamentele: da qui si traccia il confine di applicabilità (confine ipotizzato).
+Autoverifica: guarda i fotogrammi renderizzati inquadratura per inquadratura: c'è qualche tremolio di camera senza intento narrativo?
 
-### S3. 声音在画面锁定后做；时间线一动，SFX 全表重钉
-规则：BGM/SFX 排在画面结构基本锁定之后；任何改变镜头时长/顺序的修改，收尾动作固定包含"全表 SFX 帧号重对"——音画错位是交付前必查项。
-判例：用户："改完这些后重新调整音效位置以匹配新的时间线"。据此按新时间线（总长 1085f）重钉全表 SFX；教训链：首版 SFX 钉完 11 小时后画面大改导致全表重钉，三次重钉中两次纯属画面返工的连带成本。
-自检：本轮有没有镜头时长/顺序变化？变了的话 SFX 表逐条重对过了吗？
+### Q4. Effetti di highlight/sweep: meglio pochi che troppi; niente effetti a pioggia, al massimo uno per inquadratura sul protagonista, e sempre ritagliato entro gli angoli arrotondati
+Regola: gli effetti tipo glint / bagliore che scorre non si fanno a pioggia: l'ingresso di elementi in blocco si regge sul movimento stesso, non su un bagliore elemento per elemento; l'effetto luminoso che si mantiene deve essere ritagliato dal border-radius/overflow dell'elemento che lo porta, perché la luce che sborda dagli angoli arrotondati è una tipica fonte di aspetto dozzinale. La via tecnica degli effetti di luce non è di per sé vietata: una sheen/bagliore singolo, dato al protagonista e realizzato con qualità solida si può fare, e una volta fatto ci si chiede davanti ai fotogrammi renderizzati «è bello?» prima di consegnare.
+Caso di riferimento: l'utente ha bocciato due volte: «non serve che ogni scheda lampeggi», «l'effetto di bagliore che attraversa la scheda quando compare va eliminato, non è bello». Di conseguenza sono stati tolti il glint su ogni scheda e il bagliore che scorre, e lo sweep luminoso sul chip è stato ritagliato dentro il bordo arrotondato. Chiarimento (2026-07-13, utente): la bocciatura riguardava il fatto che «la versione realizzata non era bella», «non significa che questa via tecnica / questo tipo di effetto non sia praticabile»: il divieto di effetti a pioggia e il ritaglio sugli angoli arrotondati restano, ma i bagliori/sweep si possono ritentare con uno standard di realizzazione più alto.
+Autoverifica: conta le comparse di glint/sweep in tutto il video: superano «una volta sull'elemento protagonista»? Ogni effetto luminoso è ritagliato dagli angoli arrotondati? Ogni effetto luminoso rimasto, riguardato a velocità normale, ti è sembrato bello?
 
-### S4. 拟音优先于装饰音：画面动作配该动作的真实声音，音频裁到与动作严格等长
-规则：画面里发生什么动作就配什么声音（打字画面配键盘声、逐条落入配逐个 pop），泛用 swoosh 盖不住有辨识度的画面动作；长样本按画面段落裁剪（Sequence 截断），时长与动作严格等长。
-判例：用户："周报页面内容出现的时候可以配打字音效"（模板片中为周报页）。据此给文档页揭示配打字机音，keyboard.mp3 按语境裁 24f/44f 两个用途。
+### Q5. L'apertura ha un solo protagonista: un unico soggetto con un arco di azione completo vale più di una danza di gruppo
+Regola: l'informazione di apertura va tenuta poca e concentrata: un elemento protagonista, un arco completo (riflettore → avvicinamento → sospensione → luce sul bordo → assestamento); più elementi che danzano insieme non reggono la prima impressione.
+Caso di riferimento: l'utente: «la prima inquadratura deve concentrarsi su una sola scheda, e renderla più materica». L'apertura è stata demolita sei volte in una notte; una volta fissata la struttura a scheda singola, fino al video finito la struttura non è più stata toccata.
+Autoverifica: quante cose «da far guardare» ha l'inquadratura di apertura? L'arco d'azione del protagonista è completo (inizio-sviluppo-chiusura)?
 
-操作要点（库里的两份特殊名单，见 sound-design 4.1）：**>5s 的长样本（21 个）必须显式给 `durationInFrames`**，漏给会拖过动作结束；带长尾混响的 impact 例外，让尾音自然衰减。**峰值 <-12dB 的轻音素材（7 个）**：`volume` 是乘法系数，给到 1.0 也只是原样播放，仍会被 BGM 盖住——首选换素材或预归一化，必要时给 >1 的增益并以渲染产物验峰。
+### Q6. La posizione di camera serve la leggibilità: frontale per le inquadrature dense di informazione, laterale orizzontale per i primi piani di testo, inclinazioni stilizzate da verificare inquadratura per inquadratura
+Regola: le posizioni di camera stilizzate si decidono inquadratura per inquadratura: le inquadrature narrative / emotive possono essere inclinate, quelle dense di informazione come elenchi / pile restano frontali; i primi piani di schede con testo usano una camera laterale e orizzontale, evitando forti angoli dal basso / dall'alto che rovinano la leggibilità del testo; è vietato applicare in blocco a tutto il video un unico stile di posizione di camera.
+Caso di riferimento: l'inclinazione uniforme su tutto il video è stata bocciata dall'utente: «fatto non bene… anche la modifica alla pagina elenco dei contenuti (nel video modello, l'elenco di articoli) non è buona, torna indietro»; subito dopo la sola pagina elenco è stata riportata alla visione frontale; l'utente: «concentrati su una scheda… ripresa da sinistra, non dal basso», e si è passati a una camera hero a sinistra.
+Autoverifica: per ogni inquadratura inclinata: qual è il motivo dell'inclinazione? Con questo angolo, il testo nell'immagine si legge ancora bene?
 
-自检：每个有辨识度的画面动作（打字/点击/落地）有没有自己的拟音？音效有没有拖到动作结束之后还在响？每条音效在成片里真的听得见吗（轻音素材音量够不够）？
+### Q7. Primo piano di un oggetto, quartetto completo: angolo laterale inclinato + altezza percepibile + orbit + sfondo scuro materico a contrasto
+Regola: le inquadrature ravvicinate di oggetti / asset devono curare fino in fondo l'ambiente: camera laterale inclinata, impilamento che produca un volume e un'altezza percepibili, camera che gira intorno al soggetto, sfondo scuro materico a contrasto con la scena principale (per esempio metallo spazzolato), e poi un pull-back sincronizzato che riporta alla scena principale.
+Caso di riferimento: l'utente: «l'inquadratura deve essere inclinata e presa di lato, gli elementi impilati devono avere una certa altezza, poi la camera ruota intorno alla pila. L'intera scena deve avere uno sfondo scuro con resa metallica. Poi, mentre la camera si allontana, deve comparire contemporaneamente lo sfondo della dashboard». L'orbit sul primo piano della pila è stato portato dalla prima versione alla definitiva: sfondo di metallo scuro spazzolato + pila più alta + movimento di camera circolare.
+Autoverifica: il soggetto del primo piano ha volume e contrasto con l'ambiente? La camera è fissa o ha orbit / pull-back?
 
-### S5. 音画对齐补两项偏移：输出音轨偏移逐渲染管线实测统一扣，音源峰值滞后逐文件量
-规则：渲出成片的整条音轨相对视频有固定滞后，根因在输出编码/封装链路（AAC encoder priming，48kHz 典型 2048 samples ≈1.28f@30fps；Remotion 跟踪 remotion-dev/remotion#7099），不是 `<Audio>`/`Sequence.from` 的行为——按渲染管线（Remotion 版本 + codec + sample rate + 容器）实测记档（渲出成片抽音轨，拿 2–3 个尖锐 SFX 原文件做归一化交叉相关，残差一致才算量准），补偿在渲染层的 from 计算式统一扣除，不逐条改帧号；音源自身的峰值滞后（峰值不在文件头）逐文件量。统一公式 `from = 目标峰值帧 − 峰值滞后 − 输出偏移`，方法与边界（截断型音效窗口不加长、片头 2f 内无法全补）见 sound-design §4.6。
-判例：AiflPromo 实测 click 滞后 2032 samples、impact 2066 samples（≈1.27–1.29f），与 AAC priming 指纹吻合，渲染品 elst 未声明裁剪垫头；promo-ink 时代实测过 4f（≈133ms，远超 priming 量级，根因未验证）——常数不可跨管线搬运。不补时两项叠加最重一击晚 0.27s，明显读作音画不同步；卡点片里差 2–3 帧就足以让合理的卡点动效被读作无端抖动（2026-08-22 用户反馈的成因之一）。
-自检：本管线的输出音轨偏移实测过吗（Remotion 版本/codec/采样率/容器随值记录在哪）？补偿是 from 计算式统一扣的还是散落在各条帧号里？带明显攻击峰的音源，峰值滞后量过了吗？
+### Q8. Il finale come «foto di gruppo da conferenza di lancio»: gli elementi di tutto il video entrano volando da ogni lato attorno al wordmark, con l'energia al picco dell'intero video
+Regola: per chiudere un prodotto multifunzione si usa la struttura della «foto di famiglia»: per ogni funzione già mostrata si sceglie un elemento rappresentativo che entra volando da più direzioni e si ferma; la specifica deve corrispondere al picco di energia del video (movimento crane + luci da palcoscenico + particelle); le chiusure della prima versione sono quasi sempre troppo caute, e per default si alza di un gradino.
+Caso di riferimento: l'utente: «gli elementi centrali di ogni pagina arrivano volando da direzioni diverse… formando un'immagine tipo foto di gruppo», «aggiungi più effetti, animazioni, movimenti di camera… come in un lancio di prodotto». Si è passati dall'assemblaggio in stile foto di gruppo al livello da lancio: movimento crane, luci da palcoscenico, polvere d'oro.
+Autoverifica: il finale è il punto di massima energia di tutto il video? Nella foto di gruppo ogni funzione già mostrata ha un elemento rappresentativo?
+
+### Q9. Il punto di arrivo di un elemento che entra volando deve essere un vero slot nel layout della pagina; gli elementi non galleggiano sopra la pagina
+Regola: dopo il volo l'elemento deve «incastrarsi» nella pagina (assestarsi in una vera cella, estendere il flusso di scroll); se atterra e galleggia sopra la pagina sembra finto.
+Caso di riferimento: l'utente: «l'elenco delle domande di ricerca deve arrivare volando dall'alto e incastrarsi nella dashboard», «non lasciare le 10 schede di progetto sospese sopra, ma continua a scorrere verso il basso e disponile più sotto, senza sovrapposizioni». Di conseguenza gli elementi riga volano e si incastrano nel layout, e la griglia è stata cambiata in modo da estendersi con lo scroll (riscrittura quasi totale del file).
+Autoverifica: dopo l'assestamento, ogni elemento entrato volando ha coordinate reali nel layout della pagina? C'è qualche elemento che resta per sempre sospeso sopra la pagina?
+
+### Q10. Il contenuto mock delle inquadrature di tipo documento deve essere da pubblicazione editoriale: impaginazione nativa, testo a tappeto, layout completo nell'inquadratura
+Regola: lo spettatore leggerà ogni parola sullo schermo: nelle inquadrature di documenti / report il mock deve essere riempito con contenuto finto di densità realistica, usando l'impaginazione nativa del prodotto, con barra laterale / colonna dei commenti e altri elementi di layout interamente in quadro; un falso documento di livello «texture + slogan» fa rifare l'intera inquadratura.
+Caso di riferimento: l'utente: «il testo del contenuto del report settimanale deve avere la stessa impaginazione e lo stesso stile di quella attuale, solo il contenuto è mock, il testo deve riempire tutto, e va mostrata per intero la barra a sinistra e la colonna dei commenti a destra» (nel video modello questa inquadratura è la pagina del report settimanale). Il falso documento di livello «texture + slogan» della prima versione è stato rifatto interamente; la versione finale è un mock completo con impaginazione nativa e le due colonne interamente in quadro.
+Autoverifica: ferma su un fotogramma qualsiasi dell'inquadratura di documento: il contenuto sembra vero a leggerlo? Il layout (barra laterale / commenti / intestazione) è completo?
+
+### Q11. Il testo destinato a essere letto ha un'altezza minima efficace: sottotitoli ≥5% dell'altezza del quadro, testo di supporto ≥3%; si misura sui pixel finali, non sul fontSize
+Regola: la leggibilità del video finito a 1080p si calibra sulla riproduzione da telefono / in finestra incorporata piccola: i sottotitoli narrativi dell'inquadratura hanno **altezza efficace ≥56px (≥5,2% dell'altezza del quadro, fascia consigliata 60px)**, il testo di supporto come sottotitolo / statistiche / URL ≥32px (≥3%); altezza efficace = fontSize × scale di tutti gli antenati × compressione prospettica (nelle inquadrature 3D si stima con `cos(rotY)`), e nel collaudo si misurano i pixel effettivi sul fotogramma renderizzato, non il fontSize nel codice. Il testo ha solo due stati: **«texture»** (le piccole scritte decorative nei cutout di screenshot, che devono essere visibilmente sfocate / con luminosità ridotta in modo che lo spettatore non le legga) oppure **«da leggere»** (dimensione a norma + contrasto sufficiente, con scrim/ombra quando passa sopra uno sfondo chiaro); non esiste lo stato intermedio «reimpaginato ma ancora illeggibile»: il testo che non si legge è meglio cancellarlo. L'URL / la call to action finale è la riga che meno di tutte nel video può essere piccola.
+Caso di riferimento: l'utente (2026-07-25): «in alcune inquadratura si vede che il testo abbinato è molto piccolo… ora il testo in quelle inquadrature è troppo piccolo, non si vede proprio». Nella revisione del video di presentazione della gallery: i sottotitoli di S1/S2/S4 a 38–40px (circa 3,5% dell'altezza del quadro), la frase di supporto di S6 a 30px e l'URL finale a 25px erano tutti sotto la soglia; il sottotitolo del pannello di S2, «reimpaginato per la leggibilità», era a soli 19px: controesempio dello stato intermedio, reimpaginato ma non a norma. Sei punti sono stati portati uniformemente alle fasce 60/40/34px, e la correzione è passata.
+Autoverifica: prendi un fotogramma di ogni inquadratura con sottotitoli e riducilo a 480px di larghezza (simulando una finestra piccola da telefono): ogni frase si legge ancora? Misura fotogramma per fotogramma l'altezza reale in pixel del testo «da leggere»: i sottotitoli sono ≥56px e il testo di supporto ≥32px? C'è qualche testo nello stato intermedio «vorrei che fosse letto ma non si legge»?
 
 ---
 
-## 文案（C）
+## Suono (S)
 
-### C1. 文案在画面锁定后按最终镜头重写一遍，纯动画段落也配解说
-规则：初稿文案只是占位——画面定稿后对照成片逐镜头重写；纯动画镜头配短解说 caption，不留"哑巴段落"（品牌收尾镜头除外，保持干净）。
-判例：用户："你根据我现在完整的视频内容，重新写文案的词，我感觉现在的和视频画面不是很匹配，再就是在动画的部分是不是也加一些解说？"。据此重写标题文案，并给实拍镜头补上 caption 解说。
-自检：逐句对照：每句文案和它所在的画面匹配吗？有没有超过 3 秒的无解说动画段落？
+### S1. Musica ed effetti si scelgono per «genere di video», non per «evento»: base elettronica con kick forte + vocabolario SFX di tipo cinematografico, vietati i timbri dei pacchetti sonori da videogioco (si vieta il timbro, non l'azione)
+Regola: il vocabolario SFX di un video promozionale di prodotto = whoosh (movimento di camera) / impact (atterraggio) / riser (preparazione) / sparkle (effetto luminoso) / transition (transizione); i timbri dei pacchetti sonori da videogioco sono vietati; come BGM si sceglie una base elettronica dal kick forte e dal ritmo forte (tipo tech-house), e i brani candidati vanno provati ascoltandoli sotto il video finito: ascoltare il brano da solo non permette di giudicarne il carattere.
+Caso di riferimento: l'utente: «questa musica e questi effetti suonano troppo come un gioco. Cercami un brano con kick forte e ritmo forte, e gli effetti devono essere quelli tipici dei video promozionali di prodotto». Tutti i suoni da gioco Kenney CC0 introdotti in precedenza sono stati sostituiti in blocco con tech-house di Mixkit + whoosh/impact/riser/sparkle; la BGM è stata cambiata tre volte in 34 minuti, e la versione definitiva è stata mantenuta.
 
-### C2. 标语写"团队 + 产品功能名 + 具体收益"，抽象隐喻词一律具体化
-规则：标语要具体、带产品功能名（Paper Radar / weekly report），避免抽象隐喻词（board/place 类泛化口号）；重要功能出场前加一张引导字卡。
-判例：用户逐字改稿："'All your research, one board' 改成'All team's research, one place to go'…'The morning reading'那句改成'Paper Radar, tailored for your morning reading'"；"最后文档页展示前，还应该加个文字画面"（模板片中为周报页）。据此三句逐词替换，并加一张文档页 lead-in 引导字卡。
-自检：每句标语里有没有具体的功能名/收益词？有没有只靠隐喻撑着的句子？
+**Si vieta il timbro, non l'azione** (facile da fraintendere, va tenuto ben distinto): questa voce scarta la **resa sonora** dei pacchetti da gioco, come «pluck/bloop di sintetizzatore, rimbalzi da cartone animato, scale da game-over», non vieta di «mettere un suono ai click». Se nell'immagine c'è davvero un click / un interruttore / una rottura, bisogna dargli il suo suono foley: è ciò che chiede S4. Domanda per distinguere: questo suono assomiglia al **suono che farebbe quell'oggetto nel mondo reale** (otturatore, interruttore meccanico, vetro, carta), o a un **avviso di feedback di un motore di gioco**? Il primo si usa, il secondo si scarta.
+- Il video modello usa proprio `click-camera.mp3` e gli dà il volume SFX più alto di tutto il video, 0.6: è un vero suono di otturatore, non un avviso UI.
+- **`sfx/ui/` non è una «cartella tutta approvata», anzi è la categoria dell'intera libreria che più ha bisogno di essere ascoltata file per file**: tra i 18 file ci sono sia foley di oggetti reali (`switch-light` `switch-tap` `switch-click-quick`, il cui nome originale su Mixkit è appunto light switch), sia più della metà di feedback UI sintetici (`ui-confirm-bleep` `ui-confirm-tone` `ui-notify-tech` `ui-success-soft` `ui-tone-quick` `ui-popup-dry` `ui-message-pop` ecc., nomi originali tone/bleep/alert/notification) — **questi ultimi sono proprio la resa che questa voce vuole escludere**, a meno che il video non voglia deliberatamente la narrazione da «avviso di sistema». L'elenco e le scelte sono in sound-design 3.3.
+- `sfx/glass/` sono suoni di vera rottura di materiale (4 file) e non rientrano nel divieto.
 
-### C3. 3D 镜头里的注记文字活在同一 3D 空间：page-space、同透视、斜拍，大字 + 荧光笔 highlight
-规则：给 3D 场景中的主体配画内注记时，文字必须进同一 3D 空间（页面坐标系、同一台相机透视、translateZ 悬浮 + 落影），平面叠字与场景脱节；样式用大衬线字 + 马克笔 highlight 关键词。
-判例：用户："字在左侧，大一些醒目一下，有highlight，然后字的视角也是3d悬空，并且斜着拍摄的"（第一版平面字卡被否后重做）。改为把 hero-hover 注记放进 3D——页面坐标系斜视、马克笔 highlight。
-自检：3D 镜头里的每块文字：它跟着场景相机动吗，还是贴在屏幕玻璃上？
+Autoverifica: ascolta solo la colonna sonora a occhi chiusi: sembra il trailer di un lancio di prodotto o un gioco per cellulare? La BGM è stata scelta provandola dentro il video finito? Per ogni effetto di tipo UI: è la resa di un oggetto reale o un avviso di feedback da gioco?
+
+### S2. Gli SFX si gestiscono fotogramma per fotogramma, a ogni beat; per le raffiche di effetti: alternanza di due campioni + volume a gradini decrescenti + intervalli sempre più stretti, senza ripetere lo stesso volume
+Regola: gli SFX si gestiscono in modo centralizzato con una tabella dichiarativa «numero di fotogramma + sorgente audio + volume», con un commento per ogni riga sull'azione a schermo corrispondente, evitando di spargere effetti a sentimento; quando elementi dello stesso tipo partono a raffica, l'effetto mitragliatrice si evita con tre mosse: alternare due campioni, far scendere il volume a gradini lungo la sequenza (per esempio 0.40→0.25 in sei livelli), far seguire agli intervalli la curva di accelerazione dell'animazione, e quando diventa così fitto da impastarsi far sfumare il suono in uno swoosh (nel repo è verificato che non c'è cambio di tonalità con playbackRate; l'effetto mitragliatrice non si evita cambiando la tonalità).
+Caso di riferimento: l'utente: «nella barra sinistra del report settimanale, quando compare ogni settimana si può cambiare effetto, in modo che accompagni la comparsa di ciascuna settimana» (nel video modello è la pagina del report settimanale). Prima è stata costruita la struttura della tabella dei numeri di fotogramma SFX, fotogramma per fotogramma (mantenuta fino al video finito), poi è stata fatta l'alternanza di due campioni pluck con intervallo in accelerazione da 8→3f, e infine il volume della raffica di sei pop per settimana è stato portato a gradini decrescenti 0.40→0.25.
+Autoverifica: ogni SFX è agganciato a un numero di fotogramma preciso e commentato con l'azione corrispondente? Il tratto a raffica suona come un «ritmo che si riesce a contare» o come una ripetizione meccanica?
+
+### S3. Il suono si fa dopo il blocco dell'immagine; se la timeline si muove, tutta la tabella SFX va riagganciata
+Regola: BGM/SFX si sistemano dopo che la struttura dell'immagine è sostanzialmente bloccata; ogni modifica che cambia la durata / l'ordine delle inquadrature deve chiudersi con «riallineare l'intera tabella dei numeri di fotogramma SFX»: il disallineamento audio-video è un controllo obbligatorio prima della consegna.
+Caso di riferimento: l'utente: «dopo aver fatto queste modifiche, riaggiusta la posizione degli effetti in modo che combacino con la nuova timeline». Di conseguenza l'intera tabella SFX è stata riagganciata sulla nuova timeline (lunghezza totale 1085f); la catena di lezioni: 11 ore dopo aver agganciato i primi SFX, una grossa modifica all'immagine ha richiesto di riagganciare l'intera tabella, e due dei tre riagganciamenti sono stati solo costi collaterali di rilavorazioni dell'immagine.
+Autoverifica: in questo giro è cambiata la durata / l'ordine di qualche inquadratura? Se sì, la tabella SFX è stata ricontrollata riga per riga?
+
+### S4. Il foley prima dei suoni decorativi: all'azione a schermo si abbina il suo suono reale, e l'audio va tagliato esattamente alla stessa lunghezza dell'azione
+Regola: a ogni azione che avviene sullo schermo si abbina il suono corrispondente (alla digitazione il suono della tastiera, alla caduta una dopo l'altra un pop per ciascuna); un whoosh generico non riesce a coprire un'azione a schermo ben riconoscibile; i campioni lunghi vanno tagliati secondo il segmento di immagine (troncamento con Sequence), con durata esattamente uguale a quella dell'azione.
+Caso di riferimento: l'utente: «quando compare il contenuto della pagina del report settimanale si può mettere un suono di digitazione» (nel video modello è la pagina del report settimanale). Di conseguenza alla rivelazione della pagina documento è stato abbinato un suono di macchina da scrivere, e keyboard.mp3 è stato tagliato a 24f/44f secondo il contesto per due usi.
+
+Punti operativi (due elenchi speciali della libreria, vedi sound-design 4.1): **i campioni lunghi >5s (21 file) devono avere `durationInFrames` esplicito**, altrimenti si trascinano oltre la fine dell'azione; fa eccezione l'impact con lunga coda di riverbero, di cui si lascia decadere la coda in modo naturale. **I materiali leggeri con picco <-12dB (7 file)**: `volume` è un coefficiente moltiplicativo, e anche a 1.0 il file viene riprodotto così com'è e viene comunque coperto dalla BGM — la prima scelta è cambiare materiale o pre-normalizzare, e se necessario dare un guadagno >1 verificando il picco sul prodotto renderizzato.
+
+Autoverifica: ogni azione a schermo ben riconoscibile (digitare / cliccare / atterrare) ha il suo foley? Qualche effetto continua a suonare dopo la fine dell'azione? Ogni effetto si sente davvero nel video finito (il volume dei materiali leggeri è sufficiente)?
+
+### S5. All'allineamento audio-video si aggiungono due scarti: lo scarto della traccia in uscita va misurato per ogni pipeline di render e sottratto in modo uniforme, il ritardo del picco della sorgente audio va misurato file per file
+Regola: l'intera traccia audio del video renderizzato ha un ritardo fisso rispetto al video, la cui causa sta nella catena di codifica / confezionamento in uscita (AAC encoder priming, tipico a 48kHz 2048 samples ≈1.28f@30fps; Remotion segue la questione in remotion-dev/remotion#7099), non nel comportamento di `<Audio>`/`Sequence.from`: si misura e si registra per ogni pipeline di render (versione Remotion + codec + sample rate + contenitore) (si estrae la traccia audio dal video renderizzato e si fa una cross-correlazione normalizzata con i file originali di 2–3 SFX netti; la misura è affidabile solo se i residui sono coerenti), e la compensazione si sottrae in modo uniforme nella formula di calcolo di from a livello di render, senza modificare uno per uno i numeri di fotogramma; il ritardo del picco della sorgente stessa (quando il picco non è all'inizio del file) si misura file per file. Formula unificata: `from = fotogramma del picco target − ritardo del picco − scarto in uscita`; metodo e limiti (la finestra degli effetti troncati non si allunga, e nei primi 2f del video non si può compensare tutto) sono in sound-design §4.6.
+Caso di riferimento: in AiflPromo sono stati misurati un ritardo di 2032 samples per click e di 2066 samples per impact (≈1.27–1.29f), in linea con l'impronta dell'AAC priming, e il prodotto renderizzato non dichiara in elst alcun ritaglio del padding iniziale; all'epoca di promo-ink era stato misurato 4f (≈133ms, ben oltre l'ordine di grandezza del priming, causa non verificata): le costanti non si trasportano da una pipeline all'altra. Senza compensazione i due termini si sommano e il colpo più forte arriva con 0,27s di ritardo, il che si legge chiaramente come audio-video fuori sincrono; in un video a ritmo, uno scarto di 2–3 fotogrammi basta a far leggere come tremolio ingiustificato un movimento di sync sul beat altrimenti corretto (una delle cause del feedback dell'utente del 2026-08-22).
+Autoverifica: lo scarto della traccia in uscita di questa pipeline è stato misurato (dove sono registrati con il valore versione di Remotion / codec / sample rate / contenitore)? La compensazione è sottratta in modo uniforme nella formula di from o sparsa nei singoli numeri di fotogramma? Per le sorgenti con picco d'attacco evidente, è stato misurato il ritardo del picco?
 
 ---
 
-## 流程（P）
+## Testi (C)
 
-### P1. 交付前必须自己渲染截帧逐一检查，不把首检交给用户
-规则：每轮修改后先自行渲染关键帧截图逐一检查（构图/抖动/文字锐度/穿帮），必要时用像素级工具（裁剪放大/两帧 diff）自证，再交用户。
-判例：用户第一次看片即质问："你自己有截图检查质量吗？镜头视角很差，而且有小抖动不知道怎么回事"。此后管线里长出 crop/diff/measure 自检脚本与 out/qa/ 逐版本静帧归档，双方进入基于帧的评审。
-自检：这一版交出去之前，我自己看过哪些帧？关键镜头有没有截图证据？
+### C1. I testi si riscrivono dopo il blocco dell'immagine, sulle inquadrature definitive; anche i segmenti di pura animazione hanno un commento parlato
+Regola: la prima bozza dei testi è solo un segnaposto: quando l'immagine è definitiva si riscrive inquadratura per inquadratura confrontandosi con il video finito; le inquadrature di pura animazione hanno una breve didascalia di commento, senza lasciare «segmenti muti» (esclusa l'inquadratura di chiusura del brand, che resta pulita).
+Caso di riferimento: l'utente: «riscrivi le parole del testo in base al contenuto completo del mio video attuale, mi sembra che quelle di adesso non corrispondano molto alle immagini; inoltre, nelle parti di animazione, non sarebbe il caso di aggiungere anche un po' di commento?». Di conseguenza i testi dei titoli sono stati riscritti e alle inquadrature dal vero sono state aggiunte didascalie di commento.
+Autoverifica: confronta frase per frase: ogni frase corrisponde all'immagine in cui sta? C'è qualche segmento di animazione senza commento che dura più di 3 secondi?
 
-### P2. 参考素材先逐帧拆解成手法清单，再逐镜头判断适配性，不全局套用
-规则：有参考片先抽帧做 motion breakdown（每个动画/转场/特效的实现方式清单）写进 spec，按项目适配性取舍；图片参考描述的是"某一类镜头"的感觉而非全片风格令——落地前逐镜头判断适不适用，改完自查再交。
-判例：用户："从原视频里截取尽可能多的帧……加以复现然后适配到我们的项目，不适合的不用强行适配"——把参考片的 motion breakdown 写进 spec 后连续放行；反例：三张参考图被全局套用为统一倾斜机位，被否"做的并不好……回滚"后逐镜头重做。
-自检：参考素材的每个手法有没有"采用/弃用"的显式决定？有没有把一张参考图当成了全片风格令？
+### C2. Gli slogan si scrivono come «squadra + nome della funzione di prodotto + beneficio concreto»; le parole metaforiche astratte vanno sempre rese concrete
+Regola: lo slogan dev'essere concreto e contenere il nome della funzione di prodotto (Paper Radar / weekly report), evitando parole metaforiche astratte (slogan generici del tipo board/place); prima che una funzione importante entri in scena si aggiunge una scheda di testo introduttiva.
+Caso di riferimento: l'utente ha corretto il testo parola per parola: «'All your research, one board' cambialo in 'All team's research, one place to go'… la frase 'The morning reading' cambiala in 'Paper Radar, tailored for your morning reading'»; «prima di mostrare la pagina del documento finale, bisogna aggiungere anche un'immagine di testo» (nel video modello è la pagina del report settimanale). Di conseguenza le tre frasi sono state sostituite parola per parola, ed è stata aggiunta una scheda di testo introduttiva (lead-in) per la pagina del documento.
+Autoverifica: in ogni slogan c'è un nome di funzione / una parola di beneficio concreto? C'è qualche frase che regge solo sulla metafora?
 
-### P3. 指代含糊的反馈先确认对象；改错了整 commit 干净 revert，不在错误版本上打补丁
-规则："第一个标题"式模糊反馈先确认所指再动手；落错对象立即整 commit revert 重来；每个改动保持独立 commit 以便干净回滚。
-判例：用户："不是第一个字卡，我说的是开头和结尾的AI field lab出现的动画"。先理解错、hold 了 card1，8 分钟内干净 revert，再对正确对象重做通过。
-自检：这条反馈的指代对象我确定吗？当前 commit 粒度出了错能一键回滚吗？
+### C3. Il testo di annotazione nelle inquadrature 3D vive nello stesso spazio 3D: page-space, stessa prospettiva, ripresa obliqua, caratteri grandi + highlight da evidenziatore
+Regola: quando si aggiungono annotazioni nell'immagine al soggetto di una scena 3D, il testo deve entrare nello stesso spazio 3D (sistema di coordinate della pagina, la stessa prospettiva della stessa camera, sospensione con translateZ + ombra portata); un testo sovrapposto in piano si scollega dalla scena; per lo stile si usano caratteri serif grandi + highlight da pennarello sulle parole chiave.
+Caso di riferimento: l'utente: «il testo a sinistra, più grande e più evidente, con highlight, e anche il punto di vista del testo deve essere sospeso in 3D, e ripreso in obliquo» (rifatto dopo che la prima scheda di testo piana è stata bocciata). L'annotazione hero-hover è stata portata nel 3D: visione obliqua nel sistema di coordinate della pagina, highlight da pennarello.
+Autoverifica: ogni blocco di testo in un'inquadratura 3D: si muove con la camera della scena, o è incollato al vetro dello schermo?
 
-### P4. 先列功能清单逐一对应镜头；一种动画手法全片只当一次主角，重复镜头/信息一律删
-规则：开拍前列产品功能清单（dashboard/详情/论文/周报/品牌）逐一映射镜头，核心功能漏拍等于返工；一种手法（飞入/堆叠/翻页）全片只当一次主角；剪辑自查按"这个镜头给了什么新信息"过滤，同一素材/信息全片只出现一次，重复即删。
-判例：用户："其他动画有些同质了。没有充分展示整个网站的特性"、"很不错了，但是没有周报部分的展示？"（模板片中为周报页）——据此补功能镜头；"倒数第二个镜头是重复的项目卡片的镜头，可以去掉了"——据此删掉重复的概览镜头、去重收尾标语。
-自检：功能清单每项都有对应镜头吗？有没有两个镜头在用同一种手法当主角、或讲同一件事？
+---
+
+## Processo (P)
+
+### P1. Prima della consegna bisogna renderizzare ed esaminare da sé i fotogrammi uno per uno; il primo controllo non si lascia all'utente
+Regola: dopo ogni giro di modifiche, prima di consegnare all'utente si renderizzano da sé gli screenshot dei fotogrammi chiave e si controllano uno per uno (composizione / tremolio / nitidezza del testo / sbavature), e se serve si dimostra con strumenti a livello di pixel (ritaglio e ingrandimento / diff tra due fotogrammi).
+Caso di riferimento: alla prima visione del video l'utente ha subito chiesto: «hai controllato la qualità con gli screenshot? Il punto di vista dell'inquadratura è pessimo, e c'è un piccolo tremolio, non so come mai». Da allora nella pipeline sono nati gli script di autoverifica crop/diff/measure e l'archiviazione dei fotogrammi fermi out/qa/ per ogni versione, e le due parti sono passate a una revisione basata sui fotogrammi.
+Autoverifica: prima di consegnare questa versione, quali fotogrammi ho guardato io? Per le inquadrature chiave c'è una prova con screenshot?
+
+### P2. I materiali di riferimento si scompongono prima fotogramma per fotogramma in un elenco di tecniche, poi si giudica l'adattabilità inquadratura per inquadratura, senza applicarli in blocco
+Regola: se c'è un video di riferimento, si estraggono prima i fotogrammi per fare un motion breakdown (elenco del modo di realizzare ogni animazione / transizione / effetto) da scrivere nella spec, e si seleziona secondo l'adattabilità al progetto; un'immagine di riferimento descrive la sensazione di «un certo tipo di inquadratura», non un decreto di stile per tutto il video — prima di applicarla si giudica inquadratura per inquadratura se è adatta, e dopo la modifica ci si ricontrolla prima di consegnare.
+Caso di riferimento: l'utente: «dal video originale estrai il maggior numero possibile di fotogrammi… riproducili e poi adattali al nostro progetto, quelli non adatti non vanno adattati a forza» — dopo che il motion breakdown del video di riferimento è stato scritto nella spec, le approvazioni sono arrivate di seguito; controesempio: tre immagini di riferimento sono state applicate in blocco come un'unica posizione di camera inclinata, e dopo la bocciatura («fatto non bene… torna indietro») sono state rifatte inquadratura per inquadratura.
+Autoverifica: per ogni tecnica del materiale di riferimento c'è una decisione esplicita di «adottare / scartare»? Ho scambiato una singola immagine di riferimento per un decreto di stile dell'intero video?
+
+### P3. Se il feedback ha un riferimento ambiguo si conferma prima l'oggetto; se si è sbagliato si fa un revert pulito dell'intero commit, senza mettere pezze sulla versione sbagliata
+Regola: un feedback vago come «il primo titolo» richiede di confermare prima a cosa ci si riferisce, e solo dopo di agire; se l'oggetto è sbagliato si fa subito un revert dell'intero commit e si ricomincia; ogni modifica resta un commit indipendente per poter tornare indietro in modo pulito.
+Caso di riferimento: l'utente: «non è la prima scheda di testo, intendevo l'animazione in cui compare AI field lab all'inizio e alla fine». Prima c'era stato un fraintendimento, con la card1 tenuta ferma, e in 8 minuti è stato fatto un revert pulito; rifatto sull'oggetto giusto, è passato.
+Autoverifica: sono sicuro dell'oggetto a cui si riferisce questo feedback? Con la granularità attuale dei commit, se qualcosa va storto si può tornare indietro con un solo comando?
+
+### P4. Prima si elenca l'insieme delle funzioni e lo si mappa inquadratura per inquadratura; una tecnica di animazione è protagonista una sola volta in tutto il video; inquadrature / informazioni ripetute vanno sempre cancellate
+Regola: prima di girare si elenca l'insieme delle funzioni del prodotto (dashboard/dettaglio/articoli/report settimanale/brand) mappandole una per una sulle inquadrature: dimenticare una funzione centrale equivale a rifare il lavoro; una tecnica (volo in ingresso / impilamento / sfoglio di pagina) è protagonista una sola volta in tutto il video; l'autoverifica di montaggio filtra con «che informazione nuova dà questa inquadratura?»: lo stesso materiale / la stessa informazione compare una sola volta in tutto il video, e se si ripete si cancella.
+Caso di riferimento: l'utente: «le altre animazioni sono un po' omogenee. Non si mostrano a sufficienza le caratteristiche dell'intero sito», «molto bene, ma non c'è la parte del report settimanale?» (nel video modello è la pagina del report settimanale) — di conseguenza sono state aggiunte le inquadrature delle funzioni; «la penultima inquadratura è una ripetizione delle schede dei progetti, si può togliere» — di conseguenza è stata cancellata l'inquadratura di panoramica ripetuta ed è stato eliminato il duplicato dello slogan finale.
+Autoverifica: ogni voce dell'elenco funzioni ha la sua inquadratura? Ci sono due inquadrature che usano la stessa tecnica come protagonista, o che raccontano la stessa cosa?

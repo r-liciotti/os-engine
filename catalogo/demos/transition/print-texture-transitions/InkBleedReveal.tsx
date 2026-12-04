@@ -1,14 +1,14 @@
-// 墨渗揭示（ink-bleed-reveal）——水墨转场（轨道遮罩法）。
-// 旧景：暖白纸面上的章节扉页（等宽小字章号 + 衬线大标题 + 细线 + 副题），纸纹静态颗粒；
-// 新景 FakeDashboard(A) 放进 SVG <foreignObject>，套 <mask>：落墨点 (800,420) 的白圆当轨道遮罩。
-// 墨的三层（自外向内）：①湿晕——纸被水洇湿的一圈极淡暗环（大半径、重羽化）；
-// ②墨边——深靛墨色的须状渗边，半径领先新景 20–42px：外沿半透明重羽化、内芯浓，读作"湿墨"；
-// ③新景——在墨边后面"显影"出来，内容始终清晰，scale 1.035→1 轻收（显影感）。
-// 三层遮罩圆共用 feTurbulence(baseFrequency 0.02, octaves 3, seed 7 固定) + feDisplacementMap
-// （scale 60→160 随帧涨）造须状渗边——filter 只揉遮罩形状，不揉画面。
-// 节拍：0–14 hold 旧景 → 14–22 墨滴落点（小墨点过冲落下）→ 20–98 半径 0→1450
-// （Easing.out(quad)）叠 ±8% 低频正弦扰动（帧 78–98 衰减到 0，洇满全屏）→
-// 100–130 摘掉 mask 直接铺新景，真静止 30f。
+// Rivelazione a inchiostro che si infiltra (ink-bleed-reveal) — transizione a inchiostro (metodo della maschera su binario).
+// Vecchia scena: frontespizio di capitolo su carta bianco caldo (numero del capitolo in piccolo monospazio + grande titolo serif + linea sottile + sottotitolo), con grana di carta statica;
+// nuova scena FakeDashboard(A) messa dentro un SVG <foreignObject>, con un <mask>: il cerchio bianco del punto di caduta dell'inchiostro (800,420) fa da maschera su binario.
+// I tre livelli dell'inchiostro (da fuori verso dentro): ① alone umido — un giro di anello scuro leggerissimo dove la carta è bagnata dall'acqua (raggio grande, forte sfumatura);
+// ② bordo d'inchiostro — bordo filamentoso color indaco scuro, con raggio che anticipa la nuova scena di 20–42px: bordo esterno semitrasparente molto sfumato, nucleo denso, si legge come «inchiostro bagnato»;
+// ③ nuova scena — «si sviluppa» dietro al bordo d'inchiostro, con il contenuto sempre nitido, e scale 1.035→1 con un leggero rientro (senso di sviluppo).
+// I tre cerchi di maschera condividono feTurbulence(baseFrequency 0.02, octaves 3, seed 7 fisso) + feDisplacementMap
+// (scale 60→160 che cresce per fotogramma) per creare il bordo filamentoso — il filter deforma solo la forma della maschera, non l'immagine.
+// Battiti: 0–14 hold vecchia scena → 14–22 goccia d'inchiostro che cade (la piccola goccia cade con overshoot) → 20–98 raggio 0→1450
+// (Easing.out(quad)) con sovrapposta una perturbazione sinusoidale a bassa frequenza di ±8% (ai fotogrammi 78–98 decade a 0, e la dilatazione riempie tutto lo schermo) →
+// 100–130 si toglie la mask e si stende direttamente la nuova scena, vero fermo per 30f.
 import React, { useId } from 'react';
 import { useCurrentFrame, interpolate, Easing } from 'os-engine';
 import { FakeDashboard } from '../../_fixtures/Fixtures';
@@ -17,11 +17,11 @@ import { EASE, FONT, ramp, mix, Grain } from '../../_fixtures/Polish';
 export const INK_BLEED_REVEAL_DURATION = 130;
 
 const SERIF = 'ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif';
-const PAPER = '#f3efe6'; // 暖白纸
-const INK = '#1a1c29'; // 带一点靛的墨色（不用纯黑）
-const PAPER_INK = '#2a2620'; // 印在纸上的字色
+const PAPER = '#f3efe6'; // Carta bianco caldo
+const INK = '#1a1c29'; // Colore d'inchiostro con un tocco d'indaco (non nero puro)
+const PAPER_INK = '#2a2620'; // Colore del testo stampato sulla carta
 
-// 旧景：章节扉页（纸 + 印刷字）——标题是 video-shotcraft 品牌短句，副题是宣传语
+// Vecchia scena: frontespizio di capitolo (carta + caratteri stampati) — il titolo è la breve frase del brand di video-shotcraft, il sottotitolo è lo slogan promozionale
 const PaperPage: React.FC = () => (
   <div style={{
     position: 'absolute', inset: 0, background: `radial-gradient(ellipse 80% 70% at 42% 38%, #f8f5ee 0%, ${PAPER} 55%, #e9e4d8 100%)`,
@@ -41,14 +41,14 @@ const PaperPage: React.FC = () => (
         Every shot, tuned in one place.
       </div>
     </div>
-    {/* 纸纹：静态颗粒（step 极大 = 不换帧，静止段像素恒定） */}
+    {/* Grana della carta: grani statici (step enorme = non cambia fotogramma, nel tratto fermo i pixel sono costanti) */}
     <Grain opacity={0.07} step={100000} freq={0.9} blend="multiply" />
   </div>
 );
 
 export const InkBleedReveal: React.FC = () => {
   const frame = useCurrentFrame();
-  // 滤镜/mask ID 按实例生成，多实例同场不串引（useId 的 «:» 在 url() 里非法，需清洗）
+  // Gli ID di filter/mask sono generati per istanza, così più istanze nella stessa scena non si confondono (il «:» di useId non è valido dentro url() e va ripulito)
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const bleedId = `inkBleed-${uid}`;
   const featherId = `inkFeather-${uid}`;
@@ -57,37 +57,37 @@ export const InkBleedReveal: React.FC = () => {
   const maskInk = `inkMaskInk-${uid}`;
   const maskHalo = `inkMaskHalo-${uid}`;
 
-  // 墨滴落点：画面中心偏左上
+  // Punto di caduta della goccia d'inchiostro: centro dell'immagine spostato in alto a sinistra
   const cx = 800;
   const cy = 420;
 
-  // 基础半径：帧 20–98，0 → 1450px（最远角 ~1300px + 渗边位移余量 150px）
+  // Raggio di base: fotogrammi 20–98, 0 → 1450px (angolo più lontano ~1300px + margine di spostamento del bordo filamentoso 150px)
   const baseR = interpolate(frame, [20, 98], [0, 1450], {
     easing: Easing.out(Easing.quad),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  // ±8% 低频正弦扰动 = 快慢不匀的洇开；帧 78–98 幅度衰减到 0，保证吃满后能真静止
+  // Perturbazione sinusoidale a bassa frequenza di ±8% = dilatazione a velocità irregolare; ai fotogrammi 78–98 l'ampiezza decade a 0, garantendo che dopo aver riempito tutto lo schermo si possa avere un vero fermo
   const wobbleEnv = interpolate(frame, [78, 98], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const r = Math.max(0, baseR * (1 + 0.08 * Math.sin(frame * 0.32) * wobbleEnv));
-  // 墨边领先量：起笔时窄（20px）、洇开中段最宽（~42px）——墨在纸上先跑、画面后显
+  // Anticipo del bordo d'inchiostro: stretto alla partenza (20px), il più largo a metà dilatazione (~42px) — l'inchiostro sulla carta corre prima, l'immagine si sviluppa dopo
   const lead = 20 + 22 * Math.sin(Math.PI * ramp(frame, 20, 78, EASE.linear));
-  const rInk = r > 0.5 ? r + lead : 0; // 墨边外沿（半透明、羽化重）
-  const rCore = r > 0.5 ? r + lead * 0.45 : 0; // 墨芯（浓、羽化轻）
-  // 湿晕：比墨边再外扩 ~110px，极淡
+  const rInk = r > 0.5 ? r + lead : 0; // Bordo esterno del bordo d'inchiostro (semitrasparente, molto sfumato)
+  const rCore = r > 0.5 ? r + lead * 0.45 : 0; // Nucleo d'inchiostro (denso, poco sfumato)
+  // Alone umido: allargato di ~110px oltre il bordo d'inchiostro, leggerissimo
   const rHalo = r > 0.5 ? r + lead + 110 : 0;
 
-  // 渗边发散度：displacement scale 60 → 160（边缘越洇越散、指尖分叉越长）
+  // Divergenza del bordo filamentoso: displacement scale 60 → 160 (più il bordo si dilata più si disperde, e più si allungano le biforcazioni delle punte)
   const dispScale = interpolate(frame, [20, 98], [60, 160], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
-  // 墨滴：14–22f 一个小墨点过冲落下，随后被洇开的墨边吞没
+  // Goccia d'inchiostro: a 14–22f una piccola goccia cade con overshoot, e poi viene inghiottita dal bordo d'inchiostro che si dilata
   const drop = ramp(frame, 14, 8, EASE.overshoot);
   const dropR = 16 * drop;
 
-  // 新景显影：scale 1.035 → 1（20–100f，ease-out），摘罩前必须精确回到 1
+  // Sviluppo della nuova scena: scale 1.035 → 1 (20–100f, ease-out), prima di togliere la maschera deve tornare esattamente a 1
   const develop = mix(1.035, 1, ramp(frame, 20, 80, EASE.out));
 
-  // 帧 100 起 mask 已全白：摘掉 SVG 直接铺新景，确保结尾像素级真静止
+  // Dal fotogramma 100 la mask è già tutta bianca: si toglie l'SVG e si stende direttamente la nuova scena, garantendo un vero fermo a livello di pixel nel finale
   const settled = frame >= 100;
 
   return (
@@ -101,12 +101,12 @@ export const InkBleedReveal: React.FC = () => {
       ) : (
         <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, display: 'block' }}>
           <defs>
-            {/* filter 只挂在 mask 的圆上——揉的是遮罩边，不是画面内容 */}
+            {/* Il filter è applicato solo al cerchio della mask — deforma il bordo della maschera, non il contenuto dell'immagine */}
             <filter id={bleedId} x="-40%" y="-40%" width="180%" height="180%">
               <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7" result="noise" />
               <feDisplacementMap in="SourceGraphic" in2="noise" scale={dispScale} xChannelSelector="R" yChannelSelector="G" />
             </filter>
-            {/* 墨边：同一套须状位移 + 1.6px 羽化 = 湿墨的软边 */}
+            {/* Bordo d'inchiostro: lo stesso spostamento filamentoso + sfumatura 1.6px = il bordo morbido dell'inchiostro bagnato */}
             <filter id={featherId} x="-40%" y="-40%" width="180%" height="180%">
               <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7" result="noise" />
               <feDisplacementMap in="SourceGraphic" in2="noise" scale={dispScale * 1.08} xChannelSelector="R" yChannelSelector="G" result="d" />
@@ -117,7 +117,7 @@ export const InkBleedReveal: React.FC = () => {
               <feDisplacementMap in="SourceGraphic" in2="noise" scale={dispScale * 1.03} xChannelSelector="R" yChannelSelector="G" result="d" />
               <feGaussianBlur in="d" stdDeviation="1" />
             </filter>
-            {/* 湿晕：重羽化，只留一圈若有若无的暗 */}
+            {/* Alone umido: forte sfumatura, lascia solo un giro di scuro appena percettibile */}
             <filter id={haloId} x="-40%" y="-40%" width="180%" height="180%">
               <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="7" result="noise" />
               <feDisplacementMap in="SourceGraphic" in2="noise" scale={dispScale * 1.3} xChannelSelector="R" yChannelSelector="G" result="d" />
@@ -142,12 +142,12 @@ export const InkBleedReveal: React.FC = () => {
               {r > 0.5 && <circle cx={cx} cy={cy} r={r} fill="white" filter={`url(#${bleedId})`} />}
             </mask>
           </defs>
-          {/* ① 湿晕 */}
+          {/* ① Alone umido */}
           <rect x="0" y="0" width="1920" height="1080" fill="#5a4e3a" opacity={0.12} mask={`url(#${maskHalo})`} />
-          {/* ② 墨边（含落点墨滴） */}
+          {/* ② Bordo d'inchiostro (inclusa la goccia nel punto di caduta) */}
           <rect x="0" y="0" width="1920" height="1080" fill={INK} opacity={0.42} mask={`url(#${maskInk})`} />
           <rect x="0" y="0" width="1920" height="1080" fill={INK} opacity={0.86} mask={`url(#${maskInk}c)`} />
-          {/* ③ 新景显影 */}
+          {/* ③ Sviluppo della nuova scena */}
           <g mask={`url(#${maskNew})`}>
             <foreignObject x="0" y="0" width="1920" height="1080">
               <div style={{ width: 1920, height: 1080, transform: `scale(${develop})`, transformOrigin: `${cx}px ${cy}px` }}>

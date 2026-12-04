@@ -1,64 +1,64 @@
 ---
 name: flying-words
-一句话: 22 个关键词按黄金角铺在扁椭圆截面上，沿 z 轴从远处飞到相机前擦身而过，透明度走 [0,1,0.5,0.2,0] 生命曲线，跑满 2 整圈首尾无缝
-适用: 关键词云/能力清单的动态背景；片头片尾的"信息量"垫底层；需要纵深穿越感的转场
-时长: 约 6.0s（180f@30fps，2 个完整循环，可无缝接续）
-能量: 高（全屏持续 3D 位移，画面无一刻静止）
+in breve: 22 parole chiave disposte con l'angolo aureo su una sezione ellittica schiacciata, che volano lungo l'asse z da lontano fino a sfiorare la camera, con opacità che segue la curva di vita [0,1,0.5,0.2,0], 2 giri interi completi con inizio e fine senza giunture
+quando usarla: sfondo dinamico per nuvole di parole chiave/elenchi di capacità; livello di base di «quantità di informazioni» in apertura e chiusura; transizioni che richiedono la sensazione di attraversare la profondità
+durata: circa 6.0s (180f@30fps, 2 cicli completi, collegabile senza giunture)
+energia: alta (spostamento 3D continuo a tutto schermo, l'immagine non è mai ferma)
 ---
 
-## 意图
-关键词列举最土的做法是堆一屏静态词云。词语隧道把同一批词**摊到时间轴上**：
-远处生成、由小变大、擦过镜头消失，观众永远只在读三五个词，但主观感受是
-"词很多"。它是背景层不是主角层——相机不动、元素动，所以前景压一层标题
-或 UI 完全不打架。词表整体替换成项目关键词即可，不改一行运动逻辑。
+## Intento
+Il modo più banale di elencare parole chiave è accatastare una schermata di nuvola di parole statica. Il tunnel di parole **distribuisce le stesse parole sull'asse del tempo**:
+generate in lontananza, da piccole diventano grandi, sfiorano l'obiettivo e scompaiono; lo spettatore legge sempre solo tre o cinque parole, ma la sensazione soggettiva è
+«tante parole». È un livello di sfondo, non di protagonista — la camera resta ferma, si muovono gli elementi, quindi sovrapporre in primo piano un titolo
+o una UI non crea alcun conflitto. Basta sostituire l'intera lista con le parole chiave del progetto, senza cambiare una riga della logica di movimento.
 
-## 动效核心
-- 透视（480 设计坐标下）`perspective:1100px`，词沿 z 从 **-1750 → 800px** 线性推进——正值即穿过
-  相机平面，这才有"擦身"。demo 按 1920 原生作画，同一套数值整体 ×4：P=4400、z −7000 → +3200，
-  投影手算 `s = P/(P−z)`（与 CSS perspective 逐点等价）
-- 铺位用黄金角：`a = i·2.39996 + rand(i·7+1)·0.8`，半径 `r = 82 + rand·165`（原生 ×4：330 + rand·660），
-  y 半径再 ×0.6 压成扁椭圆——避开正中、避免近处几个词堆成一团
-- 生命曲线 `OP=[0,1,0.5,0.2,0]` @ `OT=[0,0.25,0.6,0.85,1]`：**前 1/4 猛亮到满，
-  中段降到半透，末段拖尾消失**——不是简单淡入淡出，中段压暗才不遮前景
-- 向外散开 `drift = 0.5 + u·1.35`：远处收拢在中心、越近越往画外甩，
-  和 z 轴推进叠成真透视感
-- 近端糊化：`u > 0.86` 时按 `(u-0.86)` 线性加失焦——词冲到眼前会大到失控，这一层模糊是遮丑；
-  真正的速度感交给按屏幕速度的方向拖尾（demo：沿 −v 方向 6 层渐虚 text-shadow 残影，比给每个词套
-  全屏 SVG 滤镜便宜得多）；远端前 22% 行程再加大气雾失焦
-- demo 另加两层同一条隧道运动的纵深参照：10 道扁椭圆发丝环（隧道壁，近处变粗淡出）+ 56 粒尘埃画成
-  沿径向拉长的光速流线（线长 = 近 2.6 帧的屏幕位移）；整条隧道 `±2.5°·sin(2πt)` 极缓滚转（周期函数，首尾一致）
-- 前景：demo 正中压一组静态字标（mono 眉题 + 112px 标题 + 径向暗幕），飞进字标椭圆区的词透明度压到 20%
-  ——演示"背景层 + 前景标题不打架"的用法；字标静止，循环仍无缝
-- `CYCLES = 2` 是整数圈，demo 取 `t = frame / DURATION`（末帧的下一帧 = 第 0 帧）可无缝 loop；每词相位
-  `ph = i/N` 均分、spawn 全确定性；中心电光蓝光晕 `opacity = 0.82 + sin(t·4π)·0.14` 呼吸 2 次，
-  钉住"隧道尽头"这个视觉锚
+## Cuore del movimento
+- Prospettiva (in coordinate di progetto 480) `perspective:1100px`, le parole avanzano linearmente lungo z da **-1750 → 800px** — un valore positivo significa attraversare
+  il piano della camera, ed è questo che dà il «sfiorare». La demo disegna in 1920 nativo, con gli stessi valori tutti ×4: P=4400, z −7000 → +3200,
+  proiezione calcolata a mano `s = P/(P−z)` (equivalente punto per punto alla CSS perspective)
+- La disposizione usa l'angolo aureo: `a = i·2.39996 + rand(i·7+1)·0.8`, raggio `r = 82 + rand·165` (nativo ×4: 330 + rand·660),
+  il raggio y poi ×0.6 per schiacciare in un'ellisse piatta — evita il centro esatto ed evita che alcune parole vicine si ammassino
+- Curva di vita `OP=[0,1,0.5,0.2,0]` @ `OT=[0,0.25,0.6,0.85,1]`: **nel primo 1/4 si accende violentemente fino al massimo,
+  nel tratto centrale scende a semitrasparente, nel tratto finale sparisce con una coda** — non è una semplice dissolvenza in entrata e uscita, e abbassare la luminosità nel tratto centrale serve a non coprire il primo piano
+- Dispersione verso l'esterno `drift = 0.5 + u·1.35`: in lontananza si raccolgono al centro, più sono vicine più vengono lanciate fuori dal quadro,
+  e sovrapposte all'avanzamento sull'asse z danno la vera sensazione di prospettiva
+- Sfocatura vicina: quando `u > 0.86` si aggiunge sfocatura linearmente con `(u-0.86)` — la parola che si precipita davanti agli occhi diventa enorme e incontrollabile, questo livello di blur serve a mascherare il brutto;
+  la vera sensazione di velocità è affidata alla scia direzionale in base alla velocità sullo schermo (demo: lungo la direzione −v 6 strati di immagini residue text-shadow sempre più sfumate, molto più economiche che applicare a ogni parola
+  un filtro SVG a schermo intero); sul tratto lontano, nel primo 22% del percorso, si aggiunge una sfocatura da foschia atmosferica
+- La demo aggiunge due livelli di riferimento di profondità con lo stesso movimento del tunnel: 10 anelli a filo di ellisse piatta (pareti del tunnel, da vicino si ingrossano e svaniscono) + 56 granelli di polvere disegnati come
+  strisce di luce allungate in direzione radiale (lunghezza della linea = spostamento sullo schermo di quasi 2.6 fotogrammi); l'intero tunnel ha un rollio lentissimo `±2.5°·sin(2πt)` (funzione periodica, inizio e fine coincidono)
+- Primo piano: al centro della demo c'è un gruppo statico di logotipo (sopra-titolo mono + titolo 112px + velo scuro radiale), le parole che volano dentro l'area ellittica del logotipo hanno l'opacità portata al 20%
+  — dimostra l'uso «livello di sfondo + titolo in primo piano senza conflitto»; il logotipo è fermo, il loop resta senza giunture
+- `CYCLES = 2` è un numero intero di giri, la demo prende `t = frame / DURATION` (il fotogramma dopo l'ultimo = il fotogramma 0) e può fare un loop senza giunture; la fase di ogni parola
+  `ph = i/N` è ripartita in modo uniforme, lo spawn è interamente deterministico; l'alone blu elettrico al centro `opacity = 0.82 + sin(t·4π)·0.14` respira 2 volte,
+  fissando l'àncora visiva «la fine del tunnel»
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 词表 | 22 词，字号 `20 + rand·16`px（20–36；原生 64–120），700 字重 + 6 个衬线斜体词 | 词数与相位 `i/N` 绑定：<12 词画面稀，>30 词近处糊成一片；字号随机是层次感来源，全同号读作贴图 |
-| 纵深行程 | z −1750 → +800px，perspective 1100（原生 ×4） | 起点更远（−2500+）词太小认不出；终点不过 0 就没有"穿过去"只有"飞到脸前停住" |
-| 散开系数 | `drift = 0.5 + u·1.35` | 系数 <1 词全从正中喷出像爆炸；>2 早早飞出画外，隧道变喷泉 |
-| 生命曲线 | `[0,1,0.5,0.2,0]` @ `[0,0.25,0.6,0.85,1]` | 中段那个 0.5 是给前景让位的；改成一路满亮就抢主角，改成早早归零隧道变空 |
-| 循环圈数 | `CYCLES = 2`（必须整数） | 非整数 → t=1 与 t=0 不接，loop 处一跳；圈数越多单词过镜越快 |
-| 近端模糊 | `u>0.86` 起线性失焦 + 速度向方向拖尾 | 阈值提到 0.95 巨大词硬边扎眼；系数 >40 末段成色斑 |
-| 配色 | demo（midnight）：冷白三阶 `#f2f5ff/#c3cbe2/#8a95b5` + 4 个电光蓝强调词 `#86a8ff`（只有强调词带泛光），中心光晕电光蓝 | 深底浅字发光是身份证，白底套本卡直接失效——要浅底得整套重配 |
-| 中心光晕 | ~1040×720 径向渐变、呼吸 2 次/片 | 删了隧道尽头没有焦点，词像随机乱飞；呼吸频率跟 CYCLES 对齐才不打拍 |
+| lista di parole | 22 parole, corpo `20 + rand·16`px (20–36; nativo 64–120), peso 700 + 6 parole in corsivo serif | il numero di parole è legato alla fase `i/N`: <12 parole l'immagine è rada, >30 parole le più vicine si impastano; il corpo casuale è l'origine della sensazione di strati, tutto dello stesso corpo si legge come texture |
+| percorso in profondità | z −1750 → +800px, perspective 1100 (nativo ×4) | partenza più lontana (−2500+) le parole sono troppo piccole per riconoscerle; se il punto finale non supera 0 non c'è un «attraversare» ma solo un «volare in faccia e fermarsi» |
+| coefficiente di dispersione | `drift = 0.5 + u·1.35` | coefficiente <1 le parole sparano tutte dal centro esatto come un'esplosione; >2 volano fuori dal quadro troppo presto, il tunnel diventa una fontana |
+| curva di vita | `[0,1,0.5,0.2,0]` @ `[0,0.25,0.6,0.85,1]` | lo 0.5 del tratto centrale cede spazio al primo piano; portandolo a luminosità piena tutto il tempo ruba la scena al protagonista, portandolo presto a zero il tunnel si svuota |
+| numero di giri | `CYCLES = 2` (deve essere intero) | non intero → t=1 e t=0 non si raccordano, al loop c'è un salto; più giri, più veloce ogni parola passa davanti alla camera |
+| blur vicino | sfocatura lineare da `u>0.86` + scia direzionale secondo la velocità | portando la soglia a 0.95 i bordi netti delle parole enormi danno nell'occhio; coefficiente >40 il tratto finale diventa una macchia di colore |
+| colori | demo (midnight): tre gradi di bianco freddo `#f2f5ff/#c3cbe2/#8a95b5` + 4 parole d'accento blu elettrico `#86a8ff` (solo le parole d'accento hanno il bagliore), alone centrale blu elettrico | testo chiaro luminoso su fondo scuro è il documento d'identità, su fondo bianco questa scheda non funziona più — per un fondo chiaro va ripesata per intero |
+| alone centrale | ~1040×720 gradiente radiale, respira 2 volte per video | eliminandolo, alla fine del tunnel non c'è un punto focale e le parole sembrano volare a caso; la frequenza del respiro allineata a CYCLES evita che batta un ritmo |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 词表替换要**保持词数与字长量级**（demo 22 词、单词 4–9 字母）：相位是
-  `i/N` 均分的，词数一变密度整体缩放；中文词字宽是英文的两倍以上，
-  换中文关键词须同步下调字号否则近处直接占满画面
-- `CYCLES` 必须是整数，否则首尾不接——这是本卡"可无缝 loop"的唯一前提，
-  想调过镜速度就整数加减，别改小数
-- 只做背景层：中段生命曲线压到 0.5 就是为了给前景让位，把它当主角
-  （拉满亮度）反而读作杂乱
-- 深底专用：`text-shadow` 发光 + 径向暗角是效果的一半，浅底上词会糊成
-  脏点；22 个词元素全程挂在 DOM 里（不销毁重建）只改 transform/opacity，
-  移植 Remotion 时保持这个结构，别改成按帧增删节点
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- sostituendo la lista di parole **si deve mantenere l'ordine di grandezza di numero e lunghezza delle parole** (demo 22 parole, ciascuna 4–9 lettere): la fase è
+  ripartita in modo uniforme con `i/N`, e al cambiare del numero di parole la densità complessiva scala; le parole cinesi sono larghe più del doppio di quelle inglesi,
+  sostituendo con parole chiave cinesi bisogna ridurre di pari passo il corpo, altrimenti da vicino occupano direttamente tutto il quadro
+- `CYCLES` deve essere un numero intero, altrimenti inizio e fine non si raccordano — è l'unica premessa del «loop senza giunture» di questa scheda,
+  per regolare la velocità di passaggio si aggiungono o tolgono interi, senza toccare i decimali
+- solo livello di sfondo: abbassare a 0.5 la curva di vita del tratto centrale serve proprio a cedere spazio al primo piano, trattarlo da protagonista
+  (luminosità al massimo) si legge invece come disordine
+- esclusivo per fondo scuro: il bagliore `text-shadow` + la vignettatura radiale sono metà dell'effetto, su fondo chiaro le parole si impastano
+  in macchie sporche; i 22 elementi parola restano nel DOM per tutto il tempo (non vengono distrutti e ricreati) e cambiano solo transform/opacity,
+  nel portare su Remotion mantenere questa struttura, senza ripiegare su aggiunta e rimozione di nodi fotogramma per fotogramma
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/flying-words/
-（FlyingWords.tsx）
+(FlyingWords.tsx)

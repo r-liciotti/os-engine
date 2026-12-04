@@ -1,50 +1,38 @@
 ---
 name: beat-cut-moves
-一句话: 硬切当节拍乐器——连闪定格：三次白闪各硬切同一画面的一个裁切（全景→卡片→特写），快门余韵沉降后停在特写收束
-适用: 高光段落把"切"本身打成鼓点；颁奖连拍式的仪式感、关键信息的加冕
-时长: 全程 140f ≈4.7s（活素材 30f + 三闪 + hold 70f）
-能量: 高
-标签: transition
+in breve: taglio netto come strumento a percussione — flash a raffica con fermo immagine: tre flash bianchi, ciascuno taglia di netto su un ritaglio diverso della stessa immagine (campo lungo → scheda → primo piano); dopo che l'eco dell'otturatore si è assestata, la scena si ferma sul primo piano e chiude
+quando usarla: nei passaggi di punta in cui il «taglio» stesso diventa il colpo di tamburo; solennità da scatti a raffica da premiazione, incoronazione di un'informazione chiave
+durata: in tutto 140f ≈4.7s (materiale vivo 30f + tre flash + hold 70f)
+energia: alta
+tag: transition
 ---
 
-## 意图
-库内节奏词汇一直只管"一条运动内"的速率（speed-ramp-freeze 是同一条 take
-里定格再解冻）和"落定后停多久"（R 系呼吸判例），没有词管**多镜之间切点
-怎么排**。本卡补这一块：硬切不做任何过渡，切点间隔本身就是乐谱——
-三次白闪、间隔渐紧（22f→18f），读作快门连拍（A）。与 R 系不
-冲突：R 管落定后的停，本卡管切点排布，切串结束必须接足量 hold 把
-呼吸还回去。注意这是刻意的例外——节奏偏好判例是单向"放慢"，硬切
-串切得越狠，切完的 hold 要比平常更长。
+## Intento
+Finora il lessico del ritmo nella libreria copriva solo la velocità «dentro un singolo movimento» (speed-ramp-freeze: fermo immagine e sblocco nello stesso take) e «quanto ci si ferma dopo l'assestamento» (casi di riferimento della serie R sul respiro), ma non diceva **come disporre i punti di taglio tra più inquadrature**. Questa scheda colma il vuoto: il taglio netto non usa alcuna transizione, e l'intervallo tra i punti di taglio è la partitura — tre flash bianchi con intervalli che si stringono (22f→18f), letti come una raffica di scatti (A). Non è in conflitto con la serie R: R governa la pausa dopo l'assestamento, questa scheda governa la disposizione dei tagli, e la serie di tagli deve chiudersi con un hold abbondante che restituisce il respiro. Attenzione: è un'eccezione voluta — il caso di riferimento sulla preferenza ritmica è a senso unico, «rallentare»; più duri sono i tagli della serie, più lungo deve essere l'hold dopo i tagli, più del solito.
 
-## 选型
-| 式 | 做法 | 适用 |
+## Scelta tra le varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A paparazzi-flash 连闪定格 | 三次白闪各硬切同素材不同裁切（全景→卡片特写→「Take 1」特写），闪前对焦框锁定下一张裁切，快门余韵沉降，第三闪停在特写收束（demo：video-shotcraft 的「Shot of the Year」奖牌卡，背板是 video-shotcraft 标志 / 字标平铺） | 高光时刻仪式感：颁奖连拍、关键数字 / 关键句的加冕 |
+| A paparazzi-flash, flash a raffica con fermo immagine | tre flash bianchi, ciascuno taglia di netto sullo stesso materiale con un ritaglio diverso (campo lungo → scheda in primo piano → primo piano di «Take 1»); prima del flash il mirino di messa a fuoco si blocca sul ritaglio successivo, l'eco dell'otturatore si assesta, il terzo flash si ferma sul primo piano e chiude (demo: la scheda del premio «Shot of the Year» di video-shotcraft, con sfondo a piastrelle del logo / wordmark di video-shotcraft) | momento di punta con solennità: scatti a raffica da premiazione, incoronazione di un numero o di una frase chiave |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| 三闪切点 | 30/52/70（间隔 22f→18f 渐紧），闪前 30f 慢推"活素材"（背板上别家相机的小闪光）衬托闪后定格 | 闪前必须是活的，全片死素材三闪读不出"定格" |
-| 白闪层 | 每闪 opacity 0.95→0 走 4f ease-out 衰减；闪帧 ±2px seed 哈希全屏抖动 | 0.95 起步才有闪光灯的爆点；衰减 >6f 变柔光转场，失去快门感 |
-| 快门余韵 | 切入视图 scale 1.03→1 走 6f ease-out 回落 + −16px 沉降归零 | 余韵是"被拍到晃了一下"；去掉后三闪读作幻灯片翻页 |
-| 三裁切 | 同一画面换 CSS zoom 焦点：1.0 全景 / 1.6 卡片 / 2.8 特写（「Take 1」） | 层层逼近有叙事方向；乱序（特写→全景→特写）读作剪错；裁切边缘别切到半行字 |
-| 对焦预备 | 下一闪前 8f 对焦框从 1.3 倍收到下一张裁切范围（屏幕坐标投影），闪前 3f 转香槟色锁定 | 这是"预备拍"：观众提前知道下一张拍哪里，闪光才像被按下的快门 |
-| 末段收束 | 第三闪后特写 hold 70f，只有 1→1.015 极缓推近 + HUD「SAVED」淡入 | 三闪是重击，hold 要给足平常两倍以上；定格是照片，不加画内运动 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
+|------|------|------|
+| Punti di taglio dei tre flash | 30/52/70 (intervalli 22f→18f che si stringono); prima del primo flash, 30f di lenta spinta sul «materiale vivo» (i piccoli flash delle altre fotocamere sullo sfondo) per dare risalto al fermo immagine dopo il flash | prima del flash la scena deve essere viva: con materiale morto in tutto il video, i tre flash non si leggono come «fermo immagine» |
+| Livello del flash bianco | a ogni flash opacity 0.95→0 con decadimento ease-out di 4f; sui fotogrammi del flash, tremolio a schermo intero di ±2px con hash da seed | si parte da 0.95 perché il flash abbia lo scoppio; un decadimento >6f diventa una transizione a luce morbida e perde la sensazione di otturatore |
+| Eco dell'otturatore | la vista in ingresso torna con scale 1.03→1 in 6f di ease-out + assestamento di −16px fino a zero | l'eco è il «sei stato colto mentre ti muovevi»; senza, i tre flash si leggono come pagine di una presentazione che si girano |
+| Tre ritagli | stessa immagine, cambia il punto focale dello zoom CSS: 1.0 campo lungo / 1.6 scheda / 2.8 primo piano («Take 1») | l'avvicinamento a gradini ha una direzione narrativa; l'ordine sparso (primo piano → campo lungo → primo piano) si legge come un errore di montaggio; il bordo del ritaglio non deve tagliare una riga di testo a metà |
+| Preparazione della messa a fuoco | 8f prima del flash successivo, il riquadro di messa a fuoco si restringe da 1.3 volte all'area del ritaglio successivo (proiezione in coordinate schermo); 3f prima del flash vira al color champagne e si blocca | è lo «scatto di preparazione»: lo spettatore sa in anticipo dove cadrà la foto successiva, e il flash sembra un otturatore premuto davvero |
+| Chiusura finale | dopo il terzo flash, hold di 70f sul primo piano, con solo una spinta lentissima 1→1.015 e dissolvenza in entrata dell'HUD «SAVED» | i tre flash sono il colpo forte, l'hold va dato ad almeno il doppio del solito; il fermo immagine è una fotografia, non si aggiunge movimento dentro l'immagine |
 
-## 已知坑
-- **demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验**
-- **声音强依赖**手法：切点必须钉在音轨拍点上，每闪一声快门咔嚓，
-  无声版只剩画面乱跳；钉帧走 sound-design.md §4.5 相对 shot 起点，不钉绝对帧
-- 三个裁切要是"同一画面的层层逼近"而非三个无关画面——观众要在连闪
-  中始终认得这是谁；跨产品/跨场景的素材别用这式
-- 切串全片 ≤1 次（P4 克制原则）：这是全片最响的一记，第二次出现
-  第一次就白打了
-- 节奏偏好判例是单向"放慢"，本卡是刻意例外——切完的 hold（70f）
-  是底线不是建议，宁多勿少
-- 真硬切 = frame 落区间渲染对应视图，无任何过渡帧；手滑加 2f 交叉
-  淡化就不是硬切了，节拍感立即糊掉
+## Insidie note
+- **La demo è stata tarata su materiale in scala di grigi / segnaposto: i parametri sono un punto di partenza, non la versione definitiva; al primo uso reale vanno riverificati con materiale vero**
+- **Tecnica fortemente dipendente dal suono**: i punti di taglio devono essere agganciati ai battiti della traccia audio, con un clic di otturatore a ogni flash; la versione muta è solo immagini che saltano a caso; l'aggancio dei fotogrammi segue sound-design.md §4.5, relativo all'inizio dello shot, non a fotogrammi assoluti
+- I tre ritagli devono essere un avvicinamento a gradini della stessa immagine, non tre immagini senza rapporto: durante la raffica lo spettatore deve riconoscere sempre chi è il soggetto; non usare questa variante con materiale di prodotti o scene diverse
+- La serie di tagli compare al massimo 1 volta in tutto il video (principio di sobrietà P4): è il colpo più forte dell'intero video, e alla seconda comparsa la prima è stata sprecata
+- Il caso di riferimento sulla preferenza ritmica è a senso unico, «rallentare»; questa scheda è un'eccezione voluta — l'hold dopo i tagli (70f) è un minimo, non un consiglio, meglio troppo che poco
+- Il vero taglio netto = il fotogramma cade nell'intervallo e rende la vista corrispondente, senza alcun fotogramma di transizione; se per sbaglio si aggiunge una dissolvenza incrociata di 2f non è più un taglio netto, e il senso del battito si impasta subito
 
-## 参考实现
+## Implementazione di riferimento
 demos/rhythm/beat-cut-moves/
-（PaparazziFlash.tsx）
+(PaparazziFlash.tsx)

@@ -1,48 +1,45 @@
 ---
 name: tear-streak-transitions
-一句话: 撕裂转场——glitch-displace 噪声撕裂（16 横条错位抖动中硬切），数字故障语义的条带级撕裂
-适用: 高能换页：数字故障/断裂语义；页面完整性不破、能量拉满的条带级撕裂
-时长: 前态 ≥40f + 撕裂 16–24f + 收尾 ≥40f，约 4.5s（135f）
-能量: 高
-标签: effects
+in breve: transizione a strappo — glitch-displace, strappo a rumore (16 strisce orizzontali sfasate che tremano e a metà si fa il taglio netto), strappo a livello di striscia con semantica di guasto digitale
+quando usarla: cambio pagina ad alta energia: semantica di guasto digitale/rottura; strappo a livello di striscia in cui l'integrità della pagina non si rompe e l'energia è al massimo
+durata: stato precedente ≥40f + strappo 16–24f + chiusura ≥40f, circa 4.5s (135f)
+energia: alta
+tag: effects
 ---
 
-## 意图
-本卡管**条带级撕裂**——页面被切成横条高速运动，但每条内容完整。
-这是反复裁决划出的品味分界：碎块系转场三连否（doom-melt 竖条坠落、
-pixel-dissolve 方块翻黑、facade-block 砖块翻飞全部淘汰），条带系过关。碎块读作"页面被破坏"，条带读作"页面在高速
-运动"——完整性不破、能量却拉满。横向撕：条带左右错位抖动 +
-双色剪影重影（RGB split 的克制版：同一页内容的两份单色剪影，只用画面强调色两色，±12px 错开）。
-适用系统故障/瞬间跳变语义——demo 用它做"发布控制台从 Rolling out 99% 跳到 is live"的状态跳变。
+## Intento
+Questa scheda si occupa dello **strappo a livello di striscia** — la pagina viene tagliata in strisce orizzontali che si muovono ad alta velocità, ma ogni striscia ha il contenuto integro. È la linea di gusto tracciata da ripetuti giudizi: la triade di transizioni a frammenti è stata bocciata (doom-melt, strisce verticali che cadono; pixel-dissolve, blocchi quadrati che si girano al nero; facade-block, mattoni che volano, tutte scartate), mentre la famiglia a strisce è passata. I frammenti si leggono come «la pagina viene distrutta», le strisce come «la pagina si muove ad alta velocità» — l'integrità non si rompe e l'energia è al massimo. Strappo orizzontale: le strisce tremano sfasate a destra e sinistra +
+doppia sagoma a due colori come ghosting (versione contenuta del RGB split: due copie monocromatiche della sagoma dello stesso contenuto di pagina, che usano solo i due colori d'accento dell'immagine, sfalsate di ±12px).
+Adatta alla semantica di guasto di sistema/salto istantaneo — la demo la usa per il salto di stato «la console di rilascio passa da Rolling out 99% a is live».
 
-## 单式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A glitch-displace | 16 条不等高水平条带（外层裁剪+内层整页 translateY 对位），每条 translateX 由库标 h(i*31+f*7) 驱动 ±70px 抖动，叠双色剪影重影 + 扫描亮线；54f 满幅抖动中硬切 B 页，再抖 6f 至 60f 归位 | 故障/断裂语义；状态跳变（上线、切换版本）；高潮前的暴力换页 |
+| A glitch-displace | 16 strisce orizzontali di altezze disuguali (ritaglio sul livello esterno + translateY dell'intera pagina sul livello interno per l'allineamento), ogni striscia con translateX guidato da h(i*31+f*7) dell'hash della libreria con tremolio ±70px, sovrapponendo ghosting a doppia sagoma a due colori + linea di scansione luminosa; a 54f, nel pieno del tremolio a tutta ampiezza, taglio netto sulla pagina B, poi altri 6f di tremolio fino al riallineamento a 60f | Semantica di guasto/rottura; salti di stato (messa online, cambio versione); cambio pagina violento prima del culmine |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 抖幅 | ±70px，按条分能量（约两成不动 / 三成满幅 / 其余轻颤），位移过指数 0.6 推向两端；底层垫完整页防露底缝 | 峰值帧条带错位必须肉眼明显——±12px 级读不出撕裂；全员同幅乱抖像水波 |
-| 包络 | 44–47f out-cubic 冲起 → 平台 → 54–60f 线性消散 | 冲击判例：扩散 out-cubic、消散线性 |
-| 重影 | ±12px 双色剪影（页面内容的强调色单色副本，screen 叠加，随条一起错位，只给错位大的条） | 无重影只是抖不是 glitch；剪影只画内容不画底，暗场上才不发灰 |
-| 切边 / 扫描线 | 错位 >25px 的条上沿 1.5px 亮线、下沿 3px 暗渐变；每帧 2 根随机高度全宽扫描亮线 | 每条都画亮边会读成横格纸——只给重撕条 |
-| 切点掩护 | 54f 曝光 1.28 / 55f 1.12 + 整屏 1.6% 冲击放大 6f 收回；30–31f 两条细条 ±12px 前兆 | 前兆是预备：观众先"感到不对"再撕 |
-| 摘罩 | 60f 起条带、重影、扫描线、filter 全部条件卸载直出裸 B | opacity 0 不算摘；滤镜残留毁真静止 |
-| 收尾 | 75f（余波 40f：区域格青绿波、计数、指标升起 + hold 35f） | R1；余波只在页面内容层，不再有撕裂元素 |
+| Ampiezza del tremolio | ±70px, energia ripartita per striscia (circa due decimi ferme / tre decimi a piena ampiezza / le altre con un lieve tremito), con lo spostamento spinto agli estremi da un esponente 0.6; sotto va steso uno strato con la pagina intera per evitare fessure che lascino scoperto il fondo | Nel fotogramma di picco lo sfasamento delle strisce deve essere evidente a occhio nudo — a livello di ±12px lo strappo non si legge; tutte le strisce con la stessa ampiezza a caso sembrano onde d'acqua |
+| Inviluppo | 44–47f slancio out-cubic → plateau → 54–60f dissipazione lineare | Caso di riferimento dell'impatto: espansione out-cubic, dissipazione lineare |
+| Ghosting | sagoma a due colori ±12px (copia monocromatica in colore d'accento del contenuto della pagina, sovrapposta in screen, sfasata insieme alla striscia, solo per le strisce molto sfasate) | Senza ghosting è solo tremolio, non glitch; la sagoma disegna solo il contenuto e non il fondo, così sui campi scuri non grigeggia |
+| Bordo di taglio / linee di scansione | sul bordo superiore delle strisce sfasate >25px una linea luminosa da 1.5px, sul bordo inferiore un gradiente scuro da 3px; per ogni fotogramma 2 linee di scansione luminose a tutta larghezza di altezza casuale | Disegnare il bordo luminoso su ogni striscia si legge come carta a righe — solo per le strisce molto strappate |
+| Copertura del punto di taglio | a 54f esposizione 1.28 / a 55f 1.12 + ingrandimento d'impatto dell'1.6% su tutto lo schermo che rientra in 6f; a 30–31f due strisce sottili ±12px come presagio | Il presagio è la preparazione: lo spettatore prima «sente che c'è qualcosa che non va» e poi arriva lo strappo |
+| Togliere la maschera | da 60f strisce, ghosting, linee di scansione e filter vengono tutti smontati condizionalmente e la B nuda esce diretta | opacity 0 non vale come togliere; residui di filtro rovinano il vero fermo |
+| Chiusura | 75f (onda lunga di 40f: onda verde acqua della griglia di zone, conteggi, metriche che salgono + hold 35f) | R1; l'onda lunga sta solo nel livello del contenuto della pagina, non ci sono più elementi di strappo |
 
-## 已知坑
-- demo 在程序绘制的暗场控制台页（midnight look）上调校——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验；亮底页面上剪影重影改 multiply 才看得见
-- **条带不碎块**——后续同类手法一律做条带：横条各自完整，
-  绝不裂成方块/砖块/独立坠落物（三连否判例，见意图）
-- 高能转场，与 whip-pan/crash 系同片注意能量预算——
-  高能转场挤在一起互相稀释
-- 硬切藏在满幅抖动中（54f 切、60f 归位）——切点暴露在静止帧上
-  就失去了 glitch 的掩护
-- 条带页必须自带不透明底（渐变 + 点阵），暗角与颗粒只在最上层画一次——
-  透明条带会和底层整页叠影，暗角跟着条带错位会露馅
+## Insidie note
+- La demo è stata tarata su una pagina console a campo scuro disegnata proceduralmente (look midnight) — i parametri sono un punto di partenza della taratura, non la versione definitiva sul campo;
+  al primo uso reale vanno riverificati con materiale vero; su pagine a fondo chiaro il ghosting della sagoma va portato a multiply per essere visibile
+- **Strisce, non frammenti** — le tecniche analoghe successive vanno fatte tutte a strisce: le strisce orizzontali restano ciascuna integra,
+  senza mai spaccarsi in quadrati/mattoni/oggetti che cadono per conto proprio (caso di riferimento delle tre bocciature di fila, vedi Intento)
+- Transizione ad alta energia: nello stesso video con la famiglia whip-pan/crash attenzione al budget di energia —
+  le transizioni ad alta energia ammassate si diluiscono a vicenda
+- Il taglio netto è nascosto nel tremolio a piena ampiezza (taglio a 54f, riallineamento a 60f) — se il punto di taglio è esposto su un fotogramma fermo
+  perde la copertura del glitch
+- La pagina a strisce deve portare con sé un fondo opaco (gradiente + griglia di punti), mentre vignettatura e grana si disegnano una sola volta nel livello più alto —
+  strisce trasparenti si sovrappongono come ombre residue alla pagina intera sottostante, e una vignettatura che segue lo sfasamento delle strisce si smaschera
 
-## 参考实现
+## Implementazione di riferimento
 demos/transition/tear-streak-transitions/
-（GlitchDisplace.tsx）
+(GlitchDisplace.tsx)

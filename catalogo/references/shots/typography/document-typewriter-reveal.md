@@ -1,42 +1,42 @@
 ---
 name: document-typewriter-reveal
-一句话: 悬浮在暗场里的整页真排版文档窗口在光标后自己"写"出来、侧栏跟进、历史条目逐个落入轨道，相机从斜侧标题特写一路后撤到全窗
-适用: 文档/报告/笔记类功能镜头；信息密度最高的一拍
-时长: 150f（约 5s，含 history-list-stack 尾段与标语 hold）
-能量: 低中（信息密度最高，节奏放稳让观众读字）
-标签: ui-entrance
+in breve: una finestra di documento a pagina intera con vera impaginazione, sospesa in una scena buia, si «scrive» da sola dietro il cursore, la barra laterale la segue e le voci della cronologia cadono una a una sulla guida; la camera arretra da un primo piano obliquo sul titolo fino alla finestra intera
+quando usarla: inquadrature di funzioni di documenti/report/note; il colpo con la maggiore densità di informazioni
+durata: 150f (circa 5s, comprese la coda history-list-stack e l'hold dello slogan)
+energia: medio-bassa (densità di informazioni massima, ritmo posato perché lo spettatore legga il testo)
+tag: ui-entrance
 ---
 
-## 意图
-观众会读清屏幕上每个字——这一镜的说服力全在"文档是真的"。打字机式写入把静态页面变成"正在被写出来的文档"，侧栏历史条目落入补上"持续产出"的时间纵深。
+## Intento
+Lo spettatore legge chiaramente ogni parola sullo schermo — tutta la forza persuasiva di questa inquadratura sta nel fatto che «il documento è vero». La scrittura a macchina trasforma una pagina statica in «un documento che si sta scrivendo», e le voci della cronologia nella barra laterale che cadono aggiungono la profondità temporale della «produzione continua».
 
-## 动效核心
-- 内容块两两一对按节拍写入：页面底色遮罩右锚左→右收窄，强调色 caret 骑在揭示前沿
-- 人名 @-mention 在 wipe 完成后长出强调色底色
-- 左右双栏靠底色补丁上→下收走入场，内缘强调色细线随揭示生长后淡去
-- 尾段（history-list-stack）：6 条历史条目从上方逐个落入侧栏轨道，每落一条配一声 pop
-- 相机从斜侧标题特写拉到全窗（双栏必须都入画），之后微俯上移让出底部给一行标语，只做极缓推近；页面是一扇悬浮在暗场里的应用窗口（圆角、亮边、背光、长投影），不铺满全屏
+## Cuore del movimento
+- I blocchi di contenuto vengono scritti a coppie sul ritmo: la maschera del colore di fondo della pagina, ancorata a destra, si restringe da sinistra a destra, con il caret di colore d'accento a cavalcare il fronte di rivelazione
+- Il @-mention dei nomi di persona fa crescere uno sfondo di colore d'accento dopo il completamento del wipe
+- Le due colonne, sinistra e destra, entrano ritirando dall'alto verso il basso una patch del colore di fondo, e un sottile filetto di colore d'accento sul bordo interno cresce con la rivelazione e poi svanisce
+- Coda (history-list-stack): 6 voci della cronologia cadono dall'alto una a una sulla guida della barra laterale, e ogni caduta ha un pop sonoro
+- La camera passa da un primo piano obliquo sul titolo alla finestra intera (le due colonne devono entrare entrambe nel quadro), poi si inclina leggermente dall'alto e si sposta in su per lasciare il fondo a una riga di slogan, con un solo zoom-in lentissimo; la pagina è una finestra di applicazione sospesa nella scena buia (angoli arrotondati, bordo luminoso, retroilluminazione, lunga ombra proiettata), non riempie tutto lo schermo
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 写入节拍 | 20 块两两一对，第 g 对 cue = 8 + g·4.4，每块 wipe 9f，最后一对 ~57f 完成（赶在 64f 全窗 settle 前） | 逐块写会超预算——"块数×节拍要先对预算"是这卡的核心算术，先算再写 |
-| 写入手法 | 底色遮罩 width 100%→0，bezier(0.4,0,0.6,1)，遮罩色取纹理纸面实测色、右侧多盖（标题 120px——块测量宽度短于粗体实际字宽，否则尾词漏出）；强调色 caret 3px（深一档的极光紫 + 同色柔光）只跟最新块、只骑在实际文字宽度内，写完 2f 淡出；首块开写前 8f 笔尖在标题起点闪烁待命 | caret 同时出现多个立刻穿帮；永远只有一个"笔尖" |
-| li 圆点 | 遮罩向左多盖 28px（::marker 在文本左 ~22px） | 不多盖圆点会提前穿帮——截图纹理里烤入的排版细节都要这样排查 |
-| @-mention | wipe 完成后 4f 起、8f 长出强调色底（极光紫 0.4）、`mix-blend-mode: multiply`（底色盖在纹理字上方，normal 混合会把人名洗浅）；跳过非人名标题 | 高亮晚于写入才读作"重点被标出"；同帧出现读作贴图 |
-| 双栏入场 | 左栏 cue 54 / 右栏 cue 62，底色补丁上→下 10f 收走 + 内缘 2px 强调色线随揭示生长、24f 淡去 | 双栏与正文错开节拍，同时入场会互相抢视线 |
-| 历史条目落入 | 6 条，cue = 66 + i·5（排在侧栏 wipe 完成 64f 后），每条 9f 落下；起点 −48px，bezier(0.2,1.15,0.3,1) 轻弹跳，空中影 `0 12·air px 24·air px` | 条目几何紧贴烤入纹理已有条目的下方、行高对齐——DOM 重绘条目必须和纹理里的活条目严格对齐 |
-| 舞台 | aurora 暗场：窗口背后一圈强调色背光（页面空间 translateZ −40，随窗口透视）、四周 0 0 0 1.5px 亮边 + 70px 长投影、顶沿一道高光；收尾标语 84px 两段（第二段强调色）左对齐窗口左缘 | 暖白纸面放进冷暗场里像一盏灯——舞台和窗口要同一套光向，背光别盖过纸面 |
-| 相机 | 自写 3D 窗口相机（布局级 CSS zoom，Q2），单调三次 Hermite 样条逐帧展开：f0 zoom 1.42 / rotY −18° / rotX 8°（窗口左上角与舞台光同时入画）→ f26 1.24 → f64 全窗 0.86 → f104 0.74 + rotX 9° + 上移 78px（底部让给标语）→ f150 0.746 | 开场太近（>1.6x）整屏只剩纸面，暗场与窗口边都看不见，读作原版平铺页面；全窗时双栏必须都入画（Q10） |
+| ritmo di scrittura | 20 blocchi a coppie, la coppia g ha cue = 8 + g·4.4, ogni blocco wipe di 9f, l'ultima coppia termina a ~57f (prima dell'assestamento a finestra intera a 64f) | scrivere blocco per blocco sfora il budget — «numero di blocchi × ritmo va fatto quadrare con il budget» è l'aritmetica centrale di questa scheda, prima si calcola e poi si scrive |
+| tecnica di scrittura | maschera del colore di fondo con width 100%→0, bezier(0.4,0,0.6,1), il colore della maschera è quello misurato sulla superficie della carta texturizzata, con copertura in più a destra (titolo 120px — la larghezza misurata del blocco è più corta di quella reale del grassetto, altrimenti l'ultima parola resta scoperta); caret di colore d'accento 3px (viola aurora più scuro di un grado + bagliore morbido dello stesso colore) che segue solo l'ultimo blocco, cavalca solo dentro la larghezza effettiva del testo, svanisce 2f dopo aver finito di scrivere; prima che il primo blocco inizi a scriversi, 8f di punta della penna che lampeggia in attesa all'inizio del titolo | più caret contemporaneamente tradiscono subito il trucco; c'è sempre una sola «punta della penna» |
+| pallino di li | la maschera copre in più 28px a sinistra (::marker sta a ~22px a sinistra del testo) | senza coprire il pallino, questo tradisce il trucco in anticipo — tutti i dettagli di impaginazione cotti nella texture dello screenshot vanno controllati così |
+| @-mention | parte 4f dopo il completamento del wipe, in 8f cresce lo sfondo di colore d'accento (viola aurora 0.4), `mix-blend-mode: multiply` (lo sfondo è sopra il testo della texture, con blend normal i nomi si laverebbero); salta i titoli che non sono nomi di persona | un'evidenziazione più tarda della scrittura si legge come «il punto importante è stato segnalato»; nello stesso fotogramma si legge come texture applicata |
+| ingresso delle due colonne | colonna sinistra cue 54 / destra cue 62, la patch di colore di fondo si ritira dall'alto al basso in 10f + filetto di colore d'accento di 2px sul bordo interno che cresce con la rivelazione, svanisce in 24f | le due colonne sono sfalsate rispetto al testo principale nel ritmo, l'ingresso simultaneo farebbe competere gli sguardi |
+| caduta delle voci della cronologia | 6 voci, cue = 66 + i·5 (dopo i 64f del completamento del wipe della barra laterale), ognuna cade in 9f; partenza −48px, bezier(0.2,1.15,0.3,1) con un leggero rimbalzo, ombra in aria `0 12·air px 24·air px` | la geometria delle voci è aderente subito sotto le voci già presenti nella texture cotta, altezza di riga allineata — le voci ridisegnate in DOM devono allinearsi rigorosamente con le voci vive nella texture |
+| scena | scena buia aurora: dietro la finestra un alone retroilluminato di colore d'accento (spazio della pagina translateZ −40, segue la prospettiva della finestra), tutto intorno bordo luminoso 0 0 0 1.5px + lunga ombra di 70px, in cima un filo di luce; lo slogan finale da 84px in due parti (la seconda di colore d'accento) allineato a sinistra con il bordo sinistro della finestra | la carta bianco caldo in una scena fredda e buia sembra una lampada — scena e finestra devono avere lo stesso schema di luce, la retroilluminazione non deve sovrastare la carta |
+| camera | camera 3D della finestra scritta a mano (CSS zoom a livello di layout, Q2), spline di Hermite cubica monotona espansa fotogramma per fotogramma: f0 zoom 1.42 / rotY −18° / rotX 8° (l'angolo in alto a sinistra della finestra e la luce di scena entrano nel quadro insieme) → f26 1.24 → f64 finestra intera 0.86 → f104 0.74 + rotX 9° + salita di 78px (il fondo lasciato allo slogan) → f150 0.746 | un'apertura troppo vicina (>1.6x) lascia nello schermo solo la superficie della carta, né la scena buia né i bordi della finestra si vedono e si legge come la pagina piatta originale; a finestra intera le due colonne devono entrare entrambe nel quadro (Q10) |
 
-## 声音
-写入段钉 keyboard.mp3 修剪到 ~50f（8→57f）盖住书写段（拟音与动作严格等长，S4）；历史条目 6 连 pop 每 5f 一发、音量 0.40→0.25 阶梯递减做距离衰减（S2）。
+## Suono
+Per la fase di scrittura si fissa keyboard.mp3 tagliato a ~50f (8→57f) a coprire la fase di scrittura (il foley e l'azione hanno esattamente la stessa lunghezza, S4); per la caduta delle voci della cronologia 6 pop consecutivi, uno ogni 5f, volume 0.40→0.25 a gradini decrescenti per l'attenuazione con la distanza (S2).
 
-## 已知坑
-- mock 内容必须出版级：产品原生排版、文字铺满、侧栏完整入镜（Q10）——"贴图+标语"级的敷衍文档会导致整镜头重做
-- 数据合规：mock 内容里绝不出现客户/成员真名（Q1）
-- 素材页面是活数据源（协作文档类）时，全量重采会刷掉已定稿纹理——用增量脚本只刷单页单键
-- 强调色示例（caret/@-mention/内缘线）在模板片中为琥珀色，适配新品牌时统一换成目标品牌强调色
+## Insidie note
+- il contenuto mock deve essere di livello editoriale: impaginazione nativa del prodotto, testo che riempie la pagina, barra laterale interamente nel quadro (Q10) — un documento sbrigativo da «texture + slogan» costringe a rifare l'intera inquadratura
+- conformità dei dati: nel contenuto mock non devono mai comparire nomi reali di clienti/membri (Q1)
+- quando la pagina sorgente è una fonte di dati viva (tipo documento collaborativo), un nuovo campionamento completo cancella le texture già definitive — usare uno script incrementale per aggiornare una sola chiave di una sola pagina
+- i colori d'accento di esempio (caret/@-mention/filetto sul bordo interno) nel video modello sono ambra, quando si adatta a un nuovo marchio vanno sostituiti tutti insieme con il colore d'accento del marchio di destinazione
 
-## 参考实现
-demos/ui-entrance/document-typewriter-reveal/DocumentTypewriterReveal.tsx（原 template/src/aifl/live/SceneWbr.tsx；打字音效见 template/src/aifl/Main.tsx SFX 表；模板片中此镜承载的是周报文档场景）
+## Implementazione di riferimento
+demos/ui-entrance/document-typewriter-reveal/DocumentTypewriterReveal.tsx (originale template/src/aifl/live/SceneWbr.tsx; per l'effetto sonoro di scrittura vedi la tabella SFX in template/src/aifl/Main.tsx; in questo video modello l'inquadratura contiene la scena del documento del rapporto settimanale)

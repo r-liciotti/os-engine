@@ -1,116 +1,101 @@
-# final-review — 成片独立终检
+# final-review — collaudo finale indipendente del video finito
 
-独立审查 Agent 使用本清单验证“成片是否符合当前创作模式的制作基准”，并结合
-`aesthetic-rules.md` 检查视觉技术质量。审查 Agent 必须处于干净上下文，不参与
-制作；不要给它制作过程中的理由、辩解、修改历史或预期结论。
+L'agente di revisione indipendente usa questa lista di controllo per verificare che «il video finito rispetti il livello di produzione della modalità creativa corrente», e controlla la qualità visiva e tecnica insieme a
+`aesthetic-rules.md`. L'agente di revisione deve avere un contesto pulito e non partecipare alla produzione; non gli si danno le ragioni, le giustificazioni, la cronologia delle modifiche o le conclusioni attese emerse durante la produzione.
 
-## 审查输入
+## Input della revisione
 
-- 最新成片 MP4 和每镜头关键帧；
-- 创作模式：直接使用模板、自主自由创作或共同创作；
-- 产品视频简报与必须展示的功能；
-- 需求到执行决策表；
-- 共同创作中用户确认、自主自由创作中 Agent 记录的视觉方向、品牌 tokens、
-  styleframe（或跳过理由）和禁用风格；模板模式则提供原模板结构与实际替换记录；
-- 功能到镜头映射；
-- 用户指定或 Agent 在设计 spec 中记录的 Gallery 卡名与具体变体；
-- `gallery/api/library.json` 中对应卡片与 `style-key` 记录；
-- 卡片文档定位到的准确 demo TSX 源码；
-- 对应 Gallery 参考样片，或从参考样片抽出的关键帧/contact sheet；
-- 最终分镜、字幕、页面状态和 SFX 计划；
-- 选中的 `references/shots/*.md`；
-- `aesthetic-rules.md`；
-- 数据合规口径。
+- L'ultimo MP4 del video finito e i fotogrammi chiave di ogni inquadratura;
+- La modalità creativa: uso diretto del modello, creazione libera autonoma o co-creazione;
+- Il brief del video di prodotto e le funzioni che devono essere mostrate;
+- La tabella requisiti → decisioni di esecuzione;
+- Nella co-creazione, ciò che l'utente ha confermato; nella creazione libera autonoma, la direzione visiva registrata dall'agente, i brand token, lo styleframe (o il motivo per cui è stato saltato) e gli stili vietati; nella modalità modello, la struttura del modello originale e il registro delle sostituzioni effettivamente fatte;
+- La mappatura funzioni → inquadrature;
+- Il nome della scheda Gallery e la variante specifica, indicati dall'utente o registrati dall'agente nella spec di design;
+- La scheda corrispondente e il record `style-key` in `gallery/api/library.json`;
+- Il sorgente TSX esatto della demo a cui rimanda il documento della scheda;
+- Il video di riferimento Gallery corrispondente, oppure i fotogrammi chiave / il contact sheet estratti dal video di riferimento;
+- Lo storyboard definitivo, i sottotitoli, gli stati di pagina e il piano degli SFX;
+- Le `references/shots/*.md` scelte;
+- `aesthetic-rules.md`;
+- Il criterio di conformità dei dati.
 
-缺少某项输入时标记“无法验证”，不要自行猜测制作基准。索引、卡片文档、
-demo 源码与 Gallery 参考样片互相冲突时，明确报告冲突来源，不自行挑一个当真相。
+Se manca un input, si segna «non verificabile» e non si indovina da sé il livello di produzione. Se l'indice, il documento della scheda, il sorgente della demo e il video di riferimento Gallery sono in conflitto tra loro, si segnala esplicitamente da dove viene il conflitto, senza scegliere da sé quale prendere per vero.
 
-## 检查项
+## Voci di controllo
 
-### P — 产品目标
+### P — Obiettivo di prodotto
 
-- P1：产品定位、目标用户和核心卖点是否清楚；
-- P2：成片是否把注意力放在当前模式确认或记录的功能优先级上；
-- P3：是否出现项目不存在、未经确认或容易误导的功能宣称。
-- P4：需求到执行决策表中的执行选择，是否能在分镜、文案、页面状态、音频和素材中
-  找到对应落地；不得用固定的“受众/用途→风格”刻板映射替代项目依据。
+- P1: il posizionamento del prodotto, gli utenti target e i principali punti di forza sono chiari?
+- P2: il video finito concentra l'attenzione sulla priorità delle funzioni confermata o registrata nella modalità corrente?
+- P3: compaiono dichiarazioni su funzioni inesistenti nel progetto, non confermate o facilmente fuorvianti?
+- P4: le scelte di esecuzione della tabella requisiti → decisioni di esecuzione trovano un riscontro concreto nello storyboard, nei testi, negli stati di pagina, nell'audio e nei materiali? Non si deve sostituire la base del progetto con una mappatura rigida e stereotipata «pubblico/uso→stile».
 
-### F — 功能完整性
+### F — Completezza delle funzioni
 
-- F1：每个“必须展示的功能”是否至少有一个清楚可辨的镜头；
-- F2：每镜头是否提供新信息，是否存在重复功能或重复 tagline；
-- F3：页面状态是否能让观众理解功能，而不只是装饰性运动。
+- F1: ogni «funzione che deve essere mostrata» ha almeno un'inquadratura chiaramente riconoscibile?
+- F2: ogni inquadratura offre informazioni nuove? Ci sono funzioni o tagline ripetute?
+- F3: gli stati di pagina permettono allo spettatore di capire la funzione, e non sono solo movimento decorativo?
 
-### V — 视觉方向
+### V — Direzione visiva
 
-- V1：字体、色板、材质、圆角、光感和信息密度是否符合确认或记录的视觉方向；
-- V2：动效速度、过冲、停留和能量曲线是否符合确认或记录的动效性格；
-- V3：是否偏离制作基准，漂移到 Ink Press、赛博霓虹或其他无关风格；
-- V4：禁用的颜色、效果或品牌特征是否被使用。
+- V1: font, palette, materiali, angoli arrotondati, resa della luce e densità di informazione corrispondono alla direzione visiva confermata o registrata?
+- V2: velocità del movimento, overshoot, sosta e curva di energia corrispondono al carattere del movimento confermato o registrato?
+- V3: ci si è discostati dal livello di produzione, scivolando su Ink Press, neon cyberpunk o altri stili non pertinenti?
+- V4: sono stati usati colori, effetti o tratti di brand vietati?
 
-### S — 镜头卡与 Gallery 变体
+### S — Schede di inquadratura e varianti Gallery
 
-- S1：功能映射中的镜头卡是否实际出现在对应镜头；
-- S2：用户点名 `卡名 · 样式名` 时，`style-key`、准确 demo TSX 和 Gallery
-  参考样片是否指向同一变体，成片是否使用该变体；
-- S3：对照准确 demo TSX 与 Gallery 参考样片，是否保留配方卡/demo 的动作
-  语法、关键时值、缓动关系和遮罩时机；
-- S4：是否违反卡片标注的“已知坑/命门”；
-- S5：适配后的产品截图、坐标和品牌 token 是否自然。
-- S6：标为“仅供参考，需要自定义实现”的样式是否得到用户明确点名，并在报告中标注
-  其实现风险；标为“缺少预览”的样式是否避免声称与动态样片一致。
+- S1: le schede indicate nella mappatura delle funzioni compaiono davvero nelle inquadrature corrispondenti?
+- S2: quando l'utente ha indicato per nome `nome della scheda · nome dello stile`, `style-key`, il sorgente TSX esatto della demo e il video di riferimento Gallery puntano alla stessa variante, e il video finito usa quella variante?
+- S3: confrontando il sorgente TSX esatto della demo e il video di riferimento Gallery, si conservano la grammatica dell'azione, i tempi chiave, le relazioni di easing e la tempistica delle mask della scheda di ricetta / demo?
+- S4: viene violata qualche «insidia nota / punto vitale» indicata dalla scheda?
+- S5: gli screenshot di prodotto adattati, le coordinate e i brand token risultano naturali?
+- S6: gli stili segnati come «solo di riferimento, richiedono un'implementazione personalizzata» sono stati indicati esplicitamente dall'utente per nome, e nel rapporto è segnalato il loro rischio di implementazione? Gli stili segnati come «anteprima mancante» evitano di sostenere di coincidere con il video dinamico?
 
-不要求和 Gallery 样片像素级一致。检查的是运动语法和关键参数是否忠实，同时
-允许为目标产品调整截图、坐标、文案、品牌视觉和必要构图。
+Non si richiede la coincidenza a livello di pixel con il video di riferimento Gallery. Si controlla che la grammatica del movimento e i parametri chiave siano fedeli, ammettendo allo stesso tempo che per il prodotto di destinazione si adattino screenshot, coordinate, testi, resa del brand e la composizione necessaria.
 
-### B — 分镜一致性
+### B — Coerenza con lo storyboard
 
-- B1：镜头顺序、时长和功能信息是否符合确认或记录的最终分镜；
-- B2：主动作、页面状态、素材来源、字幕、转场和 SFX 是否一致；
-- B3：品牌字标 hold 是否至少 1 秒，批量动效收尾是否至少静止 0.5 秒；
-- B4：是否在最终分镜放行后，无依据地删除、替换或增加关键镜头。
+- B1: ordine, durata e informazioni sulle funzioni delle inquadrature corrispondono allo storyboard definitivo confermato o registrato?
+- B2: azione principale, stato di pagina, origine dei materiali, sottotitoli, transizioni e SFX sono coerenti tra loro?
+- B3: il wordmark del brand resta fermo almeno 1 secondo, e dopo i movimenti in blocco c'è almeno 0,5 secondi di immobilità in chiusura?
+- B4: dopo l'approvazione dello storyboard definitivo, sono state cancellate, sostituite o aggiunte inquadrature chiave senza fondamento?
 
-### D — 数据与素材安全
+### D — Sicurezza di dati e materiali
 
-- D1：是否遵守真实数据、虚构数据或脱敏口径；
-- D2：是否暴露客户、个人、密钥、内部地址或其他敏感信息；
-- D3：表现真实产品页面时是否使用真实截图，而非低质量手搓复刻；
-- D4：截图状态、字体、图片和动态数据是否完整加载。
-- D5：公开演示数据是否有可复核的公开属性；客户、个人、内部、密钥、实时
-  或其他敏感数据是否已虚构、脱敏或冻结。
+- D1: si rispetta il criterio di dati reali, dati inventati o anonimizzati?
+- D2: sono esposti clienti, persone, chiavi, indirizzi interni o altre informazioni sensibili?
+- D3: nel rappresentare pagine reali del prodotto si usano screenshot reali, anziché repliche fatte a mano di bassa qualità?
+- D4: stati degli screenshot, font, immagini e dati dinamici sono stati caricati per intero?
+- D5: i dati dimostrativi pubblici hanno un carattere pubblico verificabile? I dati di clienti, personali, interni, chiavi, in tempo reale o comunque sensibili sono stati inventati, anonimizzati o congelati?
 
-### A — 音频与节奏
+### A — Audio e ritmo
 
-- A1：BGM 是否符合确认或记录的音频方向，音量是否给 SFX 和可选配音留出空间；
-- A2：SFX 是否钉在真实动作关键帧，是否出现明显错位；
-- A3：强节奏音乐的切点误差是否不超过 3 帧；
-- A4：结尾能量峰值和 riser→impact→sparkle 句式是否成立（若分镜采用；sparkle 一拍取自 `sfx/light/`）；
-- A5：长样本（>5s，库里 21 个）是否都显式给了 `durationInFrames`，有没有音效拖到动作结束后还在响；
-- A6：每条 SFX 在**渲染产物**里是否真的听得见（不看预览——预览把 volume 钳到 1.0）；本身录得轻的素材（峰值 <-12dB，库里 7 个）即便给 1.0 仍可能被 BGM 盖住，是否已换素材／预归一化／给足 >1 的增益，且渲染后 max_volume 未削波；
-- A7：UI 类音效是否为真实物件质感而非合成反馈提示音（S1 判别问句）——`sfx/ui/` 中 `ui-confirm-*` `ui-*-tone` `ui-notify-*` 等合成音若出现在成片，是否有“系统在说话”的叙事理由并已写入项目说明文档（逐文件质感表见 sound-design 3.3）。
-- A8：配了 BGM 的片子是否交付了带 BGM / 无 BGM（保留 SFX）两版成片，
-  且两版出自同一时间线（无 BGM 版画面与 SFX 与带 BGM 版逐帧一致）；
-- A9：卡点/SFX 密集片是否对成片实测并补偿了输出音轨偏移与音源峰值
-  滞后（sound-design §4.6），补偿常数是否附实测记录（渲染管线四要素、
-  探针、测法、日期），源分析值与输出偏移是否分开记账（SOURCE_BEAT0
-  未被污染）；渲后回测误差表是否无系统性同向偏移（music-beat-sync §5b）。
+- A1: la BGM corrisponde alla direzione audio confermata o registrata, e il volume lascia spazio agli SFX e all'eventuale voce fuori campo?
+- A2: gli SFX sono agganciati ai fotogrammi chiave delle azioni reali? Compaiono disallineamenti evidenti?
+- A3: l'errore dei punti di stacco sulla musica a ritmo forte non supera 3 fotogrammi?
+- A4: il picco di energia in chiusura e la frase riser→impact→sparkle reggono (se lo storyboard la adotta; il beat sparkle viene da `sfx/light/`)?
+- A5: tutti i campioni lunghi (>5s, 21 nella libreria) hanno `durationInFrames` esplicito, e nessun effetto continua a suonare dopo la fine dell'azione?
+- A6: ogni SFX si sente davvero nel **prodotto renderizzato** (non si guarda l'anteprima, che limita il volume a 1.0)? I materiali registrati piano (picco <-12dB, 7 nella libreria), anche a 1.0, possono comunque essere coperti dalla BGM: sono stati sostituiti / pre-normalizzati / è stato dato un guadagno >1 sufficiente, e dopo il render `max_volume` non è andato in clipping?
+- A7: gli effetti di tipo UI hanno la resa di oggetti reali e non di avvisi di feedback sintetici (domanda per distinguere di S1)? Se nel video finito compaiono i suoni sintetici di `sfx/ui/` come `ui-confirm-*` `ui-*-tone` `ui-notify-*`, c'è una ragione narrativa da «sistema che parla» ed è stata scritta nel documento di spiegazione del progetto (tabella della resa file per file in sound-design 3.3)?
+- A8: un video con BGM ha consegnato entrambe le versioni del video finito, con BGM / senza BGM (con gli SFX mantenuti), e le due versioni escono dalla stessa timeline (nella versione senza BGM immagine e SFX coincidono fotogramma per fotogramma con quella con BGM)?
+- A9: nei video a ritmo / con SFX fitti, sono stati misurati sul video finito e compensati lo scarto della traccia audio in uscita e il ritardo di picco della sorgente (sound-design §4.6), la costante di compensazione è accompagnata dal registro delle misure (i quattro elementi della pipeline di render, probe, metodo, data), il valore di analisi della sorgente e lo scarto in uscita sono contabilizzati separatamente (SOURCE_BEAT0 non è stato contaminato)? La tabella degli errori di verifica dopo il render è priva di uno scarto sistematico nello stesso verso (music-beat-sync §5b)?
 
-### Q — 视觉技术质量
+### Q — Qualità visiva e tecnica
 
-完整执行 `aesthetic-rules.md`。至少检查文字锐度、构图、圆角遮罩、3D 纹理
-清晰度、元素落位、相机抖动、转场接缝、光效廉价感、可读时长和确定性渲染。
+Si esegue per intero `aesthetic-rules.md`. Si controllano almeno nitidezza del testo, composizione, mask degli angoli arrotondati, nitidezza delle texture 3D, assestamento degli elementi, tremolio della camera, giunzioni delle transizioni, effetti luminosi dall'aspetto dozzinale, tempo di leggibilità e render deterministico.
 
-## 报告格式
+## Formato del rapporto
 
-每条结论使用编号，并给问题附帧号或截图：
+Ogni conclusione usa un numero, e ai problemi si allega il numero di fotogramma o lo screenshot:
 
 ```text
-P1 ✓ 产品定位和核心卖点清楚。
-F2 ✗ 第 340 帧：已确认的知识图谱功能没有出现在成片。
-V3 ✗ 第 420 帧：大面积琥珀纸张材质偏离已确认的深蓝科技方向。
-S2 ✗ 第 515 帧：用户选择 whip-pan，实际实现为 flash-cut。
-Q2 ✗ 第 615 帧：3D 推近后正文文字发糊，见关键帧 f615.png。
+P1 ✓ Posizionamento del prodotto e punti di forza chiari.
+F2 ✗ Fotogramma 340: la funzione del grafo della conoscenza, già confermata, non compare nel video finito.
+V3 ✗ Fotogramma 420: la grande superficie di materiale carta ambra si discosta dalla direzione tecnologica blu scuro confermata.
+S2 ✗ Fotogramma 515: l'utente ha scelto whip-pan, ma l'implementazione effettiva è flash-cut.
+Q2 ✗ Fotogramma 615: dopo l'avvicinamento 3D il testo del corpo risulta sfocato, vedi il fotogramma chiave f615.png.
 ```
 
-最后按严重程度列出必须修复项、建议优化项和无法验证项。不要用没有证据的
-“整体不错”代替逐项检查，也不要为了报告好看而全部标记通过。
+Alla fine si elencano, per gravità, le correzioni obbligatorie, le ottimizzazioni consigliate e le voci non verificabili. Non si deve sostituire il controllo voce per voce con un «nel complesso va bene» senza prove, né segnare tutto come superato per far apparire bene il rapporto.

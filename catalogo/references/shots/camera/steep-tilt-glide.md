@@ -1,52 +1,44 @@
 ---
 name: steep-tilt-glide
-一句话: 固定镜头下直立页面以 60° 强透视侧立（右近左远），页面自身沿其 3D 横面方向滑移掠过镜头（物动镜不动），滑移带速度重影、文字组件悬空贴落、由暗揭亮
-适用: 长页面/多区块 UI 的炫技巡览（内容依次滑过固定机位）；暗场霓虹调性；与贴面运镜卡互补的"侧掠"机位
-时长: 4s（120f）单镜；页面越宽越可拉长
-能量: 中高（透视炫技+持续运动，但节奏是匀的）
-标签: ui-entrance
+in breve: a camera fissa, la pagina in piedi si erge di lato con una forte prospettiva di 60° (vicina a destra, lontana a sinistra) e scorre da sola lungo il proprio asse orizzontale 3D sfiorando la camera (si muove l'oggetto, non la camera); lo scorrimento ha immagini fantasma di velocità, testi e componenti atterrano dall'aria, e la scena si rivela dal buio alla luce
+quando usarla: giro spettacolare di UI con pagine lunghe/più blocchi (il contenuto scorre davanti a una camera fissa); tono scuro con neon; la posizione di camera «radente» complementare alla scheda del movimento rasente alla superficie
+durata: 4s (120f) in una singola inquadratura; più la pagina è larga, più si può allungare
+energia: medio-alta (virtuosismo prospettico + movimento continuo, ma il ritmo è regolare)
+tag: ui-entrance
 ---
 
-## 意图
-把页面立成一堵斜墙：镜头钉死不动，60° 强透视让右缘贴脸、左缘
-消失在灭点，页面自己沿自身平面横向滑移——内容像列车车厢一样
-依次掠过。命门是**物动镜不动**：perspective/origin/rotY 全程常数，
-唯一动的量是页面局部 translateX——镜头一动语义就变成运镜炫技，
-这里的戏是"页面在自我展示"。角度经三轮收敛为精确 60°
-（-45°"不对"→-53°"再大一点"→-60°选中）。
+## Intento
+Mettere la pagina in piedi come un muro obliquo: la camera è inchiodata, la forte prospettiva di 60° porta il bordo destro in faccia e fa sparire il bordo sinistro nel punto di fuga, e la pagina scorre da sola in orizzontale lungo il proprio piano — il contenuto sfila uno dopo l'altro come i vagoni di un treno. Il punto decisivo è **si muove l'oggetto, non la camera**: perspective/origin/rotY sono costanti per tutto il tempo, l'unica grandezza che si muove è il translateX locale della pagina — nel momento in cui la camera si muove, la semantica diventa virtuosismo di camera, mentre qui la scena è «la pagina che si mostra da sola». L'angolo è stato convergente in tre round fino a un preciso 60° (-45° «non va» → -53° «ancora un po' di più» → -60° scelto).
 
-## 动效核心
-- 镜头常数：perspective 1100、origin 30% 58%、rotateY(-60°)+
-  rotateZ(-2°)，transformOrigin left top，全程一个数不变
-- 页面：超宽面板（6200×2400@内容坐标），沿局部 X 轴 +60→-4100
-  滑移，bezier(0.3,0.12,0.72,0.9)——起步柔和后近匀速，尾段斜率
-  不归零（不安定停死）
-- 速度重影：拖尾层=过去时刻（f-1.6/-3.2/-4.8 三层，权重递减）的局部位置重投影，
-  透明度 ∝ 滑移速度（快时重影浓）
-- 悬空贴落：页面元素 FloatWrap 悬浮 230–280px 带同形软影，随
-  滑移进程错峰贴落（巡礼语法）
-- 揭亮：起始面板压暗 0.7，~1.4s 揭到全亮；左缘额外渐变阴影同退
+## Cuore del movimento
+- Costanti della camera: perspective 1100, origin 30% 58%, rotateY(-60°)+
+  rotateZ(-2°), transformOrigin left top, nemmeno un numero cambia per tutto il tempo
+- Pagina: pannello extra-largo (6200×2400@coordinate del contenuto), scorre lungo l'asse X locale da +60 a -4100,
+  bezier(0.3,0.12,0.72,0.9) — partenza morbida e poi velocità quasi uniforme, la pendenza nel tratto finale
+  non si azzera (nessun arresto morto di assestamento)
+- Immagini fantasma di velocità: strati di scia = riproiezione della posizione locale in istanti passati (tre strati a f-1.6/-3.2/-4.8, con peso decrescente),
+  opacità ∝ velocità di scorrimento (più veloce, fantasma più denso)
+- Atterraggio dall'aria: gli elementi della pagina FloatWrap fluttuano 230–280px con un'ombra morbida della stessa forma, e atterrano
+  sfalsati secondo l'avanzamento dello scorrimento (grammatica del giro)
+- Rivelazione alla luce: il pannello iniziale è oscurato a 0.7, ~1.4s per arrivare alla piena luminosità; sul bordo sinistro un'ombra a gradiente in più si ritira insieme
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 倾斜角 | rotateY **-60°**（用户精确定值） | -45° 被裁"角度不对"、-53°"再大一点"；>-70° 内容读不清 |
-| 运动模型 | 镜头全常数、页面自移 | **命门**——镜头横移版被裁"镜头是固定的，页面本身往其3d空间的横面方向移动" |
-| 滑移曲线 | 尾段斜率不归零的 bezier | 中途停死被抓（v4 返工）；全 linear 少了起步呼吸 |
-| 重影 | 透明度∝速度，三层 f-1.6/-3.2/-4.8 | 恒定重影读作重像故障 |
-| 页面宽度 | ≥3 屏内容 | 太窄滑两秒就完，撑不起一镜 |
-| 悬空贴落 | 错峰（巡礼语法）+ 影随高度 | 语义判例见 graze-face-tour/orbit-drop 三卡族 |
+| Angolo di inclinazione | rotateY **-60°** (valore preciso fissato dall'utente) | -45° è stato bocciato come «angolo sbagliato», -53° «ancora un po' di più»; oltre -70° il contenuto non si legge |
+| Modello di movimento | camera tutta costante, pagina che si sposta da sola | **punto decisivo** — la versione con camera che scorre lateralmente è stata bocciata: «la camera è fissa, è la pagina stessa che si muove lungo il piano orizzontale del proprio spazio 3D» |
+| Curva di scorrimento | bezier con pendenza finale non nulla | l'arresto morto a metà è stato scoperto (rifacimento v4); tutta linear perde il «respiro» di partenza |
+| Fantasma | opacità ∝ velocità, tre strati a f-1.6/-3.2/-4.8 | un fantasma costante si legge come un glitch da immagine doppia |
+| Larghezza della pagina | contenuto ≥3 schermate | troppo stretta, lo scorrimento finisce in due secondi e non regge un'inquadratura |
+| Atterraggio dall'aria | sfalsato (grammatica del giro) + ombra che segue l'altezza | per il caso di riferimento semantico vedi la famiglia di tre schede graze-face-tour/orbit-drop |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 角度判例：透视角是本卡身份，实战微调范围建议 55–65°，出这个
-  区间等于换手法
-- 与 graze-face-tour 分工：那张镜头动（贴面游走）、页面静；本卡
-  镜头静、页面动。同段落二选一
-- 超宽页面手绘成本高；实战可用真实长截图代替（滑移逻辑不变）
+## Insidie note
+- La demo è stata calibrata e approvata su scala di grigi/materiale segnaposto — i parametri sono un punto di partenza per la regolazione, non una versione definitiva da produzione reale; al primo uso sul campo vanno riverificati con materiale reale
+- Caso di riferimento sull'angolo: l'angolo prospettico è l'identità di questa scheda, nella regolazione fine sul campo l'intervallo consigliato è 55–65°, uscire da questo intervallo equivale a cambiare tecnica
+- Divisione dei compiti con graze-face-tour: in quella la camera si muove (percorso radente) e la pagina è ferma; in questa la camera è ferma e la pagina si muove. Nella stessa sezione se ne sceglie una
+- Una pagina extra-larga costa molto da disegnare a mano; sul campo si può usare un vero screenshot lungo al suo posto (la logica dello scorrimento non cambia)
 
-## 参考实现
+## Implementazione di riferimento
 demos/camera/steep-tilt-glide/
-（SteepTiltGlide.tsx）
-原片出处：clickup-30.mp4
+(SteepTiltGlide.tsx)
+Video originale: clickup-30.mp4

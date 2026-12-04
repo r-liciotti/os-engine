@@ -1,56 +1,56 @@
 ---
 name: product-card-progressive-assemble
-一句话: 详情卡像被逐字段抓取般自建——一枚"填充光标"领先跳格，图→标题→分类 pill 依次 pop→原价出现后被划线降级、强调色新价 spring 跳出→正文逐行揭示且高亮块由左向右刷过→色卡点亮→按钮填满，整卡全程极慢 scale 前推
-适用: 商品/条目详情页的能力展示；"结构化抽取""自动填充""数据自己长出来"类叙事的主镜头
-时长: 约 5.7s（172f@30fps）
-能量: 中（连续小事件密集排布，无单点爆发；靠前推保持推进感）
+in breve: La scheda di dettaglio si costruisce da sola come se i campi venissero afferrati uno a uno — un «cursore di riempimento» salta in anticipo da una cella all'altra; immagine → titolo → pill di categoria compaiono a turno con pop → dopo la comparsa il prezzo originale viene barrato e declassato, il nuovo prezzo nel colore d'accento salta fuori con spring → il testo si rivela riga per riga con blocchi di evidenziazione che passano da sinistra a destra → i campioni di colore si accendono → il pulsante si riempie; l'intera scheda avanza per tutto il tempo con uno scale lentissimo
+quando usarla: dimostrazione delle capacità su pagine di dettaglio di prodotti/voci; inquadratura principale di narrazioni di tipo «estrazione strutturata», «compilazione automatica», «i dati crescono da soli»
+durata: circa 5.7s (172f@30fps)
+energia: media (tanti piccoli eventi continui e fitti, nessuna esplosione singola; il senso di avanzamento è mantenuto dalla spinta in avanti)
 ---
 
-## 意图
-一张详情卡直接淡入，观众只看到"有一张卡"。逐字段落位则把卡变成一份**正在被填写的
-表单**：每个字段各自到位，观众的注意力被牵着走一遍卡的信息结构——图在哪、标题在哪、
-价格在哪、正文重点在哪。价格划线降级是全片唯一的语义事件（不是"出现"而是"改变"），
-所以它被安排在中段最显眼的位置。
+## Intento
+Una scheda di dettaglio che compare direttamente in dissolvenza fa vedere allo spettatore solo «c'è una scheda». L'assestamento campo per campo trasforma invece la scheda in un **modulo che sta venendo compilato**:
+ogni campo va al suo posto e l'attenzione dello spettatore viene condotta lungo la struttura informativa della scheda — dov'è l'immagine, dov'è il titolo,
+dov'è il prezzo, dove sono i punti salienti del testo. Il declassamento del prezzo con barratura è l'unico evento semantico di tutto il video (non «compare» ma «cambia»),
+e per questo è collocato nel punto più visibile del tratto centrale.
 
-## 动效核心
-（demo：瓷白 look，原生 1920 坐标；1520×840 详情卡占画宽 79%，商品是 video-shotcraft 自己：棚拍图里放标志，标题 Shotcraft、卖点与色卡都是它的）
-- 字段时间表直接用 30fps 帧号：光标到达 图 8 / 标题 20 / pill 30 / 价格 42 / 正文 76 / 色卡 96 / 按钮 114，
-  字段在光标到达后 2f 开始落位；同组内部间隔 3f（pill、正文行、色卡），跨组间隔 10–20f——间隔的疏密就是信息分组
-- 填充光标：钴蓝 2.5px 描边框 + 外圈 6px 淡光 + AUTOFILL 小签，在相邻两个字段框之间用不对称 in-out
-  （`cubic-bezier(.4,0,.2,1)`，6f）同时插值位置与宽高；最后收进按钮（ease-in 8f 淡出）。这是全片唯一的光效
-- 骨架槽位：字段落位前槽位里是浅灰骨架条，落位时骨架随进度淡出——"表单正在被填"不是"元素在出现"
-- 两种落位：`rise`（上移 10–26px + 6px→0 失焦淡入，expo-out 14f）给图/标题/价格/正文；`pop`
-  （物理弹簧 damping 13，scale 0.4→1 一次可见过冲）给 pill 与色卡；小件 pop、大件 rise
-- 价格降级 f62（$449 完整落位后 hold 18f）：6f 内同窗"scale 1→0.46 + 变灰 + 9px 删除线从左划过"，
-  f63 起钴蓝新价 Free（Apache-2.0 开源）弹簧（damping 14）从 1.18 收到 1，OPEN SOURCE chip f69 滑入
-- 马克笔高亮：钴蓝 16% 底块 `scaleX 0→1`（origin 左），f86 / f90 起各 6f——比字段落位还快，读作"笔一划过去"
-- 按钮：墨黑底色 f116 起 12f 由左向右填满，文案 f122 淡入
-- 整卡呼吸：`scale 1→1.035`（不对称 in-out）摊在 0–132f；入场 0–14f scale .96→1 + 上移 30px；末段 40f 静止定格
+## Cuore del movimento
+(demo: look porcellana bianca, coordinate native 1920; la scheda di dettaglio 1520×840 occupa il 79% della larghezza, il prodotto è video-shotcraft stesso: nell'immagine da studio c'è il marchio, il titolo è Shotcraft, i punti di forza e i campioni di colore sono suoi)
+- La tabella dei tempi dei campi usa direttamente i numeri di fotogramma a 30fps: arrivo del cursore immagine 8 / titolo 20 / pill 30 / prezzo 42 / testo 76 / campioni di colore 96 / pulsante 114,
+  i campi iniziano ad assestarsi 2f dopo l'arrivo del cursore; all'interno dello stesso gruppo l'intervallo è 3f (pill, righe di testo, campioni di colore), tra gruppi diversi 10–20f — la fittezza degli intervalli è il raggruppamento delle informazioni
+- Cursore di riempimento: riquadro con contorno blu cobalto di 2.5px + alone tenue esterno di 6px + una piccola etichetta AUTOFILL, tra due riquadri di campo vicini usa un in-out asimmetrico
+  (`cubic-bezier(.4,0,.2,1)`, 6f) interpolando insieme posizione e larghezza/altezza; alla fine si ritira nel pulsante (ease-in con dissolvenza di 8f). È l'unico effetto di luce di tutto il video
+- Slot a scheletro: prima dell'assestamento del campo nello slot c'è una barra scheletro grigio chiaro, che all'assestamento sfuma con il progresso — «il modulo viene compilato» e non «gli elementi compaiono»
+- Due tipi di assestamento: `rise` (salita di 10–26px + dissolvenza da sfocatura 6px→0, expo-out 14f) per immagine/titolo/prezzo/testo; `pop`
+  (molla fisica damping 13, scale 0.4→1 con un overshoot visibile) per pill e campioni di colore; i piccoli con pop, i grandi con rise
+- Declassamento del prezzo a f62 ($449 completamente assestato e poi hold di 18f): nella stessa finestra di 6f «scale 1→0.46 + diventa grigio + barratura da 9px che passa da sinistra»,
+  da f63 il nuovo prezzo blu cobalto Free (Apache-2.0 open source) con molla (damping 14) si ridimensiona da 1.18 a 1, il chip OPEN SOURCE scivola dentro a f69
+- Evidenziazione a pennarello: blocco di fondo blu cobalto al 16% `scaleX 0→1` (origin a sinistra), partenze a f86 / f90 di 6f ciascuna — più veloce dell'assestamento del campo, si legge come «la penna passa»
+- Pulsante: il colore di fondo nero inchiostro dal f116 per 12f si riempie da sinistra a destra, il testo compare in dissolvenza a f122
+- Respiro dell'intera scheda: `scale 1→1.035` (in-out asimmetrico) distribuito su 0–132f; ingresso 0–14f scale .96→1 + salita di 30px; negli ultimi 40f resta fermo in fermo immagine
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 字段时间表 | 光标 8/20/30/42/76/96/114，落位 +2f | 同类字段间隔 3 帧、跨类间隔 10–20 帧；全部改成等间隔会读作机械点名 |
-| 光标跳格 | 6f，swift in-out，框形同步变形 | <4f 读作闪现；>10f 光标拖在字段后面，"领先抓取"变成"事后框选" |
-| 单字段行程 | 14f expo-out | 行程远大于组内间隔 → 同组几个字段同时在动，画面是"涌"而非"点" |
-| rise 位移 | 10–26px（按字号） | 大标题位移大、小字位移小；>40px 会与整卡前推的方向感打架 |
-| pop | 弹簧 damping 13，0.4→1 | pill 与色卡尺寸小，过冲不会撞到邻居，大件用 pop 就会显得廉价 |
-| 价格降级点 | f62（价格落位后 hold 18f） | 必须留出"先看清原价"的时间，紧贴落位会读作从来就是打折价 |
-| 新价 spring | damping 14，1.18→1 | 全片唯一的放大回弹事件；阻尼调小会抖两下，与旁边的划线动作抢注意力 |
-| 高亮刷过 | 6f，`scaleX` 从左 | 5–6f 是马克笔速度；>12f 读作背景色渐变而不是划线 |
-| 整卡前推 | `scale 1→1.035`，0–132f | 摊在 4.4s 上是纯呼吸；>8% 卡会撞到画框 |
+| Tabella dei tempi dei campi | cursore 8/20/30/42/76/96/114, assestamento +2f | Intervallo di 3 fotogrammi tra campi dello stesso tipo, 10–20 fotogrammi tra tipi diversi; rendere tutto a intervalli uguali si legge come un appello meccanico |
+| Salto del cursore | 6f, swift in-out, forma del riquadro che si deforma in sincronia | <4f si legge come un'apparizione improvvisa; >10f il cursore si trascina dietro il campo, e «afferrare in anticipo» diventa «selezionare a posteriori» |
+| Corsa del singolo campo | 14f expo-out | Se la corsa è molto più grande dell'intervallo nel gruppo → più campi dello stesso gruppo si muovono insieme, e l'immagine è un «fiotto» e non un «punto» |
+| Spostamento rise | 10–26px (secondo il corpo del testo) | I titoli grandi con spostamento grande, i caratteri piccoli con spostamento piccolo; >40px si scontra con il senso di direzione della spinta in avanti dell'intera scheda |
+| pop | molla damping 13, 0.4→1 | Pill e campioni di colore sono piccoli e l'overshoot non urta i vicini, usare il pop su elementi grandi sembrerebbe dozzinale |
+| Punto del declassamento del prezzo | f62 (hold di 18f dopo l'assestamento del prezzo) | Bisogna lasciare il tempo di «vedere bene prima il prezzo originale»; se appiccicato all'assestamento si legge come un prezzo scontato da sempre |
+| spring del nuovo prezzo | damping 14, 1.18→1 | L'unico evento di ingrandimento con rimbalzo di tutto il video; abbassando lo smorzamento trema due volte e ruba l'attenzione all'azione di barratura accanto |
+| Passaggio dell'evidenziazione | 6f, `scaleX` da sinistra | 5–6f è la velocità di un pennarello; >12f si legge come un gradiente di colore di sfondo e non come una sottolineatura |
+| Spinta in avanti dell'intera scheda | `scale 1→1.035`, 0–132f | Distribuita su 4.4s è puro respiro; >8% la scheda urta il bordo dell'inquadratura |
 
-## 已知坑
-- 字段框（光标落点）是写死的绝对坐标：改字号或文案后要同步改 `F` 表里的 box，否则光标框不住字段
-- 最后一个字段在 ~f128 落定，之后 ~1.3s 只有极缓前推——给观众通读整卡的时间，别当成 bug 砍掉
-- 三行正文 `white-space: nowrap` 写死不换行（34px，行宽 ≤ 700px）。换更长文案或中文时会溢出卡边，
-  落地必须重新配字号与行长
-- 新价与折扣 chip 是绝对定位（按 112px 粗体数字宽度估的 x），换价格位数要重排，否则 chip 压字
-- 内容是 video-shotcraft 的示例填法（$449 划掉→Free、卖点文案、品牌四色色卡；$449 只是示意原价），字段结构本身才是可复用的部分。
-  换成真实商品数据后字段数量往往变化，时间表要按新的字段分组重排间隔
-- 高亮的起点（f86/90）晚于所在行开始落位（f78/81）8–9f；改行落位时间必须同步改高亮，否则出现"高亮先到、文字后来"
-- `BLUE`（钴蓝）是全卡唯一色相来源（光标 + 新价 + chip + 高亮），换品牌色改 look 的 accent 即可；其余全是中性色
+## Insidie note
+- I riquadri dei campi (punti di atterraggio del cursore) sono coordinate assolute scritte a mano: dopo aver cambiato il corpo del testo o i testi bisogna cambiare in parallelo i box della tabella `F`, altrimenti il cursore non inquadra più il campo
+- L'ultimo campo si assesta a ~f128, dopo di che per ~1.3s c'è solo una lentissima spinta in avanti — è il tempo dato allo spettatore per leggere tutta la scheda, non tagliarlo come se fosse un bug
+- Le tre righe di testo hanno `white-space: nowrap` scritto fisso, senza andare a capo (34px, larghezza riga ≤ 700px). Con testi più lunghi o in cinese escono dal bordo della scheda,
+  in produzione bisogna ritarare corpo del testo e lunghezza delle righe
+- Il nuovo prezzo e il chip dello sconto sono posizionati in modo assoluto (x stimata sulla larghezza di cifre in grassetto da 112px), se cambia il numero di cifre del prezzo vanno ridisposti, altrimenti il chip copre il testo
+- Il contenuto è il modo di compilare di esempio di video-shotcraft ($449 barrato→Free, testi dei punti di forza, campioni di colore nei quattro colori del marchio; $449 è solo un prezzo originale indicativo), la parte riutilizzabile è la struttura dei campi stessa.
+  Dopo il passaggio a dati di prodotto reali il numero dei campi spesso cambia, e la tabella dei tempi va rifatta secondo i nuovi raggruppamenti dei campi
+- La partenza dell'evidenziazione (f86/90) è 8–9f dopo l'inizio dell'assestamento della riga (f78/81); cambiando il tempo di assestamento della riga bisogna cambiare in parallelo l'evidenziazione, altrimenti «l'evidenziazione arriva prima e il testo dopo»
+- `BLUE` (blu cobalto) è l'unica fonte di tinta di tutta la scheda (cursore + nuovo prezzo + chip + evidenziazione), per cambiare il colore di marca basta cambiare l'accent del look; tutto il resto è in colori neutri
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/product-card-progressive-assemble/
-（ProductCardProgressiveAssemble.tsx）
+(ProductCardProgressiveAssemble.tsx)

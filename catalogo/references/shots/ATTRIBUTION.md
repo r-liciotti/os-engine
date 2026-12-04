@@ -1,62 +1,48 @@
-# 镜头卡来源与授权说明（2026-08 新增 48 张，2026-10 精简后现存 38 张）
+# Fonti e licenze delle schede di inquadratura (48 schede aggiunte ad agosto 2026, 38 rimaste dopo lo snellimento di ottobre 2026)
 
-本批镜头卡的动效手法研究自公开发布的产品宣传片与开源项目主页。
-**所有实现均为从零重写**（re-implemented from scratch）：仓库不包含任何
-原片片段、截图、美术资产或品牌元素；实现中的文案、配色、UI 内容均为
-中性占位模板。原作者未参与本项目，卡片标注来源仅为致敬与研究溯源
-（"仅参考、重新实现"）。
+Le tecniche di movimento di questo lotto di schede sono state studiate a partire da video promozionali di prodotto pubblicati e da pagine di progetti open source. **Tutte le implementazioni sono state riscritte da zero** (re-implemented from scratch): il repository non contiene alcun frammento di video originale, screenshot, risorsa artistica o elemento di brand; i testi, i colori e i contenuti UI delle implementazioni sono tutti modelli segnaposto neutri. Gli autori originali non hanno partecipato a questo progetto, e le fonti indicate nelle schede servono solo come omaggio e tracciamento della ricerca («solo riferimento, reimplementazione»).
 
-## 法律边界（重要）
+## Limiti legali (importante)
 
-- 抽象的动效**手法/技法**（时序结构、缓动思路、编排逻辑）一般属于
-  方法与创意范畴；但**具体表达**（原片的画面、美术、文案、品牌元素、
-  可辨识的整体视听呈现）受版权与商标等权利保护。本项目只研究前者，
-  并通过全部重写、去品牌化、占位化来避免复制后者。
-- 来源作品"公开发布"**不等于**授予复刻或衍生的许可。本表记录的是研究
-  溯源，不是授权凭证；对未获明确许可的来源，我们依赖的是"手法参考 +
-  独立重写、无原素材"这一实践，而非任何来自权利人的授权。
-- 若任何权利人认为某张卡的实现仍构成对其具体表达的复制，请提 issue，
-  我们将及时调整或移除相应内容与标注。
+- Le **tecniche / i procedimenti** astratti di movimento (struttura dei tempi, idee di easing, logica di orchestrazione) rientrano in genere nell'ambito dei metodi e delle idee; ma **l'espressione concreta** (le immagini del video originale, la grafica, i testi, gli elementi di brand, la presentazione audiovisiva complessiva riconoscibile) è protetta da diritto d'autore, marchio e altri diritti. Questo progetto studia solo le prime, ed evita di copiare la seconda con la riscrittura integrale, la rimozione dei brand e la sostituzione con segnaposto.
+- Il fatto che un'opera di origine sia «pubblicata» **non equivale** a concedere il permesso di replicarla o di farne derivati. Questa tabella registra il tracciamento della ricerca, non un titolo di autorizzazione; per le fonti senza permesso esplicito ci si affida alla pratica «riferimento alla tecnica + riscrittura indipendente, senza materiale originale», e non a un'autorizzazione da parte dei titolari dei diritti.
+- Se un titolare dei diritti ritiene che l'implementazione di una scheda costituisca ancora una copia della sua espressione concreta, può aprire un'issue, e modificheremo o rimuoveremo tempestivamente i contenuti e le indicazioni corrispondenti.
 
-## 来源清单
+## Elenco delle fonti
 
-注：下表按**研究批次**记录来源（一个批次对应一支参考片或一个参考站点，
-覆盖该批次衍生的若干张卡）；卡片文件本身不携带来源标注，逐卡归属见文末
-「逐卡来源映射」附表。
+Nota: la tabella seguente registra le fonti per **lotto di ricerca** (un lotto corrisponde a un video di riferimento o a un sito di riferimento, e copre le schede derivate da quel lotto); i file delle schede non portano di per sé l'indicazione della fonte, e l'attribuzione scheda per scheda è nella tabella in appendice, in fondo, «Mappatura delle fonti scheda per scheda».
 
-| 研究批次 | 来源 | 类型 | 状态 |
+| Lotto di ricerca | Fonte | Tipo | Stato |
 |---|---|---|---|
-| anime.js | https://animejs.com/ 官网演示（GitHub: juliangarnier/anime） | 开源项目主页（MIT 项目；官网演示的美术呈现版权归作者） | 手法参考，重新实现；未使用其代码或美术 |
-| remotion-bits.dev | https://remotion-bits.dev/ | 开源示例集 | 手法参考，重新实现；未使用其代码 |
-| x.com/amirdzm | X 公开发布的 motion 作品两支（约 13s "Storyboard → Result" 等） | 个人作品（公开发布，未获复刻许可） | 手法参考，重新实现；无原素材 |
-| x.com/1amanly | X 公开发布的 motion 作品 | 同上 | 同上 |
-| x.com/Jerrythe2d | X 公开发布的 motion 作品（约 84s） | 同上 | 同上 |
-| x.com/bohdanmotion | X 公开发布的 motion 作品（约 26s） | 同上 | 同上 |
-| x.com/thiswillblossom | X 公开发布的 SaaS 概念广告（约 2.1s 四宫格） | 同上 | 同上 |
-| x.com/tvnxty | Firecrawl 品牌/产品宣传片（约 66s，公开发布） | 商业宣传片（公开发布，未获复刻许可） | 手法参考，重新实现；无原素材 |
-| x.com/aizal_mp4（个别卡） | Willow Voice 产品宣传片（动效设计师 aizal 作品，约 41s） | 商业宣传片（公开发布，未获复刻许可） | 手法参考，重新实现；无原素材 |
-| 抖音 观机社（dy09） | 抖音账号"观机社"发布的荣耀 AI 概念片剪辑（约 22.6s） | 转载剪辑；底层为品牌向概念内容（涉及荣耀/Honor 品牌元素） | 手法参考，重新实现；品牌字标已替换为中性占位词 |
-| 抖音 江经怜（dy08，个别卡） | 抖音账号"江经怜"公开发布的作品（约 19.4s 竖屏） | 个人作品（公开发布，未获复刻许可） | 手法参考，重新实现；无原素材 |
-| reference/brand-scan | 用户提供的参考图定制 | 内部需求 | 原创实现 |
+| anime.js | https://animejs.com/ demo del sito ufficiale (GitHub: juliangarnier/anime) | Pagina di un progetto open source (progetto MIT; i diritti sulla presentazione grafica delle demo del sito appartengono all'autore) | Riferimento alla tecnica, reimplementato; non sono stati usati il suo codice né la sua grafica |
+| remotion-bits.dev | https://remotion-bits.dev/ | Raccolta di esempi open source | Riferimento alla tecnica, reimplementato; non è stato usato il suo codice |
+| x.com/amirdzm | Due opere motion pubblicate su X (circa 13s «Storyboard → Result» ecc.) | Opera personale (pubblicata, senza permesso di replica) | Riferimento alla tecnica, reimplementato; nessun materiale originale |
+| x.com/1amanly | Opera motion pubblicata su X | Come sopra | Come sopra |
+| x.com/Jerrythe2d | Opera motion pubblicata su X (circa 84s) | Come sopra | Come sopra |
+| x.com/bohdanmotion | Opera motion pubblicata su X (circa 26s) | Come sopra | Come sopra |
+| x.com/thiswillblossom | Annuncio concettuale SaaS pubblicato su X (circa 2.1s, quattro riquadri) | Come sopra | Come sopra |
+| x.com/tvnxty | Video promozionale di brand/prodotto Firecrawl (circa 66s, pubblicato) | Video promozionale commerciale (pubblicato, senza permesso di replica) | Riferimento alla tecnica, reimplementato; nessun materiale originale |
+| x.com/aizal_mp4 (alcune schede) | Video promozionale del prodotto Willow Voice (opera del motion designer aizal, circa 41s) | Video promozionale commerciale (pubblicato, senza permesso di replica) | Riferimento alla tecnica, reimplementato; nessun materiale originale |
+| Douyin, Guanjishe (dy09) | Montaggio di un concept film sull'AI di Honor pubblicato dall'account Douyin «Guanjishe» (circa 22.6s) | Montaggio ripubblicato; il contenuto di fondo è un concept legato a un brand (coinvolge elementi del brand Honor) | Riferimento alla tecnica, reimplementato; il wordmark del brand è stato sostituito con una parola segnaposto neutra |
+| Douyin, Jiang Jinglian (dy08, alcune schede) | Opera pubblicata dall'account Douyin «Jiang Jinglian» (circa 19.4s, verticale) | Opera personale (pubblicata, senza permesso di replica) | Riferimento alla tecnica, reimplementato; nessun materiale originale |
+| reference/brand-scan | Su misura sull'immagine di riferimento fornita dall'utente | Esigenza interna | Implementazione originale |
 
-> 已知精确度限制：X / 抖音来源当时以账号主页为单位记录，未逐条留存
-> 具体帖子 URL（原片仅在研究期间本地留存，未入库）。表中已尽量补充
-> 可辨识作品的时长与内容描述；如需逐条溯源可据此在对应账号检索。
+> Limite di precisione noto: le fonti X / Douyin all'epoca sono state registrate per pagina dell'account, senza conservare l'URL di ogni singolo post (i video originali sono stati conservati solo in locale durante la ricerca, non sono entrati nel repository). Nella tabella sono state aggiunte, per quanto possibile, la durata e la descrizione del contenuto delle opere riconoscibili; per risalire alla fonte caso per caso, su questa base si può cercare nell'account corrispondente.
 
-## 逐卡来源映射
+## Mappatura delle fonti scheda per scheda
 
-现存 38 张卡与研究批次的对应关系（来自研究期的原片时段映射记录）：
+Corrispondenza tra le 38 schede esistenti e i lotti di ricerca (dal registro della mappatura dei segmenti dei video originali del periodo di ricerca):
 
-| 来源 | 卡片 |
+| Fonte | Schede |
 |---|---|
-| anime.js 官网演示 | `radial-wave`、`value-stagger-gradient` |
-| remotion-bits.dev | `basic-3d-scene`、`blur-slide`、`card-stack`、`carousel-3d`、`cursor-flyover`、`flying-words`、`fracture`、`glitch-cycle`、`gradient-transition`、`list-reveal`、`mosaic-reframe`、`terminal-3d` |
-| x.com/1amanly | `avatar-bracket-carousel`、`countdown-arc-scatter`、`pill-chip-slot-cycle-handled`、`radial-ripple-phone-chips` |
-| x.com/Jerrythe2d | `bezier-source-converge-merge`、`chip-grid-single-select-blackout`、`doc-park-left-pill-deal`、`picker-carousel-feature-cycle`、`scan-bracket-sweep`、`vertical-word-roll-blur-cycle` |
-| x.com/aizal_mp4（Willow Voice） | `aurora-bloom-bg-flip`、`glass-pill-dictation-typing` |
-| x.com/amirdzm（作品 a） | `brace-expand`、`grain-dissolve` |
-| x.com/bohdanmotion | `outline-word-fill`、`word-relay-geometry` |
+| Demo del sito anime.js | `radial-wave`, `value-stagger-gradient` |
+| remotion-bits.dev | `basic-3d-scene`, `blur-slide`, `card-stack`, `carousel-3d`, `cursor-flyover`, `flying-words`, `fracture`, `glitch-cycle`, `gradient-transition`, `list-reveal`, `mosaic-reframe`, `terminal-3d` |
+| x.com/1amanly | `avatar-bracket-carousel`, `countdown-arc-scatter`, `pill-chip-slot-cycle-handled`, `radial-ripple-phone-chips` |
+| x.com/Jerrythe2d | `bezier-source-converge-merge`, `chip-grid-single-select-blackout`, `doc-park-left-pill-deal`, `picker-carousel-feature-cycle`, `scan-bracket-sweep`, `vertical-word-roll-blur-cycle` |
+| x.com/aizal_mp4 (Willow Voice) | `aurora-bloom-bg-flip`, `glass-pill-dictation-typing` |
+| x.com/amirdzm (opera a) | `brace-expand`, `grain-dissolve` |
+| x.com/bohdanmotion | `outline-word-fill`, `word-relay-geometry` |
 | x.com/thiswillblossom | `quad-split-parallel-scenes` |
-| x.com/tvnxty（Firecrawl 宣传片） | `product-card-progressive-assemble`、`research-card-stack-scroll` |
-| 抖音 观机社 | `logo-shrink-wordmark-lockup`、`white-flash-logo-simplify-cut` |
-| 用户参考图定制（brand-scan） | `assemble-then-type-flyin`、`scanline-annotate-focus`、`scanline-assemble-flyin` |
+| x.com/tvnxty (video promozionale Firecrawl) | `product-card-progressive-assemble`, `research-card-stack-scroll` |
+| Douyin, Guanjishe | `logo-shrink-wordmark-lockup`, `white-flash-logo-simplify-cut` |
+| Su misura sull'immagine di riferimento dell'utente (brand-scan) | `assemble-then-type-flyin`, `scanline-annotate-focus`, `scanline-assemble-flyin` |

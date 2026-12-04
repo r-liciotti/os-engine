@@ -1,31 +1,31 @@
-// product-card-progressive-assemble — 详情卡像被逐字段抓取般自建
-// 图 → 标题 → 分类 pill → 价格（原价被划线降级、新价 spring 跳出）→ 正文逐行 + 马克笔高亮 → 色卡 → 按钮，
-// 整卡全程极慢前推。价格降级是全片唯一的"改变"事件，放在中段最显眼处。
+// product-card-progressive-assemble — la scheda di dettaglio si costruisce da sola come se i campi venissero afferrati uno a uno
+// immagine → titolo → pill di categoria → prezzo (il prezzo originale viene barrato e declassato, il nuovo prezzo salta fuori con spring) → testo riga per riga + evidenziazione a pennarello → campioni di colore → pulsante,
+// l'intera scheda avanza lentissimo per tutto il tempo. Il declassamento del prezzo è l'unico evento di «cambiamento» di tutto il video, collocato nel punto più visibile del tratto centrale.
 //
-// 第二轮重设计（瓷白 · 自动填充的商品详情页）：
-// - look = porcelain（冷白 + 钴蓝）。原生 1920 坐标重画：一张 1520×840 的商品详情卡占画宽 79%，
-//   左侧 640 宽棚拍图（video-shotcraft 标志当棚拍主体 + 无缝背景 + 接触影），右侧字段按真实字号排版：
-//   标题 108px、价格 112px、正文 34px、pill 28px——不再是 480×270 小画布放大的小字。
-// - 手法强化：一枚钴蓝"填充光标"（描边框 + AUTOFILL 小签）领先每个字段 2–3f 跳到它的槽位，
-//   框形在字段之间不对称 in-out 变形移动；字段落位前槽位里是浅灰骨架条，落位时骨架淡出、内容升起
-//   ——读作"表单正在被一格一格自动填好"。光标是唯一的主角光效（Q4），最后缩进按钮里消失。
-// - 价格事件：$449 先完整落位 hold 18f，再 6f 内同窗"缩小 + 变灰 + 删除线从左划过"，钴蓝新价
-//   Free（Apache-2.0 开源）物理弹簧（damping 14）从 1.18 收到 1、OPEN SOURCE chip 晚 6f 滑入。
-// - 马克笔高亮：钴蓝 16% 底块 scaleX 0→1 由左向右 6f 刷过，比字段落位更快。
-// - 收尾：按钮底色由左向右填满（墨黑），光标收进按钮淡出。
+// Secondo giro di riprogettazione (porcellana bianca · pagina di dettaglio prodotto con compilazione automatica):
+// - look = porcellana (bianco freddo + blu cobalto). Ridisegnata in coordinate native 1920: una scheda di dettaglio prodotto 1520×840 occupa il 79% della larghezza dell'immagine,
+//   a sinistra un'immagine da studio larga 640 (il marchio video-shotcraft come soggetto da studio + fondo continuo + ombra di contatto), a destra i campi impaginati con i veri corpi del testo:
+//   titolo 108px, prezzo 112px, testo 34px, pill 28px — non più piccoli caratteri ingranditi da una piccola tela 480×270.
+// - tecnica rinforzata: un «cursore di riempimento» blu cobalto (riquadro con contorno + piccola etichetta AUTOFILL) salta nello slot di ogni campo 2–3f in anticipo,
+//   la forma del riquadro si deforma con in-out asimmetrico passando da un campo all'altro; prima dell'assestamento del campo nello slot c'è una barra scheletro grigio chiaro, all'assestamento lo scheletro sfuma e il contenuto sale
+//   — si legge come «il modulo viene compilato automaticamente cella per cella». Il cursore è l'unico effetto di luce da protagonista (Q4), alla fine si ritira nel pulsante e scompare.
+// - evento del prezzo: $449 prima si assesta completamente con hold di 18f, poi in 6f nella stessa finestra «rimpicciolisce + diventa grigio + barratura da sinistra», il nuovo prezzo blu cobalto
+//   Free (Apache-2.0 open source) con molla fisica (damping 14) si ridimensiona da 1.18 a 1, il chip OPEN SOURCE scivola dentro con 6f di ritardo.
+// - evidenziazione a pennarello: blocco di fondo blu cobalto al 16% scaleX 0→1 che passa da sinistra a destra in 6f, più veloce dell'assestamento del campo.
+// - chiusura: il colore di fondo del pulsante si riempie da sinistra a destra (nero inchiostro), il cursore si ritira nel pulsante e sfuma.
 //
-// 时间表（30fps，共 172f）：
-//   0–14    卡片升起落位（scale .96→1 + 上移 30px，expo-out），骨架槽位已在
-//   8–24    光标 → 图：棚拍图揭示（失焦→清晰 + 商品 1.08→1 慢收）
-//   20–34   光标 → 标题：逐字升起
-//   30–44   光标 → pill：三枚错峰 pop（3f 间隔，过冲）
-//   42–56   光标 → 价格：$449 落位
-//   62–80   价格降级（6f 急变）+ 新价 Free 弹簧 + chip
-//   76–96   光标 → 正文：三行错峰升起（3f），两处高亮 86/90 刷过
-//   96–112  光标 → 色卡：四枚 pop（3f）+ 色名
-//   114–128 光标 → 按钮：底色左→右填满，光标收进按钮消失
-//   0–132   整卡前推 1→1.035（不对称 in-out）
-//   132–172 hold 40f，干净定格
+// Tabella dei tempi (30fps, in tutto 172f):
+//   0–14    la scheda sale e si assesta (scale .96→1 + salita di 30px, expo-out), gli slot scheletro sono già presenti
+//   8–24    cursore → immagine: rivelazione dell'immagine da studio (da sfocato a nitido + prodotto 1.08→1 chiusura lenta)
+//   20–34   cursore → titolo: sale carattere per carattere
+//   30–44   cursore → pill: tre pop con stagger (intervallo di 3f, overshoot)
+//   42–56   cursore → prezzo: $449 si assesta
+//   62–80   declassamento del prezzo (cambio brusco di 6f) + nuovo prezzo Free con molla + chip
+//   76–96   cursore → testo: tre righe salgono con stagger (3f), due evidenziazioni passano a 86/90
+//   96–112  cursore → campioni di colore: quattro pop (3f) + nomi dei colori
+//   114–128 cursore → pulsante: il colore di fondo si riempie da sinistra a destra, il cursore si ritira nel pulsante e scompare
+//   0–132   spinta in avanti dell'intera scheda 1→1.035 (in-out asimmetrico)
+//   132–172 hold di 40f, fermo immagine pulito
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, mix, ramp } from '../../_fixtures/Polish';
@@ -37,35 +37,35 @@ export const PRODUCT_CARD_PROGRESSIVE_ASSEMBLE_DURATION = 172;
 const L = LOOKS.porcelain;
 const BLUE = L.accent;
 
-// 卡片几何（画面坐标）
+// Geometria della scheda (coordinate dell'immagine)
 const CW = 1520;
 const CH = 840;
 const CL = (1920 - CW) / 2;
 const CT = (1080 - CH) / 2 + 6;
 const PAD = 60;
 const IMG = { x: PAD, y: PAD, w: 640, h: CH - PAD * 2 };
-const COL = PAD + 640 + 64; // 右列 x（卡片局部）
+const COL = PAD + 640 + 64; // x della colonna destra (locale alla scheda)
 const COLW = CW - COL - PAD;
 
-// 字段槽位（卡片局部坐标）+ 光标到达帧
+// Slot dei campi (coordinate locali alla scheda) + fotogramma di arrivo del cursore
 type Box = { x: number; y: number; w: number; h: number };
 const F = {
   img: { box: { ...IMG }, at: 8 },
   title: { box: { x: COL, y: 66, w: 560, h: 150 }, at: 20 },
   pills: { box: { x: COL, y: 244, w: 560, h: 52 }, at: 30 },
-  price: { box: { x: COL, y: 322, w: 670, h: 112 }, at: 42 }, // w 670：框住 OPEN SOURCE chip
+  price: { box: { x: COL, y: 322, w: 670, h: 112 }, at: 42 }, // w 670: inquadra il chip OPEN SOURCE
   body: { box: { x: COL, y: 462, w: COLW, h: 150 }, at: 76 },
   swatch: { box: { x: COL, y: 636, w: 520, h: 56 }, at: 96 },
   cta: { box: { x: COL, y: 716, w: COLW, h: 64 }, at: 114 },
 };
 const ORDER: (keyof typeof F)[] = ['img', 'title', 'pills', 'price', 'body', 'swatch', 'cta'];
-const HOP = 6; // 光标跳格帧数
-const LAND = 2; // 字段在光标到达后几帧开始落位
+const HOP = 6; // Fotogrammi del salto del cursore
+const LAND = 2; // Quanti fotogrammi dopo l'arrivo del cursore il campo inizia ad assestarsi
 const PRICE_DROP = 62;
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
-// 光标当前框：在相邻两个字段框之间按 swift 插值
+// Riquadro corrente del cursore: tra due riquadri di campo vicini interpolato secondo swift
 const cursorBox = (f: number): Box & { k: number } => {
   let prev = F[ORDER[0]].box as Box;
   for (let i = 0; i < ORDER.length; i++) {
@@ -81,7 +81,7 @@ const cursorBox = (f: number): Box & { k: number } => {
   return { ...prev, k: 1 };
 };
 
-// 字段落位：骨架淡出 + 内容上移 18px 失焦淡入（snappy 14f）
+// Assestamento del campo: lo scheletro sfuma + il contenuto sale di 18px e compare con dissolvenza da sfocatura (snappy 14f)
 const landP = (f: number, key: keyof typeof F, extra = 0) => ramp(f, F[key].at + LAND + extra, 14, EASE.snappy);
 const rise = (p: number, dist = 18): React.CSSProperties => ({
   opacity: clamp01(p * 1.8),
@@ -93,7 +93,7 @@ const pop = (f: number, start: number): React.CSSProperties => {
   return { opacity: clamp01((f - start) / 4), transform: `scale(${mix(0.4, 1, s).toFixed(4)})` };
 };
 
-// 骨架条（字段落位前的浅灰占位）
+// Barra scheletro (segnaposto grigio chiaro prima dell'assestamento del campo)
 const Skeleton: React.FC<{ box: Box; fade: number; rows?: number[]; radius?: number }> = ({ box, fade, rows = [1], radius = 10 }) =>
   fade >= 1 ? null : (
     <div style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, opacity: 1 - fade, display: 'flex', flexDirection: 'column', gap: 14, justifyContent: 'center' }}>
@@ -103,7 +103,7 @@ const Skeleton: React.FC<{ box: Box; fade: number; rows?: number[]; radius?: num
     </div>
   );
 
-// 商品：video-shotcraft 标志当棚拍主体（亮底 light 版），下方一团独立的地面接触影（不是标志投影）
+// Prodotto: il marchio video-shotcraft come soggetto da studio (versione light per fondo chiaro), sotto un'ombra di contatto indipendente a terra (non è l'ombra del marchio)
 const ProductMark: React.FC = () => (
   <div style={{ position: 'relative', width: '100%', height: '100%' }}>
     <div style={{
@@ -119,7 +119,7 @@ const LINES: [string, boolean?][][] = [
   [['Built on '], ['real page captures', true], [' and 2.5D,']],
   [['cut to the beat, rendered in Remotion.']],
 ];
-// 色卡 = 品牌四色（成片 look 可选）
+// Campioni di colore = i quattro colori del marchio (il look del video finito è selezionabile)
 const SWATCHES: [string, string][] = [[BRAND.ink, 'Ink'], [BRAND.paper, 'Paper'], [BRAND.amber, 'Amber'], [BRAND.slate, 'Slate']];
 
 export const ProductCardProgressiveAssemble: React.FC = () => {
@@ -128,20 +128,20 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
   const enter = ramp(frame, 0, 14, EASE.snappy);
   const push = 1 + 0.035 * ramp(frame, 0, 132, EASE.swift);
 
-  // 各字段进度
+  // Progresso di ciascun campo
   const img = landP(frame, 'img');
   const title = landP(frame, 'title');
   const price = landP(frame, 'price');
   const sw = landP(frame, 'swatch');
   const cta = ramp(frame, F.cta.at + LAND, 12, EASE.out);
 
-  // 价格降级（6f 同窗：缩小 + 变灰 + 删除线）
+  // Declassamento del prezzo (stessa finestra di 6f: rimpicciolimento + diventa grigio + barratura)
   const cut = ramp(frame, PRICE_DROP, 6, EASE.snappy);
   const strike = ramp(frame, PRICE_DROP, 5, EASE.out);
   const newP = springAt(frame, PRICE_DROP + 1, { damping: 14, stiffness: 240 });
   const chip = ramp(frame, PRICE_DROP + 7, 10, EASE.snappy);
 
-  // 光标
+  // Cursore
   const cb = cursorBox(frame);
   const cursorIn = ramp(frame, 2, 6, EASE.out);
   const cursorOut = ramp(frame, F.cta.at + 8, 8, EASE.exit);
@@ -151,7 +151,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: L.bg[1], overflow: 'hidden' }}>
       <Stage look={L} keyLight={{ x: 0.3, y: 0.05 }} fill={{ x: 0.85, y: 0.95 }} vignette={0.2} />
-      {/* 远景：一块极淡的钴蓝光晕在卡片右后方（空间层次） */}
+      {/* Sfondo lontano: un alone blu cobalto leggerissimo dietro a destra della scheda (stratificazione spaziale) */}
       <div style={{ position: 'absolute', left: 1100, top: 520, width: 900, height: 700, background: `radial-gradient(closest-side, ${alpha(BLUE, 0.08)}, ${alpha(BLUE, 0)})` }} />
 
       <div style={{
@@ -159,13 +159,13 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
         transform: `translateY(${((1 - enter) * 30).toFixed(2)}px) scale(${(mix(0.96, 1, enter) * push).toFixed(5)})`,
         transformOrigin: '50% 55%', opacity: clamp01(enter * 1.6),
       }}>
-        {/* 卡面：白 + 发丝线 + 内高光 + 两层带色相软阴影 */}
+        {/* Faccia della scheda: bianco + filo sottile + luce interna + due strati di ombra morbida con tinta */}
         <div style={{
           position: 'absolute', inset: 0, borderRadius: 36, background: 'linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%)',
           boxShadow: `inset 0 1px 0 #ffffff, 0 0 0 1px ${L.line}, 0 2px 4px ${alpha(L.shadow, 0.06)}, 0 40px 90px -20px ${alpha(L.shadow, 0.28)}`,
         }} />
 
-        {/* 骨架槽位 */}
+        {/* Slot scheletro */}
         <Skeleton box={{ x: COL, y: 66, w: 200, h: 26 }} fade={title} />
         <Skeleton box={{ x: COL, y: 112, w: 520, h: 96 }} fade={title} rows={[0.85]} radius={16} />
         <Skeleton box={F.pills.box} fade={landP(frame, 'pills')} rows={[0.62]} radius={26} />
@@ -174,7 +174,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
         <Skeleton box={F.swatch.box} fade={sw} rows={[0.5]} radius={28} />
         <Skeleton box={F.cta.box} fade={cta} rows={[1]} radius={32} />
 
-        {/* 图：棚拍无缝背景 + 标志 */}
+        {/* Immagine: fondo continuo da studio + marchio */}
         <div style={{ position: 'absolute', left: IMG.x, top: IMG.y, width: IMG.w, height: IMG.h, borderRadius: 24, overflow: 'hidden', background: '#eef2f8' }}>
           <div style={{ position: 'absolute', inset: 0, opacity: img, background: 'radial-gradient(110% 80% at 38% 26%, #ffffff 0%, #eef2f8 46%, #dde4ee 100%)' }} />
           <div style={{ position: 'absolute', left: 0, right: 0, top: '72%', bottom: 0, opacity: img, background: `linear-gradient(180deg, ${alpha(L.shadow, 0.04)}, ${alpha(L.shadow, 0)})` }} />
@@ -189,7 +189,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
           <div style={{ position: 'absolute', left: 32, top: 30, fontFamily: FONT.mono, fontSize: 22, letterSpacing: '0.14em', color: L.ink3, opacity: img }}>01 / 06</div>
         </div>
 
-        {/* 眉标 + 标题 */}
+        {/* Soprattitolo + titolo */}
         <div style={{ position: 'absolute', left: COL, top: 66, fontFamily: FONT.mono, fontSize: 22, letterSpacing: '0.18em', color: L.ink3, ...rise(title, 10) }}>
           VIDEO-SHOTCRAFT · AGENT SKILL
         </div>
@@ -197,7 +197,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
           Shotcraft
         </div>
 
-        {/* 分类 pill：错峰 pop */}
+        {/* Pill di categoria: pop con stagger */}
         <div style={{ position: 'absolute', left: COL, top: F.pills.box.y, display: 'flex', gap: 12 }}>
           {['Agent skill', 'Remotion', 'Shot recipes'].map((t, i) => (
             <div key={t} style={{
@@ -208,7 +208,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
           ))}
         </div>
 
-        {/* 价格行：$449 落位 → 降级；Free 弹簧跳出；chip 滑入 */}
+        {/* Riga del prezzo: $449 si assesta → declassamento; Free salta fuori con molla; il chip scivola dentro */}
         <div style={{ position: 'absolute', left: COL, top: F.price.box.y, height: 112, width: 680, ...rise(price, 16) }}>
           <div style={{
             position: 'absolute', left: 0, bottom: 4, ...type(112, 760), letterSpacing: '-0.04em',
@@ -235,7 +235,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
           </div>
         </div>
 
-        {/* 正文：三行错峰 + 马克笔高亮 */}
+        {/* Testo: tre righe con stagger + evidenziazione a pennarello */}
         <div style={{ position: 'absolute', left: COL, top: F.body.box.y, width: COLW, ...type(34, 450), lineHeight: '50px', color: L.ink2, letterSpacing: '-0.012em' }}>
           {LINES.map((segs, li) => (
             <div key={li} style={{ whiteSpace: 'nowrap', ...rise(landP(frame, 'body', li * 3), 14) }}>
@@ -252,7 +252,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
           ))}
         </div>
 
-        {/* 色卡：四枚 pop + 色名 */}
+        {/* Campioni di colore: quattro pop + nomi dei colori */}
         <div style={{ position: 'absolute', left: COL, top: F.swatch.box.y, height: 56, display: 'flex', alignItems: 'center', gap: 16 }}>
           {SWATCHES.map(([c], i) => (
             <div key={c} style={{
@@ -267,7 +267,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
           </div>
         </div>
 
-        {/* 按钮：底色由左向右填满 */}
+        {/* Pulsante: il colore di fondo si riempie da sinistra a destra */}
         <div style={{ position: 'absolute', left: F.cta.box.x, top: F.cta.box.y, width: F.cta.box.w, height: F.cta.box.h, borderRadius: 32, overflow: 'hidden', opacity: clamp01(cta * 4) }}>
           <div style={{ position: 'absolute', inset: 0, background: L.ink, transform: `scaleX(${cta.toFixed(4)})`, transformOrigin: 'left center' }} />
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, ...type(30, 650), color: '#ffffff', opacity: ramp(frame, F.cta.at + 8, 8, EASE.out) }}>
@@ -275,7 +275,7 @@ export const ProductCardProgressiveAssemble: React.FC = () => {
           </div>
         </div>
 
-        {/* 填充光标：描边框 + AUTOFILL 签，领先字段跳格 */}
+        {/* Cursore di riempimento: riquadro con contorno + etichetta AUTOFILL, salta in anticipo sui campi */}
         {cursorOp > 0.01 && (
           <div style={{
             position: 'absolute', left: cb.x - pad, top: cb.y - pad, width: cb.w + pad * 2, height: cb.h + pad * 2,

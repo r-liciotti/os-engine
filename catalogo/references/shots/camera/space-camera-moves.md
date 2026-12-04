@@ -1,46 +1,39 @@
 ---
 name: space-camera-moves
-一句话: 3D 空间化运镜两式——exploded-view 爆炸分解（构件沿 Z 炸开再合体）、drone-dive-landing 无人机俯冲降落
-适用: 把平面页面当 3D 实体拍的高光段落；两式都是"大动作"，一支片合计 ≤2 次
-时长: A 170f（5.7s，炸开-悬停-合体-收尾标题全程）；C 105f（3.5s，俯冲 69f + 落定 hold 36f）单向俯冲
-能量: 高
+in breve: due varianti di movimento di camera spazializzato in 3D — exploded-view (vista esplosa: i componenti si aprono lungo Z e poi si ricompongono) e drone-dive-landing (atterraggio in picchiata di un drone)
+quando usarla: sezioni di punta in cui la pagina piatta viene ripresa come un solido 3D; entrambe sono «grandi azioni», al massimo 2 volte in tutto in un video
+durata: A 170f (5.7s, l'intero ciclo apertura-sospensione-ricomposizione-titolo finale); C 105f (3.5s, picchiata 69f + hold di assestamento 36f) picchiata a senso unico
+energia: alta
 ---
 
-## 意图
-depth-layer 卡是给平移加纵深——层在动、页面还是页面。这两式更进一步：
-整页被当成一个 3D 实体，相机（或世界）绕着它做实拍级机动。两式叙事
-语义各占一格：A 说"看看它由什么组成"（拆解展示，Apple 发布片语言）；
-C 说"从全局俯瞰砸到主角"（上帝视角一头扎进 hero 特写，全景→焦点）。
+## Intento
+Le card depth-layer aggiungono profondità a una traslazione — gli strati si muovono, la pagina resta una pagina. Queste due varianti vanno oltre: l'intera pagina è trattata come un solido 3D, e la camera (o il mondo) esegue attorno ad essa manovre da ripresa reale. Le due varianti occupano ciascuna una casella semantica narrativa: A dice «guarda di cosa è fatto» (scomposizione espositiva, il linguaggio dei video di lancio di Apple); C dice «dalla vista d'insieme ci si schianta sul protagonista» (sguardo divino che si tuffa nel primo piano dell'hero, dal campo largo al fuoco).
 
-## 两式选型
+## Scelta tra le 2 varianti
 
-| 式 | 做法 | 适用段落 |
+| Variante | Come si fa | Sezioni adatte |
 |----|------|----------|
-| A exploded-view | 整页 3/4 轴测平躺，构件沿页面法线错峰炸开悬停（配编号标注），一拍后逆序合体落锤收口 | 架构/组成展示："这个产品里有什么"；模块总览段 |
-| C drone-dive-landing | 近垂直俯角悬停 → 猛扎俯冲 → 气垫减速停在 hero 卡特写 | 开场定场→入题；全局地图砸进单点的章节启动 |
+| A exploded-view | l'intera pagina distesa in assonometria a 3/4, i componenti si aprono sfalsati lungo la normale della pagina e restano sospesi (con numeri di annotazione), un battito dopo si ricompongono in ordine inverso e chiudono con un colpo di martello | presentazione di architettura/composizione: «cosa c'è dentro questo prodotto»; sezione di panoramica dei moduli |
+| C drone-dive-landing | sospesa con angolo quasi verticale dall'alto → picchiata decisa → decelerazione a cuscino d'aria e arresto sul primo piano della card hero | apertura di establishing → ingresso nel tema; avvio di capitolo in cui una mappa globale si schianta su un singolo punto |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| A 空间基座 | perspective 2400 + `translate·scale·rotateX(54°)·rotateZ(−34°)` 轴测 + preserve-3d；炸开时机位拉远 0.56→0.47 并下移给层堆留画面；悬停期环绕 rotateZ +10°、俯角收 4° | 正面微倾（18°/−12°）只读作"浮起"，轴测平躺才像爆炸图；悬停环绕让层间视差读出深度 |
-| A 炸开 | 5 层 translateZ 150/270/400/520/640，弹簧（damping 15、stiffness 120）错峰 5f | 页面上越靠远端（顶部）的层要越高，否则低处的层升起后挡住上方层；深度全同读作整页浮起 |
-| A 合体 | 标注先撤（ease-in 8f），层逆序 ease-in 14f、错峰 3f；落座帧整组下沉 8px 阻尼回弹 + 台面接触影一紧，随后一道扫光掠过整页 | 落锤必须有——没有它合体读作软趴趴的淡入；但不用抖屏（Q3），下沉回弹 + 影子收紧同样有"咔" |
-| A 深度锚 | 各层投到底板的影随高度下移变虚变淡 + 每层背后一片厚度边 + 底板露出构件虚线插槽 | 三个线索缺一层间关系就糊 |
-| A 标注 | 锚点 = 层外缘中点的 3D 投影（与 CSS 同一套矩阵手算），左右两栏、水平引线到栏前一折；标题 44px + 说明 30px，描线 8f + 升起 12f，错峰 6f | 引线从层中间拉出会穿过别的层；标注字 <32px 读不清 |
-| C 行程 | 同一条 p 驱动 rotateX 72°→0 + scale 0.42→1.35 + translate 收拢；origin 钉死 hero 卡中心（如 518,335）；页面按终点倍率 1.35 布局 + CSS zoom 栅格化再缩回，特写文字不糊 | 一条 p = 一台相机一次机动；分开驱动读作三个动画打架 |
-| C 速度曲线 | 0–24f 上帝视角建立 + 上提预备（行程倒退 2.5%）→ 主俯冲 25f Easing.in(cubic) 吃 82% 行程 → 气垫 20f Easing.out(poly(5)) 走 18% → 落定 hold 36f | 切换帧速度骤降 = 气垫顶住的体感；82/18 比例比帧数更关键 |
-| C 氛围 | 场景包 CameraMotionBlur(shutterAngle 220, samples 12)，背景与颗粒放在模糊之外；页面悬停在同一 3D 世界的点阵地面上方（起始 lift 150），俯冲时点阵向镜头涌来；地面同形接触影随降落收紧变实、触地前淡到 0；落定后 hero 外一圈轻压暗收焦 | 软影卖"悬空高度"；blur 卖速度，缺一维就假；大面积渐变放进多重采样会量化出色环，背景留在模糊外 |
+| A base spaziale | perspective 2400 + assonometria `translate·scale·rotateX(54°)·rotateZ(−34°)` + preserve-3d; all'apertura la camera si allontana 0.56→0.47 e scende per lasciare spazio alla pila di strati; durante la sospensione orbita con rotateZ +10°, l'angolo dall'alto si chiude di 4° | una leggera inclinazione frontale (18°/−12°) si legge solo come «che si solleva», l'assonometria distesa è ciò che fa sembrare un disegno esploso; l'orbita durante la sospensione fa leggere la profondità dalla parallasse tra gli strati |
+| A apertura | 5 strati translateZ 150/270/400/520/640, spring (damping 15, stiffness 120) sfalsati di 5f | gli strati più lontani sulla pagina (in alto) devono salire di più, altrimenti gli strati bassi, una volta sollevati, coprono quelli sopra; con tutte le profondità uguali si legge come l'intera pagina che fluttua |
+| A ricomposizione | prima si ritirano le annotazioni (ease-in 8f), gli strati in ordine inverso ease-in 14f, sfalsati di 3f; al fotogramma di appoggio tutto il gruppo affonda di 8px con rimbalzo smorzato + l'ombra di contatto sul piano si stringe, poi un lampo di luce scorre sull'intera pagina | il colpo di martello ci deve essere — senza, la ricomposizione si legge come una morbida dissolvenza in entrata; ma non si usa la scossa dello schermo (Q3), l'affondamento con rimbalzo + l'ombra che si stringe hanno lo stesso «clac» |
+| A ancore di profondità | l'ombra proiettata da ogni strato sul fondo scende, si sfoca e si schiarisce con l'altezza + dietro ogni strato un bordo di spessore + sul fondo compaiono gli alloggiamenti tratteggiati dei componenti | se manca uno dei tre indizi la relazione tra gli strati si confonde |
+| A annotazioni | ancora = proiezione 3D del punto medio del bordo esterno dello strato (calcolata a mano con la stessa matrice del CSS), due colonne sinistra/destra, linea guida orizzontale con una piega davanti alla colonna; titolo 44px + didascalia 30px, tracciamento 8f + salita 12f, sfalsamento 6f | una linea guida tirata dal centro dello strato attraversa gli altri strati; testo di annotazione <32px non si legge |
+| C percorso | un solo p guida rotateX 72°→0 + scale 0.42→1.35 + translate che converge; origin inchiodato al centro della card hero (per esempio 518,335); la pagina è impaginata alla scala finale 1.35 + rasterizzata con CSS zoom e poi riportata indietro, così il testo del primo piano non sfoca | un solo p = una camera, una manovra; se guidati separatamente si leggono come tre animazioni in lotta |
+| C curva di velocità | 0–24f stabilire lo sguardo divino + sollevamento preparatorio (percorso indietro del 2.5%) → picchiata principale 25f Easing.in(cubic) che consuma l'82% del percorso → cuscino d'aria 20f Easing.out(poly(5)) per il 18% → hold di assestamento 36f | il brusco calo di velocità al fotogramma di passaggio = la sensazione del cuscino d'aria che frena; il rapporto 82/18 conta più del numero di fotogrammi |
+| C atmosfera | il pacchetto di scena avvolge CameraMotionBlur(shutterAngle 220, samples 12), sfondo e granuli stanno fuori dal blur; la pagina sospesa sopra un terreno a griglia di punti nello stesso mondo 3D (lift iniziale 150), durante la picchiata la griglia di punti si getta verso la camera; l'ombra di contatto della stessa forma sul terreno si stringe e si fa solida con la discesa, e svanisce a 0 prima del contatto; dopo l'assestamento un anello leggero di oscuramento attorno all'hero concentra lo sguardo | l'ombra morbida vende l'«altezza di sospensione»; il blur vende la velocità, se manca una dimensione sembra finto; i gradienti di grande area messi in un campionamento multiplo generano anelli di colore da quantizzazione, lo sfondo resta fuori dal blur |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 两式都吃真实截图分层/高清纹理：A 需页面按构件切块截图（顶栏/侧栏/
-  卡各自独立成图，整页一张图炸不开）；C 终点是特写，素材先按
-  审美准则 Q2 的高分辨率栅格化技法处理
-- C 式易错：Remotion 无 Easing.quint，写 Easing.poly(5)（本批实渲踩坑）
-- A 式构件布局要绝对定位复刻原页面网格（demo 里 5 层：侧栏/图表/助手/指标/命令栏），
-  流式布局做不了 per-构件 translateZ
+## Insidie note
+- La demo è stata calibrata e approvata su scala di grigi/materiale segnaposto — i parametri sono un punto di partenza per la regolazione, non una versione definitiva da produzione reale; al primo uso sul campo vanno riverificati con materiale reale
+- Entrambe le varianti richiedono screenshot reali a strati / texture ad alta definizione: A richiede che la pagina sia fotografata a blocchi per componente (barra superiore/barra laterale/card ciascuna come immagine indipendente, un'unica immagine della pagina intera non si può esplodere); per C il punto di arrivo è un primo piano, il materiale va prima trattato con la tecnica di rasterizzazione ad alta risoluzione del criterio estetico Q2
+- Errore frequente della variante C: Remotion non ha Easing.quint, si scrive Easing.poly(5) (inciampo incontrato nel render reale di questo lotto)
+- Il layout dei componenti della variante A va riprodotto con posizionamento assoluto sulla griglia della pagina originale (nella demo 5 strati: barra laterale/grafico/assistente/metriche/barra dei comandi); un layout fluido non permette un translateZ per componente
 
-## 参考实现
+## Implementazione di riferimento
 demos/camera/space-camera-moves/
-（DroneDiveLanding.tsx / ExplodedView.tsx）
+(DroneDiveLanding.tsx / ExplodedView.tsx)

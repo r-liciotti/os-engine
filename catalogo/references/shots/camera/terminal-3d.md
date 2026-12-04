@@ -1,42 +1,42 @@
 ---
 name: terminal-3d
-一句话: 三个终端窗散布 3D 空间，相机窗间飞行、途中正弦拉远，每到一窗打字机敲命令、结果逐行滑出——命令执行的空间叙事流
-适用: 开发者产品的 CLI/工作流演示：把"三步命令"拍成三站空间旅程
-时长: 约 8.2s（246f@30fps；三站各约 2–3s 停留 + 两段 30f 飞行）
-能量: 中（飞行给动感、打字给节奏，整体是沉稳的技术叙事；收在 ● READY 一记亮点）
+in breve: tre finestre di terminale sparse nello spazio 3D, la camera vola da una finestra all'altra con un allontanamento sinusoidale lungo il tragitto; a ogni finestra un comando viene battuto a macchina e i risultati scorrono fuori riga per riga — un flusso narrativo spaziale dell'esecuzione dei comandi
+quando usarla: demo CLI/workflow per prodotti per sviluppatori: i «tre comandi» ripresi come un viaggio spaziale in tre tappe
+durata: circa 8.2s (246f@30fps; tre tappe con sosta di circa 2–3s ciascuna + due voli da 30f)
+energia: media (il volo dà dinamismo, la digitazione dà ritmo, nell'insieme è una narrazione tecnica pacata; si chiude con un punto luminoso ● READY)
 ---
 
-## 意图
-终端输出天生是"平面滚动"的反电影语言，这张卡把它空间化：每条命令占据空间中一个实体窗口，相机像穿过机房一样逐窗拜访。飞行途中的拉远让观众瞥见"还有更多窗口"——工作流的全貌感。
+## Intento
+L'output del terminale è per natura uno «scorrimento piatto», l'opposto del linguaggio cinematografico; questa scheda lo spazializza: ogni comando occupa una finestra fisica nello spazio e la camera le visita una dopo l'altra come attraversando una sala macchine. L'allontanamento durante il volo fa intravedere allo spettatore che «ci sono altre finestre» — la sensazione dell'intero workflow.
 
-## 动效核心
-- 三窗各持 pose（x/y/z/ry，世界坐标 px），相机走**逆变换**：`translateZ(-pull) rotateX(tilt) rotateY(view−ry) translate3d(-x,-y,-z)`——写窗口姿态表即得相机路径；每站留 8–10° 侧视角（VIEW 表），落定时窗口不完全正对，读得清且有体积
-- 窗口按真实屏幕尺寸布局（1180×620，命令 52px / 输出 38px 等宽），相机落定时 1:1 栅格化——不靠外层放大，文字不糊（Q2）
-- 两段飞行各 30f（swift 不对称 in-out），途中 `sin(π·u^0.85)×1250px` 拉远鼓包——峰值处画面缩到 ~0.6，三窗同框，"瞥见全貌"；按相机屏速加横向方向性模糊（只在飞行段生效）
-- 景深：每窗按与当前站点的距离算 focus → `blur 0–3px + brightness 0.62–1 + opacity 0.72–1`；拉远时景深整体变深（离焦量随 pull 收窄），全景里三窗都认得出是终端
-- 空间锚点：地面是按与 world 完全同构的投影公式逐线画出的 SVG 透视网格（线宽恒定不闪）；焦点窗背后一团背光、脚下一摊强调色反光（都按窗心投影到屏幕）；每窗后方立一枚 560px 描边步骤号，飞行时与窗口产生视差
-- 打字机三要素：命令逐字符（每字 0.75–1.65f 确定性抖动、空格多停 0.6f）、块光标紧贴字尾（打字中常亮 / 打完 8f 半周期闪）、敲完停 2f 再回车；输出是终端式快速打印（每行 6f snappy 淡入 + 左移 10px 收回，行距 4f），状态位先转 braille 小菊花 ~6f 再落成 ✓
-- 打字起点 TYPE_AT `[8, 94, 184]` 均在到站后——飞行中不打字，注意力不分裂；全片唯一泛光给第三窗的 ● READY 成片名（Q4）
+## Cuore del movimento
+- Ciascuna delle tre finestre ha la propria posa (x/y/z/ry, px delle coordinate del mondo), la camera percorre la **trasformazione inversa**: `translateZ(-pull) rotateX(tilt) rotateY(view−ry) translate3d(-x,-y,-z)` — scrivendo la tabella delle pose delle finestre si ottiene il percorso della camera; a ogni tappa si lascia un angolo di visione laterale di 8–10° (tabella VIEW), così a regime la finestra non è perfettamente frontale, si legge bene e ha volume
+- Le finestre sono impaginate alle dimensioni reali dello schermo (1180×620, comando 52px / output 38px a spaziatura fissa), a regime della camera sono rasterizzate 1:1 — niente ingrandimento da un livello esterno, il testo non sfoca (Q2)
+- Due voli da 30f ciascuno (swift in-out asimmetrico), lungo il tragitto un'onda di allontanamento `sin(π·u^0.85)×1250px` — al picco l'immagine si riduce a ~0.6, le tre finestre sono nella stessa inquadratura, «si intravede l'insieme»; in base alla velocità della camera sullo schermo si aggiunge un blur direzionale orizzontale (attivo solo nei tratti di volo)
+- Profondità di campo: ogni finestra calcola il focus in base alla distanza dalla tappa corrente → `blur 0–3px + brightness 0.62–1 + opacity 0.72–1`; durante l'allontanamento la profondità di campo si approfondisce nel complesso (la quantità di sfocatura si restringe con pull), così nel campo largo si riconosce che tutte e tre le finestre sono terminali
+- Ancore spaziali: il pavimento è una griglia prospettica SVG tracciata linea per linea con una formula di proiezione del tutto isomorfa a quella del world (larghezza di linea costante, non sfarfalla); dietro la finestra a fuoco una luce di fondo e sotto di essa una pozza di riflesso nel colore di accento (entrambe proiettate sullo schermo dal centro della finestra); dietro ogni finestra si erge un numero di passo con contorno da 560px, che durante il volo produce parallasse con la finestra
+- I tre elementi della digitazione: il comando carattere per carattere (ogni carattere 0.75–1.65f con jitter deterministico, per gli spazi una sosta in più di 0.6f), il cursore a blocco attaccato alla fine del testo (sempre acceso mentre si digita / lampeggia con mezzo periodo di 8f dopo la fine), terminato di digitare una pausa di 2f prima dell'invio; l'output è una stampa rapida in stile terminale (ogni riga con dissolvenza snappy di 6f + rientro di 10px a sinistra, passo tra le righe 4f), il campo di stato prima gira come un piccolo spinner braille per ~6f e poi si assesta su ✓
+- Gli inizi di digitazione TYPE_AT `[8, 94, 184]` sono tutti dopo l'arrivo alla tappa — non si digita durante il volo, l'attenzione non si divide; l'unico bagliore dell'intero video è per il nome del video finito ● READY nella terza finestra (Q4)
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 拉远鼓包 | sin(π·u^0.85)×1250px | 砍掉后飞行是"平移"没有"起降"；<800 时飞行中只看得见两窗，全貌感没了 |
-| 飞行/停留 | 飞 30f，站内 ~60–90f | 停留必须容下打字 ~20f + 输出 ~20f + 读秒 ≥14f |
-| 侧视角 | 8–10°（VIEW 表） | 0° 退化成平面截图；>18° 等宽字被透视压扁读不清（Q6） |
-| 景深 | blur ≤3px，拉远时 ×(1−0.45) | 离焦太狠时飞行全程一片糊，空间关系读不出 |
-| 打字节奏 | 0.75–1.65f/字 + 空格 +0.6f | 匀速逐字读作机器回放；>2.5f/字 观众等得不耐烦 |
-| 输出打印 | 6f snappy、行距 4f | 终端是"吐"出来的，慢滑入（>12f）读作 PPT |
-| 窗口姿态 | x 间距 ~1500px，z −220~+260，ry ±14–28° | 角度差与前后错落是"空间散布感"来源；全部朝正前会退化成平面轮播 |
+| Onda di allontanamento | sin(π·u^0.85)×1250px | se tolta, il volo è una «traslazione» senza «decollo e atterraggio»; con <800 durante il volo si vedono solo due finestre, la sensazione dell'insieme sparisce |
+| Volo/sosta | volo 30f, in tappa ~60–90f | la sosta deve contenere digitazione ~20f + output ~20f + secondi di lettura ≥14f |
+| Angolo di visione laterale | 8–10° (tabella VIEW) | 0° degenera in uno screenshot piatto; >18° i caratteri a spaziatura fissa vengono schiacciati dalla prospettiva e non si leggono (Q6) |
+| Profondità di campo | blur ≤3px, durante l'allontanamento ×(1−0.45) | con troppa sfocatura il volo è tutto una macchia e le relazioni spaziali non si leggono |
+| Ritmo di digitazione | 0.75–1.65f/carattere + spazio +0.6f | una digitazione a velocità uniforme si legge come una riproduzione meccanica; >2.5f/carattere lo spettatore perde la pazienza |
+| Stampa dell'output | 6f snappy, passo tra le righe 4f | il terminale «sputa» fuori il testo, un ingresso lento (>12f) si legge come una slide PowerPoint |
+| Posa delle finestre | distanza in x ~1500px, z −220~+260, ry ±14–28° | la differenza di angolo e lo sfalsamento avanti/indietro sono la fonte della «sensazione di dispersione nello spazio»; se tutte guardano dritto in avanti degenera in una giostra piatta |
 
-## 已知坑
-- 相机是逆变换实现，**窗口 transform、world transform、地面/背光的 project() 三处必须同构**——改姿态只改 POSES / VIEW 数据，改相机链就三处一起改，否则地面网格和窗口会"滑"
-- 命令/输出文案是示意的 video-shotcraft 出片流程（shotcraft init / render / export：搭分镜 → 渲染 → 混音导出），换项目真实命令时保持"命令短、输出 3–5 行"的信息结构
-- 光标闪烁按帧取模（8f 半周期），改时长不影响；"打字中常亮、待机慢闪"的对比要保留
-- 第三窗 READY 行在 ~220f 弹出，之后至少留 ~24f hold，否则尾帧没有落定
-- 光标必须紧贴已打出的字符：未打出的字符不要用 opacity 0 占位（会把光标顶到行尾空处悬着）
-- 整摞 SpeedBlur 是全屏 SVG 滤镜，只在飞行段速度 >0 时启用；静止段零开销，别改成常驻
+## Insidie note
+- La camera è implementata con la trasformazione inversa, **il transform della finestra, il transform del world e il project() del pavimento/luce di fondo devono essere isomorfi in tutti e tre i punti** — per cambiare le pose si modificano solo i dati POSES / VIEW, per cambiare la catena della camera si modificano tutti e tre i punti insieme, altrimenti la griglia del pavimento e le finestre «scivolano»
+- Il testo di comando/output è indicativo, il flusso di produzione video di video-shotcraft (shotcraft init / render / export: montare lo storyboard → renderizzare → esportare con mix audio); quando si sostituiscono i comandi reali del progetto si mantiene la struttura informativa «comando breve, output di 3–5 righe»
+- Il lampeggio del cursore si calcola con il modulo dei fotogrammi (mezzo periodo di 8f), cambiare la durata non lo influenza; il contrasto «sempre acceso mentre si digita, lampeggio lento in attesa» va conservato
+- La riga READY della terza finestra compare a ~220f, dopodiché si lasciano almeno ~24f di hold, altrimenti il fotogramma finale non ha un assestamento
+- Il cursore deve restare attaccato ai caratteri già digitati: i caratteri non ancora digitati non vanno tenuti come segnaposto con opacity 0 (spingerebbero il cursore a restare appeso nello spazio vuoto a fine riga)
+- L'intera pila di SpeedBlur è un filtro SVG a schermo intero, si attiva solo nei tratti di volo con velocità >0; nei tratti fermi ha costo zero, non va trasformata in permanente
 
-## 参考实现
+## Implementazione di riferimento
 demos/camera/terminal-3d/
-（Terminal3D.tsx）
+(Terminal3D.tsx)

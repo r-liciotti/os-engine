@@ -1,38 +1,32 @@
 ---
 name: rhythm-interrupt-moves
-一句话: 打断节奏——jump-cut-punch-in 三级跳切推近：同构图三次无补间硬跳放大，逐级逼近目标
-适用: 用"打断连续性"本身当节奏器：顿挫推近（A）；与 beat-cut-moves（切点排布）互补
-时长: A 135f ≈4.5s
-能量: A 中
+in breve: interrompere il ritmo — jump-cut-punch-in, spinta con salti di taglio a tre livelli: la stessa composizione ingrandita tre volte con salti netti senza interpolazione, avvicinandosi a gradini al bersaglio
+quando usarla: usare l'«interruzione della continuità» stessa come metronomo: spinta a scatti (A); complementare a beat-cut-moves (disposizione dei punti di taglio)
+durata: A 135f ≈4.5s
+energia: A media
 ---
 
-## 意图
-库内节奏卡管的都是"怎么切、切多密"；本卡管**怎么断**——观众预期
-连续，你偏打断，打断方式即表达：A 是空间断——同构图三次无补间跳大
-（1x→1.6x→2.6x），戈达尔跳切的顿挫，比连续推近更有"看这里、再近点、
-就是它"的指令感。适合强制聚焦指标。
+## Intento
+Le schede di ritmo della libreria riguardano tutte «come tagliare, quanto fitto tagliare»; questa riguarda **come interrompere** — lo spettatore si aspetta continuità, tu preferisci interrompere, e il modo di interrompere è espressione: A è l'interruzione spaziale — la stessa composizione ingrandita con tre salti senza interpolazione (1x→1.6x→2.6x), lo scatto del jump cut di Godard, con un comando «guarda qui, più vicino, è questo» più forte di una spinta continua. Adatta a imporre la messa a fuoco su un indicatore.
 
-## 选型
-| 式 | 做法 | 适用 |
+## Scelta tra le varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A jump-cut-punch-in | transform-origin 钉目标中心，三档 scale 阶梯跳变（零补间），每跳 2f 加深脉冲当 tick | 逐级逼近核心指标；纪录片式盯住 |
+| A jump-cut-punch-in | transform-origin inchiodato al centro del bersaglio, salto a gradini di scale in tre livelli (zero interpolazione), a ogni salto un impulso di scurimento di 2f come tick | avvicinamento a gradini all'indicatore chiave; sguardo fisso in stile documentario |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| A 跳挡 | 1.0→1.6→2.6，各 hold ≥35f | 挡差 <1.5× 读作画面抖了一下 |
-| A tick | 跳变帧起 2f brightness 0.92 全画面脉冲 | 无 tick 的跳切读作丢帧 |
-| 收尾 | 末挡 ≥45f 真静止 | 打断系事后 hold 从重给 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
+|------|------|------|
+| Marce del salto (A) | 1.0→1.6→2.6, ciascuna con hold ≥35f | con differenza tra marce <1.5× si legge come un'immagine che trema per un attimo |
+| Tick (A) | dal fotogramma del salto, impulso brightness 0.92 a tutta immagine per 2f | un jump cut senza tick si legge come un fotogramma perso |
+| Chiusura | ultima marcia ≥45f di vera immobilità | per i passaggi basati sull'interruzione, l'hold successivo si dà di nuovo e per intero |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 speed-ramp-freeze 都动"时间轴"，同一镜头只能有一个时间
-  操纵者
-- 三挡构图必须同 origin（钉死目标中心）——每挡重新构图就是
-  三个镜头，不是跳切
-- 声音强依赖：每跳一声 tick（sound-design §4.5）
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi / segnaposto: i parametri sono un punto di partenza, non la versione definitiva; al primo uso reale vanno riverificati con materiale vero
+- Come speed-ramp-freeze, anche questa agisce sull'«asse del tempo»: in una stessa inquadratura può esserci un solo manipolatore del tempo
+- Le tre composizioni devono avere lo stesso origin (centro del bersaglio inchiodato) — ricomporre a ogni marcia significa avere tre inquadrature, non un jump cut
+- Forte dipendenza dal suono: un tick a ogni salto (sound-design §4.5)
 
-## 参考实现
+## Implementazione di riferimento
 demos/rhythm/rhythm-interrupt-moves/
-（JumpCutPunchIn.tsx）
+(JumpCutPunchIn.tsx)

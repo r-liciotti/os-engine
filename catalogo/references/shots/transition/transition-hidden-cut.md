@@ -1,55 +1,51 @@
 ---
 name: transition-hidden-cut
-一句话: 藏切点转场三式——前景遮挡隐形切、对撞开屏、暖色漏光，硬切藏进遮挡/撞击/光峰的 1-3 帧里，观众看不见剪刀
-适用: 两镜衔接处需要"无痕换景"或"仪式感开屏"时（技法卡，与 shot-transitions 三式同层选型）
-时长: n/a（技法卡；各式占用帧数见参数表，从相邻镜头预算里划）
-能量: n/a（技法卡，不占能量位）
+in breve: tre varianti di transizione con punto di taglio nascosto — taglio invisibile con occlusione in primo piano, apertura per collisione, perdita di luce calda; il taglio netto è nascosto in 1-3 fotogrammi di occlusione/impatto/picco di luce, e lo spettatore non vede le forbici
+quando usarla: quando tra due inquadrature serve un «cambio scena senza tracce» o un'«apertura rituale» (scheda di tecnica, scelta allo stesso livello delle tre varianti di shot-transitions)
+durata: n/a (scheda di tecnica; i fotogrammi occupati da ciascuna variante sono nella tabella dei parametri, da ricavare dal budget delle inquadrature adiacenti)
+energia: n/a (scheda di tecnica, non occupa un posto di energia)
 ---
 
-## 意图
-与 shot-transitions A 式 flash-cut 同族：flash-cut 用一层白闪盖住硬切，
-这三式换了三种"障眼物"——扫过的前景卡片（A）、对撞的撞击帧（B）、
-爬到顶峰的漏光（C）。共同原理是魔术误导：观众的眼睛被大动作/强光
-吸走的那 1-3 帧里完成硬切，回过神来景已经换了，全程"看不见剪刀"。
-flash-cut 是最素的一款；要方向感选 A，要仪式感选 B，要温度选 C。
+## Intento
+Della stessa famiglia della variante A flash-cut di shot-transitions: il flash-cut usa un livello di flash bianco per coprire il taglio netto, e queste tre varianti cambiano tre «oggetti di depistaggio» — la card in primo piano che spazza lo schermo (A), il fotogramma d'impatto di una collisione (B), la perdita di luce che sale al culmine (C). Il principio comune è il depistaggio del mago: il taglio netto si compie in quegli 1-3 fotogrammi in cui l'occhio dello spettatore è risucchiato da un grande movimento/da una luce forte, e quando si riprende la scena è già cambiata, per tutta la durata «non si vedono le forbici». Il flash-cut è la più sobria; per il senso di direzione scegli A, per il senso di rito scegli B, per il calore scegli C.
 
-## 三式选型
-| 式 | 做法 | 适用接缝 |
+## Scelta tra le 3 varianti
+| Variante | Come si fa | Giunzione adatta |
 |----|------|----------|
-| A invisible-cut 前景遮挡隐形切 | 一块贴着镜头掠过的失焦前景物（超画幅、软边 = 失焦+运动模糊）横扫，盖满全屏的遮挡帧内背景 A→B 硬切，前景扫出观众以为还是同一镜 | 想让换景完全无痕的页面→页面；伪"一条 take"的主力款 |
-| B versus-slam 对撞开屏 | 左右两半屏（两张对比海报）带斜切边从画外加速对冲撞合，撞击帧白闪+震屏+VS 盖章，切点就是撞击本身 | 对比/对阵语义的开屏或章节头（新旧方案、双产品、before/after）|
-| C light-leak-burn 暖色漏光 | 三段色温的暖色漏光沿对角线斜扫，光峰帧吞掉旧画面七成以上时硬切新画面，光退散时新画面已就位 | 想要暖调/胶片味的章节过渡；比白闪柔、有方向、有温度 |
+| A invisible-cut taglio invisibile con occlusione in primo piano | Un oggetto in primo piano sfocato che sfiora la camera (oltre i bordi dell'inquadratura, bordi morbidi = sfocatura + motion blur) spazza lo schermo, e nel fotogramma di occlusione che copre tutto lo schermo lo sfondo passa da A a B con taglio netto; il primo piano esce e lo spettatore crede che sia ancora la stessa inquadratura | Pagina→pagina in cui si vuole un cambio scena completamente senza tracce; la variante principale per il finto «piano sequenza» |
+| B versus-slam apertura per collisione | Le due metà dello schermo, sinistra e destra (due poster di confronto), con bordo tagliato in diagonale, accelerano da fuori campo e si scontrano frontalmente; nel fotogramma d'impatto flash bianco + scossa dello schermo + timbro VS, e il punto di taglio è l'impatto stesso | Aperture o intestazioni di capitolo con semantica di confronto/sfida (vecchio e nuovo piano, due prodotti, before/after)|
+| C light-leak-burn perdita di luce calda | Una perdita di luce calda a tre temperature di colore spazza in diagonale; quando il fotogramma di picco della luce ingoia più del settanta per cento della vecchia immagine, si fa il taglio netto sulla nuova immagine, e quando la luce si ritira la nuova immagine è già a posto | Transizione di capitolo in cui si vuole un tono caldo/sapore di pellicola; più morbida del flash bianco, con direzione, con calore |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| A 遮挡物 | 纯渐变绘制的深棕失焦前景：实心核 2600px + 两侧 340px 软边（总宽 3280），前缘一道赤陶轮廓光；右→左 14f（32–46f），bezier(0.3,0,0.7,1)；切点 = 实心核盖满 0..1920 的那一帧（demo 里 f39，前后各一帧由软边盖住） | 软边渐变本身就是失焦+运动模糊，不必 CameraMotionBlur（12 倍采样太贵）；遮挡物上的明暗叠层要用 mask 限在实心区，否则在透明软边上画出硬边 |
-| A 近物遮光 | 遮挡物前方 640px 软投影（0→0.38→0.5）随之扫过页面 | 卖"贴着镜头掠过"的距离感 |
-| A 一条 take | 全程内容慢横移 +40→−40px（smooth）贯穿切点；切前 A 被拖左 28px（ease-in），切后 B 从右 28px 14f 回稳（ease-out）；B 页排版整体右移 40px 抵消横移终点 | 卖"同一镜被风带了一下"的错觉，是无痕感的一半功劳；横移会吃安全边，终点要预留 |
-| A 因果 | 24f 按下 Render（0.96 缩放 + 压暗 + Rendering… 转圈）→ 扫过 → B「That's a wrap.」渲染完成票根 + 印章弹簧落座、对勾描画 | 遮挡前给一个动作，切后给结果，观众读成"一晃就办好了" |
-| B 斜缝几何 | clip-path polygon 斜边约 78°（缝顶 x=1075→缝底 x=845）；两半屏从 ±1240px 以 ease-in(cubic) 10f 对冲到位（18–28f），按速度横向运动模糊（封顶 36px） | ease-in 加速才有"砸"感；垂直缝读作 PPT 分屏 |
-| B 撞击三件套 | 撞击帧（28f）同发：纸白闪 0.85→0 共 3f + 整机 shake 16px·e^(−t/1.7) 约 5f 收干 + VS 圆章弹簧压出（damping 12 / stiffness 260，scale 1.9→1，一次可见过冲）；另加冲击环 16f + 12 根放射速度线 7f | 三件必须同帧起跑，错开一帧就散；震屏幅度须过肉眼阈值（可感性判例）|
-| B 版式 | 两方做成色块海报：墨黑「The old way」vs 朱红「With video-shotcraft」，各一个 340px 大数字（14 days / 1 prompt）+ 44px 说明 + 32px 清单；撞后数字 1.05→1 回弹（晚 2f），说明左先右后错峰；54f 起底部结论条（镜刻标志 + 品牌口号）压在斜缝上 | 数字本身就是对比结论；建立段放一句设问，墨线预示斜缝（字带处留空不划字） |
-| C 光层 | 3 团沿对角线拉长（1.35:1、转 −34°）的径向渐变椭圆（#c2311a / #ff5a1f / #ffb347，长径 3000/2300/1700px，screen，不用 blur 滤镜）+ 右上缘片门溢光线性光带，沿右上→左下扫 71f | 光团偏移沿扫掠方向拖尾排布，避免完美同心的"手电筒感"；渐变本身就软，省掉 90px 大模糊 |
-| C 光强包络 | ease-in（t²）爬升 28f（24–52，蓄力）→ 峰值帧藏切 → ease-out 收敛 43f（余温）；峰值叠 40% 全屏暖罩 + 近白热核（opacity=intensity³）+ 切点 2f 轻抬 | 爬升慢收敛快会读作故障闪光；热核只在临近峰值烧起来 |
-| C 冲淡 | 峰值时页面 filter：brightness 抬 85%、contrast 降 50%、saturate 降 25%；旧画面标题随光强淡到 ~25% | 这是"烧穿"感的来源——光只叠不冲淡，读作贴了张贴纸；标题不跟着烧淡，切点会看到字突然换掉 |
+| A oggetto di occlusione | primo piano marrone scuro sfocato disegnato solo con gradienti: nucleo pieno 2600px + bordi morbidi di 340px ai due lati (larghezza totale 3280), sul bordo d'attacco un contorno luminoso terracotta; destra→sinistra in 14f (32–46f), bezier(0.3,0,0.7,1); punto di taglio = il fotogramma in cui il nucleo pieno copre 0..1920 (nella demo f39, con un fotogramma prima e uno dopo coperti dai bordi morbidi) | Il gradiente dei bordi morbidi è già di per sé sfocatura + motion blur, e non serve CameraMotionBlur (campionamento a 12 volte, troppo costoso); i livelli di chiaroscuro sull'oggetto di occlusione vanno limitati con una mask alla zona piena, altrimenti sui bordi morbidi trasparenti si disegnano bordi netti |
+| A ombra dell'oggetto vicino | davanti all'oggetto di occlusione un'ombra proiettata morbida di 640px (0→0.38→0.5) spazza la pagina insieme a esso | Vende la distanza di «sfiorare la camera» |
+| A un solo piano sequenza | per tutta la durata il contenuto trasla lentamente +40→−40px (smooth) attraversando il punto di taglio; prima del taglio A viene trascinata a sinistra di 28px (ease-in), dopo il taglio B rientra da destra di 28px in 14f (ease-out); l'impaginato della pagina B è spostato a destra di 40px per compensare il punto finale della traslazione | Vende l'illusione di «la stessa inquadratura mossa da un colpo di vento», ed è metà del merito della sensazione di assenza di tracce; la traslazione consuma i margini di sicurezza, il punto finale va previsto |
+| A causalità | a 24f si preme Render (scale 0.96 + oscuramento + rotellina Rendering…) → spazza → B «That's a wrap.» scontrino di rendering completato + timbro che si posa a molla, spunta disegnata | Prima dell'occlusione si dà un'azione, dopo il taglio un risultato, e lo spettatore legge «in un attimo è fatto» |
+| B geometria della giunzione obliqua | clip-path polygon con bordo obliquo di circa 78° (cima della giunzione x=1075→fondo della giunzione x=845); le due metà partono da ±1240px e vanno a sbattere in posizione con ease-in(cubic) in 10f (18–28f), con motion blur orizzontale in base alla velocità (tetto 36px) | Solo l'accelerazione ease-in dà la sensazione di «schianto»; una giunzione verticale si legge come schermo diviso di PowerPoint |
+| B trio d'impatto | nel fotogramma d'impatto (28f) partono insieme: flash bianco carta 0.85→0 per 3f + shake dell'intera macchina 16px·e^(−t/1.7) che si esaurisce in circa 5f + timbro rotondo VS premuto a molla (damping 12 / stiffness 260, scale 1.9→1, un overshoot visibile); in più un anello d'urto 16f + 12 linee di velocità radiali 7f | I tre elementi devono partire nello stesso fotogramma, sfalsati di un fotogramma si disperdono; l'ampiezza della scossa deve superare la soglia dell'occhio (caso di riferimento di percepibilità)|
+| B impaginato | le due parti sono poster a blocchi di colore: nero inchiostro «The old way» contro rosso vermiglio «With video-shotcraft», ciascuno con un grande numero da 340px (14 days / 1 prompt) + didascalia da 44px + elenco da 32px; dopo l'urto i numeri rimbalzano da 1.05 a 1 (2f dopo), e le didascalie sfalsate prima a sinistra e poi a destra; da 54f in basso una barra di conclusione (marchio dell'inquadratura + slogan del brand) si appoggia sulla giunzione obliqua | Il numero stesso è la conclusione del confronto; nel segmento di impostazione si mette una frase interrogativa, e il filo d'inchiostro anticipa la giunzione obliqua (nella fascia della scritta si lascia vuoto, non si scrive) |
+| C livello di luce | 3 ellissi di gradiente radiale allungate lungo la diagonale (1.35:1, ruotate di −34°) (#c2311a / #ff5a1f / #ffb347, asse lungo 3000/2300/1700px, screen, senza filtro blur) + una fascia di luce lineare di luce che trabocca dal bordo in alto a destra come un otturatore, che spazza dall'alto a destra al basso a sinistra in 71f | Le macchie di luce sono sfalsate con scia nella direzione dello spazzamento, evitando l'«effetto torcia» perfettamente concentrico; il gradiente è già morbido di per sé, e così si risparmia un grande blur da 90px |
+| C inviluppo dell'intensità luminosa | salita ease-in (t²) di 28f (24–52, carica) → il fotogramma di picco nasconde il taglio → convergenza ease-out di 43f (calore residuo); al picco si sovrappone una velatura calda del 40% su tutto lo schermo + nucleo quasi incandescente (opacity=intensity³) + sollevamento leggero in 2f del punto di taglio | Con salita lenta e convergenza rapida si legge come un flash di guasto; il nucleo incandescente si accende solo in prossimità del picco |
+| C schiarimento | al picco filter della pagina: brightness alzato dell'85%, contrast ridotto del 50%, saturate ridotto del 25%; il titolo della vecchia immagine sfuma fino a ~25% con l'intensità della luce | È la fonte della sensazione di «bruciare»: se la luce si sovrappone senza schiarire, si legge come un adesivo incollato; se il titolo non si schiarisce insieme, nel punto di taglio si vedrà il testo cambiare all'improvviso |
 
-## 已知坑
-- demo 在程序绘制的画面上调校（A 暖沙 video-shotcraft 渲染页 / B 纸面对比海报 / C 暗场 video-shotcraft 取景器夜→黄昏，
-  品牌短句「Frame motion. / Craft the shot.」被光峰切成两半）——
-  参数是调校起点非实战定稿，首次实战须以真实素材回验
-- C 式是 Q4 光效判例解封后首个入库光效手法——严守 Q4 三约束：
-  单点使用（一支片一处，不群发）、正常速度回放自检好看才算过、
-  光效服务切点而非装饰；与 flash-cut 同片混用算两次光效藏切
-- A 式遮挡物必须真的全遮：demo 里实心核 2600px 才留出约 1 帧的全遮窗口
-  （中段速度 ~530px/帧）——改扫掠时长或宽度后先逐帧算/看切点帧有没有露出背景边缘，
-  露一条缝整个魔术就穿帮
-- B 式 VS 字块语义仅适配"对比/对阵"内容——没有两方对峙关系时
-  别当通用转场用；去掉 VS 只留对撞则退化为一款斜缝 wipe，语义要求同降
-- 转场不叠加（规矩同 shot-transitions）：一个接缝只用一式；
-  这三式与 shot-transitions 三式同层选型，同片同类接缝别既用 flash-cut 又用 C 式
-- 分镜表阶段就逐接缝标注（写进"关键动效"列），帧预算从相邻镜头划（R3）
+## Insidie note
+- La demo è tarata su immagini disegnate proceduralmente (A pagina di rendering video-shotcraft sabbia calda / B poster di confronto su carta / C campo scuro, mirino video-shotcraft dalla notte al crepuscolo,
+  lo slogan del brand «Frame motion. / Craft the shot.» tagliato in due dal picco di luce) —
+  i parametri sono un punto di partenza della taratura, non la versione definitiva sul campo, al primo uso reale vanno riverificati con materiale vero
+- La variante C è il primo metodo di effetto luminoso entrato in libreria dopo lo sblocco del caso di riferimento degli effetti di luce Q4 — rispettare rigorosamente i tre vincoli Q4:
+  uso in un solo punto (un solo punto per video, senza distribuirlo a pioggia), solo se alla riproduzione a velocità normale è bello, passa l'autoverifica,
+  l'effetto di luce serve il punto di taglio e non la decorazione; usato nello stesso video insieme a flash-cut conta come due tagli nascosti con effetto di luce
+- L'oggetto di occlusione della variante A deve coprire davvero tutto: nella demo solo con il nucleo pieno da 2600px si lascia una finestra di copertura totale di circa 1 fotogramma
+  (velocità a metà percorso ~530px/fotogramma) — dopo aver cambiato la durata o la larghezza dello spazzamento, prima di tutto calcolare/guardare fotogramma per fotogramma se nel fotogramma del punto di taglio affiori il bordo dello sfondo,
+  se lascia scoperta una fessura l'intero trucco si smaschera
+- Il blocco VS della variante B è semanticamente adatto solo a contenuti di «confronto/sfida» — senza un rapporto di contrapposizione tra due parti
+  non usarla come transizione generica; senza VS e con la sola collisione degrada in un wipe con giunzione obliqua, e con ciò anche l'esigenza semantica si abbassa
+- Le transizioni non si sommano (stessa regola di shot-transitions): una giunzione usa una sola variante;
+  queste tre varianti sono scelte allo stesso livello delle tre di shot-transitions, e nello stesso video su giunzioni dello stesso tipo non usare sia flash-cut sia la variante C
+- Nella fase di tabella dello storyboard si annota per ogni giunzione (da scrivere nella colonna «movimento chiave»), con il budget di fotogrammi sottratto da quello delle inquadrature adiacenti (R3)
 
-## 参考实现
+## Implementazione di riferimento
 demos/transition/transition-hidden-cut/
-（InvisibleCut.tsx / LightLeakBurn.tsx / VersusSlam.tsx）
+(InvisibleCut.tsx / LightLeakBurn.tsx / VersusSlam.tsx)

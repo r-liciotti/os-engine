@@ -1,54 +1,53 @@
 ---
 name: voice-waveform-live
-一句话: 录音胶囊实时声纹——64 根细竖条随"说话"起伏，说话时中部高耸、停顿缩成点线，波形从右往左滚动；说→停→说→提交塌缩的完整表演
-适用: 语音输入/AI 助手"正在听你说"的功能镜头；无 UI 内容可展示但需要持续活性撑画面的段落
-时长: 172f（~5.7s：入场 14f + 说 1.4s + 停 0.8s + 说 1.4s + 提交塌缩 / 收进气泡 0.8s + hold 0.7s）
-能量: 中（功能性活性，不是炫技）
+in breve: forma d'onda vocale in tempo reale in una capsula di registrazione — 64 sottili barre verticali che salgono e scendono mentre «si parla», alte al centro durante il parlato e ridotte a una linea di punti nelle pause, con la forma d'onda che scorre da destra a sinistra; una performance completa parlo→pausa→parlo→invio con collasso
+quando usarla: inquadrature di funzioni «ti sta ascoltando» per input vocale/assistenti AI; sezioni senza contenuto UI da mostrare ma che hanno bisogno di vitalità continua per reggere l'immagine
+durata: 172f (~5.7s: ingresso 14f + parlato 1.4s + pausa 0.8s + parlato 1.4s + invio con collasso / ritirata nella bolla 0.8s + hold 0.7s)
+energia: media (vitalità funzionale, non esibizionismo)
 ---
 
-## 意图
-本卡是**功能性**声纹："正在听你说"的实时回执。命门在因果：
-波形跟"用户说话"跳、是产品功能本身，不是跟 BGM 跳的装饰包装。
-说话时波形高耸、停顿时缩成一排点线、历史向左滚出——观众从波形的起伏读出"它真的在听"，一段 6s+ 的画面全靠这份
-活性撑住，不需要任何别的内容。与 gauge-readout-moves 分工：仪表是
-"报一个数值"的机械仪式，本卡是"持续监听"的生命体征，没有终值。
+## Intento
+Questa scheda è una forma d'onda **funzionale**: la ricevuta in tempo reale di «ti sta ascoltando». Il punto vitale è la causalità:
+la forma d'onda salta in risposta al «parlato dell'utente», è la funzione stessa del prodotto, non una confezione decorativa che salta a tempo con la BGM. Alta durante il parlato, ridotta a una fila di punti nelle pause, con la storia che scorre fuori verso sinistra — lo spettatore legge dall'andamento della forma d'onda che «sta davvero ascoltando», e un'immagine di oltre 6s si regge interamente su questa
+vitalità, senza bisogno di nessun altro contenuto. Divisione dei compiti con gauge-readout-moves: lo strumento è
+un rituale meccanico del «dichiarare un valore», questa scheda è il segno vitale del «ascolto continuo», senza valore finale.
 
-## 动效核心
-- **帧确定的伪随机是命门**：mulberry32 按整数采样点取值 + smoothstep
-  相邻插值（值噪声），无 Math.random——渲染可复现且相邻帧连续
-- 滚动感：第 i 条采样时刻 = f - (N-1-i)·1.6，最右条是"现在"，
-  历史向左流；不是条在平移，是每条在读不同时刻的信号
-- 条高 = 说话包络（梯形 seg 说/停两档 + 音节噪声 0.55+0.45·noise）
-  × 中部空间权重 sin^0.8 × 逐条 jitter（0.35+0.65·noise）；
-  静默钳到 6px 点线
-- 提交：按钮 3f 压缩 scale 1→0.82→1 回弹，波形 12f ease-in 塌缩
-  到 0.06，麦克风呼吸环随包络外扩
-- demo 加了一层实时转写（92px 粗体）：每个词在它那一拍的音节起点由虚到实升起，刚说出的词是强调色、
-  几帧后沉成墨色，停顿时尾光标闪烁；提交时整段转写上移缩小收进强调色消息气泡——
-  "停"从字和波形两处同时读得到，结尾帧是一张完整的对话海报
+## Cuore del movimento
+- **Lo pseudo-casuale deterministico per fotogramma è il punto vitale**: mulberry32 prende il valore sui punti di campionamento interi + interpolazione smoothstep
+  tra vicini (value noise), niente Math.random — il rendering è riproducibile e i fotogrammi adiacenti sono continui
+- Senso di scorrimento: l'istante di campionamento della i-esima barra = f - (N-1-i)·1.6, la barra più a destra è «adesso»,
+  la storia scorre verso sinistra; non sono le barre che traslano, è ogni barra che legge il segnale di un istante diverso
+- Altezza della barra = inviluppo del parlato (trapezio seg a due livelli parlato/pausa + rumore sillabico 0.55+0.45·noise)
+  × peso spaziale centrale sin^0.8 × jitter per barra (0.35+0.65·noise);
+  il silenzio viene limitato a una linea di punti da 6px
+- Invio: il pulsante si comprime in 3f scale 1→0.82→1 con rimbalzo, la forma d'onda collassa in 12f ease-in
+  fino a 0.06, l'anello di respiro del microfono si espande all'esterno seguendo l'inviluppo
+- La demo ha aggiunto uno strato di trascrizione in tempo reale (grassetto a 92px): ogni parola sale da sfocata a nitida all'inizio della sua sillaba, la parola appena pronunciata è nel colore d'accento,
+  dopo pochi fotogrammi si deposita nel colore inchiostro, nelle pause il cursore in coda lampeggia; all'invio l'intera trascrizione sale rimpicciolendosi e si ritira nella bolla di messaggio nel colore d'accento —
+  la «pausa» si legge insieme dal testo e dalla forma d'onda, e il fotogramma finale è un poster di dialogo completo
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 条数/间隙 | 64 条，gap 5px（1240px 宽胶囊，声纹区 ≈820px） | 少于 40 条读作均衡器；密过 90 条单条读不出起伏 |
-| 滚动速率 | 1.6 帧/采样点 | 快了历史刷太快像故障；慢了"滚动感"消失变成原地抖 |
-| 说停包络 | seg 梯形 rise 5f / fall 7f；demo 说 15–57f、停 80–124f | 停顿段必须真的塌成点线——没有"停"的对比，"说"就不成立 |
-| 音节噪声 | 0.55+0.45·noiseAt(t/4.5) | 去掉音节层波形是平滑山丘，读不出"一句话的顿挫" |
-| 中部权重 | sin^0.8 空间包络 | 无权重全场等高像均衡器；指数 >1.5 中间独秀像单根跳 |
-| 静默钳位 | max 6px 点线（点线用中性弱色，说话条用强调色渐变） | 钳 0 波形消失读作断线；点线是"在听但你没说" |
-| 提交塌缩 | 12f ease-in 到 0.06 + 按钮压缩回弹 3f | 塌缩是"这段话被收走了"；淡出读不出提交语义 |
-| 转写节奏 | 词出现帧 = 该词音节起点（包络 rise 段内），8f 由虚到实 | 词比波形早出读作字幕先于声音；晚 10f 以上读作延迟识别 |
-| 收进气泡 | 22f EASE.swift 上移 + 缩到 0.72，气泡底 / 白字 10f 跟进 | 只淡出转写读不出"发出去了" |
+| numero di barre/spazio | 64 barre, gap 5px (capsula larga 1240px, area della forma d'onda ≈820px) | Meno di 40 barre si legge come un equalizzatore; oltre 90 barre le singole barre non rendono più l'andamento |
+| velocità di scorrimento | 1.6 fotogrammi per punto di campionamento | Se più rapida, la storia scorre troppo veloce e sembra un guasto; se più lenta, il senso di scorrimento sparisce e diventa un tremolio sul posto |
+| inviluppo parlato/pausa | trapezio seg salita 5f / discesa 7f; nella demo parlato 15–57f, pausa 80–124f | Il tratto di pausa deve davvero collassare in una linea di punti — senza il contrasto della «pausa» il «parlato» non regge |
+| rumore sillabico | 0.55+0.45·noiseAt(t/4.5) | Senza lo strato sillabico la forma d'onda è una collina liscia e non si legge «il ritmo spezzato di una frase» |
+| peso centrale | inviluppo spaziale sin^0.8 | Senza peso, tutte le barre della scena alte uguali sono un equalizzatore; con esponente >1.5 il centro svetta da solo come una sola barra che salta |
+| limite del silenzio | max 6px linea di punti (la linea di punti in colore neutro tenue, le barre del parlato con gradiente d'accento) | Limitata a 0 la forma d'onda sparisce e si legge come una linea interrotta; la linea di punti è «ti ascolta ma non hai parlato» |
+| collasso all'invio | 12f ease-in fino a 0.06 + compressione e rimbalzo del pulsante 3f | Il collasso è «questa frase è stata portata via»; una dissolvenza non fa leggere la semantica dell'invio |
+| ritmo della trascrizione | fotogramma di comparsa della parola = inizio della sillaba di quella parola (dentro il tratto di salita dell'inviluppo), 8f da sfocata a nitida | Parola che compare prima della forma d'onda si legge come sottotitolo che precede il suono; con oltre 10f di ritardo si legge come riconoscimento ritardato |
+| ritirata nella bolla | 22f EASE.swift di salita + riduzione a 0.72, il fondo della bolla / il testo bianco la seguono in 10f | Con la sola dissolvenza della trascrizione non si legge che «è stato inviato» |
 
-## 已知坑
-- demo 在 video-shotcraft 语音口述分镜（"Shotcraft is listening"）的暖色亮场上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- **有音轨时波形必须跟人声走**：片子若配了真旁白/人声，包络的说停段要对齐音轨的说停，错位一秒就穿帮；无人声配乐片才可用纯合成包络
-- demo 是亮场暖白实底胶囊（顶部 1.5px 内高光 + 两层落地影）；暗场片子换成 1.5px 渐变边玻璃胶囊即可，声纹参数不变
-- 麦克风已是 SVG 线性图标（早期 emoji + grayscale 占位已换掉），实战按品牌图标库替换即可
-- 声音：本卡画面就是"声音的形状"，配人声最顺；提交钮一声轻 pop + 塌缩配短促下滑音
+## Insidie note
+- la demo è stata tarata sullo sfondo chiaro caldo del dettato vocale dello storyboard di video-shotcraft ("Shotcraft is listening") — i parametri sono un punto di partenza per la taratura, non la versione definitiva per la produzione;
+  al primo uso in produzione vanno ricontrollati con materiali reali
+- **Con una traccia audio la forma d'onda deve seguire la voce umana**: se il video ha una vera voce narrante/voce umana, i tratti di parlato e pausa dell'inviluppo devono allinearsi a quelli della traccia, uno sfasamento di un secondo smaschera il trucco; solo nei video con sola musica senza voce si può usare un inviluppo puramente sintetico
+- La demo ha una capsula a fondo pieno bianco caldo su sfondo chiaro (highlight interno 1.5px in alto + due strati di ombra di appoggio); per video su sfondo scuro basta passare a una capsula di vetro con bordo a gradiente 1.5px, i parametri della forma d'onda non cambiano
+- Il microfono ora è un'icona SVG lineare (il segnaposto iniziale con emoji + grayscale è stato sostituito), in produzione basta sostituirlo con la libreria di icone del marchio
+- Suono: in questa scheda l'immagine è «la forma del suono», con la voce umana funziona al meglio; al pulsante di invio un pop leggero + per il collasso un breve glissando discendente
 
-## 参考实现
+## Implementazione di riferimento
 demos/interaction/voice-waveform-live/
-（VoiceWaveformLive.tsx）
-原片出处：raycast-teams 19.5–26.0s
+(VoiceWaveformLive.tsx)
+Video originale: raycast-teams 19.5–26.0s

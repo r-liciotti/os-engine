@@ -1,23 +1,23 @@
-// blinds-slice｜百叶窗切条错峰翻换
-// 12 根 160px 竖条从左到右错峰翻面，波扫过后整页由 A 换成 B。
+// blinds-slice｜persiana a strisce con rotazione sfalsata
+// 12 strisce verticali da 160px si girano sfalsate da sinistra a destra, e dopo il passaggio dell'onda l'intera pagina passa da A a B.
 //
-// 第二轮重设计（纸 · 瑞士网格杂志的翻页）：
-// - look = paper。两页是 video-shotcraft 刊物的连续两页（刊头是 video-shotcraft 字标）：A 页暖白纸 + 墨色巨字「Frame.」，
-//   B 页整版朱红 + 奶白巨字「Craft.」（合起来是品牌短句 Frame motion. Craft the shot.）。明暗与色相反差让波的每一叶都读得清。
-//   版面用 12 栏网格（每栏 160px，发丝线可见）——**栏 = 叶片**，百叶窗就是沿着版式网格翻页，形式与手法同构。
-// - 真 3D 叶片：每叶是 preserve-3d 的双面板（正面 A 切片、背面 B 切片，backface hidden），绕自身竖轴
-//   rotateY 0→180°，共享 1900px 透视——翻到 90° 时叶片侧立、露出叶后的暗槽，暗带随波扫过。
-//   受光：转离主光的一面按 sin(θ) 变暗，转向主光的一面在 ~35° 掠过一道高光（裁在叶片内，Q4）；叶缘受光细线。
-// - 节奏：每叶用物理弹簧翻面（damping 13 / stiffness 75：~13f 到 180°、≈5° 过冲回落，像真的叶片拍到位）；
-//   起跳按 t^0.78 错峰（间隔 3.4f → 2.1f，前疏后密，波越翻越快，同时有 4–5 叶在转）；波期间相机极轻前推 1→1.02 再回 1。
-// - 波完成后摘罩（3D 结构全部卸载，B 整页直出、文字锐利），随后 B 页顶部一根奶白细线从左画到右、页码跳到 02。
+// Seconda rielaborazione (carta · il voltare pagina di una rivista con griglia svizzera):
+// - look = paper. Le due pagine sono due pagine consecutive di una pubblicazione di video-shotcraft (l'intestazione è il marchio video-shotcraft): la pagina A carta bianco caldo + gigantesca scritta color inchiostro «Frame.»,
+//   la pagina B tutta rosso vermiglio + gigantesca scritta bianco latte «Craft.» (insieme sono la breve frase del brand Frame motion. Craft the shot.). Il contrasto di luminosità e di tonalità fa leggere chiaramente ogni lamella dell'onda.
+//   L'impaginato usa una griglia a 12 colonne (ogni colonna 160px, con fili sottili visibili) — **colonna = lamella**, la persiana gira seguendo la griglia dell'impaginato, forma e tecnica isomorfe.
+// - vere lamelle 3D: ogni lamella è un pannello a doppia faccia preserve-3d (fronte con la fetta di A, retro con la fetta di B, backface hidden), che attorno al proprio asse verticale
+//   rotateY 0→180°, con prospettiva condivisa di 1900px — a 90° la lamella è in piedi di lato e scopre la scanalatura scura dietro, e la banda scura si sposta con l'onda.
+//   Luce: la faccia che gira via dalla luce principale si scurisce con sin(θ), la faccia che gira verso la luce principale a ~35° viene sfiorata da un highlight (ritagliato dentro la lamella, Q4); sottile filo di luce sul bordo della lamella.
+// - ritmo: ogni lamella gira con una molla fisica (damping 13 / stiffness 75: ~13f fino a 180°, ricade con ≈5° di overshoot, come se la lamella battesse davvero in posizione);
+//   il salto è sfalsato in base a t^0.78 (intervallo 3.4f → 2.1f, rado all'inizio e fitto alla fine, l'onda gira sempre più veloce, con 4–5 lamelle che ruotano contemporaneamente); durante l'onda la camera avanza leggerissima 1→1.02 e poi torna a 1.
+// - dopo il completamento dell'onda si toglie la maschera (la struttura 3D viene tutta smontata, l'intera pagina B esce diretta, con testo nitido), poi in alto sulla pagina B un sottile filo bianco latte viene disegnato da sinistra a destra e il numero di pagina salta a 02.
 //
-// 时间表（30fps，共 132f）：
-//   0–24    A 页 hold（相机 1→1.006 极缓推进，画面不死）
-//   24–52   起跳：叶 i 在 24 + stagger(i, 12, 28, t^0.78) 帧起翻（前疏后密）
-//   24–~76  翻面：每叶弹簧 ~13f 到位、≈5° 过冲回落；暗槽随波扫过
-//   ~80     摘罩：最后一叶弹簧收敛（|θ−180°|<0.3° 连续 4 帧）后，B 整页直出
-//   82–102  余波：刊头细线重新画出（snappy），相机 60–94f 落回 1
+// Tabella dei tempi (30fps, in tutto 132f):
+//   0–24    hold della pagina A (la camera 1→1.006 avanza lentissima, l'immagine non è morta)
+//   24–52   salto: la lamella i inizia a girare al fotogramma 24 + stagger(i, 12, 28, t^0.78) (rado all'inizio e fitto alla fine)
+//   24–~76  rotazione: ogni lamella con molla ~13f in posizione, ricade con ≈5° di overshoot; la scanalatura scura si sposta con l'onda
+//   ~80     togliere la maschera: dopo la convergenza della molla dell'ultima lamella (|θ−180°|<0.3° per 4 fotogrammi consecutivi), l'intera pagina B esce diretta
+//   82–102  onda lunga: il filo sottile dell'intestazione viene ridisegnato (snappy), la camera torna a 1 a 60–94f
 //   102–132 hold
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
@@ -29,16 +29,16 @@ export const BLINDS_SLICE_DURATION = 132;
 
 const L = LOOKS.paper;
 const STRIPS = 12;
-const W = 160; // 12 × 160 = 1920（= 版面 12 栏）
+const W = 160; // 12 × 160 = 1920 (= 12 colonne dell'impaginato)
 const WAVE0 = 24;
-const SPAN = 28; // 起跳错峰总跨度
-// t^0.78：间隔从 ~3.4f 渐缩到 ~2.1f——波越翻越快，但第一叶之后不会空等（EASE.out 首间隔 9f 太拖）
+const SPAN = 28; // Arco totale dello sfalsamento dei salti
+// t^0.78: l'intervallo si riduce gradualmente da ~3.4f a ~2.1f — l'onda gira sempre più veloce, ma dopo la prima lamella non c'è attesa a vuoto (con EASE.out il primo intervallo di 9f trascina troppo)
 const startOf = (i: number) => WAVE0 + stagger(i, STRIPS, SPAN, (t) => Math.pow(t, 0.78));
 const angleOf = (f: number, i: number) => {
   const s = startOf(i);
   return f < s ? 0 : 180 * springAt(f, s, { damping: 13, stiffness: 75 });
 };
-// 摘罩帧：最后一叶弹簧收敛（|θ-180| < 0.3°）之后
+// Fotogramma di rimozione della maschera: dopo la convergenza della molla dell'ultima lamella (|θ-180| < 0.3°)
 const UNMASK = (() => {
   for (let f = startOf(STRIPS - 1); f < 200; f++) {
     let ok = true;
@@ -51,18 +51,18 @@ const UNMASK = (() => {
 const RED = '#e5432d';
 const CREAM = '#fffaf3';
 
-// ───────────── 两页版面 ─────────────
+// ───────────── Impaginato delle due pagine ─────────────
 type PageProps = { mark: 'dark' | 'light'; bg: string; ink: string; sub: string; accent: string; line: string; chapter: string; word: string; dot: string; body: string; page: string; rule?: number };
 
 const Page: React.FC<PageProps> = ({ mark, bg, ink, sub, accent, line, chapter, word, dot, body, page, rule = 1 }) => (
   <div style={{ position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, background: bg, overflow: 'hidden' }}>
-    {/* 12 栏网格发丝线 */}
+    {/* Fili sottili della griglia a 12 colonne */}
     {Array.from({ length: STRIPS - 1 }, (_, i) => (
       <div key={i} style={{ position: 'absolute', left: (i + 1) * W, top: 0, bottom: 0, width: 1, background: line }} />
     ))}
-    {/* 刊头 */}
+    {/* Intestazione */}
     <div style={{ position: 'absolute', left: 96, right: 96, top: 92, display: 'flex', alignItems: 'baseline', color: ink }}>
-      {/* 刊头字标：video-shotcraft（全小写）；标志按页底色取 tone */}
+      {/* Marchio dell'intestazione: video-shotcraft (tutto minuscolo); il marchio prende il tone dal colore di fondo della pagina */}
       <div style={{ width: 480, alignSelf: 'center' }}>
         <ShotcraftWordmark size={30} markScale={1.6} gap={14} tone={mark} color={ink} />
       </div>
@@ -70,12 +70,12 @@ const Page: React.FC<PageProps> = ({ mark, bg, ink, sub, accent, line, chapter, 
       <div style={{ ...type(26, 500, { mono: true }), color: sub }}>Nº 07 — 2026</div>
     </div>
     <div style={{ position: 'absolute', left: 96, right: 96, top: 152, height: 2, background: ink, transform: `scaleX(${rule})`, transformOrigin: '0 50%' }} />
-    {/* 右上：章节 + 正文（落在第 8–12 栏） */}
+    {/* In alto a destra: capitolo + testo (cade nelle colonne 8–12) */}
     <div style={{ position: 'absolute', left: 7 * W, top: 250, width: 4 * W + 40, color: ink }}>
       <div style={{ ...type(28, 800, { caps: true }), letterSpacing: '0.2em', color: accent }}>{chapter}</div>
       <div style={{ ...type(52, 560), lineHeight: 1.14, letterSpacing: '-0.025em', marginTop: 26, whiteSpace: 'pre-line' }}>{body}</div>
     </div>
-    {/* 巨字：第 1 栏起（底边距按原「Rhythm」的下伸部留足） */}
+    {/* Scritta gigante: dalla colonna 1 (il margine inferiore è lasciato sufficiente per le discendenti dell'originale «Rhythm») */}
     <div style={{
       position: 'absolute', left: 84, bottom: 156, color: ink, fontFamily: FONT.sans, fontSize: 400, fontWeight: 850,
       letterSpacing: '-0.065em', lineHeight: 0.8, whiteSpace: 'nowrap',
@@ -95,14 +95,14 @@ const PageB: React.FC<{ rule?: number }> = ({ rule }) => (
     word="Craft" dot={L.ink} body={"Direct the film.\nLet the agent shoot it."} page="02 / 02" rule={rule} />
 );
 
-// 一叶的切片：外层 160 宽裁剪，内层整页负偏移对位
+// La fetta di una lamella: ritaglio esterno largo 160, livello interno con l'intera pagina in offset negativo per l'allineamento
 const Slice: React.FC<{ x: number; children: React.ReactNode }> = ({ x, children }) => (
   <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
     <div style={{ position: 'absolute', left: -x, top: 0, width: 1920, height: 1080 }}>{children}</div>
   </div>
 );
 
-// 叶面受光：背光变暗 + 转向主光时掠过一道高光（θf = 该面相对正视的转角，0–90°）
+// Luce sulla faccia della lamella: oscuramento in controluce + un highlight che sfiora la faccia quando gira verso la luce principale (θf = angolo di rotazione di quella faccia rispetto alla vista frontale, 0–90°)
 const FaceLight: React.FC<{ th: number; lead: 'left' | 'right' }> = ({ th, lead }) => {
   const r = (th * Math.PI) / 180;
   const shade = 0.5 * Math.sin(r);
@@ -114,7 +114,7 @@ const FaceLight: React.FC<{ th: number; lead: 'left' | 'right' }> = ({ th, lead 
         background: `linear-gradient(${lead === 'left' ? 90 : 270}deg, rgba(20,12,6,${(shade * 0.7).toFixed(3)}) 0%, rgba(20,12,6,${shade.toFixed(3)}) 100%)`,
       }} />
       {spec > 0.005 && <div style={{ position: 'absolute', inset: 0, background: `rgba(255,248,236,${spec.toFixed(3)})`, mixBlendMode: 'screen' }} />}
-      {/* 叶缘受光细线 */}
+      {/* Filo di luce sul bordo della lamella */}
       <div style={{ position: 'absolute', top: 0, bottom: 0, [lead]: 0, width: 2, background: `rgba(255,250,240,${(0.7 * Math.sin(r)).toFixed(3)})` } as React.CSSProperties} />
     </>
   );
@@ -130,12 +130,12 @@ export const BlindsSlice: React.FC = () => {
   if (frame < startOf(0)) {
     body = <PageA />;
   } else if (frame >= UNMASK) {
-    // 摘罩：B 整页直出，刊头细线重新画一遍（翻页后的"落定"一拍）
+    // Togliere la maschera: la pagina B esce intera diretta, il filo sottile dell'intestazione viene ridisegnato una volta (il battito di «assestamento» dopo il voltare pagina)
     body = <PageB rule={rule} />;
   } else {
     body = (
       <>
-        {/* 叶后暗槽：叶片侧立时露出的墙体 */}
+        {/* Scanalatura scura dietro le lamelle: la parete scoperta quando la lamella è in piedi di lato */}
         <AbsoluteFill style={{ background: 'linear-gradient(180deg, #1d1712 0%, #120d0a 100%)' }} />
         <div style={{ position: 'absolute', inset: 0, perspective: 1900, perspectiveOrigin: '50% 50%' }}>
           {Array.from({ length: STRIPS }, (_, i) => {
@@ -147,12 +147,12 @@ export const BlindsSlice: React.FC = () => {
                 position: 'absolute', left: x, top: 0, width: W, height: 1080, transformStyle: 'preserve-3d',
                 transform: `rotateY(${(-th).toFixed(3)}deg)`, transformOrigin: '50% 50%',
               }}>
-                {/* 正面：A 切片 */}
+                {/* Fronte: fetta di A */}
                 <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', overflow: 'hidden' }}>
                   <Slice x={x}><PageA /></Slice>
                   {front && th > 0.05 && <FaceLight th={th} lead="left" />}
                 </div>
-                {/* 背面：B 切片（预转 180°，叶片转满后正好朝前、不镜像） */}
+                {/* Retro: fetta di B (pre-ruotato di 180°, quando la lamella ha completato la rotazione guarda esattamente in avanti, senza specchiatura) */}
                 <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', overflow: 'hidden', transform: 'rotateY(180deg)' }}>
                   <Slice x={x}><PageB /></Slice>
                   {!front && Math.abs(180 - th) > 0.05 && <FaceLight th={Math.min(90, Math.abs(180 - th))} lead="right" />}
@@ -170,7 +170,7 @@ export const BlindsSlice: React.FC = () => {
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam.toFixed(5)})`, transformOrigin: '50% 50%' }}>
         {body}
       </div>
-      {/* 共享暗角与纸面颗粒：只画一层，两页共用（转场接缝不叠暗角） */}
+      {/* Livello condiviso di vignettatura e grana della carta: se ne disegna uno solo, comune alle due pagine (nelle giunzioni della transizione le vignettature non si sommano) */}
       <Vignette strength={0.2} inner={0.5} color={L.shadow} />
       <Grain opacity={0.06} />
     </AbsoluteFill>

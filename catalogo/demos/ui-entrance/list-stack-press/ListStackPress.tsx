@@ -1,45 +1,45 @@
-// list-stack-press —— 列表卡从底部逐张飞上摞起，每张落地压弹整摞、计数器同步跳格
-// "堆叠有重量"：每张新卡落上来，已落定的整摞被压下再弹回——物理反馈里读出
-// "这是实打实攒下来的东西"。参考实现从 template ScenePapers 剥离：
-// 预备拍（计数器先于首卡 4–6f 亮起微缩，把视线引到堆叠区）；5 卡 12f 等距节拍
-// 从底部 600px 升入（交替 ±2° 倾斜收平 + scale 1.06→1）；后一张到场时整摞压下
-// 6px、8f 弹回（stackPress 脉冲——"有重量"的关键一笔）；落地后高亮条滞后 2–4f
-// 长出；收尾一道 glaze 扫光掠过整摞；屏幕空间 DigitRoll 计数器落一张滚一格。
-// 正视机位（堆叠/列表镜头必须正视，Q6），相机跟随堆叠向下。
-// 质感层（改版）：
-// · 相机从 5 段关键帧（每段各自缓入缓出、关键帧处速度归零）改成一条连续曲线逐帧喂给 PageCam2D
-// · 飞行卡按速度加纵向运动模糊；阴影改为随离地高度变化的两层（接触影 + 环境影）
-// · 高亮条按截图实测对准"与项目相关"项目名那一行，multiply 叠在字下（荧光笔），不再盖住正文
-// · glaze 改在最后一张落定后扫过，并裁进每张卡的圆角内（Q4）
-// · 计数器数字显式用系统无衬线 + tabular-nums（原先落到浏览器默认衬线），滚动时带纵向拖影
+// list-stack-press —— le schede di una lista salgono una per una dal fondo e si accumulano in pila, a ogni atterraggio l'intera pila viene schiacciata e rimbalza, il contatore salta di una tacca in sincronia
+// «L'impilamento ha un peso»: a ogni nuova scheda che atterra, l'intera pila già assestata viene schiacciata e rimbalza — dal riscontro fisico si legge
+// «questa è roba accumulata davvero». L'implementazione di riferimento è estratta da template ScenePapers:
+// battuta di preparazione (il contatore si accende e si rimpicciolisce 4–6f prima della prima scheda, portando lo sguardo sull'area della pila); 5 schede con ritmo a intervalli uguali di 12f
+// salgono da 600px sotto (inclinazione alternata ±2° che si raddrizza + scale 1.06→1); quando arriva la scheda successiva l'intera pila si abbassa di
+// 6px e rimbalza in 8f (impulso stackPress — il tratto chiave del «peso»); dopo l'atterraggio la barra di evidenziazione cresce con 2–4f di ritardo;
+// in chiusura una passata di glaze scorre sull'intera pila; il contatore DigitRoll nello spazio schermo scorre di una tacca a ogni scheda atterrata.
+// Camera frontale (le inquadrature di pile/liste devono essere frontali, Q6), la camera segue la pila verso il basso.
+// Livello di matericità (rifacimento):
+// · la camera passa da 5 tratti di keyframe (ciascuno con proprio ease-in-out, velocità nulla sui keyframe) a un'unica curva continua alimentata fotogramma per fotogramma a PageCam2D
+// · le schede in volo hanno motion blur verticale in base alla velocità; l'ombra diventa a due strati che variano con l'altezza da terra (ombra di contatto + ombra ambientale)
+// · la barra di evidenziazione, misurata sullo screenshot, è allineata alla riga del nome del progetto «relativo al progetto», multiply sotto il testo (evidenziatore), senza più coprire il corpo del testo
+// · il glaze ora passa dopo l'assestamento dell'ultima scheda ed è ritagliato dentro gli angoli arrotondati di ogni scheda (Q4)
+// · le cifre del contatore usano esplicitamente il sans-serif di sistema + tabular-nums (prima ricadevano sul serif predefinito del browser), con scia verticale durante lo scorrimento
 import React from 'react';
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, Easing } from 'os-engine';
 import { PageCam2D, CamKey2D } from '../../_fixtures/PageCam2D';
 import { FONT, SpeedBlur, bezier, softShadow, velocity } from '../../_fixtures/Polish';
 import layout from '../../_textures/live-layout.json';
 
-export const LIST_STACK_PRESS_DURATION = 88; // 18–88f 落在 shot 内 offset 0
+export const LIST_STACK_PRESS_DURATION = 88; // 18–88f dentro lo shot a offset 0
 
 const cards = layout.papers.cards;
 const PAGE_H = layout.papers.pageH;
 const MONO = FONT.mono;
 const AMBER = 'oklch(52% 0.115 65)';
 const FILES = ['paper1.png', 'paper2.png', 'paper3.png', 'paper4.png', 'paper5.png'];
-// 截图实测：每张卡里"与项目相关"项目名那一行（页面 px，卡内坐标）——高亮条只盖这一行
+// Misurato sullo screenshot: in ogni scheda la riga del nome del progetto «relativo al progetto» (px di pagina, coordinate dentro la scheda) — la barra di evidenziazione copre solo questa riga
 const HL_TOP = 156, HL_H = 20, HL_LEFT = 16;
 const HL_W = [187, 244, 247, 240, 191];
 
-const CUES = [6, 18, 30, 42, 54]; // 首卡前留 6f 给计数器预备拍（anticipation）
+const CUES = [6, 18, 30, 42, 54]; // Prima della prima scheda si lasciano 6f per la battuta di preparazione (anticipation) del contatore
 const DUR = 22;
 const FLY_EASE = Easing.bezier(0.45, 0.05, 0.25, 1.12);
 const TILTS = [2, -2, 2, -2, 2];
 
-// 预备拍：计数器先于首卡亮起 + 微缩 (0.96→1)，把视线引到堆叠区（段落级一次）
+// Battuta di preparazione: il contatore si accende prima della prima scheda + leggera riduzione (0.96→1), portando lo sguardo sull'area della pila (una volta a livello di sequenza)
 const ANTICIPATE_START = 0;
 const ANTICIPATE_END = 6;
 
-// 相机：一条连续曲线（页头近景 1.35 → 整摞全景 0.86），纵向跟随堆叠；
-// 竖向位置先走、推拉略晚收，82f 后静止留给扫光与计数落定
+// Camera: un'unica curva continua (primo piano dell'intestazione di pagina 1.35 → panoramica dell'intera pila 0.86), segue la pila verso il basso;
+// la posizione verticale parte per prima, zoom/dolly chiude un po' dopo, dopo 82f resta ferma lasciando spazio alla passata di luce e all'assestamento del conteggio
 const CAM_END = 82;
 const CY_EASE = bezier(0.42, 0, 0.2, 1);
 const Z_EASE = bezier(0.3, 0, 0.18, 1);
@@ -47,16 +47,16 @@ const camAt = (f: number) => {
   const u = Math.min(1, Math.max(0, f / CAM_END));
   return { cx: 960, cy: 270 + (815 - 270) * CY_EASE(u), zoom: 1.35 + (0.86 - 1.35) * Z_EASE(u) };
 };
-// 逐帧关键帧 + 线性插值 = 把连续曲线原样交给 PageCam2D（它的分段缓动会在关键帧处停顿）
+// Keyframe fotogramma per fotogramma + interpolazione lineare = consegnare la curva continua così com'è a PageCam2D (il suo easing a tratti si fermerebbe sui keyframe)
 const CAM_KEYS: CamKey2D[] = Array.from({ length: LIST_STACK_PRESS_DURATION }, (_, f) => ({ frame: f, ...camAt(f) }));
 const LINEAR = (t: number) => t;
 
-// odometer digit column —— 连续里程计，不重挂：`pos` 是数字带上的连续位置
-// （0→5），每张卡落地让 pos 多滚进一格。单格滚动必须短于 12f 落卡间距、
-// 且最后一格在镜头结束前落定——key 重挂从 0 重滚 22f 的写法两条都踩
-// （前一格永远滚不完、尾帧停在 4）。
+// odometer digit column — contachilometri continuo, senza rimontare: `pos` è la posizione continua sulla fascia di cifre
+// (0→5), ogni scheda atterrata fa scorrere pos di una tacca in più. Lo scorrimento della singola tacca deve essere più breve dell'intervallo di 12f tra le schede,
+// e l'ultima tacca deve fermarsi prima della fine dell'inquadratura — la scrittura con key che rimonta e riscorre 22f da 0 inciampa in entrambe
+// (la tacca precedente non finisce mai di scorrere, l'ultimo fotogramma si ferma a 4).
 const DIGITS = '0123456789';
-const ROLL_DUR = 8; // 单格滚动帧数，< 12f 落卡间距
+const ROLL_DUR = 8; // Fotogrammi di scorrimento della singola tacca, < 12f dell'intervallo tra le schede
 const ROLL_EASE = Easing.bezier(0.25, 0.8, 0.25, 1);
 const rollAt = (frame: number) => {
   let pos = 0;
@@ -87,19 +87,19 @@ const DigitRoll: React.FC<{ pos: number; lineH: number; color: string; blur: num
   </span>
 );
 
-// 飞行进度（含过冲）与纵向位移，作为帧的纯函数——速度模糊要在相邻帧求值
+// Progresso del volo (compreso l'overshoot) e spostamento verticale, come funzione pura del fotogramma — il motion blur di velocità va valutato su fotogrammi adiacenti
 const flyT = (i: number, f: number) =>
   interpolate(f, [CUES[i], CUES[i] + DUR], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: FLY_EASE });
 const flyY = (i: number, f: number) => 600 * (1 - flyT(i, f));
 
 export const ListStackPress: React.FC = () => {
   const frame = useCurrentFrame();
-  // 计数器连续位置：每张卡落地（cue+DUR）时向前滚一格，8f 滚定。
-  // 最后一张 f76 落地、f84 滚定，早于 f88 镜头结束。
+  // Posizione continua del contatore: a ogni scheda atterrata (cue+DUR) avanza di una tacca, si ferma in 8f.
+  // L'ultima scheda atterra a f76, si ferma a f84, prima di f88 in cui finisce l'inquadratura.
   const rollPos = rollAt(frame);
-  const rollV = Math.abs(velocity(rollAt, frame)); // 格/帧
+  const rollV = Math.abs(velocity(rollAt, frame)); // tacche/fotogramma
 
-  // 预备拍：计数器 0→6f 从 scale 0.96 微缩回 1 并亮起，视线先引到堆叠区
+  // Battuta di preparazione: il contatore da 0→6f torna da scale 0.96 a 1 e si accende, lo sguardo viene portato prima sull'area della pila
   const antT = interpolate(frame, [ANTICIPATE_START, ANTICIPATE_END], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.quad),
   });
@@ -120,7 +120,7 @@ export const ListStackPress: React.FC = () => {
     return press;
   };
 
-  // glaze：最后一张 f76 落定后从左上扫过整摞（页面坐标），只在卡片圆角内可见
+  // glaze: dopo l'assestamento dell'ultima scheda a f76 passa dall'alto a sinistra sull'intera pila (coordinate di pagina), visibile solo dentro gli angoli arrotondati delle schede
   const glazeX = interpolate(frame, [74, 87], [-500, 2300], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.45, 0, 0.35, 1),
   });
@@ -151,11 +151,11 @@ export const ListStackPress: React.FC = () => {
           const dy = flyY(i, frame) + (settled ? stackPress(i) : 0);
           const rot = TILTS[i] * (1 - t);
           const scale = 1.06 - 0.06 * t;
-          // 离地高度：飞行段按剩余行程映射 0–56px，落定 3px（被压时更贴地）
+          // Altezza da terra: nel tratto di volo mappa 0–56px sulla corsa residua, assestata 3px (più aderente a terra quando viene schiacciata)
           const elev = settled ? 3 - stackPress(i) * 0.3 : 3 + 53 * Math.min(1, Math.max(0, 1 - t));
           const vy = settled ? 0 : velocity((f) => flyY(i, f), frame);
 
-          // 高亮条：落地后滞后 3f 长出；最后一张离切点只剩 12f，节拍压缩到 5f 长 + 4f 淡
+          // Barra di evidenziazione: cresce 3f dopo l'atterraggio; l'ultima scheda dista dal punto di taglio solo 12f, ritmo compresso a 5f di crescita + 4f di dissolvenza
           const lastCard = i === CUES.length - 1;
           const hlStart = cue + DUR + (lastCard ? 2 : 3);
           const hlLen = lastCard ? 5 : 7;
@@ -178,7 +178,7 @@ export const ListStackPress: React.FC = () => {
               <div style={{ position: 'absolute', inset: 0, borderRadius: 12, overflow: 'hidden' }}>
                 <Img src={staticFile(`textures/live/${FILES[i]}`)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }} />
                 {hlGrow > 0 && hlFade > 0 ? (
-                  // 荧光笔：multiply 叠在字下，字保持原深度
+                  // Evidenziatore: multiply sotto il testo, il testo mantiene la sua profondità originale
                   <div
                     style={{
                       position: 'absolute', left: HL_LEFT, top: HL_TOP, height: HL_H,
@@ -188,7 +188,7 @@ export const ListStackPress: React.FC = () => {
                     }}
                   />
                 ) : null}
-                {/* glaze：一道斜向柔光，按页面坐标连续扫过整摞，被每张卡圆角裁切 */}
+                {/* glaze: una luce morbida obliqua, passa in modo continuo sull'intera pila secondo le coordinate di pagina, ritagliata dagli angoli arrotondati di ogni scheda */}
                 {glazeVis > 0 && (
                   <div
                     style={{
@@ -200,7 +200,7 @@ export const ListStackPress: React.FC = () => {
                   />
                 )}
               </div>
-              {/* 顶部 1px 受光沿 + 发丝线（截图卡自带浅描边，这里只补受光） */}
+              {/* Bordo luminoso da 1px in alto + filo sottile (la scheda dello screenshot ha già un leggero contorno, qui si aggiunge solo la luce) */}
               <div style={{ position: 'absolute', inset: 0, borderRadius: 12, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.9)', pointerEvents: 'none' }} />
             </div>
           );

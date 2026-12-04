@@ -1,22 +1,22 @@
-// icon-field-colorize —— 灰阶图标原野错峰浮现铺满全屏，停一拍后多道品牌色横带波纹极快向下扫翻全场，
-// 终态多色横带。对标 bear-app.mp4 0–3s（密帧核实：非同帧硬翻，是极快多道波纹翻色）。
+// icon-field-colorize — il campo di icone in scala di grigi compare sfalsato e riempie tutto lo schermo, un beat di sosta, poi più bande orizzontali di colore del brand spazzano rapidissime la scena verso il basso e la ribaltano,
+// stato finale a bande multicolore. Riferimento bear-app.mp4 0–3s (verificato sui fotogrammi fitti: non un ribaltamento rigido sullo stesso fotogramma, ma un cambio colore a più onde rapidissime).
 //
-// 第二轮重设计（余烬暗场 · 熄灯的键帽阵列被一道道光点亮）：
-// - look = ember（暖黑 + 橙 / 金）。170 枚图标做成熄灯的深色键帽（暖黑底、发丝边、顶沿受光、暗灰字形）——
-//   灰阶在暗场里读作"还没通电"；翻色 = 通电：键帽变成发光的色块（深色字形），带同色泛光、翻转瞬间白闪 + 1.22× pop，
-//   同时这一行身后的舞台被染上同色的光（光溢出），整片原野真的"亮起来"。
-// - 色波是一组暖色日出渐变（金 → 琥珀 → 橙 → 珊瑚红）：4 道波依次从各自起始行向下快扫，后波覆盖更低的行带，
-//   终态四段横带由上到下由暖金过渡到珊瑚红——同色系分段，不是彩虹。
-// - 节奏：中心向外浮现（46f）→ 静置时整场轻轻"吸气"压暗 → 色波 ~28f 扫完 → 光稳定后中心起一层暗幕、
-//   落 video-shotcraft 字标 + 两行 132px 标题「Every shot, / one place.」，结尾帧是一张品牌海报。
+// Secondo giro di riprogettazione (fondo scuro brace · una matrice di tasti spenti accesa da fasci di luce uno dopo l'altro):
+// - look = ember (nero caldo + arancio / oro). 170 icone diventano tasti scuri spenti (fondo nero caldo, bordo sottilissimo, bordo superiore illuminato, glifo grigio scuro) —
+//   la scala di grigi su fondo scuro si legge come «non ancora alimentato»; cambio di colore = alimentazione: il tasto diventa un blocco di colore luminoso (glifo scuro), con bagliore dello stesso colore, flash bianco nell'istante del ribaltamento + pop 1.22×,
+//   e nello stesso tempo il palco alle spalle di quella riga si tinge della luce dello stesso colore (luce che trabocca), l'intero campo si «accende» davvero.
+// - Le onde di colore sono un gradiente alba di colori caldi (oro → ambra → arancio → rosso corallo): 4 onde spazzano veloci verso il basso in successione, ognuna dalla propria riga di partenza, le onde successive coprono bande di righe più basse,
+//   lo stato finale a quattro bande orizzontali passa dall'oro caldo al rosso corallo dall'alto in basso — bande della stessa famiglia di colore, non un arcobaleno.
+// - Ritmo: comparsa dal centro verso l'esterno (46f) → nella quiete l'intera scena «prende fiato» e si scurisce leggermente → le onde di colore finiscono in ~28f → a luce stabile al centro parte un velo scuro,
+//   cadono il wordmark di video-shotcraft + il titolo su due righe da 132px «Every shot, / one place.», il fotogramma finale è un poster di brand.
 //
-// 时间表（30fps，共 170f）：
-//   0–48    浮现：10 批按离中心距离（+噪声）错峰，批间 4f + 批内 ≤3f；每枚 0.6→1.06→1 过冲 + 上浮 10px
-//   48–66   静置（58–66 整场压暗 12% = 蓄力）
-//   66–96   翻色：4 道波（66/72/78/84f 起），行差 1.4f + 列微倾 0.25f + ≤1.5f 抖动，每枚 4f 翻转 + pop + 白闪
-//   96–118  余波：泛光与光溢出稳定
-//   118–140 暗幕 + 字标 + 标题两行升起
-//   140–170 hold；全程极缓推近 4%
+// Tabella dei tempi (30fps, in tutto 170f):
+//   0–48    comparsa: 10 lotti sfalsati secondo la distanza dal centro (+ rumore), 4f tra i lotti + ≤3f dentro il lotto; ogni icona 0.6→1.06→1 overshoot + salita di 10px
+//   48–66   quiete (58–66 l'intera scena si scurisce del 12% = accumulo di forza)
+//   66–96   cambio di colore: 4 onde (partono a 66/72/78/84f), differenza tra righe 1.4f + lieve inclinazione per colonna 0.25f + jitter ≤1.5f, ogni icona 4f di ribaltamento + pop + flash bianco
+//   96–118  coda: bagliore e luce che trabocca si stabilizzano
+//   118–140 velo scuro + wordmark + le due righe del titolo salgono
+//   140–170 hold; per tutta la durata avvicinamento lentissimo del 4%
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, mix, ramp } from '../../_fixtures/Polish';
@@ -30,7 +30,7 @@ const mulberry32 = (a: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// 16 个简笔图标（viewBox 0 0 24 24，纯填充），求可辨认不求精致
+// 16 icone semplificate (viewBox 0 0 24 24, solo riempimento), l'importante è che siano riconoscibili, non raffinate
 const SHAPES: ((c: string, k: string) => React.ReactNode)[] = [
   (c) => <path fill={c} d="M12 21s-7.5-4.7-9.6-9C.9 8.7 2.7 5 6.2 5c2 0 3.3 1 4 2.1h3.6C14.5 6 15.8 5 17.8 5c3.5 0 5.3 3.7 3.8 7-2.1 4.3-9.6 9-9.6 9z" transform="scale(0.92) translate(1,0)" />,
   (c) => <path fill={c} d="M12 2l2.7 6.3 6.8.5-5.2 4.4 1.6 6.6L12 16.2 6.1 19.8l1.6-6.6L2.5 8.8l6.8-.5z" />,
@@ -50,18 +50,18 @@ const SHAPES: ((c: string, k: string) => React.ReactNode)[] = [
   (c) => <path fill={c} d="M20 4C10 4 4.5 9 4 15.7 3.9 17.5 4 20 4 20s2.7-.2 4.4-.3C15 19.2 20 13.5 20 4zM6.8 17.2C10 11 15 8 15 8s-5.5 1.5-8.8 8z" />,
 ];
 
-export const ICON_FIELD_COLORIZE_DURATION = 170; // 浮现 ~48f + 静置 18f + 翻色 ~30f + 余波 / 标题 / hold
+export const ICON_FIELD_COLORIZE_DURATION = 170; // comparsa ~48f + quiete 18f + cambio colore ~30f + coda / titolo / hold
 
 const L = LOOKS.ember;
 const COLS = 17, ROWS = 10;
-const CELL_X = 108, CELL_Y = 106; // 格距（行间半格错位）
-const TILE = 66; // 键帽边长
+const CELL_X = 108, CELL_Y = 106; // Passo della griglia (le righe sono sfalsate di mezza cella)
+const TILE = 66; // Lato del tasto
 const GLYPH = 32;
 const X0 = (1920 - ((COLS - 1) * CELL_X + CELL_X / 2 + TILE)) / 2;
 const Y0 = (1080 - ((ROWS - 1) * CELL_Y + TILE)) / 2;
-// 熄灯态字形：3 档暖灰
+// Glifi in stato spento: 3 livelli di grigio caldo
 const GRAYS = ['#6e5c50', '#806b5d', '#5f4f45'];
-// 四道色波：日出渐变（金 → 琥珀 → 橙 → 珊瑚红），后波覆盖更低的行带
+// Quattro onde di colore: gradiente alba (oro → ambra → arancio → rosso corallo), le onde successive coprono bande di righe più basse
 type RGB = [number, number, number];
 const WAVES: { color: RGB; fromRow: number; start: number }[] = [
   { color: [255, 196, 84], fromRow: 0, start: 66 },
@@ -71,9 +71,9 @@ const WAVES: { color: RGB; fromRow: number; start: number }[] = [
 ];
 const shade = (c: RGB, k: number): RGB => c.map((v) => Math.round(Math.max(0, Math.min(255, v + k * 255)))) as RGB;
 const css = (c: RGB, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-const FLIP = 4; // 每枚翻转帧数
+const FLIP = 4; // Fotogrammi di ribaltamento per ogni icona
 
-// 预计算每枚图标的确定性属性
+// Calcolo preventivo delle proprietà deterministiche di ogni icona
 const rnd = mulberry32(20260718);
 const ICONS = Array.from({ length: ROWS * COLS }, (_, idx) => {
   const r = Math.floor(idx / COLS);
@@ -87,13 +87,13 @@ const ICONS = Array.from({ length: ROWS * COLS }, (_, idx) => {
     r, c, x, y,
     t0: 2 + batch * 4.4 + r2 * 3,
     gray: GRAYS[Math.floor(r2 * GRAYS.length)],
-    jit: (r1 - 0.5) * 0.08, // 同色带内 ±4% 明度微差
+    jit: (r1 - 0.5) * 0.08, // Lievi differenze di luminosità ±4% dentro la stessa banda di colore
     shape: SHAPES[Math.floor(r3 * SHAPES.length) % SHAPES.length],
     arrive: WAVES.filter((w) => r >= w.fromRow).map((w) => ({ w, at: w.start + (r - w.fromRow) * 1.4 + c * 0.25 + r3 * 1.5 })),
   };
 });
 
-// 键帽：tint=null 为熄灯态
+// Tasto: tint=null è lo stato spento
 const Key: React.FC<{ shape: (c: string, k: string) => React.ReactNode; gray: string; tint: RGB | null; glowK?: number }> = ({ shape, gray, tint, glowK = 1 }) => {
   const lit = tint !== null;
   const top = lit ? shade(tint, 0.08) : null;
@@ -115,7 +115,7 @@ const Key: React.FC<{ shape: (c: string, k: string) => React.ReactNode; gray: st
 
 export const IconFieldColorize: React.FC = () => {
   const frame = useCurrentFrame();
-  // 静置段"吸气"：翻色前整场压暗 12%，第一道波到达时回满
+  // «Respiro» nella quiete: prima del cambio di colore l'intera scena si scurisce del 12%, e torna piena all'arrivo della prima onda
   const inhale = ramp(frame, 56, 10, EASE.smooth) * (1 - ramp(frame, 66, 8, EASE.out));
   const rowLit = new Array(ROWS).fill(0);
   const rowColor: (RGB | null)[] = new Array(ROWS).fill(null);
@@ -136,8 +136,8 @@ export const IconFieldColorize: React.FC = () => {
     if (cur) { rowLit[ic.r] += 1 / COLS; rowColor[ic.r] = cur; }
     const flipping = p > 0 && p < 1;
     const pop = flipping ? 1 + Math.sin(p * Math.PI) * 0.22 : 1;
-    // 通电白闪 + 泛光过冲：翻转后 ~10f 内由强到稳
-    // 白闪等新色灌满后才起，screen 叠加只提亮不发灰
+    // Flash bianco di alimentazione + overshoot del bagliore: entro ~10f dal ribaltamento passa da forte a stabile
+    // Il flash bianco parte solo dopo che il nuovo colore ha riempito tutto, la sovrapposizione screen schiarisce soltanto senza ingrigire
     const flash = since >= FLIP ? Math.max(0, 1 - (since - FLIP) / 5) : 0;
     const glowK = since >= 0 ? 1 + 1.2 * Math.max(0, 1 - since / 12) : 1;
     return (
@@ -147,7 +147,7 @@ export const IconFieldColorize: React.FC = () => {
       }}>
         <Key shape={ic.shape} gray={ic.gray} tint={flipping ? prev : cur} glowK={glowK} />
         {flipping && (
-          // 新色自上而下"灌满"键帽（与波的方向一致）：clip 擦入不做透明度混合，免得暖金叠在暗底上发橄榄色
+          // Il nuovo colore «riempie» il tasto dall'alto in basso (nella stessa direzione dell'onda): entrata con clip e senza mescolare l'opacità, per evitare che l'oro caldo sovrapposto al fondo scuro vada sul verde oliva
           <div style={{ position: 'absolute', inset: 0, clipPath: `inset(0 0 ${((1 - EASE.out(p)) * 100).toFixed(2)}% 0 round 18px)` }}>
             <Key shape={ic.shape} gray={ic.gray} tint={cur} glowK={glowK} />
           </div>
@@ -163,7 +163,7 @@ export const IconFieldColorize: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: L.bg[2], overflow: 'hidden' }}>
       <Stage look={L} keyLight={{ x: 0.5, y: 0.0 }} fill={{ x: 0.5, y: 1.1 }} intensity={0.45 + 0.35 * litAll} grain={0} vignette={0.62}>
-        {/* 光溢出：每一行亮起后身后染上同色的横向光带 */}
+        {/* Luce che trabocca: dopo che ogni riga si è accesa, alle sue spalle si tinge una banda di luce orizzontale dello stesso colore */}
         <div style={{ position: 'absolute', inset: 0, transform: `scale(${push})` }}>
           {rowColor.map((c, r) => c && (
             <div key={r} style={{
@@ -175,13 +175,13 @@ export const IconFieldColorize: React.FC = () => {
       </Stage>
       <AbsoluteFill style={{ transform: `scale(${push})`, opacity: 1 - 0.12 * inhale }}>{icons}</AbsoluteFill>
 
-      {/* 收尾：中心暗幕 + 标题（暗幕只压中心，四周的光保留） */}
+      {/* Chiusura: velo scuro al centro + titolo (il velo scurisce solo il centro, la luce ai bordi resta) */}
       <AbsoluteFill style={{
         opacity: title, pointerEvents: 'none',
         background: `radial-gradient(ellipse 46% 44% at 50% 50%, ${alpha('#0a0503', 0.9)} 0%, ${alpha('#0a0503', 0.78)} 45%, ${alpha('#0a0503', 0)} 100%)`,
       }} />
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
-        {/* 眉题位：video-shotcraft 字标（原「400+ INTEGRATIONS」） */}
+        {/* Posizione del sopratitolo: wordmark di video-shotcraft (in origine «400+ INTEGRATIONS») */}
         <div style={{
           opacity: ramp(frame, 120, 14, EASE.out), transform: `translateY(${((1 - ramp(frame, 120, 18, EASE.snappy)) * 12).toFixed(2)}px)`,
         }}>
@@ -190,7 +190,7 @@ export const IconFieldColorize: React.FC = () => {
         <div style={{ ...type(132, 750), color: L.ink, marginTop: 30, textAlign: 'center' }}>
           <TextReveal text="Every shot," by="word" variant="rise" start={124} each={20} gap={5} />
         </div>
-        {/* 第二行用第一道波的暖金（background-clip:text 遇到逐词 transform 的子元素会整行消失，不用渐变字） */}
+        {/* La seconda riga usa l'oro caldo della prima onda (con background-clip:text, davanti a figli con transform parola per parola l'intera riga sparisce, perciò niente testo a gradiente) */}
         <div style={{ ...type(132, 750), marginTop: 6, textAlign: 'center', color: css(WAVES[0].color) }}>
           <TextReveal text="one place." by="word" variant="rise" start={132} each={20} gap={5} />
         </div>

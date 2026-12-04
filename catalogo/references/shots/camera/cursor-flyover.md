@@ -1,39 +1,39 @@
 ---
 name: cursor-flyover
-一句话: 整页俯瞰后，相机依次飞到四个功能区 zoom-in 特写，SVG 光标先一步到位指点、点击留下涟漪并触发界面响应，最后拉回俯瞰
-适用: 单页产品的功能巡览：一镜带观众看完四个功能区，光标当"导游手指"
-时长: 约 8.0s（240f@30fps；俯瞰 22f · 四站各 44f（飞行 20f + 停留 24f）· 拉回 24f · hold 18f）
-能量: 中（等距巡航，节奏靠点击涟漪打点）
+in breve: dopo una vista dall'alto dell'intera pagina, la camera vola in successione su quattro aree funzionali con zoom-in in primo piano; un cursore SVG arriva un attimo prima a indicare, il clic lascia un'increspatura e fa reagire l'interfaccia; alla fine la camera torna alla vista dall'alto
+quando usarla: giro delle funzioni di un prodotto a pagina singola — un'unica inquadratura porta lo spettatore a vedere le quattro aree funzionali, con il cursore come «dito della guida»
+durata: circa 8.0s (240f@30fps; vista dall'alto 22f · quattro tappe da 44f ciascuna (volo 20f + sosta 24f) · ritorno 24f · hold 18f)
+energia: media (crociera a intervalli regolari, il ritmo è scandito dalle increspature dei clic)
 ---
 
-## 意图
-替代"四个功能四段剪辑"的省镜方案：一个连续相机把四个角串成一条参观动线，光标是观众的注意力代理——它到哪、点哪，观众就看哪。空间连续让功能之间的位置关系也被顺带记住。
+## Intento
+Sostituisce la soluzione «quattro funzioni, quattro tagli di montaggio»: un'unica camera continua collega i quattro angoli in un percorso di visita, e il cursore è il delegato dell'attenzione dello spettatore — dove va e dove clicca, lì guarda lo spettatore. La continuità spaziale fa anche ricordare, di passaggio, le relazioni di posizione tra le funzioni.
 
-## 动效核心
-- demo 用 porcelain 亮场（冷白 + 钴蓝），video-shotcraft 工作台总览（顶栏标志 + 字标）按 1:1 原生排版画在 2400×1500 世界画布上：俯瞰 s=0.66 看全貌，特写 s=1.3（世界 32px 字 → 屏幕 42px，可读）
-- 相机是查表步进：CAMS[0] 俯瞰 → 四个模块中心（左上 Frames rendered → 右上 Shot previews → 右下 Release flags → 左下 Top shots），`x/y/s` 三通道用不对称 in-out（bezier 0.55,0,0.18,1：起步干脆、落位很软）插值；站间飞行途中 s 额外拉远 ~8% 再推回（hop），并按屏幕速度加方向性运动模糊（SpeedBlur amount 0.09，封顶 8px）
-- 变换公式 `translate(960 − x·s, 540 − y·s) scale(s)`——x/y 是"相机对准点"（世界 px），改表即换巡览路线
-- **光标是手、相机是眼**：光标先走（swift 16f，一条与位移垂直的轻弧，起止弧度为 0），相机晚 2f 起步、20f 落定；光标在目标上"瞄"一拍后按下（clickAt = 起步 +22f），按下 3f 缩到 0.84 再过冲回弹；光标画在屏幕空间，屏幕上恒为 40px
-- 四个落点各对准一个真实控件，点击即有界面响应：分段控件 30D→90D（滑块平移 + 大数字旧值上滑、新值从下升起 + 12 根柱错峰弹簧到新高度）/ 数据点 tooltip 过冲弹出 + 引导线下落 / 开关弹簧滑动 + 灰度进度条 0→25% / 表格行染色 + 强调条 + 对勾描线
-- 每次点击触发 80px 圆环涟漪（18f，scale 0.3→1.5 淡出）
-- 第 4 站后相机 smooth 24f 拉回俯瞰，四处状态同框（"巡览结束"全家福），尾段极缓推近 1%
+## Cuore del movimento
+- La demo usa un fondale chiaro porcelain (bianco freddo + blu cobalto); il banco di lavoro di video-shotcraft (barra superiore con logo + wordmark) è impaginato in modo nativo 1:1 su una tela del mondo da 2400×1500: la vista dall'alto con s=0.66 mostra l'insieme, il primo piano con s=1.3 (carattere da 32px del mondo → 42px a schermo, leggibile)
+- La camera avanza a passi da tabella: CAMS[0] vista dall'alto → i centri dei quattro moduli (in alto a sinistra Frames rendered → in alto a destra Shot previews → in basso a destra Release flags → in basso a sinistra Top shots); i tre canali `x/y/s` sono interpolati con un in-out asimmetrico (bezier 0.55,0,0.18,1: partenza netta, arrivo molto morbido); durante il volo tra le tappe s si allontana in più di ~8% e poi torna (hop), e in base alla velocità sullo schermo si aggiunge un motion blur direzionale (SpeedBlur amount 0.09, tetto 8px)
+- Formula di trasformazione `translate(960 − x·s, 540 − y·s) scale(s)` — x/y sono il «punto verso cui punta la camera» (px del mondo); modificando la tabella si cambia il percorso della visita
+- **Il cursore è la mano, la camera è l'occhio**: il cursore parte per primo (swift 16f, con un leggero arco perpendicolare allo spostamento, curvatura nulla a inizio e fine), la camera parte 2f dopo e si assesta in 20f; il cursore «mira» per un battito sul bersaglio e poi preme (clickAt = partenza +22f); alla pressione in 3f si riduce a 0.84 e poi rimbalza con overshoot; il cursore è disegnato nello spazio dello schermo, quindi a schermo è sempre da 40px
+- Ognuno dei quattro punti di arrivo mira a un controllo reale, e il clic produce subito una risposta dell'interfaccia: controllo segmentato 30D→90D (il cursore scorrevole si sposta + il numero grande col vecchio valore sale e il nuovo risale dal basso + 12 barre con spring sfalsati verso la nuova altezza) / tooltip di un punto dati che esce con overshoot + linea guida che cala / interruttore con scorrimento a spring + barra di avanzamento in scala di grigi 0→25% / riga di tabella colorata + barra di enfasi + spunta tracciata
+- Ogni clic fa partire un'increspatura ad anello da 80px (18f, scale 0.3→1.5 con dissolvenza)
+- Dopo la quarta tappa la camera torna in smooth 24f alla vista dall'alto, con i quattro stati nella stessa inquadratura (la «foto di gruppo» di «giro concluso»), e nella coda un avvicinamento lentissimo dell'1%
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 特写倍率 | s=1.3（俯瞰 0.66） | 世界原生排版，倍率按"要读的字 ≥40px 屏幕字高"反推，>1.6 时模块出画 |
-| 步进节奏 | 飞行 20f / 停留 24f | 停留是读功能位，短于 15f 变"扫过"没有"参观" |
-| 光标领先 | 起步早 2f、到位早 6f | 0 = 光标被相机拖着走（像录屏）；>10f 观众先看光标再找画面 |
-| 点击涟漪 | 18f，scale 0.3→1.5 | 涟漪是节拍器，四次点击等距（每 44f）——配 SFX click 四连 |
-| 巡览顺序 | 左上→右上→右下→左下 | 改 CAMS / TARGETS 表即换路线；保持相邻模块相邻访问，对角跳跃会晕 |
-| 收尾拉回 | smooth 24f 回俯瞰 | 不拉回就停在最后一个模块；拉回让四处状态同框成海报 |
+| Ingrandimento del primo piano | s=1.3 (vista dall'alto 0.66) | impaginazione nativa nel mondo; l'ingrandimento si ricava a ritroso dalla regola «il testo da leggere deve essere ≥40px a schermo»; con >1.6 i moduli escono dal quadro |
+| Ritmo dei passi | volo 20f / sosta 24f | la sosta serve a leggere la funzione; sotto i 15f diventa «uno sguardo di sfuggita» e non una «visita» |
+| Anticipo del cursore | parte 2f prima, arriva 6f prima | 0 = il cursore è trascinato dalla camera (sembra una registrazione dello schermo); >10f lo spettatore guarda prima il cursore e poi cerca l'immagine |
+| Increspatura del clic | 18f, scale 0.3→1.5 | l'increspatura è il metronomo: i quattro clic sono equidistanti (ogni 44f) — da abbinare a quattro SFX click di fila |
+| Ordine del giro | in alto a sinistra→in alto a destra→in basso a destra→in basso a sinistra | cambiando le tabelle CAMS / TARGETS cambia il percorso; si visitano moduli adiacenti uno dopo l'altro, i salti in diagonale danno le vertigini |
+| Ritorno finale | smooth 24f fino alla vista dall'alto | senza ritorno ci si ferma sull'ultimo modulo; il ritorno porta i quattro stati nella stessa inquadratura come un poster |
 
-## 已知坑
-- 用真实产品截图时，TARGETS 落点要重新标到截图里控件的中心；截图要 ≥1.3 倍特写倍率的原生分辨率（Q2）
-- 相机表的 x/y 是世界 px 坐标，世界画布宽高比变了（如换竖屏）需整表重标
-- 光标与相机已解耦（各自一张表），但两者的起步/到位帧差要成对改，否则点击时相机还在动、界面响应会被运动模糊吃掉
-- 运动模糊别给太多：亮场 UI 在 hop 末段仍高速时，amount > 0.12 会读作"失焦"而不是"运动"
+## Insidie note
+- Con screenshot di prodotto reali, i punti di arrivo di TARGETS vanno rimarcati sul centro dei controlli nello screenshot; lo screenshot deve avere risoluzione nativa per un ingrandimento di primo piano ≥1.3 (Q2)
+- Gli x/y della tabella della camera sono coordinate in px del mondo: se cambia il rapporto d'aspetto della tela del mondo (per esempio in verticale) l'intera tabella va rimarcata
+- Cursore e camera sono già disaccoppiati (una tabella ciascuno), ma le differenze tra i fotogrammi di partenza/arrivo vanno modificate in coppia, altrimenti al momento del clic la camera è ancora in movimento e la risposta dell'interfaccia viene mangiata dal motion blur
+- Non esagerare con il motion blur: in un'interfaccia chiara, se a fine hop la velocità è ancora alta, un amount > 0.12 si legge come «sfocato» anziché «in movimento»
 
-## 参考实现
+## Implementazione di riferimento
 demos/camera/cursor-flyover/
-（CursorFlyover.tsx）
+(CursorFlyover.tsx)

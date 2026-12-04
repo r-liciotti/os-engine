@@ -1,50 +1,50 @@
 ---
 name: scan-bracket-sweep
-一句话: 文档弹到中央，四角落下 L 形取景括号，一条扫描光带拖着渐变尾迹在文档上往复扫 5 趟——文档全程静止，只有光在读它
-适用: "正在解析/校验这份内容"的过程镜头；文档类产品的能力演示；上传→分析链路的中段
-时长: 约5.0s（150f@30fps）
-能量: 中低（机械、克制，节奏全在往复扫掠的呼吸上）
+in breve: un documento salta al centro, ai quattro angoli scendono parentesi di inquadratura a L, una fascia di luce di scansione con una scia sfumata passa avanti e indietro sul documento per 5 passate — il documento resta fermo per tutto il tempo, solo la luce lo legge
+quando usarla: inquadratura di processo «sto analizzando/verificando questo contenuto»; dimostrazione delle capacità di prodotti per documenti; il tratto centrale della catena caricamento→analisi
+durata: circa 5.0s (150f@30fps)
+energia: medio-bassa (meccanica, sobria, tutto il ritmo sta nel respiro delle passate avanti e indietro)
 ---
 
-## 意图
-让观众看懂"这份东西正在被机器逐行读过"。取景括号先把目标框住（宣布检查
-对象），扫描光带再往复走完全篇（宣布检查过程）。命门是**文档本身完全静止**：
-一旦文档也在动，观众就分不清是"被检查"还是"在加载"。
+## Intento
+Far capire allo spettatore che «questa cosa viene letta riga per riga dalla macchina». Le parentesi di inquadratura prima racchiudono il bersaglio (annunciano l'oggetto
+della verifica), poi la fascia di luce di scansione percorre avanti e indietro tutto il testo (annuncia il processo di verifica). Il punto vitale è che **il documento stesso resta completamente fermo**:
+se anche il documento si muove, lo spettatore non distingue più tra «viene verificato» e «sta caricando».
 
-## 动效核心
-- 文档 `seg(0→0.11, outCubic)` 从 scale 0.86 弹到 1，opacity 走 `dp*3`
-  提前满亮，落位比缩放早——先"在了"再"稳了"
-- 四角 34px 的 L 形括号按 `i*0.022` stagger 依次落位，各 0.055 走完，
-  从外侧沿对角带 8px 位移收进来（overshoot 缓动，约 8% 轻过冲再落定）
-- 扫描窗口 `t 0.17→0.95` 严格 linear 切成 5 趟，趟内 `inOutSine`
-  两端慢中间快，末尾留 12% 完全停顿（`local=(raw-pi)/0.88`）
-- 光带 = 1.2px 靛蓝光芯 + 10px 对称柔辉 + 拖尾；拖尾最长 82px、`SCAN .2→0`
-  正片叠底，长度随扫描速度伸缩（趟末停顿处收成 0，换向不跳）；方向随 `dir`
-  翻转：下行时挂在光带上方、上行时挂在下方，渐变同步反向
-- 光芯经过的表格行被轻微照亮（行底 SCAN 9%，高斯衰减）——光在读，文档不动
-- 整条光带裁在与文档同 10px 圆角的 `overflow:hidden` 层里，
-  `0.16→0.20` 淡入、`0.93→0.99` 淡出
+## Cuore del movimento
+- Il documento `seg(0→0.11, outCubic)` salta da scale 0.86 a 1, opacity con `dp*3`
+  arriva a piena luminosità in anticipo, si posa prima dello zoom — prima «c'è», poi «è stabile»
+- Le parentesi a L da 34px ai quattro angoli si posano una dopo l'altra con stagger `i*0.022`, ciascuna finisce in 0.055,
+  entrano dall'esterno lungo la diagonale con uno spostamento di 8px (easing overshoot, circa 8% di leggero overshoot e poi si assestano)
+- La finestra di scansione `t 0.17→0.95` è divisa rigorosamente in linear in 5 passate, dentro la passata `inOutSine`
+  lenta alle due estremità e veloce nel mezzo, alla fine resta un 12% di pausa completa (`local=(raw-pi)/0.88`)
+- La fascia di luce = nucleo luminoso indaco da 1.2px + morbido bagliore simmetrico da 10px + scia; la scia è lunga al massimo 82px, `SCAN .2→0`
+  con multiply, la lunghezza si allunga e si accorcia con la velocità di scansione (nella pausa a fine passata si riduce a 0, nel cambio di direzione non salta); la direzione si
+  inverte con `dir`: in discesa è appesa sopra la fascia, in salita sotto, il gradiente si inverte in sincrono
+- Le righe della tabella che il nucleo luminoso attraversa si illuminano leggermente (fondo riga SCAN 9%, decadimento gaussiano) — la luce legge, il documento non si muove
+- L'intera fascia è tagliata in un layer `overflow:hidden` con gli stessi angoli arrotondati da 10px del documento,
+  `0.16→0.20` dissolvenza in entrata, `0.93→0.99` dissolvenza in uscita
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 文档弹入 | scale 0.86→1，t 0→0.11 outCubic | 起始值低于 0.8 就成了"从远处飞来"，弹入要小幅度才像 UI |
-| 取景括号 | 臂长 34px、圆头描边 1.6px、外扩 −7px；stagger 0.022 / 各 0.055 | 四角同时出现读作静态边框；差 0.022 就够读出"依次落下" |
-| 扫描趟数 | PASSES=5，窗口 t 0.17→0.95 linear | 3 趟不够读作"往复"，7 趟以上在 5s 内每趟太快 |
-| 趟内缓动 | inOutSine + 末尾 12% 停顿 | 停顿是"看清了这一趟"的换气位；去掉就成了匀速来回摆 |
-| 光带 | 1.2px 光芯 + 柔辉 + ≤82px 拖尾 SCAN .2→0（multiply） | 线太粗（>4px）读作遮罩边缘而不是光；拖尾用黑灰会读成脏污 |
-| 拖尾方向 | 下行 top:−tail / 上行 top:0，渐变一并翻转；tail 随速度 | 只翻其一 → 拖尾跑到运动前方，读作"光在往回吸"；定长拖尾换向时会整块跳到另一侧 |
-| 裁切层 | 与文档同 10px 圆角 overflow:hidden | 漏到文档外就是"扫画面"不是"扫文档" |
+| Salto del documento | scale 0.86→1, t 0→0.11 outCubic | con un valore iniziale sotto 0.8 diventa «vola da lontano», il salto deve avere una piccola ampiezza per sembrare UI |
+| Parentesi di inquadratura | lunghezza del braccio 34px, contorno a terminazione arrotondata 1.6px, espansione verso l'esterno −7px; stagger 0.022 / 0.055 ciascuna | se i quattro angoli compaiono insieme si leggono come una cornice statica; una differenza di 0.022 basta a far leggere «scendono una dopo l'altra» |
+| Numero di passate | PASSES=5, finestra t 0.17→0.95 linear | 3 passate non bastano per leggere «avanti e indietro», con 7 o più in 5s ogni passata è troppo veloce |
+| Easing dentro la passata | inOutSine + 12% di pausa finale | la pausa è il punto di respiro del «ho visto bene questa passata»; senza diventa un'oscillazione a velocità costante |
+| Fascia di luce | nucleo da 1.2px + bagliore morbido + scia ≤82px SCAN .2→0 (multiply) | una linea troppo spessa (>4px) si legge come bordo di maschera e non come luce; una scia grigio-nera si legge come sporco |
+| Direzione della scia | in discesa top:−tail / in salita top:0, il gradiente si inverte insieme; tail segue la velocità | invertirne solo uno → la scia va davanti al movimento e si legge come «la luce risucchia indietro»; una scia di lunghezza fissa al cambio di direzione salta in blocco dall'altra parte |
+| Layer di taglio | stessi angoli da 10px del documento overflow:hidden | se esce dal documento è «scansionare l'immagine» e non «scansionare il documento» |
 
-## 已知坑
-- 光带必须裁在文档 bbox 内，且圆角与文档一致——漏出一点就丢掉"扫描
-  这份文档"的语义
-- 拖尾的 `top` 和 gradient 方向是两处独立写法，改扫描方向时必须同改，
-  漏一处就出现"尾迹在前"的反物理观感
-- 括号的 34px 臂长与 −7px 外扩是按 300×178 的文档尺寸配的；换真实截图
-  要按新尺寸重算，臂长超过短边 1/4 就压住内容
-- 两个颜色变量：INK（括号 + 正文）与 SCAN（光芯 + 柔辉 + 拖尾 + 行照亮），换肤只改这两个
+## Insidie note
+- La fascia di luce deve essere tagliata dentro il bbox del documento, e con gli stessi angoli arrotondati del documento — se esce anche di poco si perde il significato di «scansionare
+  questo documento»
+- `top` della scia e la direzione del gradient sono due scritture indipendenti, cambiando la direzione della scansione vanno cambiate entrambe,
+  dimenticarne una produce l'aspetto antifisico della «scia davanti»
+- La lunghezza del braccio di 34px delle parentesi e l'espansione di −7px sono tarate sulle dimensioni di documento 300×178; con uno screenshot reale
+  vanno ricalcolate sulle nuove dimensioni, se il braccio supera 1/4 del lato corto copre il contenuto
+- Due variabili di colore: INK (parentesi + testo) e SCAN (nucleo luminoso + bagliore morbido + scia + illuminazione delle righe), per cambiare pelle si cambiano solo queste due
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/scan-bracket-sweep/
-（ScanBracketSweep.tsx）
+(ScanBracketSweep.tsx)

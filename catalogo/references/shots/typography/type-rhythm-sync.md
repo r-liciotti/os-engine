@@ -1,51 +1,51 @@
 ---
 name: type-rhythm-sync
-一句话: 文字随声同步两式——font-weight-pump 字重脉冲（笔画随鼓点变粗弹回）与 karaoke-fill-sync 卡拉OK填色（词随旁白逐个点亮）
-适用: 标题/标语与音轨强绑定的段落；A 绑节拍（鼓点），B 绑语音（旁白逐词）
-时长: A FontWeightPump 165f / B KaraokeFillSync 150f；A 128 BPM 每拍 14f、衰减窗 9–13f，B 每词按语速 18–33f
-能量: A 高（蹦迪感）/ B 中（跟读引导）
-标签: rhythm
+in breve: due varianti di testo sincronizzato al suono — font-weight-pump pulsazione del peso del carattere (i tratti si ispessiscono al ritmo della grancassa e tornano indietro) e karaoke-fill-sync riempimento di colore da karaoke (le parole si illuminano una a una seguendo la voce narrante)
+quando usarla: paragrafi in cui titolo/slogan sono strettamente legati alla traccia audio; A legata al battito (grancassa), B legata alla voce (narrazione parola per parola)
+durata: A FontWeightPump 165f / B KaraokeFillSync 150f; A 128 BPM, 14f per battito, finestra di decadimento 9–13f, B ogni parola 18–33f secondo il ritmo del parlato
+energia: A alta (sensazione di discoteca) / B media (guida alla lettura al seguito)
+tag: rhythm
 ---
 
-## 意图
-文字动效库内此前全是"入场怎么进"，没有词管"在场的字怎么跟着声音活"。
-这两式补上：A 让标题变成节奏器官——笔画随低音鼓抽动变粗又弹回，
-文字在蹦迪，适合高能段落的视觉低音炮；B 让标语变成跟读字幕——
-旁白读到哪个词哪个词从左到右填色点亮，视线被牵着走，适合口播/
-标语强调段。共同点是**字不动、属性动**：无位移、无入退场，
-纯粹是字重/颜色在声音的拍点上呼吸。
+## Intento
+Nella libreria di animazioni del testo finora c'era solo «come entra», nessuna parola si occupava di «come le lettere presenti prendono vita seguendo il suono».
+Queste due varianti colmano il vuoto: A trasforma il titolo in un organo del ritmo — i tratti si ispessiscono con uno scatto alla grancassa e tornano indietro,
+il testo balla in discoteca, adatto come subwoofer visivo nei paragrafi ad alta energia; B trasforma lo slogan in un sottotitolo da lettura al seguito —
+a ogni parola letta dalla voce narrante quella parola si riempie e si illumina da sinistra a destra, lo sguardo viene condotto per mano, adatto ai paragrafi di
+voce fuori campo/enfasi dello slogan. Il punto in comune è **il testo non si muove, si muovono le proprietà**: nessuno spostamento, nessun ingresso né uscita,
+solo peso/colore che respirano sui punti di battito del suono.
 
-## 两式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A font-weight-pump 字重脉冲 | 命中帧细体字瞬间撑成黑体（可变字重连续插值），9–13f 衰减弹回；重音拍额外撑宽 6%；第 2 小节长出上下描边回声行跟拍，drop 拍落定成粗体渐变海报 | 音乐驱动的高能段；标题当低音炮 |
-| B karaoke-fill-sync 填色随读 | 浅底两行标语（demo「FRAME MOTION / CRAFT SHOTS」），每词从左到右柔边填亮，进度跟语速，正在读的词填强调色、读完退成主墨色并保持；活跃词下带读指下划线 | 旁白/口播强调段；多词标语的视线引导 |
+| A font-weight-pump pulsazione del peso | nel fotogramma di colpo il carattere sottile si gonfia di colpo fino al nero (peso variabile interpolato in modo continuo), rimbalza indietro con decadimento di 9–13f; sul battito accentato in più si allarga del 6%; dalla seconda battuta crescono righe-eco con contorno sopra e sotto che seguono il battito, e sul battito drop ci si assesta in un poster in grassetto con gradiente | tratti ad alta energia guidati dalla musica; il titolo come subwoofer |
+| B karaoke-fill-sync riempimento che segue la lettura | slogan di due righe su fondo chiaro (demo «FRAME MOTION / CRAFT SHOTS»), ogni parola si riempie e si illumina da sinistra a destra con bordo morbido, il progresso segue il ritmo del parlato, la parola in lettura si riempie di colore d'accento, finita la lettura torna al colore principale dell'inchiostro e vi resta; sotto la parola attiva una sottolineatura che segna la lettura | paragrafi di narrazione/voce fuori campo con enfasi; guida dello sguardo per slogan di più parole |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| A 脉冲包络 | `env=(1−t/D)^0.8`（t=命中后帧数；demo 逐字中心 9f→边缘 13f 错开回弹，≥D 精确归 0）；fontWeight `250+650·env` 连续插值（SF Pro 可变字重）；每个字钉在 **900 字重**排好的槽位里——静止时细体字间留缝、命中时笔画撑满槽位"合拢"，整行不重排；无可变字体时退回 env>0.15 窗口 300↔900 跳变 + `-webkit-text-stroke` 连续衰减补过渡 | 槽位按最粗字重排是关键：按常规字重排，峰值时字会互相挤压重叠 |
-| A 节拍 | 128 BPM 每 14f 一拍（16/30/…/114）+ 第 9 拍 drop（128f）；每小节第 1 拍重音 `scaleX = 1+0.06·env` 并染粉；drop 冲到 900 后不回细，~16f 回落定格在 780 字重 + 紫→粉逐字渐变 + 一道横向光带 | 拍距必须 > 最长衰减窗（14>13），两拍重叠读作抽搐 |
-| A 回声行 | 第 2 小节起上下各一行 2px 描边同字，晚 2f 跟拍脉冲、每拍被推开 26px（drop 推开 60px 后归位） | 递进靠"加层"而不是加大幅度；第 1 小节就上回声，后面没牌可打 |
-| A 节拍参照物 | 画面下方 8+1 格步进音序器（两小节 + DROP 格），命中哪拍哪格亮起放大 12%，已过的格保留暗亮 | 静音环境（预览/静帧）没有这排格子就读不出"在跟拍"；只让格子和字动，不做整画面逐拍泵 |
-| B 词级时间表 | 逐词 [start,end] 帧区间，词内 linear 填充；词间留 4–10f 停顿（换气） | 时间戳实战来自旁白打点表；均匀分配读作机器朗读 |
-| B 词级时间表（demo） | FRAME 20–38、MOTION 42–75（长词慢读）、CRAFT 85–103、SHOTS 107–130；0–19f 预备、130–149f 真静止 | 长词给更长的读窗，读作真人语速 |
-| B 填色实现 | 每词双层同文本叠放：底层浅灰（13% 透明墨色）+ 上层按进度揭开：`mask-image: linear-gradient(90deg, #000 e−4%, transparent e+4%)`，e=p·108−4（±4% 柔边前沿；硬切可用 `clipPath: inset(0 (1−p)·100% 0 0)`）；正在读的词填强调色，读完 10f 退成主墨色 | 逐词独立叠层免量测词宽占比；整行单层 clip 需精确像素表、易漂 |
-| B 读指 | 活跃词下 8px 圆角下划线（demo 用强调色），宽度 = p·100%；读完 6f 从左往右收掉 | 4px 浅灰在 1080p 缩略下不可见（本批实渲踩坑）；读完的词不留线 |
-| B 旁白参照物 | 标语下方 48 根竖条旁白波形：读词处起伏、换气处回落，已播部分染强调色 | 静音预览/静帧没有这条波形就读不出"在跟读" |
-| 收尾 | A 末拍衰减归零后 / B 末词填完后真静止 ≥20f | R1 呼吸判例 |
+| A inviluppo della pulsazione | `env=(1−t/D)^0.8` (t=fotogrammi dopo il colpo; demo ritorno sfalsato lettera per lettera dal centro 9f → bordo 13f, ≥D torna esattamente a 0); fontWeight `250+650·env` interpolato in modo continuo (SF Pro peso variabile); ogni lettera è inchiodata in uno slot impaginato a **peso 900** — a riposo tra le lettere sottili restano fessure, al colpo i tratti riempiono lo slot e «si chiudono», l'intera riga non si riorganizza; senza font variabile si ripiega su una finestra env>0.15 con salto 300↔900 + `-webkit-text-stroke` con decadimento continuo a compensare la transizione | impaginare gli slot sul peso più grasso è la chiave: impaginati sul peso normale, al picco le lettere si schiacciano a vicenda e si sovrappongono |
+| A ritmo | 128 BPM un battito ogni 14f (16/30/…/114) + 9° battito drop (128f); il primo battito di ogni battuta è accentato `scaleX = 1+0.06·env` e si tinge di rosa; il drop sale a 900 e non torna sottile, ~16f di ricaduta e si ferma al peso 780 + gradiente viola→rosa lettera per lettera + una fascia di luce orizzontale | la distanza tra i battiti deve essere > della finestra di decadimento più lunga (14>13), due battiti sovrapposti si leggono come uno spasmo |
+| A righe-eco | dalla seconda battuta sopra e sotto una riga ciascuna dello stesso testo con contorno 2px, pulsa 2f in ritardo sul battito, a ogni battito viene spinta via di 26px (il drop la spinge di 60px e poi torna in posizione) | la progressione si ottiene «aggiungendo strati» e non aumentando l'ampiezza; mettendo l'eco già alla prima battuta dopo non restano carte da giocare |
+| A riferimento del ritmo | sotto l'immagine un sequencer a passi da 8+1 celle (due battute + cella DROP), la cella del battito colpito si illumina e si ingrandisce del 12%, le celle già passate restano a luce attenuata | in ambienti muti (anteprima/fotogramma fisso) senza questa fila di celle non si legge che «sta seguendo il battito»; si muovono solo le celle e il testo, senza far pompare l'intera immagine a ogni battito |
+| B tabella dei tempi a livello di parola | intervalli di fotogrammi [start,end] parola per parola, riempimento linear dentro la parola; tra le parole 4–10f di pausa (respiro) | nell'uso reale i timestamp vengono dalla tabella di marcatura della narrazione; una distribuzione uniforme si legge come una lettura da macchina |
+| B tabella dei tempi a livello di parola (demo) | FRAME 20–38, MOTION 42–75 (parola lunga, lettura lenta), CRAFT 85–103, SHOTS 107–130; 0–19f preparazione, 130–149f davvero fermo | alle parole lunghe si dà una finestra di lettura più lunga, per leggersi con il ritmo di parlato di una persona vera |
+| B realizzazione del riempimento | ogni parola ha due strati dello stesso testo sovrapposti: strato inferiore grigio chiaro (inchiostro al 13% di trasparenza) + strato superiore svelato secondo il progresso: `mask-image: linear-gradient(90deg, #000 e−4%, transparent e+4%)`, e=p·108−4 (fronte con bordo morbido ±4%; per il taglio netto si può usare `clipPath: inset(0 (1−p)·100% 0 0)`); la parola in lettura si riempie di colore d'accento, finita la lettura in 10f torna al colore principale dell'inchiostro | gli strati indipendenti parola per parola evitano di misurare le proporzioni di larghezza delle parole; un singolo clip a livello di riga intera richiede una tabella di pixel precisa ed è facile che derivi |
+| B segno di lettura | sotto la parola attiva una sottolineatura con angoli arrotondati di 8px (la demo usa il colore d'accento), larghezza = p·100%; finita la lettura viene ritirata da sinistra a destra in 6f | 4px grigio chiaro nelle miniature a 1080p è invisibile (inciampo del render reale di questo lotto); la parola già letta non lascia linea |
+| B riferimento della narrazione | sotto lo slogan 48 barre verticali di forma d'onda della narrazione: salgono dove c'è la parola e ricadono dove c'è il respiro, la parte già riprodotta si tinge di colore d'accento | in anteprima muta/fotogramma fisso senza questa forma d'onda non si legge che «sta leggendo al seguito» |
+| chiusura | dopo che l'ultimo battito di A è decaduto a zero / dopo che l'ultima parola di B è riempita, davvero fermo ≥20f | caso di riferimento del respiro R1 |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 两式都是**声音强依赖**手法：A 命中帧必须与鼓点同帧、B 填色区间必须
-  跟旁白词边界（钉帧走 sound-design §4.5 相对起点）——无声上片则 A 读作
-  抽风、B 读作莫名变色，别在无音轨段落用
-- A 式依赖系统可变字体（macOS SF Pro）做 wght 连续插值；换字体或在无可变字体的渲染机上
-  会退成几档跳变，先确认字体加载与渲染器支持，不行就走 stroke+跳变兜底
-- A 式全片 ≤1 段（P4）——标题蹦迪是抢戏大户，两段同片互相拆台
-- B 式词数 ≤6/屏：更多词时填色进度读不过来，拆行或拆镜
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- entrambe le varianti sono tecniche **fortemente dipendenti dal suono**: i fotogrammi di colpo di A devono coincidere con la grancassa nello stesso fotogramma, gli intervalli di riempimento di B devono
+  seguire i confini delle parole della narrazione (il fissaggio dei fotogrammi segue sound-design §4.5 partenza relativa) — in un video muto A si legge come
+  un attacco convulsivo e B come un cambio di colore inspiegabile, non usarle in paragrafi senza traccia audio
+- la variante A dipende dal font variabile di sistema (macOS SF Pro) per l'interpolazione continua di wght; cambiando font o su una macchina di render senza font variabile
+  si ripiega su un salto a pochi gradini, prima verificare il caricamento del font e il supporto del renderer, altrimenti si ricorre al ripiego stroke+salto
+- la variante A al massimo 1 tratto in tutto il video (P4) — il titolo che balla in discoteca ruba molto la scena, due tratti nello stesso video si sabotano a vicenda
+- nella variante B parole ≤6 per schermata: con più parole il progresso del riempimento non si fa in tempo a leggere, dividere in righe o in inquadrature
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/type-rhythm-sync/
-（FontWeightPump.tsx / KaraokeFillSync.tsx）
+(FontWeightPump.tsx / KaraokeFillSync.tsx)

@@ -1,35 +1,35 @@
 ---
 name: fui-hud-moves
-一句话: FUI/HUD 准星咬合——reticle-lock-on 四个 L 形角标组成的取景框从画外飞入、超调回弹后咬合锁定目标
-适用: 任何"看这里"的目标点名（替代箭头圈红，画面不冻结）
-时长: 2–3s（demo 90f）
-能量: 中高（咬合帧是打击点）
-标签: ui-entrance
+in breve: aggancio del mirino FUI/HUD — reticle-lock-on: un'inquadratura formata da quattro angolari a L vola dentro dal fuori campo, rimbalza con overshoot e si aggancia al bersaglio
+quando usarla: qualsiasi indicazione di un bersaglio tipo «guarda qui» (al posto della freccia o del cerchio rosso, senza congelare l'immagine)
+durata: 2–3s (demo 90f)
+energia: medio-alta (il fotogramma di aggancio è il punto d'impatto)
+tag: ui-entrance
 ---
 
-## 意图
-科幻虚构界面（Jarvis/Territory）里可中性化的母题：运动中的捕获。
-四个 L 形角标从画外冲入、超调回弹、"咔"地咬合到目标元素四角+弹标签
-——与 freeze-annotate 分工：那卡冻结画面标注，本卡在流动中点名。
+## Intento
+Un motivo delle interfacce fittizie di fantascienza (Jarvis/Territory) che si può neutralizzare: la cattura in movimento.
+Quattro angolari a L si lanciano dentro dal fuori campo, superano il bersaglio e rimbalzano, si agganciano con uno «scatto» ai quattro angoli dell'elemento bersaglio + fanno uscire un'etichetta
+— divisione dei compiti con freeze-annotate: quella scheda congela l'immagine per annotare, questa indica il bersaglio mentre il flusso continua.
 
-## 式
-| 式 | 做法 | 适用 |
+## Varianti
+| Variante | Come si realizza | Quando usarla |
 |----|------|------|
-| A reticle-lock-on | 四 L 角=同一对矩形四份镜像，飞入（10f out cubic）与收缩（2.2×→0.94×→1 超调回弹）解耦；咬合帧目标微亮+标签 back 弹出 | 目标点名；踩音效重拍 |
+| A reticle-lock-on | i quattro angoli a L = la stessa coppia di rettangoli specchiata in quattro copie; l'ingresso in volo (10f out cubic) e la contrazione (2.2×→0.94×→1 con overshoot e rimbalzo) sono disaccoppiati; nel fotogramma di aggancio il bersaglio si illumina leggermente + l'etichetta esce con back | indicare un bersaglio; sincronizzare con il colpo forte dell'effetto sonoro |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 飞入行程 | 画外 ≥1000px 冲入 | 行程短读作"角标出现"不是"扑过来" |
-| 超调 | 收缩过头到 0.94× 再回弹 1 | 无超调没有"咔"的咬合感 |
-| 咬合帧 | 目标白 overlay 快闪 0.55→停 0.28 + 标签同帧弹出 | 微亮与标签错帧就散了 |
+| Corsa d'ingresso | si lancia dentro da fuori campo per ≥1000px | con una corsa breve si legge come «compaiono gli angolari» e non come «si avventano» |
+| Overshoot | la contrazione supera fino a 0.94× e poi rimbalza a 1 | senza overshoot non c'è la sensazione di aggancio con lo «scatto» |
+| Fotogramma di aggancio | overlay bianco sul bersaglio con flash rapido 0.55→si ferma a 0.28 + l'etichetta compare nello stesso fotogramma | se l'illuminazione e l'etichetta sono in fotogrammi diversi, l'effetto si disperde |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 一支片 ≤2 次：连用读作军事模板；两次锁定目标必须不同
-- 声音：咬合帧一声"咔"（机械 click 而非游戏 UI 音，S1 边界内）
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza della taratura e non la versione definitiva per la produzione,
+  la prima volta in produzione vanno ricontrollati su materiale reale
+- Al massimo 2 volte per video: usato di seguito si legge come template militare; i due bersagli agganciati devono essere diversi
+- Suono: nel fotogramma di aggancio un «scatto» (un click meccanico e non un suono di UI da videogioco, entro i confini S1)
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/fui-hud-moves/
-（ReticleLockOn.tsx）
+(ReticleLockOn.tsx)

@@ -1,24 +1,24 @@
-// 功能卡 3D 翻面揭示（card-flip-reveal）——Apple bento 翻转段。
-// 手法不变：一排功能卡逐张错峰沿 Y 轴翻 180°（perspective + 双面 backface hidden），正面是功能界面，
-// 背面是它带来的大号结论数字（语义成对）；翻转末端过冲再回落，侧棱最薄处有一道随角度走的受光。
+// Rivelazione con rotazione 3D delle card funzione (card-flip-reveal) — sezione di rotazione bento di Apple.
+// Il gesto non cambia: una fila di card funzione ruota di 180° sull'asse Y una alla volta, sfalsate (perspective + doppia faccia backface hidden), il fronte è l'interfaccia della funzione,
+// il retro è il grande numero della conclusione che essa produce (semantica in coppia); alla fine della rotazione c'è overshoot e poi ricaduta, e nel punto più sottile del bordo laterale passa una luce che segue l'angolo.
 //
-// 第二轮重设计（设计决定）
-// - look = graphite（近单色暗场，白为强调、香槟金点缀）。正面是暗色功能卡，背面是亮瓷白结论卡：
-//   翻面 = 从暗到亮的反相，"所以呢？"的答案被打亮，三张翻完画面从一排暗卡变成一排白色数字海报。
-// - 内容：video-shotcraft 的三项能力——Prompt（一句话写片）/ Recipes（镜头配方）/ Library（配方库搜索），
-//   正面画成为镜头设计的大字 UI（≥ 28px），背面 158px 数字 3.2× / −41% / 0.2s + 34px 结论，上方一组「之前 / 用上之后」对照条在落定后收短。
-// - 卡片竖版 480×620（bento 比例），三卡 1536px 宽占画宽 80%；左上 84px 标题 + 金色眉题；
-//   卡片立在一面暗色镜面地板上——每张卡在地板里有一份同步翻转的倒影（遮罩渐隐），空间一下就成立了。
-// - 翻转动作：4f 预备（反向后仰 −10°）→ 16f 加速翻到 194°（bezier 0.55,0,0.3,1）→ 物理弹簧落回 180°；
-//   翻转中卡片离地抬起（scale +6%）、面随偏离主光的角度变暗（|cos θ| 着色），侧棱 60–120° 有一道
-//   随角度从左扫到右的窄受光（物理光照，不是额外的扫光特效）。背面数字在落定时由 1.08 收到 1，标签晚 4f。
+// Seconda rielaborazione (decisioni di design)
+// - look = graphite (campo scuro quasi monocromatico, il bianco come accento, tocchi di oro champagne). Il fronte è una card funzione scura, il retro è una card conclusione chiara bianco porcellana:
+//   girarsi = inversione di fase dal buio al chiaro, la risposta a «e quindi?» viene illuminata, e a rotazione finita delle tre card l'immagine passa da una fila di card scure a una fila di poster bianchi con numeri.
+// - contenuto: le tre capacità di video-shotcraft — Prompt (scrivere un video con una frase) / Recipes (ricette di inquadratura) / Library (ricerca nella libreria di ricette),
+//   il fronte è disegnato come UI a caratteri grandi progettata per l'inquadratura (≥ 28px), sul retro numeri da 158px 3.2× / −41% / 0.2s + conclusione da 34px, e sopra un gruppo di barre di confronto «prima / dopo l'uso» che si accorcia dopo l'assestamento.
+// - card verticali 480×620 (proporzione bento), le tre card larghe 1536px occupano l'80% della larghezza dell'immagine; in alto a sinistra titolo da 84px + sopratitolo dorato;
+//   le card stanno su un pavimento a specchio scuro — ogni card ha nel pavimento un riflesso che ruota in sincrono (maschera con dissolvenza), e lo spazio si stabilisce di colpo.
+// - gesto di rotazione: 4f di preparazione (inclinazione all'indietro in senso opposto −10°) → 16f di accelerazione fino a 194° (bezier 0.55,0,0.3,1) → molla fisica che ricade a 180°;
+//   durante la rotazione la card si solleva da terra (scale +6%), le facce si scuriscono in base all'angolo di deviazione dalla luce principale (colorazione |cos θ|), e sul bordo laterale a 60–120° una stretta luce
+//   si sposta con l'angolo da sinistra a destra (illuminazione fisica, non un effetto di scia luminosa aggiuntivo). Il numero sul retro, nell'assestarsi, si ricompone da 1.08 a 1, e l'etichetta arriva 4f dopo.
 //
-// 时间表（30fps，150f）
-//   0–16    暗卡一排已在画面，眉题 + 标题逐行升起，相机全程 1 → 1.03 极缓推近
-//   22–48   卡 0：22 预备 → 26–42 翻转 → 42–52 弹簧落定，数字收拢、标签升起
-//   34–60   卡 1（错峰 12f）
-//   46–72   卡 2
-//   72–150  全部落定后 hold ~78f（R1），尾帧是三张白色结论卡的海报
+// Tabella dei tempi (30fps, 150f)
+//   0–16    una fila di card scure è già in scena, sopratitolo + titolo salgono riga per riga, e la camera per tutta la durata si avvicina lentissimo da 1 a 1.03
+//   22–48   card 0: 22 preparazione → 26–42 rotazione → 42–52 assestamento a molla, il numero si ricompone, l'etichetta sale
+//   34–60   card 1 (sfalsata di 12f)
+//   46–72   card 2
+//   72–150  dopo che tutte si sono assestate hold ~78f (R1), l'ultimo fotogramma è il poster delle tre card conclusione bianche
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, bezier, mix, ramp } from '../../_fixtures/Polish';
@@ -36,13 +36,13 @@ const X0 = (1920 - (CW * 3 + GAP * 2)) / 2; // 192
 const Y = 330;
 const FLIP0 = 22;
 const STAGGER = 12;
-const PRE = 4; // 预备帧
-const FLIP = 16; // 翻转帧
+const PRE = 4; // Fotogramma di preparazione
+const FLIP = 16; // Fotogramma di rotazione
 const PEAK_DEG = 194;
 
 const flipEase = bezier(0.55, 0, 0.3, 1);
 
-// 卡 i 在帧 f 的翻转角：0 → −10（预备）→ 194（加速翻转）→ 180（弹簧落定）
+// Angolo di rotazione della card i al fotogramma f: 0 → −10 (preparazione) → 194 (rotazione accelerata) → 180 (assestamento a molla)
 const angleAt = (f: number, i: number) => {
   const s = FLIP0 + i * STAGGER;
   if (f < s + PRE) return -10 * ramp(f, s, PRE, EASE.out);
@@ -56,7 +56,7 @@ const FEATURES = [
   { name: 'Library', desc: 'Every shot, one search away.', value: '0.2s', label: 'to find the right move', bars: [1, 0.06], unit: ['3.4 s', '0.2 s'] },
 ];
 
-// ───────────── 正面 UI（暗色、大字） ─────────────
+// ───────────── UI frontale (scura, caratteri grandi) ─────────────
 const FrontUI: React.FC<{ i: number; frame: number }> = ({ i, frame }) => {
   const ink = L.ink, ink2 = L.ink2, ink3 = L.ink3;
   if (i === 0) {
@@ -111,7 +111,7 @@ const FrontUI: React.FC<{ i: number; frame: number }> = ({ i, frame }) => {
   );
 };
 
-// 受光着色：面偏离正面越多越暗；60–120° 区间一道随角度从左扫到右的窄受光（只在侧棱最薄附近）
+// Colorazione luminosa: più la faccia devia dal fronte più è scura; nell'intervallo 60–120° una stretta luce si sposta con l'angolo da sinistra a destra (solo vicino al punto più sottile del bordo laterale)
 const FaceLight: React.FC<{ angle: number; dark: boolean }> = ({ angle, dark }) => {
   const c = Math.abs(Math.cos((angle * Math.PI) / 180));
   const shade = (1 - c) * (dark ? 0.55 : 0.4);
@@ -144,7 +144,7 @@ const FlipCard: React.FC<{ i: number; frame: number }> = ({ i, frame }) => {
         position: 'absolute', inset: 0, transformStyle: 'preserve-3d',
         transform: `translateZ(${(lift * 60).toFixed(2)}px) rotateY(${angle.toFixed(3)}deg)`,
       }}>
-        {/* 正面：暗色功能卡 */}
+        {/* Fronte: card funzione scura */}
         <div style={{
           position: 'absolute', inset: 0, backfaceVisibility: 'hidden', borderRadius: 34, overflow: 'hidden',
           background: `linear-gradient(180deg, #1d1e22 0%, ${L.surface} 48%, #111214 100%)`,
@@ -164,7 +164,7 @@ const FlipCard: React.FC<{ i: number; frame: number }> = ({ i, frame }) => {
           </div>
           <FaceLight angle={angle} dark />
         </div>
-        {/* 背面：瓷白结论卡 */}
+        {/* Retro: card conclusione bianco porcellana */}
         <div style={{
           position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: 34, overflow: 'hidden',
           background: 'linear-gradient(180deg, #fbfaf7 0%, #f1f0ec 100%)',
@@ -175,7 +175,7 @@ const FlipCard: React.FC<{ i: number; frame: number }> = ({ i, frame }) => {
             <div style={{ width: 12, height: 12, borderRadius: 6, background: '#b8925a' }} />
             <div style={{ ...type(22, 700, { caps: true }), color: '#6b6a66', letterSpacing: '0.16em' }}>{f.name}</div>
           </div>
-          {/* 对照条：之前 / 用上之后（落定后才长出来） */}
+          {/* Barra di confronto: prima / dopo l'uso (cresce solo dopo l'assestamento) */}
           <div style={{ position: 'absolute', left: 40, right: 40, top: 112 }}>
             {(['Before', `With ${BRAND.short}`] as const).map((t, k) => {
               const g = k === 0 ? 1 : ramp(frame, land + 4, 18, EASE.snappy);
@@ -216,7 +216,7 @@ export const CardFlipReveal: React.FC = () => {
   return (
     <AbsoluteFill style={{ overflow: 'hidden' }}>
       <Stage look={L} keyLight={{ x: 0.5, y: -0.05 }} fill={{ x: 0.5, y: 1.1 }} horizon={0.88} intensity={0.9}>
-        {/* 镜面地板：地平线以下略亮的反射面 */}
+        {/* Pavimento a specchio: superficie riflettente leggermente più chiara sotto la linea dell'orizzonte */}
         <div style={{
           position: 'absolute', left: 0, right: 0, top: Y + CH, bottom: 0,
           background: `linear-gradient(180deg, ${alpha('#ffffff', 0.035)} 0%, ${alpha('#ffffff', 0)} 60%)`,
@@ -224,7 +224,7 @@ export const CardFlipReveal: React.FC = () => {
         }} />
       </Stage>
       <AbsoluteFill style={{ transform: `scale(${push.toFixed(4)})`, transformOrigin: '50% 60%' }}>
-        {/* 标题 */}
+        {/* Titolo */}
         <div style={{ position: 'absolute', left: X0, top: 118, fontFamily: FONT.sans }}>
           <div style={{ ...type(26, 700, { caps: true }), color: GOLD, letterSpacing: '0.18em' }}>
             <TextReveal text={`${BRAND.name} · Launch results`} by="word" variant="blur" start={0} each={14} gap={2} />
@@ -235,7 +235,7 @@ export const CardFlipReveal: React.FC = () => {
         </div>
         {[0, 1, 2].map((i) => (
           <React.Fragment key={i}>
-            {/* 倒影：同一张卡竖直镜像，遮罩渐隐 */}
+            {/* Riflesso: la stessa card specchiata in verticale, con maschera a dissolvenza */}
             <div style={{
               position: 'absolute', left: X0 + i * (CW + GAP), top: Y + CH + 6, width: CW, height: CH,
               transform: 'scaleY(-1)', transformOrigin: 'center', opacity: 0.22,
@@ -244,7 +244,7 @@ export const CardFlipReveal: React.FC = () => {
             }}>
               <FlipCard i={i} frame={frame} />
             </div>
-            {/* 接地影 */}
+            {/* Ombra a terra */}
             <div style={{
               position: 'absolute', left: X0 + i * (CW + GAP) + 30, width: CW - 60, top: Y + CH - 18, height: 36, borderRadius: '50%',
               background: 'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0,0,0,0.7), rgba(0,0,0,0) 70%)',

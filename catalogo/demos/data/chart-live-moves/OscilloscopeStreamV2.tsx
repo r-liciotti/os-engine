@@ -1,23 +1,23 @@
-// oscilloscope-stream-v2 —— 示波流线：曲线写入点钉在右侧上下起伏，旧数据向左流出画；
-// 中途一次突发尖峰（振幅 2.2×，读数跳大变强调色），最后刹停真静止。
+// oscilloscope-stream-v2 — flusso da oscilloscopio: il punto di scrittura della curva resta inchiodato a destra e oscilla su e giù, i dati vecchi escono dal quadro verso sinistra;
+// a metà percorso un picco improvviso (ampiezza 2.2×, la lettura salta in grande e cambia nel colore d'accento), alla fine arresto brusco con immobilità vera.
 //
-// 第二轮重设计（深蓝夜 · 满版示波监控墙）：
-// - look = midnight（深蓝夜 · 电光蓝），事件色单独给一抹珊瑚红（只给尖峰）。不再是"卡片里的小图"：
-//   整个画面就是一块示波器屏——1728×520 的满版绘图区，示波器式刻度网（主格实线 + 次格点阵 + 中心十字刻度），
-//   电光蓝磷光迹线（实线 + 两层泛光），写入头在 86% 处：竖向扫描线 + 光斑 + 一条横向读数参考线。
-// - 文字层级：左上 video-shotcraft 标志 + 字标眉题（渲染农场 · 帧/秒）+ LIVE 灯、168px 实时读数（每 3 帧采样保持，像真的仪表）；
-//   右上 p99 延迟 / 错误率两枚副读数，跟着尖峰一起跳。
-// - 尖峰事件：写入头经过时迹线该段整段变珊瑚红并加粗，大读数放大 + 变珊瑚红，p99 跳到 3 位数；
-//   写完后峰顶钉一枚「Burst」事件标签 + 竖向落线，随流向左带走。
-// - 刹停：流速 out-cubic 刹车（初速与流速相同，无速度跳变），LIVE → PAUSED，写入头光斑熄灭；
-//   之后相机缓推 3% 对准尖峰（有明确目标与落点），真静止 hold。
+// Secondo giro di redesign (notte blu scuro · parete di monitoraggio a oscilloscopio a tutta pagina):
+// - look = midnight (notte blu scuro · blu elettrico), il colore dell'evento è un solo tocco di rosso corallo (solo per il picco). Non è più un «piccolo grafico dentro una scheda»:
+//   l'intera immagine è lo schermo di un oscilloscopio — area di disegno a tutta pagina 1728×520, griglia graduata da oscilloscopio (divisioni principali a linea continua + divisioni secondarie a punti + tacche a croce al centro),
+//   traccia a fosforo blu elettrico (linea continua + due livelli di bagliore), la testa di scrittura all'86%: linea di scansione verticale + punto luminoso + una linea di riferimento orizzontale della lettura.
+// - Gerarchia del testo: in alto a sinistra logo video-shotcraft + wordmark come titolino (render farm · fotogrammi/secondo) + spia LIVE, lettura in tempo reale da 168px (campionata e mantenuta ogni 3 fotogrammi, come un vero strumento);
+//   in alto a destra due letture secondarie, latenza p99 / tasso di errore, che saltano insieme al picco.
+// - Evento picco: quando la testa di scrittura passa, l'intero tratto di traccia diventa rosso corallo e più spesso, la lettura grande si ingrandisce + diventa rosso corallo, p99 salta a 3 cifre;
+//   a scrittura finita sulla cima del picco si pianta un'etichetta evento «Burst» + una linea di caduta verticale, che il flusso porta via verso sinistra.
+// - Arresto: la velocità del flusso frena con out-cubic (velocità iniziale uguale a quella del flusso, nessun salto di velocità), LIVE → PAUSED, il punto luminoso della testa di scrittura si spegne;
+//   poi la camera si avvicina lentamente del 3% puntando al picco (con bersaglio e punto d'arrivo chiari), hold con immobilità vera.
 //
-// 时间表（30fps，共 165f）：
-//   0–16    屏幕点亮：刻度网从中心展开、迹线已在流动（直播感，第 1 帧即有内容）、读数/眉题浮入
-//   0–104   匀速流动 8px/f（采样窗平移是机械语义，刻意匀速）
-//   46–68   尖峰写入（读数/副读数随包络跳变）；~70f 事件标签 overshoot 弹出
-//   104–118 刹停 14f（out-cubic）
-//   118–165 hold 47f：相机 1 → 1.03 缓推向尖峰（smooth），其余静止
+// Tabella dei tempi (30fps, in tutto 165f):
+//   0–16    lo schermo si accende: la griglia si apre dal centro, la traccia già scorre (effetto diretta, contenuto già al primo fotogramma), letture/titolino entrano in dissolvenza
+//   0–104   flusso a velocità costante 8px/f (la traslazione della finestra di campionamento ha semantica meccanica, velocità costante voluta)
+//   46–68   scrittura del picco (lettura/letture secondarie saltano seguendo l'inviluppo); a ~70f l'etichetta evento compare con overshoot
+//   104–118 arresto 14f (out-cubic)
+//   118–165 hold 47f: camera 1 → 1.03 con lenta spinta verso il picco (smooth), il resto fermo
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, mix, ramp } from '../../_fixtures/Polish';
@@ -27,30 +27,30 @@ import { BRAND, ShotcraftMark } from '../../_fixtures/Brand';
 export const OSCILLOSCOPE_STREAM_V2_DURATION = 165;
 
 const L = LOOKS.midnight;
-const TRACE = L.accent; // 电光蓝
-const HOT = '#ff6b5b'; // 事件色：珊瑚红（只给尖峰）
+const TRACE = L.accent; // Blu elettrico
+const HOT = '#ff6b5b'; // Colore dell'evento: rosso corallo (solo per il picco)
 
-// 绘图区
+// Area di disegno
 const PX = 96;
 const PW = 1728;
 const PY = 404;
 const PH = 520;
-const HEAD = Math.round(PW * 0.86); // 写入头位置（绘图区内 x）
+const HEAD = Math.round(PW * 0.86); // Posizione della testa di scrittura (x dentro l'area di disegno)
 
 const SPEED = 8;
 const FREEZE0 = 104;
 const FREEZE1 = 118;
-const OFFSET = 1400; // 世界坐标偏移：第 0 帧时窗口里已有完整历史
+const OFFSET = 1400; // Offset delle coordinate del mondo: al fotogramma 0 nella finestra c'è già tutta la storia
 
-// 有效时间（世界 x）：匀速，FREEZE 段 out-cubic 刹停；刹车距离 = SPEED×dur/3（初速连续）
+// Tempo effettivo (x del mondo): velocità costante, nel tratto FREEZE arresto con out-cubic; distanza di frenata = SPEED×dur/3 (velocità iniziale continua)
 const worldAt = (f: number) => {
   if (f <= FREEZE0) return OFFSET + f * SPEED;
   const brake = (SPEED * (FREEZE1 - FREEZE0)) / 3;
   return OFFSET + FREEZE0 * SPEED + brake * ramp(f, FREEZE0, FREEZE1 - FREEZE0, (x) => 1 - Math.pow(1 - x, 3));
 };
 
-// 尖峰：写入头在 f46 起经过 worldX [S0, S0+SW]；主峰是一记尖锐的高斯脉冲（+2.2× 常态振幅），
-// 前后各带一个小的前兆 / 余震，峰段内原波形抖动加倍
+// Picco: dal f46 la testa di scrittura attraversa worldX [S0, S0+SW]; il picco principale è un impulso gaussiano netto (+2.2× l'ampiezza normale),
+// con un piccolo precursore / oscillazione residua prima e dopo; dentro il tratto del picco il tremolio della forma d'onda originale raddoppia
 const S0 = OFFSET + 46 * SPEED;
 const SW = 176;
 const SC = S0 + SW * 0.5;
@@ -61,7 +61,7 @@ const wave = (x: number) =>
   0.34 * Math.sin(x * 0.019) + 0.27 * Math.sin(x * 0.047 + 1.7) + 0.18 * Math.sin(x * 0.011 + 4.2) + 0.11 * Math.sin(x * 0.083 + 2.3);
 const inSpike = (x: number) => gauss(x, SC, SW * 0.45);
 const signal = (x: number) => wave(x) * (1 + 0.6 * inSpike(x)) + bump(x);
-const valueOf = (x: number) => 1350 + signal(x) * 560; // fps（渲染帧 / 秒）
+const valueOf = (x: number) => 1350 + signal(x) * 560; // fps (fotogrammi di render / secondo)
 const MAXV = 3000;
 const yOf = (x: number) => PH - (valueOf(x) / MAXV) * PH;
 
@@ -81,10 +81,10 @@ const hexMix = (a: string, b: string, t: number) => {
 
 export const OscilloscopeStreamV2: React.FC = () => {
   const frame = useCurrentFrame();
-  const T = worldAt(frame); // 写入头的世界 x
+  const T = worldAt(frame); // x del mondo della testa di scrittura
   const worldOf = (px: number) => T - (HEAD - px);
 
-  // 迹线采样（写入头以左）
+  // Campionamento della traccia (a sinistra della testa di scrittura)
   const STEP = 4;
   const pts: Array<[number, number, number]> = [];
   for (let px = 0; px <= HEAD; px += STEP) pts.push([px, yOf(worldOf(px)), worldOf(px)]);
@@ -97,9 +97,9 @@ export const OscilloscopeStreamV2: React.FC = () => {
   const headY = yOf(T);
   const freshD = toD(pts.filter(([x]) => x >= HEAD - 284));
 
-  // 读数：每 3 帧采样保持（真仪表的刷新感）；尖峰包络驱动放大 + 变色
+  // Lettura: campionata e mantenuta ogni 3 fotogrammi (la sensazione di aggiornamento di un vero strumento); l'inviluppo del picco guida ingrandimento + cambio colore
   const held = worldAt(Math.floor(frame / 3) * 3);
-  // 读数热度：写入头附近 ±40px 的尖峰强度（峰前两帧就开始升温，峰后缓降）
+  // Calore della lettura: intensità del picco entro ±40px dalla testa di scrittura (inizia a salire due fotogrammi prima del picco, poi scende lentamente)
   const spikeK = Math.max(burstK(T), 0.8 * burstK(T - 30), 0.5 * burstK(T - 60));
   const hot = EASE.out(Math.min(1, spikeK * 1.6));
   const readScale = 1 + 0.08 * spikeK;
@@ -109,17 +109,17 @@ export const OscilloscopeStreamV2: React.FC = () => {
   const live = 1 - ramp(frame, FREEZE0, FREEZE1 - FREEZE0, EASE.out);
   const pulse = 0.5 + 0.5 * Math.cos((frame / 24) * Math.PI * 2);
 
-  // 事件标签：写入头越过峰顶后弹出，钉在峰顶随流向左
+  // Etichetta evento: compare quando la testa di scrittura supera la cima del picco, resta piantata sulla cima e segue il flusso verso sinistra
   const peakPx = HEAD - (T - PEAK_X);
   const peakY = yOf(PEAK_X);
   const passF = (PEAK_X - OFFSET) / SPEED;
   const tagIn = ramp(frame, passF + 3, 14, EASE.overshoot);
 
-  // 屏幕点亮
+  // Accensione dello schermo
   const on = ramp(frame, 0, 16, EASE.snappy);
   const headIn = ramp(frame, 2, 16, EASE.out);
 
-  // 刹停后缓推向尖峰
+  // Lenta spinta verso il picco dopo l'arresto
   const push = ramp(frame, FREEZE1 - 4, 165 - FREEZE1 + 4, EASE.smooth);
   const cam = mix(1, 1.025, push);
   const camOX = PX + mix(HEAD, peakPx, 0.6);
@@ -133,7 +133,7 @@ export const OscilloscopeStreamV2: React.FC = () => {
       <Stage look={L} keyLight={{ x: 0.62, y: 0.55 }} fill={{ x: 0.08, y: 0.1 }} intensity={0.8} breathe={0.4} />
 
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam.toFixed(5)})`, transformOrigin: `${camOX}px ${camOY}px` }}>
-        {/* 眉题 + LIVE */}
+        {/* Titolino + LIVE */}
         <div style={{ position: 'absolute', left: PX, top: 92, display: 'flex', alignItems: 'center', gap: 22, opacity: headIn }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <ShotcraftMark size={40} tone="dark" />
@@ -154,7 +154,7 @@ export const OscilloscopeStreamV2: React.FC = () => {
           </span>
         </div>
 
-        {/* 大读数 */}
+        {/* Lettura grande */}
         <div style={{
           position: 'absolute', left: PX - 8, top: 140, display: 'flex', alignItems: 'baseline', gap: 22,
           transform: `scale(${readScale.toFixed(4)})`, transformOrigin: 'left bottom', opacity: headIn,
@@ -166,7 +166,7 @@ export const OscilloscopeStreamV2: React.FC = () => {
           <span style={{ ...type(48, 500), color: hexMix('#a9b4d0', HOT, hot) }}>fps</span>
         </div>
 
-        {/* 右上副读数 */}
+        {/* Letture secondarie in alto a destra */}
         <div style={{ position: 'absolute', right: 1920 - PX - PW, top: 150, display: 'flex', gap: 72, opacity: ramp(frame, 6, 14, EASE.out) }}>
           {[
             { k: 'p99 frame time', v: `${p99}`, u: 'ms', hotK: hot },
@@ -182,7 +182,7 @@ export const OscilloscopeStreamV2: React.FC = () => {
           ))}
         </div>
 
-        {/* 示波屏 */}
+        {/* Schermo dell'oscilloscopio */}
         <div style={{ position: 'absolute', left: PX, top: PY, width: PW, height: PH }}>
           <svg width={PW} height={PH + 80} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
             <defs>
@@ -211,7 +211,7 @@ export const OscilloscopeStreamV2: React.FC = () => {
               </linearGradient>
             </defs>
 
-            {/* 刻度网：主格线 + 次格点阵 + 中心十字刻度；从中心展开 */}
+            {/* Griglia graduata: linee principali + punti secondari + tacche a croce al centro; si apre dal centro */}
             <g opacity={on}>
               {Array.from({ length: gridV + 1 }, (_, i) => {
                 const x = (i / gridV) * PW;
@@ -228,13 +228,13 @@ export const OscilloscopeStreamV2: React.FC = () => {
               ))}
             </g>
 
-            {/* 迹线：面积 + 两层泛光 + 实线（左端渐隐出画） */}
+            {/* Traccia: area + due livelli di bagliore + linea continua (l'estremità sinistra sfuma uscendo dal quadro) */}
             <g mask="url(#osMask)">
               <path d={areaD} fill="url(#osArea)" />
               <path d={lineD} fill="none" stroke={TRACE} strokeWidth={10} opacity={0.5} filter="url(#osGlowB)" />
               <path d={lineD} fill="none" stroke={TRACE} strokeWidth={5} opacity={0.75} filter="url(#osGlowA)" />
               <path d={lineD} fill="none" stroke="#cfdcff" strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" />
-              {/* 最新 280px：磷光最亮的"新鲜"段 */}
+              {/* Ultimi 280px: il tratto «fresco» in cui il fosforo è più luminoso */}
               <path d={freshD} fill="none" stroke="url(#osFresh)" strokeWidth={4.5} strokeLinejoin="round" strokeLinecap="round" opacity={0.4 + 0.6 * live} />
               {spikeD && (
                 <>
@@ -244,13 +244,13 @@ export const OscilloscopeStreamV2: React.FC = () => {
               )}
             </g>
 
-            {/* 写入头：竖向扫描线 + 横向读数参考线 + 光斑 */}
+            {/* Testa di scrittura: linea di scansione verticale + linea di riferimento orizzontale della lettura + punto luminoso */}
             <line x1={HEAD} x2={HEAD} y1={0} y2={PH} stroke={hexMix('#5b8cff', HOT, hot)} strokeOpacity={0.45 * live + 0.12} strokeWidth={1.5} />
             <line x1={HEAD} x2={PW} y1={headY} y2={headY} stroke={hexMix('#cfdcff', HOT, hot)} strokeOpacity={0.4} strokeWidth={1.5} strokeDasharray="4 6" />
             <circle cx={HEAD} cy={headY} r={70} fill="url(#osHead)" opacity={0.55 * live} />
             <circle cx={HEAD} cy={headY} r={9} fill={hexMix('#ffffff', HOT, hot * 0.6)} stroke={L.bg[1]} strokeWidth={3} />
 
-            {/* 事件：峰顶标记 + 竖向落线 */}
+            {/* Evento: marcatore sulla cima del picco + linea di caduta verticale */}
             {tagIn > 0 && peakPx > 40 && (
               <g opacity={Math.min(1, tagIn * 1.5)}>
                 <line x1={peakPx} x2={peakPx} y1={peakY + 14} y2={PH} stroke={HOT} strokeOpacity={0.5} strokeWidth={1.5} strokeDasharray="3 5" />
@@ -258,19 +258,19 @@ export const OscilloscopeStreamV2: React.FC = () => {
               </g>
             )}
 
-            {/* 时间轴 */}
+            {/* Asse del tempo */}
             {['−50s', '−40s', '−30s', '−20s', '−10s', 'now'].map((t, i) => (
               <text key={t} x={(HEAD * (i + 1)) / 6} y={PH + 52} textAnchor="middle" fill={i === 5 ? L.ink2 : L.ink3}
                 style={{ ...type(32, 500), fontFamily: FONT.sans }} opacity={headIn}>{t}</text>
             ))}
           </svg>
 
-          {/* y 轴刻度（屏内左上，压在主格线上方） */}
+          {/* Tacche dell'asse y (dentro lo schermo in alto a sinistra, sopra le linee principali della griglia) */}
           {['3k', '2k', '1k'].map((t, i) => (
             <div key={t} style={{ position: 'absolute', left: 14, top: (i * 2 * PH) / 6 + 8, ...type(28, 600), color: L.ink3, opacity: on }}>{t}</div>
           ))}
 
-          {/* 事件标签 */}
+          {/* Etichetta evento */}
           {tagIn > 0 && peakPx > 40 && (
             <div style={{
               position: 'absolute', left: peakPx + 22, top: peakY - 36, height: 72, padding: '0 26px 0 20px',

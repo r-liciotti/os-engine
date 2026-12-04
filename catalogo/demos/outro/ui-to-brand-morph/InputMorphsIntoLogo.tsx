@@ -1,30 +1,30 @@
-// input-morphs-into-logo —— slack-promo 40–41s · B 式 input-morph-assemble
+// input-morphs-into-logo — slack-promo 40–41s · variante B input-morph-assemble
 //
-// 第二轮重设计（「字标构造图」· 瑞士网格亮场）：
-// - look = custom「signal」：带一点灰绿的冷纸白底 + 12 栏淡网格（瑞士平面设计的构造感），
-//   墨黑 + 钴蓝 #2446ff + 一粒琥珀。品牌轮：终点 logo = video-shotcraft「镜刻」标志（开口取景框 + 琥珀斜切）。
-// - 主角是一只为镜头设计的大号消息输入框（1040×132，44px 文案，钴蓝焦点环 + 圆形发送键），上方是
-//   频道名与两条最近消息（34px，发送即退场）。
-//   点发送 → 文案加速飞出 → 输入框 x/y/w/h/r 五量同一个 spring 收缩成取景框的竖笔（横条直接挤成竖条、
-//   圆角收成直角，中途不叠别的动画），发送后标志墨色从发送键处圆形漫开灌满输入框（全程实色）。
-// - 三块图元依次从画外落下，把竖笔拼成「镜刻」标志：上横（墨）→ 下横（墨）→ 琥珀斜切。每块落下前 10f，
-//   目标槽位先画出一圈蓝色虚线构造轮廓（Q9：落点是真实槽位），落地按速度拉伸 / 压扁（原点钉底部）后构造线淡出。
-//   图元在空中带落影、落定即平（标志本身不加投影）。
-// - 拼好后 mark 左移让位并收到 0.7（给 15 个字符的字标腾地方，标志高 ≈ 字号 2.1 倍），
-//   「video-shotcraft」逐字从基线下升起、口号逐词升起；构造网格退场，留一张干净海报。
+// Secondo ridisegno («diagramma di costruzione del wordmark» · campo chiaro con griglia svizzera):
+// - look = custom «signal»: fondo bianco carta freddo con una punta di grigio-verde + una griglia tenue a 12 colonne (il senso di costruzione della grafica svizzera),
+//   nero inchiostro + blu cobalto #2446ff + un granello di ambra. Giro del marchio: logo di arrivo = marchio video-shotcraft «Jingke» (mirino aperto + taglio ambra obliquo).
+// - Il protagonista è un grande campo di input per messaggi disegnato per la camera (1040×132, testo da 44px, anello di focus blu cobalto + tasto di invio rotondo), sopra
+//   il nome del canale e i due messaggi più recenti (34px, escono di scena all'invio).
+//   clic su invio → il testo vola via in accelerazione → le cinque grandezze x/y/w/h/r del campo di input si contraggono con lo stesso spring nel tratto verticale del mirino (la barra orizzontale viene compressa direttamente in barra verticale,
+//   gli angoli arrotondati si riducono ad angoli retti, a metà strada non si sovrappongono altre animazioni), dopo l'invio l'inchiostro del marchio si allarga in cerchio dal tasto di invio e riempie il campo di input (colore pieno per tutto il tempo).
+// - Tre primitive cadono in successione da fuori quadro e compongono il tratto verticale nel marchio «Jingke»: tratto orizzontale superiore (inchiostro) → tratto orizzontale inferiore (inchiostro) → taglio ambra obliquo. 10f prima che ciascun blocco cada,
+//   lo slot di destinazione disegna per prima cosa un contorno di costruzione blu tratteggiato (Q9: il punto di atterraggio è uno slot reale); all'atterraggio, dopo lo stiramento / schiacciamento in base alla velocità (origine fissata in basso) le linee di costruzione sfumano.
+//   In aria le primitive hanno un'ombra proiettata, appena assestate sono piatte (il marchio in sé non ha ombra).
+// - A pezzi assemblati il mark si sposta a sinistra per fare spazio e si riduce a 0.7 (per far posto al wordmark di 15 caratteri, altezza del marchio ≈ 2.1 volte il corpo),
+//   «video-shotcraft» sale da sotto la linea di base lettera per lettera, lo slogan sale parola per parola; la griglia di costruzione esce di scena, lasciando un poster pulito.
 //
-// 时间表（30fps，共 168f）：
-//   0–20    光标从右下滑到发送键（第 0 帧画面即有频道上下文、输入框与光标），插入符闪烁
-//   20      点击：发送键压缩 + 闪白 6f
-//   21–32   文案 ease-in 加速向右上飞出 + 旋转 + 拖影
-//   28–40   墨色从发送键圆形漫开灌满输入框
-//   30–60   morph：spring(damping 15, stiffness 95) 输入框 → 取景框竖笔
-//   58–76   落下①上横（构造轮廓 48 起画）
-//   72–90   落下②下横
-//   86–104  落下③琥珀斜切
-//   108–128 mark 左移让位 + 收到 0.7；构造网格淡出
-//   114–140 video-shotcraft 逐字升起、口号逐词升起
-//   140–168 海报 hold（相机极缓推近 2%）
+// Tabella dei tempi (30fps, in tutto 168f):
+//   0–20    il cursore scivola dal basso a destra al tasto di invio (già al fotogramma 0 l'immagine ha il contesto del canale, il campo di input e il cursore), il cursore di testo lampeggia
+//   20      clic: il tasto di invio si comprime + lampeggio bianco di 6f
+//   21–32   il testo vola via in alto a destra con ease-in in accelerazione + rotazione + scia
+//   28–40   l'inchiostro si allarga in cerchio dal tasto di invio e riempie il campo di input
+//   30–60   morph: spring(damping 15, stiffness 95) campo di input → tratto verticale del mirino
+//   58–76   caduta ① tratto orizzontale superiore (il contorno di costruzione si disegna dal 48)
+//   72–90   caduta ② tratto orizzontale inferiore
+//   86–104  caduta ③ taglio ambra obliquo
+//   108–128 il mark si sposta a sinistra per fare spazio + si riduce a 0.7; la griglia di costruzione sfuma
+//   114–140 video-shotcraft sale lettera per lettera, lo slogan sale parola per parola
+//   140–168 hold del poster (la camera avanza lentissimamente del 2%)
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, bezier, mix, ramp } from '../../_fixtures/Polish';
@@ -46,10 +46,10 @@ const L: Look = {
   shadow: '#1a2030',
 };
 const COBALT = '#2446ff';
-const MARK_INK = BRAND.ink; // 标志取景框（亮底用墨色版）
-const MARK_CUT = BRAND.amber; // 斜切：品牌琥珀，不换色
+const MARK_INK = BRAND.ink; // Mirino del marchio (su fondo chiaro si usa la versione color inchiostro)
+const MARK_CUT = BRAND.amber; // Taglio obliquo: ambra del marchio, non si cambia colore
 
-// —— 关键帧
+// — Fotogrammi chiave
 const CLICK = 20;
 const FLY = 21;
 const MORPH = 30;
@@ -57,34 +57,34 @@ const DROPS = [58, 72, 86];
 const SHIFT = 108;
 const WORD = 114;
 
-// mark 局部几何（相对 mark 中心，px）：「镜刻」标志 viewBox 128，取景框竖笔 = 输入框收成的那根竖条，
-// 上横 / 下横 / 斜切三块落下拼齐。U = 每个 viewBox 单位的像素数（竖笔高 96 单位 = 330px）。
+// Geometria locale del mark (rispetto al centro del mark, px): marchio «Jingke» viewBox 128, tratto verticale del mirino = la barra verticale in cui si è ridotto il campo di input,
+// i tre blocchi, tratto orizzontale superiore / inferiore / taglio obliquo, cadono e si allineano. U = pixel per ogni unità del viewBox (altezza del tratto verticale 96 unità = 330px).
 const U = 330 / 96;
 const MY = 492;
-const MX0 = 960; // 拼装时 mark 居中
-const END_S = 0.7; // 让位时 mark 收到 0.7
-const SHIFT_DX = -466; // 让位后 lockup 整组居中（与字标起点、字号 110 耦合）
+const MX0 = 960; // Durante l'assemblaggio il mark è centrato
+const END_S = 0.7; // Quando cede spazio il mark si riduce a 0.7
+const SHIFT_DX = -466; // Dopo aver ceduto spazio l'intero lockup è centrato (accoppiato al punto di partenza del wordmark e al corpo 110)
 const STEM = { x: (29 - 64) * U, y: 0, w: 26 * U, h: 96 * U };
-// 横笔取满宽（x 16..112，盖住竖笔两端，同色叠合）：拼缝处不出抗锯齿发丝 / 台阶
+// I tratti orizzontali prendono tutta la larghezza (x 16..112, coprono le due estremità del tratto verticale, sovrapposti dello stesso colore): nelle giunzioni non compaiono fili di antialiasing / gradini
 type Piece = { x: number; y: number; w: number; h: number; color: string; cut?: boolean };
 const PIECES: Piece[] = [
-  { x: 0, y: (29 - 64) * U, w: 96 * U, h: 26 * U, color: MARK_INK }, // 上横
-  { x: 0, y: (99 - 64) * U, w: 96 * U, h: 26 * U, color: MARK_INK }, // 下横
-  { x: (88 - 64) * U, y: (66 - 64) * U, w: 64 * U, h: 36 * U, color: MARK_CUT, cut: true }, // 斜切（外接框 56..120 × 48..84）
+  { x: 0, y: (29 - 64) * U, w: 96 * U, h: 26 * U, color: MARK_INK }, // Tratto orizzontale superiore
+  { x: 0, y: (99 - 64) * U, w: 96 * U, h: 26 * U, color: MARK_INK }, // Tratto orizzontale inferiore
+  { x: (88 - 64) * U, y: (66 - 64) * U, w: 64 * U, h: 36 * U, color: MARK_CUT, cut: true }, // Taglio obliquo (riquadro circoscritto 56..120 × 48..84)
 ];
-// 频道里最近两条消息（上下文）
+// Gli ultimi due messaggi nel canale (contesto)
 const THREAD = [
   { n: 'Maya', t: '8:52', m: 'Storyboard is locked: twelve shots.', c: '#1f7a5c' },
   { n: 'Theo', t: '8:55', m: 'Crash zoom lands right on the beat.', c: '#c2410c' },
 ];
-// 输入框初始几何（屏幕坐标，中心）
+// Geometria iniziale del campo di input (coordinate dello schermo, centro)
 const BOX = { x: 960, y: 690, w: 1040, h: 132, r: 34 };
 
-// 落体：spring 从画外上方落到槽位；按速度纵向拉伸、回弹时压扁
+// Caduta: spring da sopra fuori quadro fino allo slot; stiramento verticale in base alla velocità, schiacciamento al rimbalzo
 const DROP_H = 760;
 const dropAt = (f: number, i: number) => (f < DROPS[i] ? 0 : springAt(f, DROPS[i], { damping: 13, stiffness: 120, mass: 0.9 }));
 
-// 构造虚线轮廓（目标槽位外扩 10px）：沿轮廓画出 → 落定后淡出。矩形 / 斜切平行四边形（45° 边）两种。
+// Contorno tratteggiato di costruzione (slot di destinazione espanso di 10px): si disegna lungo il contorno → dopo l'assestamento sfuma. Due tipi: rettangolo / parallelogramma del taglio obliquo (lati a 45°).
 const guidePoints = (p: Piece, cx: number, cy: number, k: number) => {
   const d = 10;
   if (!p.cut) {
@@ -92,7 +92,7 @@ const guidePoints = (p: Piece, cx: number, cy: number, k: number) => {
     const h = (p.h * k) / 2 + d;
     return [[cx - w, cy - h], [cx + w, cy - h], [cx + w, cy + h], [cx - w, cy + h]];
   }
-  // 斜切顶点 (92,48)(120,48)(84,84)(56,84)，以外接框中心 (88,66) 为原点；45° 边外扩 d 时水平移 d·√2
+  // Vertici del taglio obliquo (92,48)(120,48)(84,84)(56,84), con origine nel centro del riquadro circoscritto (88,66); quando il lato a 45° si espande di d si sposta in orizzontale di d·√2
   const u = U * k;
   const r2 = Math.SQRT2;
   return [
@@ -128,7 +128,7 @@ const Guide: React.FC<{ f: number; i: number; pts: number[][] }> = ({ f, i, pts 
 export const InputMorphsIntoLogo: React.FC = () => {
   const f = useCurrentFrame();
 
-  // —— 光标
+  // — Cursore
   const curT = ramp(f, 0, CLICK - 2, EASE.swift);
   const sendX = BOX.x + BOX.w / 2 - 24 - 42;
   const cursorX = mix(1560, sendX + 6, curT);
@@ -137,43 +137,43 @@ export const InputMorphsIntoLogo: React.FC = () => {
   const cursorOp = 1 - ramp(f, FLY + 2, 8, EASE.out);
   const flash = f >= CLICK && f <= CLICK + 5 ? 1 - (f - CLICK) / 6 : 0;
 
-  // —— 文案飞出（加速）
+  // — Il testo vola via (accelerazione)
   const flyT = ramp(f, FLY, 11, bezier(0.5, 0, 0.9, 0.55));
 
-  // —— morph：五量同一个 spring
+  // — morph: le cinque grandezze con lo stesso spring
   const m = f < MORPH ? 0 : springAt(f, MORPH, { damping: 15, stiffness: 95, mass: 1 });
-  const flood = ramp(f, 28, 12, EASE.snappy); // 蓝色从发送键漫开
+  const flood = ramp(f, 28, 12, EASE.snappy); // Il blu si allarga dal tasto di invio
   const fill = flood;
-  const flat = 1 - Math.min(1, m); // 输入框的投影随 morph 收掉：落定的标志是平的
-  // 拼齐后（让位起点，三块都已落定）把竖笔 + 上下横换成一条完整的取景框路径：
-  // 叠在一起的同色块边缘抗锯齿会叠加，拼缝处出 1px 台阶；同几何换成单一路径后边缘干净
+  const flat = 1 - Math.min(1, m); // L'ombra del campo di input si ritira con il morph: il marchio assestato è piatto
+  // A pezzi allineati (punto di partenza della cessione di spazio, i tre blocchi sono già assestati) tratto verticale + tratti orizzontali superiore e inferiore vengono sostituiti da un unico percorso di mirino completo:
+  // L'antialiasing sul bordo di blocchi dello stesso colore sovrapposti si somma, nelle giunzioni compare un gradino di 1px; dopo il passaggio a un unico percorso con la stessa geometria il bordo è pulito
   const assembled = f >= SHIFT;
   const shift = ramp(f, SHIFT, 20, EASE.swift);
   const MX = MX0 + SHIFT_DX * shift;
-  const S = mix(1, END_S, shift); // mark 整体比例（让位时收小）
+  const S = mix(1, END_S, shift); // Scala complessiva del mark (si riduce quando cede spazio)
   const bx = mix(BOX.x, MX + STEM.x * S, m);
   const by = mix(BOX.y, MY + STEM.y * S, m);
   const bw = mix(BOX.w, STEM.w * S, m);
   const bh = mix(BOX.h, STEM.h * S, m);
-  const br = Math.max(0, mix(BOX.r, 0, Math.min(1, m))); // 圆角收成取景框的直角
-  // morph 速度 → 收缩方向的轻微拖影（只在快段）
+  const br = Math.max(0, mix(BOX.r, 0, Math.min(1, m))); // Gli angoli arrotondati si riducono agli angoli retti del mirino
+  // Velocità del morph → leggera scia nella direzione della contrazione (solo nel tratto veloce)
   const mPrev = f - 1 < MORPH ? 0 : springAt(f - 1, MORPH, { damping: 15, stiffness: 95, mass: 1 });
   const mBlur = Math.min(3, Math.abs(m - mPrev) * 30);
 
-  // 输入框 UI 元素（随 morph 尽早退场，不在中途叠动画）
+  // Elementi UI del campo di input (escono di scena il prima possibile con il morph, a metà strada non si sovrappongono animazioni)
   const uiOut = Math.min(1, m * 3);
 
-  // 构造网格 & 十字线：拼装期出现，让位时退场
+  // Griglia di costruzione e linee a croce: compaiono nella fase di assemblaggio, escono quando si cede spazio
   const gridA = 0.55 * ramp(f, MORPH + 10, 20, EASE.out) * (1 - ramp(f, SHIFT, 18, EASE.out)) + 0.25;
   const constrA = ramp(f, DROPS[0] - 14, 16, EASE.out) * (1 - ramp(f, SHIFT - 4, 16, EASE.out));
 
-  // 落定后整组极缓推近
+  // Dopo l'assestamento l'intero gruppo avanza lentissimamente
   const push = 1 + 0.02 * ramp(f, 124, 44, EASE.smooth);
 
   return (
     <AbsoluteFill style={{ overflow: 'hidden', fontFamily: FONT.sans }}>
       <Stage look={L} keyLight={{ x: 0.42, y: 0.2 }} fill={{ x: 0.9, y: 0.95 }} grain={0.05} vignette={0.2}>
-        {/* 12 栏淡网格 + 基线：瑞士式构造底 */}
+        {/* Griglia tenue a 12 colonne + linea di base: fondo di costruzione in stile svizzero */}
         <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, opacity: gridA }}>
           {Array.from({ length: 13 }, (_, i) => (
             <line key={i} x1={96 + i * 144} y1={0} x2={96 + i * 144} y2={1080} stroke={alpha(L.ink, 0.06)} strokeWidth={1} />
@@ -183,7 +183,7 @@ export const InputMorphsIntoLogo: React.FC = () => {
       </Stage>
 
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${push.toFixed(5)})`, transformOrigin: '960px 540px' }}>
-        {/* 构造十字线：穿过 mark 中心与碗心 */}
+        {/* Linee a croce di costruzione: passano per il centro del mark e per il centro della curva */}
         {constrA > 0.001 && (
           <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, opacity: constrA }}>
             <line x1={0} y1={MY + PIECES[0].y * S} x2={1920} y2={MY + PIECES[0].y * S} stroke={alpha(COBALT, 0.28)} strokeWidth={1.2} />
@@ -193,7 +193,7 @@ export const InputMorphsIntoLogo: React.FC = () => {
           </svg>
         )}
 
-        {/* 频道上下文：频道名 + 两条最近消息（发送即退场，给"你每天用的那个输入框"一个真实语境） */}
+        {/* Contesto del canale: nome del canale + due messaggi più recenti (escono di scena all'invio, danno un contesto reale a «quel campo di input che usi ogni giorno») */}
         <div style={{
           position: 'absolute', left: BOX.x - BOX.w / 2 + 8, top: BOX.y - BOX.h / 2 - 410, width: BOX.w - 16,
           opacity: 1 - ramp(f, FLY + 1, 10, EASE.out), transform: `translateY(${(-24 * ramp(f, FLY + 1, 10, EASE.exit)).toFixed(2)}px)`,
@@ -217,23 +217,23 @@ export const InputMorphsIntoLogo: React.FC = () => {
           ))}
         </div>
 
-        {/* 主体：输入框 → 取景框竖笔 */}
+        {/* Corpo: campo di input → tratto verticale del mirino */}
         {!assembled && <div style={{
           position: 'absolute', left: bx - bw / 2, top: by - bh / 2, width: bw, height: bh, borderRadius: br,
           boxSizing: 'border-box', overflow: 'hidden',
-          background: flood >= 1 ? MARK_INK : '#ffffff', // 灌满后底色也换墨：竖笔边缘不带白边，与横笔拼合无发丝缝
+          background: flood >= 1 ? MARK_INK : '#ffffff', // Dopo il riempimento anche il colore di fondo passa all'inchiostro: il bordo del tratto verticale non ha bordo bianco, e unito ai tratti orizzontali non ha fughe sottili
           boxShadow: `0 0 0 ${(3 * (1 - fill)).toFixed(2)}px ${alpha(COBALT, 0.9 * (1 - fill))}, 0 0 0 ${(9 * (1 - fill)).toFixed(2)}px ${alpha(COBALT, 0.12 * (1 - fill))}, ` +
             `0 2px 4px ${alpha(L.shadow, 0.06 * flat)}, 0 ${mix(24, 18, m).toFixed(1)}px ${mix(50, 36, m).toFixed(1)}px -18px ${alpha(L.shadow, 0.3 * flat)}`,
           filter: mBlur > 0.3 ? `blur(${mBlur.toFixed(2)}px)` : undefined,
         }}>
-          {/* 标志墨色实心：从发送键处圆形漫开（发送 = 把输入框灌成标志的竖笔），全程实色，不经过半透明中间态；
-              灌满后由底色接手（再叠一层同色会让边缘抗锯齿加深） */}
+          {/* Inchiostro pieno del marchio: si allarga in cerchio dal tasto di invio (invio = riempire il campo di input fino a farne il tratto verticale del marchio), colore pieno per tutto il tempo, senza passare per uno stato intermedio semitrasparente;
+              dopo il riempimento subentra il colore di fondo (sovrapporre un altro strato dello stesso colore approfondirebbe l'antialiasing del bordo) */}
           {flood < 1 && <div style={{
             position: 'absolute', inset: 0,
             clipPath: flood >= 1 ? undefined : `circle(${(flood * Math.hypot(bw, bh)).toFixed(1)}px at ${(bw - 66 * (1 - m)).toFixed(1)}px ${(bh / 2).toFixed(1)}px)`,
             background: MARK_INK,
           }} />}
-          {/* 工具图标（纹理级，morph 即退） */}
+          {/* Icone degli strumenti (livello di texture, escono subito con il morph) */}
           <div style={{ position: 'absolute', right: 132, top: 0, height: BOX.h, display: 'flex', alignItems: 'center', gap: 22, opacity: 1 - uiOut }}>
             {['M12 5v14M5 12h14', 'M8 9h.01M16 9h.01M8 15q4 3 8 0'].map((d, i) => (
               <svg key={i} width={34} height={34} viewBox="0 0 24 24" fill="none" stroke={L.ink3} strokeWidth={2} strokeLinecap="round">
@@ -242,7 +242,7 @@ export const InputMorphsIntoLogo: React.FC = () => {
               </svg>
             ))}
           </div>
-          {/* 发送键 */}
+          {/* Tasto di invio */}
           <div style={{
             position: 'absolute', right: 24, top: (BOX.h - 84) / 2, width: 84, height: 84, borderRadius: 42,
             background: flash > 0 ? `rgb(${Math.round(mix(36, 140, flash))},${Math.round(mix(70, 160, flash))},255)` : COBALT,
@@ -256,7 +256,7 @@ export const InputMorphsIntoLogo: React.FC = () => {
           </div>
         </div>}
 
-        {/* 文案（在输入框外层渲染：飞出时不被输入框圆角裁掉） */}
+        {/* Testo (reso fuori dal campo di input: quando vola via non viene tagliato dagli angoli arrotondati del campo) */}
         <div style={{
           position: 'absolute', left: BOX.x - BOX.w / 2 + 44, top: BOX.y - BOX.h / 2, height: BOX.h, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap',
           ...type(44, 450), color: L.ink, opacity: (1 - flyT) * (1 - uiOut),
@@ -267,10 +267,10 @@ export const InputMorphsIntoLogo: React.FC = () => {
           <span style={{ display: 'inline-block', width: 3, height: 50, marginLeft: 6, background: COBALT, opacity: f < FLY && Math.floor(f / 8) % 2 === 0 ? 1 : 0 }} />
         </div>
 
-        {/* 构造虚线轮廓（目标槽位） */}
+        {/* Contorno tratteggiato di costruzione (slot di destinazione) */}
         {PIECES.map((p, i) => <Guide key={i} f={f} i={i} pts={guidePoints(p, MX + p.x * S, MY + p.y * S, S)} />)}
 
-        {/* 三块图元落下（空中带落影，落定即平） */}
+        {/* Caduta delle tre primitive (in aria con ombra proiettata, appena assestate sono piatte) */}
         {assembled && (
           <svg width={128 * U * S} height={128 * U * S} viewBox="0 0 128 128"
             style={{ position: 'absolute', left: MX - 64 * U * S, top: MY - 64 * U * S, overflow: 'visible' }}>
@@ -280,7 +280,7 @@ export const InputMorphsIntoLogo: React.FC = () => {
         {PIECES.map((p, i) => {
           if (f < DROPS[i] || (assembled && !p.cut)) return null;
           const s = dropAt(f, i);
-          const v = (s - dropAt(f - 1, i)) * DROP_H; // 每帧下落像素（回弹时为负）
+          const v = (s - dropAt(f - 1, i)) * DROP_H; // Pixel di caduta per fotogramma (negativo al rimbalzo)
           const k = Math.max(-1, Math.min(1, v / 70));
           const sy = 1 + 0.14 * k;
           const sx = 1 - 0.09 * k;
@@ -306,8 +306,8 @@ export const InputMorphsIntoLogo: React.FC = () => {
           );
         })}
 
-        {/* 字标 + 口号 */}
-        {/* 字标起点 = 取景框可见右缘（斜切尖 x=120）+ 60px，随 mark 位置 / 比例走 */}
+        {/* Wordmark + slogan */}
+        {/* Punto di partenza del wordmark = bordo destro visibile del mirino (punta del taglio obliquo x=120) + 60px, segue la posizione / la scala del mark */}
         <div style={{
           position: 'absolute', left: MX + (120 - 64) * U * S + 60, top: MY - 4, transform: 'translateY(-50%)',
           fontFamily: BRAND.font, fontSize: 110, fontWeight: 700, lineHeight: 1, letterSpacing: '0.03em', color: MARK_INK, whiteSpace: 'nowrap',
@@ -319,7 +319,7 @@ export const InputMorphsIntoLogo: React.FC = () => {
         </div>
       </div>
 
-      {/* 光标 */}
+      {/* Cursore */}
       {cursorOp > 0.001 && (
         <svg width={40} height={46} viewBox="0 0 40 44" style={{
           position: 'absolute', left: cursorX, top: cursorY, opacity: cursorOp, transform: `scale(${press})`, transformOrigin: '4px 2px',

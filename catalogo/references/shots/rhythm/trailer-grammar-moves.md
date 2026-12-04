@@ -1,38 +1,33 @@
 ---
 name: trailer-grammar-moves
-一句话: 预告片语法一式——trailer-bumper 前置速剪钩子：三镜 9f 速剪 + 黑场静默一拍，再开场标题
-适用: 预告片的开场钩子（cold open）：正片前先塞三个最抓眼的镜头，再静默一拍正式开场
-时长: A ~4.7s（140f）
-能量: A 高
-标签: opening、transition
+in breve: prima variante della grammatica del trailer — trailer-bumper, gancio di montaggio rapido in apertura: tre inquadrature da 9f in montaggio rapido + un battito di silenzio a schermo nero, poi si apre con il titolo
+quando usarla: gancio di apertura di un trailer (cold open): prima del film si infilano le tre inquadrature più accattivanti, poi un battito di silenzio e l'apertura vera e propria
+durata: A ~4.7s (140f)
+energia: A alta
+tag: opening, transition
 ---
 
-## 意图
-库内节奏卡各管一段：beat-cut 管切点排布、rhythm-interrupt 管打断。
-本卡管**预告片的结构性时刻**——不是某个
-镜头怎么动，是整片的关节怎么接：A 是开场钩——正片前 0.9 秒塞
-三个最抓眼镜头速剪 + 黑场静默一拍再开场，预告片的"预告"。
+## Intento
+Le schede di ritmo della libreria si occupano ciascuna di un tratto: beat-cut gestisce la disposizione dei punti di taglio, rhythm-interrupt gestisce le interruzioni. Questa scheda gestisce i **momenti strutturali del trailer** — non come si muove una singola inquadratura, ma come si collegano le articolazioni dell'intero video: A è il gancio di apertura — 0.9 secondi prima del film in cui si infilano le tre inquadrature più accattivanti in montaggio rapido + un battito di silenzio a schermo nero e poi l'apertura, il «trailer» del trailer.
 
-## 式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A trailer-bumper | 三镜头各 9f 等长硬切（0/9/18），每镜内部 scale 1→1.04 微推保活；27–33f 纯黑静默，33f 起标题 16f 淡入 + 44px out-cubic 微升（demo 标题是 video-shotcraft 字标 + 品牌 tagline） | 正片开场前的钩子；cold open |
+| A trailer-bumper | tre inquadrature con tagli netti di uguale durata 9f (0/9/18), dentro ciascuna una micro spinta scale 1→1.04 per tenerla viva; 27–33f di silenzio a nero puro, dal 33f il titolo in dissolvenza in entrata per 16f + leggero sollevamento di 44px con out-cubic (nella demo il titolo è il wordmark di video-shotcraft + il tagline del marchio) | gancio prima dell'apertura del film; cold open |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| A 速剪 | 三镜等长 9f，零过渡；镜头 3 对焦中列 Top pages 卡放大 2.2x 怼脸特写（CSS zoom，字不糊） | 节拍感靠等长；三镜构图必须明显不同 |
-| A 微推 | 每镜内部 scale 1→1.04 线性 | 静帧三连读作幻灯片——命门 |
-| A 黑场 | 27–33f 纯黑 #000 空 div，6f | 黑场里放任何东西都毁掉"静默一拍" |
-| 收尾 | A 静止 77f（≥40f） | 字距收拢完（63f）后整帧冻结，真静止 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
+|------|------|------|
+| Montaggio rapido (A) | tre inquadrature di uguale durata 9f, zero transizioni; nella terza inquadratura, a fuoco, la scheda Top pages della colonna centrale ingrandita 2.2x in primissimo piano (zoom CSS, il testo non sfoca) | il senso del battito viene dall'uguale durata; le tre composizioni devono essere nettamente diverse |
+| Micro spinta (A) | dentro ogni inquadratura scale 1→1.04 lineare | tre fermi immagine di fila si leggono come una presentazione — è il punto vitale |
+| Nero (A) | 27–33f di nero puro #000 con un div vuoto, 6f | mettere qualunque cosa nel nero rovina il «battito di silenzio» |
+| Chiusura | A fermo 77f (≥40f) | dopo che la spaziatura delle lettere si è raccolta (63f) l'intera immagine si congela, vera immobilità |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- A 黑场必须纯黑无物（drop-blackout 判例同族）——黑场是喘息，
-  不是又一张字卡
-- A 三连切每切一声打点、黑场全消音（sound-design §4.5）
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi / segnaposto: i parametri sono un punto di partenza, non la versione definitiva; al primo uso reale vanno riverificati con materiale vero
+- Il nero di A deve essere nero puro senza niente dentro (stessa famiglia del caso di riferimento drop-blackout) — il nero è una pausa per respirare, non un'altra scheda di testo
+- I tre tagli di A: un colpo secco a ogni taglio, e nel nero il suono è del tutto assente (sound-design §4.5)
 
-## 参考实现
+## Implementazione di riferimento
 demos/rhythm/trailer-grammar-moves/
-（TrailerBumper.tsx）
+(TrailerBumper.tsx)

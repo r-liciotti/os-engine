@@ -1,60 +1,57 @@
 ---
 name: hashtag-to-pill-materialize
-一句话: 话题词打字实体化——居中打出 "#word"（红实心光标恒亮），1 帧硬切变成宽大胶囊标签，hold 后缩小左移落到页面标签位，再 1 帧硬切揭示成品页；"两次硬切一次滑动"的节奏骨架
-适用: 标签/分类/关键词功能的演示段（笔记 app 打 tag、话题聚合）；"输入 → 变成 UI 实体 → 归位到成品"的三段式叙事
-时长: 120f（4s）——打字 ~40f + 硬切胶囊 hold ~18f + 缩移 ~14f + 硬切揭示后静置 ~1.2s（原片 18–21.5s）
-能量: 中（干脆利落，靠硬切给劲，不靠弹跳）
-标签: typography
+in breve: materializzazione di una parola-tema digitata — al centro viene digitato "#word" (cursore rosso pieno sempre acceso), con 1 fotogramma di stacco netto (hard cut) diventa una grande etichetta a capsula, dopo un hold si rimpicciolisce e scorre a sinistra fino alla posizione dell'etichetta nella pagina, poi un altro stacco netto di 1 fotogramma rivela la pagina finita; scheletro ritmico «due stacchi netti, uno scorrimento»
+quando usarla: sezioni dimostrative di funzioni di tag/categorie/parole chiave (digitare un tag in un'app di note, aggregazione per tema); narrazione in tre tempi «digitazione → diventa entità della UI → si colloca nel prodotto finito»
+durata: 120f (4s) — digitazione ~40f + capsula a stacco netto hold ~18f + rimpicciolimento e spostamento ~14f + quiete di ~1.2s dopo lo stacco netto di rivelazione (video originale 18–21.5s)
+energia: media (netta e pulita, la spinta viene dallo stacco netto, non dai rimbalzi)
+tag: typography
 ---
 
-## 意图
-文字变实体的常规做法是渐变/morph/展开，原片帧级拆解证明 Bear 反着
-来：**实体化是 1 帧硬切**——上一帧还是文字+光标，下一帧就是完整
-胶囊，无展开无 cross-fade 无回弹。硬切给的是"啪、成了"的确定感，
-任何渐变都会把"实体"软化成"特效"。全段骨架是**两次硬切夹一次
-滑动**：硬切实体化 → 平滑缩移归位 → 硬切揭示成品页。唯一的连续
-运动（缩移）被两记硬切框住，才显得又快又稳。这个节奏骨架是命门，
-三段挪动任何一段的性质（把硬切改渐变、把滑动改硬切）整卡就塌。
+## Intento
+Il modo consueto di trasformare un testo in un'entità è dissolvenza/morph/espansione; la scomposizione fotogramma per fotogramma del video originale dimostra che Bear fa il contrario:
+**la materializzazione è uno stacco netto di 1 fotogramma** — il fotogramma prima c'è ancora testo + cursore, quello dopo c'è già la capsula completa, senza espansione, senza cross-fade, senza rimbalzo. Lo stacco netto dà la certezza del «zac, fatto»,
+qualsiasi sfumatura ammorbidirebbe l'«entità» in un «effetto». Lo scheletro dell'intera sequenza è **due stacchi netti con uno scorrimento in mezzo**: stacco netto di materializzazione → rimpicciolimento e spostamento morbidi fino al posto → stacco netto che rivela la pagina finita. L'unico movimento continuo (il rimpicciolimento con spostamento) è incorniciato da due stacchi netti, ed è per questo che appare insieme rapido e stabile. Questo scheletro ritmico è il punto vitale:
+se una qualsiasi delle tre fasi cambia natura (stacco netto trasformato in sfumatura, scorrimento trasformato in stacco netto) l'intera scheda crolla.
 
-## 动效核心
-- 打字段：几何无衬线（Futura 气质）居中打 "#word"，**红实心光标
-  恒亮不闪**（原片实测，别加 blink）；人手节奏 4–6f/字带确定性抖动
-- **实体化 = 1 帧硬切**：文字+光标整层消失，同帧出现无描边浅灰
-  胶囊 + 图标 + 词（字号不变、原位等大，# 被图标替换）；仅允许
-  3f 1.03→1 微落定防死板
-- 胶囊 hold ~0.6s → 一段 bezier easeInOut 缩小左移（~0.55x、
-  ~14f）落到页面标签位，位置/缩放同曲线同起止，中途不分段
-- 落位后**再 1 帧硬切**揭示成品页：底色/标题/正文/胶囊配色同帧
-  全变，之后真静止收尾
-- 实现要点：胶囊按大字号绘制、整体 transform 缩放，且
-  transformOrigin 必须 0 0 + translate 先行，否则落位中心漂移
+## Cuore del movimento
+- Fase di digitazione: un sans-serif geometrico (carattere alla Futura) digita al centro "#word", **il cursore rosso pieno resta sempre acceso senza lampeggiare**
+  (misurato sul video originale, non aggiungere blink); ritmo da mano umana 4–6f per carattere con jitter deterministico
+- **Materializzazione = stacco netto di 1 fotogramma**: l'intero livello testo+cursore scompare, nello stesso fotogramma compare una capsula grigio chiaro senza bordo
+  + icona + parola (stessa dimensione del testo, nella stessa posizione, # sostituito dall'icona); è consentito solo
+  un micro-assestamento di 3f 1.03→1 per evitare la rigidità
+- Hold della capsula ~0.6s → un unico tratto bezier easeInOut la rimpicciolisce e la sposta a sinistra (~0.55x,
+  ~14f) fino alla posizione dell'etichetta nella pagina, posizione/scala con la stessa curva e gli stessi estremi, senza spezzarsi a metà percorso
+- Dopo l'atterraggio, **di nuovo uno stacco netto di 1 fotogramma** rivela la pagina finita: colore di fondo/titolo/testo/colori della capsula
+  cambiano tutti nello stesso fotogramma, poi chiusura davvero ferma
+- Punti di implementazione: la capsula va disegnata con il corpo grande e scalata con un transform complessivo,
+  e transformOrigin deve essere 0 0 con la translate eseguita per prima, altrimenti il centro dell'atterraggio deriva
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 打字节奏 | 4–6f/字（原片 ~6 字/秒），mulberry32 抖动 | 均匀间隔读作机打；光标必须恒亮（**原片实测**不闪烁） |
-| 实体化 | **1 帧硬切**（原片帧级实测无任何过渡）+ 3f 1.03→1 微落定 | 加淡入/展开立刻降级成普通 morph；微落定 >4f 读作弹跳 |
-| 胶囊几何 | 740×236@1920（**原片实测** 493×157@720p ×1.5），无描边 | 胶囊要"宽大过头"才有实体感；加描边读作按钮 |
-| hold | ~18f（0.6s，**原片实测**） | <12f 观众没看清胶囊长啥样就飞了 |
-| 缩移 | ~0.55x（**原片实测** 273/493）、14f、bezier(0.5,0,0.25,1) | 缩放与位移必须同曲线；分开调会读作两个动画 |
-| 揭示 | 落位 +3f 再 1 帧硬切全页 | 揭示若做转场，第二记硬切没了，骨架塌一半 |
+| ritmo di digitazione | 4–6f per carattere (video originale ~6 caratteri/secondo), jitter mulberry32 | Un intervallo uniforme si legge come digitazione a macchina; il cursore deve restare sempre acceso (**misurato sul video originale**, non lampeggia) |
+| materializzazione | **stacco netto di 1 fotogramma** (nel video originale, misurato fotogramma per fotogramma, nessuna transizione) + micro-assestamento 3f 1.03→1 | Aggiungendo dissolvenza/espansione degrada subito a un normale morph; un micro-assestamento >4f si legge come rimbalzo |
+| geometria della capsula | 740×236@1920 (**misurato sul video originale** 493×157@720p ×1.5), senza bordo | La capsula deve essere «larga fino all'eccesso» per dare senso di entità; con un bordo si legge come pulsante |
+| hold | ~18f (0.6s, **misurato sul video originale**) | <12f lo spettatore non ha visto com'è fatta la capsula e questa è già volata via |
+| rimpicciolimento e spostamento | ~0.55x (**misurato sul video originale** 273/493), 14f, bezier(0.5,0,0.25,1) | Scala e spostamento devono avere la stessa curva; se regolati separatamente si leggono come due animazioni |
+| rivelazione | atterraggio +3f e poi 1 fotogramma di stacco netto sull'intera pagina | Se la rivelazione è una transizione, il secondo stacco netto non c'è più e metà dello scheletro crolla |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 typewriter-moves（打字呈现）、ui-to-brand-morph（渐变变形成形）
-  撞领域：本卡命门是**硬切实体化非渐变变形**——只要你想加过渡，
-  就该去用那两张卡而不是改这张
-- 早期版本曾杜撰"胶囊飞入下方滑入笔记卡"段，原片对照证伪已砍；
-  别复活飞行段
-- transformOrigin 默认 50% 50% 会让缩放落位中心漂移 (1−s)×半宽，
-  必须 origin 0 0 + translate 到目标中心再 scale（demo 内注释）
-- 与原片残余差距：Futura 回退字重、揭示帧正文间距 ~10px 级别偏差；
-  节奏与硬切时点已密帧对齐。demo 内容已换成 video-shotcraft 的世界
-  （原片 "#music" + 音符 → "#shots" + 场记板图标，成品页 "My favorite shots"），
-  话题词与原词等长，胶囊几何不变
+## Insidie note
+- la demo è stata tarata su scale di grigio/materiali segnaposto — i parametri sono un punto di partenza per la taratura, non la versione definitiva per la produzione;
+  al primo uso in produzione vanno ricontrollati con materiali reali
+- Sovrapposizione di dominio con typewriter-moves (presentazione della digitazione) e ui-to-brand-morph (formazione per morph sfumato):
+  il punto vitale di questa scheda è la **materializzazione con stacco netto, non con morph sfumato** — se ti viene voglia di aggiungere una transizione,
+  usa quelle due schede invece di modificare questa
+- Una versione iniziale si era inventata un tratto «la capsula entra in volo e scivola dal basso nella scheda di nota»; il confronto con il video originale l'ha smentito ed è stato eliminato;
+  non resuscitare il tratto di volo
+- transformOrigin predefinito 50% 50% fa derivare il centro dell'atterraggio nello scalare di (1−s)×metà larghezza,
+  quindi serve origin 0 0 + translate fino al centro di destinazione e poi scale (commento nella demo)
+- Differenze residue rispetto al video originale: carattere ripiego al posto di Futura nel peso, scarto dell'ordine di ~10px nella spaziatura del testo nel fotogramma di rivelazione;
+  ritmo e istanti degli stacchi netti sono già allineati fotogramma per fotogramma. Il contenuto della demo è stato portato nel mondo di video-shotcraft
+  (video originale "#music" + nota musicale → "#shots" + icona del ciak, pagina finita "My favorite shots"),
+  la parola-tema ha la stessa lunghezza di quella originale, la geometria della capsula non cambia
 
-## 参考实现
+## Implementazione di riferimento
 demos/interaction/hashtag-to-pill-materialize/
-（HashtagToPillMaterialize.tsx）
-原片出处：bear-app.mp4 18–21.5s
+(HashtagToPillMaterialize.tsx)
+Video originale: bear-app.mp4 18–21.5s

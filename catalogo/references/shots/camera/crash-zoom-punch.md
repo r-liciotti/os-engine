@@ -1,52 +1,37 @@
 ---
 name: crash-zoom-punch
-一句话: 全景一拍急推到目标特写（6f），落位二选一——过冲回弹（弹性）或撞停震屏（重量）
-适用: 功能段"点名"镜头——把观众视线一拍按到目标卡/模块上；强调级用撞停
-时长: 约 0.5s 动作 + 前后 hold（动作 6–11f，前 hold ≥30f 建立全景、后 hold ≥45f 读特写）
-能量: 高（瞬时冲击，非持续高能）
-标签: effects
+in breve: dal campo largo al primo piano sul bersaglio con un'unica spinta rapida (6f); due modi di assestarsi — overshoot con rimbalzo (elasticità) oppure arresto d'urto con scossa dello schermo (peso)
+quando usarla: inquadratura «chiamata per nome» nella sezione delle funzioni — inchioda lo sguardo dello spettatore sulla card/modulo bersaglio in un solo colpo; per l'enfasi forte usa l'arresto d'urto
+durata: circa 0.5s di azione + hold prima e dopo (azione 6–11f, hold iniziale ≥30f per stabilire il campo largo, hold finale ≥45f per leggere il primo piano)
+energia: alta (impatto istantaneo, non energia sostenuta)
+tag: effects
 ---
 
-## 意图
-慢推近（spotlight-hero-card）是"请看"，急推是"看这个！"——一拍之内
-从全景砸到特写，视线没有选择余地。落位质感分两款：回弹是弹性
-（"看这个"），撞停震屏是重量（"就是它"），按强调级选。
+## Intento
+Un avvicinamento lento (spotlight-hero-card) dice «guarda»; la spinta rapida dice «guarda QUESTO!» — in un battito si passa dal campo largo al primo piano e lo sguardo non ha scelta. La qualità dell'assestamento è di due tipi: il rimbalzo è elasticità («guarda questo»), l'arresto d'urto con scossa è peso («è proprio questo»); si sceglie in base al livello di enfasi.
 
-## 动效核心
-- zoom 6f ease-in 急加速（如 1→2.6），cx/cy 同步 ease-in 收敛到目标中心
-- 回弹款：zoom 过冲后 5f 回收 3–6%（2.6→2.45）
-- 撞停款：到位帧起机位高频抖 + 指数衰减（amp 14px、τ≈1.8f、6f 收干），
-  不回弹
-- 运动模糊**只包急推段**（撞停震屏段保持清晰抖动）：demo 用自写时间采样
-  （快门 ≈200°，子帧逐层 opacity 1/(i+1) 等权叠加，子帧数按本帧位移自适应、
-  上限 40），采样按"回波间距 ≤ 字高"配（轮 A 判例）；`<CameraMotionBlur>`
-  亦可，但其半透明叠层在近静止帧会让底色发灰偏黄。CrashZoomReal 的页面小字只有 ~14px，
-  回波间距压到 ≤6px（上限 44 层），高速帧再按间距给每层补 ≤4px 微模糊，把离散回波抹成连续拖影
-- 急推前 6–8f 预备回拉 ~3–4%（先退后冲），全景 hold 段给 ~2–3% 的极缓 creep
-- 回弹款 demo（CrashZoomReal）的舞台化：暖黑 ember 舞台上的浏览器窗口（后仰 11°、橙色背光 +
-  地面反光），急推前四只橙色角标从外扩 150px 收拢锁定目标卡（先在全景里点名），急推同曲线把后仰
-  拉正；到位帧一记暖色曝光闪（指数衰减 ~8f），周边压暗 86% + 目标卡轮廓光；回弹收干后相机平滑
-  左移 320px 把卡让到左侧，右栏落一组大号读数（232px 数字 + 说明），尾帧是完整海报
-- 撞停款 demo（CrashImpactReal）的舞台化：lime 暗场"战术 HUD"——真实页面裁成一块正视监视屏、舞台铺淡网格；
-  荧光取景框在全景里扫描跳格（card1 → card5 → card4，各 8f snappy）、28f 收紧锁定并亮出 LOCK 标签后才急推
-  （0.76→2.35，子帧间距 ≤8px、上限 36）；到位帧是"冲击帧"——卡外 1f 荧光 → 1f 余辉 → 近黑（全片唯一一处整画面冲击），
-  两道荧光冲击波环从卡缘外扩；卡不浮起不发光（砸实）。震屏收干后一道扫描线扫过卡面一次，左右两栏 HUD 读数
-  （TARGET / OWNER / STATE 与 250px 等宽「P0」）错峰落位，126f 尾段 hold 42f
+## Cuore del movimento
+- zoom in 6f con ease-in a forte accelerazione (per esempio 1→2.6), cx/cy convergono in ease-in in sincronia verso il centro del bersaglio
+- Variante con rimbalzo: dopo l'overshoot lo zoom rientra del 3–6% in 5f (2.6→2.45)
+- Variante con arresto d'urto: dal fotogramma di arrivo la posizione della camera trema ad alta frequenza + decadimento esponenziale (amp 14px, τ≈1.8f, si esaurisce in 6f), senza rimbalzo
+- Il motion blur copre **solo il tratto della spinta rapida** (il tratto della scossa resta nitido): la demo usa un campionamento temporale scritto a mano (otturatore ≈200°, i sotto-fotogrammi si sommano a pesi uguali con opacity 1/(i+1) strato per strato, il numero di sotto-fotogrammi si adatta allo spostamento del fotogramma, massimo 40), con il campionamento regolato in modo che «la distanza tra gli echi sia ≤ all'altezza del carattere» (caso di riferimento del round A); anche `<CameraMotionBlur>` va bene, ma i suoi strati semitrasparenti nei fotogrammi quasi fermi fanno virare il colore di fondo verso un grigio-giallastro. Il testo piccolo della pagina in CrashZoomReal è di soli ~14px: la distanza tra gli echi viene portata a ≤6px (massimo 44 strati), e nei fotogrammi ad alta velocità a ogni strato si aggiunge un micro-blur ≤4px in base alla distanza, per trasformare gli echi discreti in una scia continua
+- 6–8f prima della spinta c'è un richiamo preparatorio indietro di ~3–4% (prima si arretra, poi si scatta), e nel hold del campo largo un creep lentissimo di ~2–3%
+- Messa in scena della demo con rimbalzo (CrashZoomReal): una finestra del browser su un palcoscenico ember nero caldo (inclinata all'indietro di 11°, controluce arancione + riflesso sul pavimento); prima della spinta quattro segni angolari arancioni si stringono da 150px all'esterno e si agganciano alla card bersaglio (la «chiamata per nome» avviene già nel campo largo), e la spinta con la stessa curva raddrizza l'inclinazione; nel fotogramma di arrivo parte un lampo di esposizione calda (decadimento esponenziale ~8f), i dintorni si oscurano all'86% + luce di contorno sulla card bersaglio; una volta esaurito il rimbalzo la camera scorre morbida di 320px a sinistra per cedere il posto alla card, nella colonna di destra compare un gruppo di dati grandi (numero da 232px + didascalia), e il fotogramma finale è un poster completo
+- Messa in scena della demo con arresto d'urto (CrashImpactReal): fondale scuro lime, «HUD tattico» — la pagina reale ritagliata in un monitor visto di fronte, il palcoscenico coperto da una griglia tenue; un mirino fluorescente scansiona il campo largo a salti di cella (card1 → card5 → card4, ciascuno 8f snappy), si stringe in 28f e aggancia il bersaglio mostrando l'etichetta LOCK, e solo allora parte la spinta (0.76→2.35, distanza tra sotto-fotogrammi ≤8px, massimo 36); il fotogramma di arrivo è il «fotogramma d'impatto» — fuori dalla card 1f di fluorescenza → 1f di bagliore residuo → quasi nero (l'unico impatto a schermo intero di tutto il video), due onde d'urto fluorescenti si espandono dal bordo della card; la card non si solleva e non brilla (si schianta pesante). Dopo che la scossa si è esaurita una linea di scansione attraversa una volta la superficie della card, e i dati HUD delle due colonne laterali (TARGET / OWNER / STATE e «P0» a spaziatura fissa da 250px) arrivano sfalsati; la coda di 126f termina con un hold di 42f
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 急推时长 | 6f（4–8f） | >10f 读作普通推近，冲击感消失 |
-| 目标 zoom | 2.4–2.8 | 终点构图以目标卡占画面 60–75% 为准 |
-| 回弹幅度 | zoom 的 3–6% | 过大读作弹簧玩具 |
-| 震屏包络 | 14px·e^(−t/1.8) | 幅度须过肉眼阈值（可感性判例），>20px 读作故障 |
+| Durata della spinta | 6f (4–8f) | >10f si legge come un normale avvicinamento e l'impatto sparisce |
+| Zoom del bersaglio | 2.4–2.8 | per la composizione finale la card bersaglio deve occupare il 60–75% del quadro |
+| Ampiezza del rimbalzo | 3–6% dello zoom | troppo grande si legge come un giocattolo a molla |
+| Inviluppo della scossa | 14px·e^(−t/1.8) | l'ampiezza deve superare la soglia dell'occhio (caso di riferimento sulla percepibilità); >20px si legge come un glitch |
 
-## 已知坑
-- 终点必须是高清纹理槽位（card4-hires 级）——急推后全程特写它，
-  低倍截图糊字（Q2）；终点先按 Q2 的高分辨率栅格化技法处理
-- 两款别混用：回弹后再震屏读作穿帮；一支片急推 ≤2 次（P4 手法去重精神）
-- 参数经占位素材调校转正，非实战定稿，首次实战后回验
+## Insidie note
+- Il punto di arrivo deve essere uno slot con texture ad alta definizione (livello card4-hires): dopo la spinta il primo piano resta lì per tutto il tempo, e uno screenshot a bassa risoluzione sfoca il testo (Q2); il punto di arrivo va prima trattato con la tecnica di rasterizzazione ad alta risoluzione di Q2
+- Le due varianti non vanno mescolate: rimbalzo seguito da scossa si legge come uno scivolone; in un video al massimo 2 spinte rapide (lo spirito della deduplicazione dei gesti P4)
+- I parametri sono stati calibrati su materiale segnaposto, non sono una versione definitiva da produzione reale: vanno riverificati al primo uso sul campo
 
-## 参考实现
+## Implementazione di riferimento
 demos/camera/crash-zoom-punch/
-（CrashImpactReal.tsx / CrashZoomReal.tsx）
+(CrashImpactReal.tsx / CrashZoomReal.tsx)

@@ -1,53 +1,53 @@
-// reticle-lock-on —— 准星咬合（钢铁侠 HUD / 安德的游戏）
-// FakeDashboard 静置。四个 L 形角标组成的取景框从画外飞入（大框），
-// 超调回弹后收缩贴紧目标卡片四角"咔"地咬合定格；咬合帧卡片微亮 +
-// 上方弹一行小标签。画面不冻结，是运动中的捕获。
-// f0–14 面板静置；f14–24 飞入；f20–46 收缩（含过冲回弹）；f46 咬合；
-// 标签 f48–58 弹出；之后静止 ≥30f（90f 总长）。
+// reticle-lock-on — aggancio del mirino (HUD di Iron Man / il gioco di Ender)
+// FakeDashboard a riposo. Un'inquadratura formata da quattro angolari a L vola dentro dal fuori campo (inquadratura grande),
+// supera il bersaglio e rimbalza, poi si contrae fino ad aderire ai quattro angoli della card bersaglio e con uno «scatto» si aggancia e si ferma; nel fotogramma di aggancio la card si illumina leggermente +
+// sopra compare una riga di piccola etichetta. L'immagine non si congela, è una cattura in movimento.
+// f0–14 pannello a riposo; f14–24 ingresso in volo; f20–46 contrazione (con overshoot e rimbalzo); f46 aggancio;
+// etichetta f48–58 compare; poi immobile ≥30f (lunghezza totale 90f).
 //
-// 质感升级：补导出时长（工作台原先从源码猜成 24f，只演到飞入一半）；目标框改用 fixture 真实
-// 卡片几何（524×454，原 425 高差了 29px 咬不住下沿）；角标从 10px 实心黑块改为 5px 圆头强调色
-// 笔画 + 白色描边衬底（任何底色上都清楚）+ 中心十字刻度；飞入段按速度做斜向运动模糊；
-// 收缩改为与飞入重叠、不对称缓动的连续过冲（不再每个关键帧都停一下）；咬合帧角标一次"咔"的
-// 收紧脉冲，目标微亮做成裁进圆角的顶亮渐变 + 强调色描边，其余画面轻压暗聚焦；标签换成出版级
-// 深色胶囊（状态点 + 卡名 + 等宽锁定编号）；整段相机极缓推向目标，"在流动中点名"。
+// Miglioramento della resa: aggiunta la durata di esportazione (il workbench la deduceva dal sorgente come 24f e mostrava solo metà dell'ingresso in volo); il riquadro bersaglio usa la geometria reale della fixture
+// della card (524×454, l'altezza originale 425 era sbagliata di 29px e non agganciava il bordo inferiore); gli angolari passano da blocchi neri pieni da 10px a tratti con terminazioni arrotondate da 5px nel colore di accento
+// + base di contorno bianco (leggibili su qualsiasi fondo) + tacche a croce al centro; il tratto di ingresso in volo ha un motion blur obliquo in base alla velocità;
+// la contrazione si sovrappone all'ingresso in volo, con un overshoot continuo e un easing asimmetrico (non si ferma più a ogni keyframe); nel fotogramma di aggancio gli angolari fanno uno «scatto» di
+// stringimento a impulso, il bersaglio si illumina leggermente con un gradiente chiaro in alto tagliato sugli angoli arrotondati + contorno nel colore di accento, il resto dell'immagine si scurisce leggermente per mettere a fuoco; l'etichetta diventa una
+// capsula scura da livello editoriale (punto di stato + nome della card + numero di aggancio monospazio); l'intera ripresa si spinge lentissimamente verso il bersaglio, «indicare mentre il flusso continua».
 import React from 'react';
 import { useCurrentFrame, interpolate, Easing } from 'os-engine';
 import { G, FakeDashboard } from '../../_fixtures/Fixtures';
 import { EASE, FONT, Grain, SpeedBlur, mix, ramp } from '../../_fixtures/Polish';
 
-export const RETICLE_LOCK_ON_DURATION = 90; // 3s：飞入 → 咬合 → 标签 → 静止 ≥1s
+export const RETICLE_LOCK_ON_DURATION = 90; // 3s: ingresso in volo → aggancio → etichetta → immobile ≥1s
 
-// 目标：variant A 网格第 2 张卡（第一行中间）。fixture 几何：卡 524×454 @ x=808, y=108
+// Bersaglio: la 2ª card della griglia della variante A (al centro della prima riga). Geometria della fixture: card 524×454 @ x=808, y=108
 const CARD_X = 808;
 const CARD_Y = 108;
 const CARD_W = 524;
 const CARD_H = 454;
-const PAD = 16; // 咬合后角标与卡的呼吸距
+const PAD = 16; // Distanza di respiro tra angolari e card dopo l'aggancio
 
 const TCX = CARD_X + CARD_W / 2;
 const TCY = CARD_Y + CARD_H / 2;
 
-const FLY_IN = 14; // 飞入开始
-const FLY_END = 24; // 飞入结束（大框就位）
-const SHRINK0 = 20; // 收缩起点（与飞入尾段重叠 4f，动作连贯不停顿）
-const UNDER = 40; // 收过头（0.94×）的时刻
-const LOCK_END = 46; // 咬合帧
+const FLY_IN = 14; // Inizio dell'ingresso in volo
+const FLY_END = 24; // Fine dell'ingresso in volo (l'inquadratura grande è a posto)
+const SHRINK0 = 20; // Inizio della contrazione (si sovrappone di 4f con la coda dell'ingresso in volo, azione continua senza pause)
+const UNDER = 40; // Istante in cui supera il bersaglio (0.94×)
+const LOCK_END = 46; // Fotogramma di aggancio
 const LABEL0 = LOCK_END + 2;
 const LABEL_END = LOCK_END + 12;
 
-const ARM = 58; // L 臂长
-const THICK = 5; // L 笔画粗
-const INK = G.accent; // 角标色：唯一强调色
+const ARM = 58; // Lunghezza del braccio della L
+const THICK = 5; // Spessore del tratto della L
+const INK = G.accent; // Colore degli angolari: l'unico colore di accento
 
 const clamp = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
 
-// 飞入位移（px）：整框从右下画外冲进来，ease-out cubic
+// Spostamento d'ingresso in volo (px): l'intera inquadratura si lancia dentro dal fuori campo in basso a destra, ease-out cubic
 const flyAt = (f: number) => {
   const t = interpolate(f, [FLY_IN, FLY_END], [0, 1], { easing: Easing.out(Easing.cubic), ...clamp });
   return { x: (1 - t) * 1100, y: (1 - t) * 620 };
 };
-// 收缩倍率：2.2 → 0.94（swift 不对称缓动，冲过头）→ 1（ease-out 回弹落定）
+// Moltiplicatore di contrazione: 2.2 → 0.94 (swift con easing asimmetrico, supera il bersaglio) → 1 (rimbalzo ease-out e assestamento)
 const shrinkAt = (f: number) =>
   f < UNDER ? mix(2.2, 0.94, ramp(f, SHRINK0, UNDER - SHRINK0, EASE.swift)) : mix(0.94, 1, ramp(f, UNDER, LOCK_END - UNDER, EASE.out));
 
@@ -58,34 +58,34 @@ export const ReticleLockOn: React.FC = () => {
   const fly0 = flyAt(frame - 0.5);
   const fly1 = flyAt(frame + 0.5);
   const shrink = shrinkAt(frame);
-  // 咬合"咔"：锁定瞬间角标再向内收紧 6px 后弹回（4f）
+  // «Scatto» dell'aggancio: nell'istante del blocco gli angolari si stringono ancora di 6px verso l'interno e poi rimbalzano (4f)
   const bite = interpolate(frame, [LOCK_END, LOCK_END + 1, LOCK_END + 5], [0, 1, 0], clamp);
   const hw = (CARD_W / 2 + PAD) * shrink - 6 * bite;
   const hh = (CARD_H / 2 + PAD) * shrink - 6 * bite;
 
-  // 咬合帧：卡片微亮（快闪 0.55 后停在 0.28；裁进卡片圆角）
+  // Fotogramma di aggancio: la card si illumina leggermente (flash rapido a 0.55 e poi si ferma a 0.28; tagliato sugli angoli arrotondati della card)
   const glow = interpolate(frame, [LOCK_END, LOCK_END + 3, LOCK_END + 10], [0, 0.55, 0.28], clamp);
-  // 聚焦：目标之外轻压暗（锁定后 10f 内到 0.10）
+  // Messa a fuoco: fuori dal bersaglio leggero oscuramento (entro 10f dal blocco arriva a 0.10)
   const focus = interpolate(frame, [LOCK_END - 2, LOCK_END + 10], [0, 1], { easing: Easing.out(Easing.cubic), ...clamp });
 
-  // 标签：咬合后从左上角标上方弹出（scale back 过冲 + 淡入）
+  // Etichetta: dopo l'aggancio compare sopra l'angolare in alto a sinistra (scale back con overshoot + dissolvenza in entrata)
   const labelT = interpolate(frame, [LABEL0, LABEL_END], [0, 1], { easing: Easing.out(Easing.back(1.8)), ...clamp });
 
-  // 相机：全程极缓推向目标（1 → 1.035），smooth in-out，无起止速度突变
+  // Camera: per tutto il tempo si spinge lentissimamente verso il bersaglio (1 → 1.035), smooth in-out, senza scatti di velocità all'inizio e alla fine
   const cam = mix(1, 1.035, ramp(frame, 0, RETICLE_LOCK_ON_DURATION - 1, EASE.smooth));
 
   const showReticle = frame >= FLY_IN;
   const locked = frame >= LOCK_END;
   const reticleOp = interpolate(frame, [FLY_IN, FLY_IN + 3], [0, 1], clamp);
 
-  // 四个 L 角：位置 = 中心 ± (hw, hh)，各自镜像
+  // I quattro angoli a L: posizione = centro ± (hw, hh), ciascuno speculare
   const corners = [
     { x: TCX - hw, y: TCY - hh, sx: 1, sy: 1 },
     { x: TCX + hw, y: TCY - hh, sx: -1, sy: 1 },
     { x: TCX - hw, y: TCY + hh, sx: 1, sy: -1 },
     { x: TCX + hw, y: TCY + hh, sx: -1, sy: -1 },
   ];
-  // L 笔画：白色衬底（外扩 2px）+ 强调色芯，圆头
+  // Tratto della L: base bianca (espansa di 2px) + nucleo nel colore di accento, terminazioni arrotondate
   const stroke = (w: number, h: number, under: boolean): React.CSSProperties => ({
     position: 'absolute', left: under ? -2 : 0, top: under ? -2 : 0,
     width: w + (under ? 4 : 0), height: h + (under ? 4 : 0), borderRadius: 4,
@@ -97,14 +97,14 @@ export const ReticleLockOn: React.FC = () => {
     <div style={{ width: 1920, height: 1080, background: G.bg, overflow: 'hidden', position: 'relative' }}>
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: `${TCX}px ${TCY}px` }}>
         <FakeDashboard variant="A" />
-        {/* 聚焦压暗：目标卡外一圈巨型 box-shadow（目标处镂空、圆角一致） */}
+        {/* Oscuramento di messa a fuoco: un enorme box-shadow attorno alla card bersaglio (vuoto sul bersaglio, angoli arrotondati coerenti) */}
         {focus > 0 && (
           <div style={{
             position: 'absolute', left: CARD_X, top: CARD_Y, width: CARD_W, height: CARD_H, borderRadius: 14,
             boxShadow: `0 0 0 3000px rgba(16,18,28,${(0.1 * focus).toFixed(3)})`, pointerEvents: 'none',
           }} />
         )}
-        {/* 咬合微亮层：条件渲染，锁定前不存在；顶亮底淡的渐变裁进圆角 + 强调色细描边 */}
+        {/* Strato di leggera illuminazione dell'aggancio: renderizzato in modo condizionale, non esiste prima del blocco; gradiente chiaro in alto e tenue in basso tagliato sugli angoli arrotondati + sottile contorno nel colore di accento */}
         {locked && (
           <div style={{
             position: 'absolute', left: CARD_X, top: CARD_Y, width: CARD_W, height: CARD_H, borderRadius: 14,
@@ -122,14 +122,14 @@ export const ReticleLockOn: React.FC = () => {
             <div style={{ position: 'absolute', left: 0, top: 0, transform: `translate(${fly.x}px, ${fly.y}px)`, opacity: reticleOp }}>
               {corners.map((c, i) => (
                 <div key={i} style={{ position: 'absolute', left: c.x, top: c.y, transform: `scale(${c.sx}, ${c.sy})`, transformOrigin: '0 0' }}>
-                  {/* L 形角标：横臂 + 竖臂（先衬底后芯） */}
+                  {/* Angolare a L: braccio orizzontale + braccio verticale (prima la base, poi il nucleo) */}
                   <div style={stroke(ARM, THICK, true)} />
                   <div style={stroke(THICK, ARM, true)} />
                   <div style={stroke(ARM, THICK, false)} />
                   <div style={stroke(THICK, ARM, false)} />
                 </div>
               ))}
-              {/* 中心十字刻度：飞行中可见，锁定后淡出（准星→取景框的语义交接） */}
+              {/* Tacca a croce al centro: visibile durante il volo, sfuma dopo il blocco (passaggio semantico da mirino a inquadratura) */}
               {[0, 1].map((k) => (
                 <div key={k} style={{
                   position: 'absolute', left: TCX - (k ? 1.5 : 14), top: TCY - (k ? 14 : 1.5), width: k ? 3 : 28, height: k ? 28 : 3,
@@ -139,7 +139,7 @@ export const ReticleLockOn: React.FC = () => {
             </div>
           </SpeedBlur>
         )}
-        {/* 小标签：左上角标正上方弹出（落在顶栏空白区，不压邻卡标题） */}
+        {/* Piccola etichetta: compare proprio sopra l'angolare in alto a sinistra (cade nello spazio vuoto della barra superiore, non copre il titolo della card vicina) */}
         {frame >= LABEL0 && (
           <div style={{
             position: 'absolute', left: TCX - hw + 2, top: TCY - hh - 70,

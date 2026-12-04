@@ -1,25 +1,25 @@
-// axis-rescale-shock-v2 —— 轴爆表重标：折线正常爬升，新值顶破图表上沿冲进标题区，
-// 停半拍，y 轴"哗"地重标（旧刻度飞出 / 新刻度滑入 / 网格加密 / 旧线压扁成地平线），新值落回 + 弹真值标签。
+// axis-rescale-shock-v2 — asse che salta e si riscala: la linea sale normalmente, il nuovo valore sfonda il bordo superiore del grafico ed entra nell'area del titolo,
+// si ferma mezzo beat, poi l'asse y si riscala di colpo (vecchie tacche che volano via / nuove che scivolano dentro / griglia che si infittisce / vecchia linea schiacciata fino a diventare un orizzonte), il nuovo valore ricade al suo posto + rimbalza l'etichetta del valore vero.
 //
-// 第二轮重设计（沙色瑞士海报 · 渲染月报）：
-// - look = sand（米色纸 + 墨黑 + 赤陶）。不再是"卡片里的小图表"，而是整张画面就是一页瑞士网格财务海报：
-//   左上 120px 粗黑体标题「Monthly renders」、右上同字号年度合计 KPI，下面是满版图表（1540×540 绘图区），
-//   3px 墨黑基线 + 3px "天花板"粗规线 + 发丝网格，历史面积用 45° 斜线排线（印刷感），月份/刻度 32px。
-// - 主角是赤陶色爆表段：Dec 新值从 Nov 起跳，越冲越快顶破天花板规线（规线在穿透点裂开、两片碎屑弹飞），
-//   一路冲进右上角的 KPI 数字里（KPI 被撞得一颤），悬停半拍带柔光——"装不下"字面化。
-// - 重标：14f 内旧刻度 25k–100k 向下飞出、新刻度 100k–400k 从上滑入，网格 4→8 根从左展开，
-//   旧折线与斜线面积被压扁成地平线；爆表点落回 340k，弹出赤陶真值标签，KPI 滚到 833k。
-// - 品牌轮：眉题换成 video-shotcraft 标志 + 字标，内容从财务营收换成渲染量（数值与版式不变）。
+// Secondo giro di redesign (poster svizzero color sabbia · rapporto mensile dei render):
+// - look = sand (carta beige + nero inchiostro + terracotta). Non è più un «piccolo grafico dentro una scheda», ma l'intera immagine è un poster finanziario a griglia svizzera:
+//   in alto a sinistra il titolo «Monthly renders» in nero grassetto da 120px, in alto a destra il KPI del totale annuo con lo stesso corpo, sotto il grafico a tutta pagina (area di disegno 1540×540),
+//   linea di base nero inchiostro da 3px + linea guida del «tetto» spessa 3px + griglia sottilissima, l'area storica è tratteggiata con linee a 45° (effetto stampa), mesi/tacche a 32px.
+// - Il protagonista è il tratto di sfondamento in terracotta: il nuovo valore di Dec parte da Nov, più sale più accelera e sfonda la linea guida del tetto (la linea si spacca nel punto di penetrazione, due frammenti schizzano via),
+//   e arriva fino dentro il numero KPI in alto a destra (il KPI trema per l'urto), si ferma mezzo beat con un bagliore morbido — il «non ci sta» preso alla lettera.
+// - Riscalamento: entro 14f le vecchie tacche 25k–100k volano via verso il basso, le nuove 100k–400k scivolano dentro dall'alto, la griglia da 4 a 8 linee si apre da sinistra,
+//   la vecchia linea e l'area tratteggiata si schiacciano fino a diventare un orizzonte; il punto di sfondamento ricade a 340k, compare l'etichetta del valore vero in terracotta, il KPI scorre fino a 833k.
+// - Giro di branding: il titolino sopra diventa logo + wordmark di video-shotcraft, il contenuto passa da ricavi finanziari a volume di render (valori e impaginazione invariati).
 //
-// 时间表（30fps，共 168f）：
-//   0–20    规线从左画出、标题逐词升起、刻度/月份淡入（第 1 帧已有纸面与规线起点）
-//   14–56   历史段 Jan→Nov 写入（42f，不对称 in-out），笔尖带墨点
-//   50–62   预警：天花板规线与 100k 刻度转赤陶，Nov 点一圈脉冲（预备）
-//   62–76   爆表 14f：越冲越快（ease-in 主导）顶破规线（~69f 穿透：裂口 + 碎屑 + 图表震 10px）→ 冲进 KPI
-//   76–94   悬停 18f：笔尖亮头 + 柔光，KPI 被撞后阻尼回位
-//   94–108  重标 14f（expo-out）：刻度换、网格密、旧线压扁、端点落回
-//   106–126 端点标记 overshoot 落座 + 真值标签弹出；KPI 493k → 833k
-//   126–168 hold 42f：只有极缓推镜（1 → 1.018）
+// Tabella dei tempi (30fps, in tutto 168f):
+//   0–20    la linea guida si disegna da sinistra, il titolo sale parola per parola, tacche/mesi in dissolvenza (al fotogramma 1 ci sono già carta e punto di partenza della linea guida)
+//   14–56   scrittura del tratto storico Jan→Nov (42f, in-out asimmetrico), la punta della penna con un puntino d'inchiostro
+//   50–62   allerta: linea guida del tetto e tacca 100k virano in terracotta, il punto Nov emette un impulso ad anello (preparazione)
+//   62–76   sfondamento 14f: più sale più accelera (domina ease-in) e sfonda la linea guida (penetrazione a ~69f: strappo + detriti + scossa del grafico di 10px) → entra nel KPI
+//   76–94   sospensione 18f: punta della penna luminosa + bagliore morbido, il KPI dopo l'urto torna al suo posto con smorzamento
+//   94–108  riscalamento 14f (expo-out): tacche sostituite, griglia più fitta, vecchia linea schiacciata, estremità che ricade
+//   106–126 il marcatore dell'estremità si posa con overshoot + compare l'etichetta del valore vero; KPI 493k → 833k
+//   126–168 hold 42f: solo una spinta di camera lentissima (1 → 1.018)
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, bezier, mix, ramp } from '../../_fixtures/Polish';
@@ -29,18 +29,18 @@ import { BRAND, ShotcraftMark } from '../../_fixtures/Brand';
 export const AXIS_RESCALE_SHOCK_V2_DURATION = 168;
 
 const L = LOOKS.sand;
-const ACC = L.accent; // 赤陶：只给爆表段 / 事件
+const ACC = L.accent; // Terracotta: solo per il tratto di sfondamento / l'evento
 const INK = L.ink;
 
-// 版式网格
+// Griglia dell'impaginazione
 const M = 96;
-const X0 = 268; // 绘图区左
-const X1 = 1800; // 绘图区右（Dec）
+const X0 = 268; // Sinistra dell'area di disegno
+const X1 = 1800; // Destra dell'area di disegno (Dec)
 const PW = X1 - X0;
-const CEIL = 362; // 天花板规线
-const BASE = 902; // 基线
+const CEIL = 362; // Linea guida del tetto
+const BASE = 902; // Linea di base
 const PH = BASE - CEIL;
-const SHOCK_TOP = CEIL - 226; // 冲出天花板 226px，扎进标题行
+const SHOCK_TOP = CEIL - 226; // Esce di 226px oltre il tetto e si pianta nella riga del titolo
 
 const DATA = [22, 30, 26, 38, 35, 47, 44, 58, 55, 66, 72, 340];
 const N = DATA.length;
@@ -55,7 +55,7 @@ const BEAT = 94;
 const RESCALE1 = 108;
 const MARK = 106;
 
-// 冲顶：起步慢、越冲越快，到顶微过冲
+// Salita verso il tetto: partenza lenta, più sale più accelera, a fine corsa un leggero overshoot
 const easeShock = bezier(0.7, 0, 0.36, 1.06);
 
 const xOf = (i: number) => X0 + (i / (N - 1)) * PW;
@@ -67,7 +67,7 @@ export const AxisRescaleShockV2: React.FC = () => {
   const range = mix(100, 400, rescaleP);
   const yOf = (v: number) => BASE - (v / range) * PH;
 
-  // 历史段写入
+  // Scrittura del tratto storico
   const drawT = ramp(frame, DRAW0, DRAW1 - DRAW0, EASE.swift) * (N - 2);
   const pts: Array<[number, number]> = [];
   for (let i = 0; i <= Math.floor(drawT); i++) pts.push([xOf(i), yOf(DATA[i])]);
@@ -78,7 +78,7 @@ export const AxisRescaleShockV2: React.FC = () => {
   }
   const lineD = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
 
-  // 爆表段
+  // Tratto di sfondamento
   const shockT = ramp(frame, SHOCK0, SHOCK1 - SHOCK0, easeShock);
   const nx = xOf(N - 2);
   const ny = yOf(DATA[N - 2]);
@@ -87,16 +87,16 @@ export const AxisRescaleShockV2: React.FC = () => {
   const hy = mix(ny, topY, shockT);
   const shockOn = frame >= SHOCK0;
 
-  // 面积（含爆表段）
+  // Area (compreso il tratto di sfondamento)
   const all: Array<[number, number]> = shockOn ? [...pts, [hx, hy]] : pts;
   const areaD = all.length > 1
     ? `M${all[0][0]},${BASE} ` + all.map(([x, y]) => `L${x.toFixed(2)},${y.toFixed(2)}`).join(' ') + ` L${all[all.length - 1][0].toFixed(2)},${BASE} Z`
     : '';
 
-  // 穿透天花板：线段与 y=CEIL 的交点
+  // Penetrazione del tetto: intersezione del segmento con y=CEIL
   const crossX = nx + ((ny - CEIL) / (ny - SHOCK_TOP)) * (X1 - nx);
   const pierced = shockOn && hy <= CEIL + 0.5 && rescaleP < 0.02;
-  // 穿透帧（求一次）：shockT 使 hy 过 CEIL 的帧
+  // Fotogramma di penetrazione (calcolato una volta): il fotogramma in cui shockT porta hy oltre CEIL
   let PIERCE = SHOCK1;
   for (let f = SHOCK0; f <= SHOCK1; f += 0.25) {
     if (mix(ny, SHOCK_TOP, ramp(f, SHOCK0, SHOCK1 - SHOCK0, easeShock)) <= CEIL) { PIERCE = f; break; }
@@ -104,9 +104,9 @@ export const AxisRescaleShockV2: React.FC = () => {
   const sinceP = frame - PIERCE;
   const crack = sinceP >= 0 ? ramp(frame, PIERCE, 8, EASE.snappy) * (1 - ramp(frame, BEAT, 14, EASE.smooth)) : 0;
 
-  // 图表震：阻尼正弦，穿透帧起 12f
+  // Scossa del grafico: sinusoide smorzata, 12f dal fotogramma di penetrazione
   const kick = sinceP >= 0 && sinceP < 14 ? 10 * Math.exp(-sinceP / 3.4) * Math.sin(sinceP * 1.8) : 0;
-  // KPI 被撞：冲到顶（SHOCK1）时向上一颤
+  // Il KPI viene colpito: quando arriva in cima (SHOCK1) ha un fremito verso l'alto
   const sinceTop = frame - (SHOCK1 - 2);
   const kpiKick = sinceTop >= 0 && sinceTop < 16 ? -14 * Math.exp(-sinceTop / 3.8) * Math.cos(sinceTop * 1.5) : 0;
 
@@ -126,7 +126,7 @@ export const AxisRescaleShockV2: React.FC = () => {
   const NEW = ['100k', '200k', '300k', '400k'];
   const tickY = (i: number) => BASE - ((i + 1) / 4) * PH;
 
-  // 碎屑（两片规线残段从穿透点弹飞）
+  // Detriti (due frammenti residui della linea guida schizzano via dal punto di penetrazione)
   const shard = (k: number) => {
     if (sinceP < 0 || sinceP > 32) return null;
     const t = sinceP / 32;
@@ -146,7 +146,7 @@ export const AxisRescaleShockV2: React.FC = () => {
       <Stage look={L} keyLight={{ x: 0.3, y: 0.0 }} fill={{ x: 0.95, y: 0.95 }} />
 
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: '60% 45%' }}>
-        {/* 标题行 */}
+        {/* Riga del titolo */}
         <div style={{ position: 'absolute', left: M, top: 92, display: 'flex', alignItems: 'center', gap: 12, ...type(32, 650, { caps: true }), color: L.ink2, opacity: ramp(frame, 0, 12, EASE.out) }}>
           <ShotcraftMark size={38} tone="light" style={{ marginTop: -2 }} />
           <span style={{ fontFamily: BRAND.font, fontWeight: 700, textTransform: 'none', letterSpacing: '0.03em', color: INK }}>{BRAND.name}</span>
@@ -156,7 +156,7 @@ export const AxisRescaleShockV2: React.FC = () => {
           <TextReveal text="Monthly renders" by="word" variant="rise" start={2} each={18} gap={5} />
         </div>
 
-        {/* 右上 KPI：爆表段会冲进这里 */}
+        {/* KPI in alto a destra: il tratto di sfondamento arriverà fin qui */}
         <div style={{ position: 'absolute', right: 1920 - 1824, top: 92, textAlign: 'right', opacity: ramp(frame, 6, 14, EASE.out) }}>
           <div style={{ ...type(32, 650, { caps: true }), color: totalP > 0.5 ? ACC : L.ink2 }}>FY total</div>
         </div>
@@ -167,9 +167,9 @@ export const AxisRescaleShockV2: React.FC = () => {
           {Math.round(mix(493, 833, totalP))}k
         </div>
 
-        {/* 图表组（震动只作用在这里） */}
+        {/* Gruppo del grafico (la scossa agisce solo qui) */}
         <div style={{ position: 'absolute', inset: 0, transform: `translateY(${kick.toFixed(2)}px)` }}>
-          {/* 刻度 */}
+          {/* Tacche */}
           <div style={{ position: 'absolute', left: M, top: BASE - 48, width: 200, ...type(32, 500), color: L.ink2, opacity: rule(4) }}>0</div>
           {OLD.map((v, i) => {
             const sw = ramp(frame, BEAT + (3 - i) * 2, 12, EASE.snappy);
@@ -190,7 +190,7 @@ export const AxisRescaleShockV2: React.FC = () => {
             );
           })}
 
-          {/* 月份 */}
+          {/* Mesi */}
           {MONTHS.map((m, i) => (
             <div key={m} style={{
               position: 'absolute', left: xOf(i) - 50, top: BASE + 22, width: 100, textAlign: 'center',
@@ -209,7 +209,7 @@ export const AxisRescaleShockV2: React.FC = () => {
               </filter>
             </defs>
 
-            {/* 网格：基础 3 根 + 重标加密 4 根 */}
+            {/* Griglia: 3 linee di base + 4 che si aggiungono con il riscalamento */}
             {[0, 1, 2].map((i) => (
               <line key={`g${i}`} x1={M} x2={mix(M, 1824, rule(2 + i * 2))} y1={tickY(i)} y2={tickY(i)} stroke={INK} strokeOpacity={0.14} strokeWidth={1.5} />
             ))}
@@ -219,13 +219,13 @@ export const AxisRescaleShockV2: React.FC = () => {
               return d > 0 ? <line key={`d${k}`} x1={M} x2={mix(M, 1824, d)} y1={y} y2={y} stroke={INK} strokeOpacity={0.08} strokeWidth={1.5} strokeDasharray="2 8" /> : null;
             })}
 
-            {/* 面积：45° 排线 */}
+            {/* Area: tratteggio a 45° */}
             {areaD && <path d={areaD} fill="url(#arsHatch)" />}
 
-            {/* 基线 */}
+            {/* Linea di base */}
             <line x1={M} x2={mix(M, 1824, rule(0))} y1={BASE} y2={BASE} stroke={INK} strokeWidth={3} />
 
-            {/* 天花板规线：预警转赤陶，被穿透处裂开 */}
+            {/* Linea guida del tetto: all'allerta vira in terracotta, nel punto di penetrazione si spacca */}
             {(() => {
               const c = warn > 0.02 ? ACC : INK;
               const xr = mix(M, 1824, rule(2));
@@ -243,21 +243,21 @@ export const AxisRescaleShockV2: React.FC = () => {
             {shard(1)}
             {shard(2)}
 
-            {/* 历史折线 */}
+            {/* Linea storica */}
             {lineD && <path d={lineD} fill="none" stroke={INK} strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />}
-            {/* 历史段数据点 */}
+            {/* Punti dati del tratto storico */}
             {pts.map(([x, y], i) => (i < pts.length - (drawT < N - 2 ? 1 : 0) ? <circle key={i} cx={x} cy={y} r={6} fill={L.bg[0]} stroke={INK} strokeWidth={3.5} /> : null))}
-            {/* 写入笔尖 */}
+            {/* Punta di scrittura */}
             {frame >= DRAW0 && frame < DRAW1 + 1 && pts.length > 0 && (
               <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={9} fill={INK} />
             )}
-            {/* 预警脉冲：Nov 点 */}
+            {/* Impulso di allerta: punto Nov */}
             {frame >= WARN && frame < SHOCK0 + 6 && (() => {
               const t = ramp(frame, WARN, 16, EASE.out);
               return <circle cx={nx} cy={ny} r={mix(10, 46, t)} fill="none" stroke={ACC} strokeWidth={3} opacity={0.7 * (1 - t)} />;
             })()}
 
-            {/* 爆表段 */}
+            {/* Tratto di sfondamento */}
             {shockOn && (
               <>
                 {hang > 0.01 && <line x1={nx} y1={ny} x2={hx} y2={hy} stroke={ACC} strokeWidth={shockW + 16} strokeLinecap="round" opacity={0.35 * hang} filter="url(#arsGlow)" />}
@@ -270,7 +270,7 @@ export const AxisRescaleShockV2: React.FC = () => {
                 opacity={0.8 * (1 - ramp(frame, PIERCE, 10, EASE.out))} />
             )}
 
-            {/* 端点标记 */}
+            {/* Marcatore dell'estremità */}
             {markS > 0 && (
               <>
                 {ripple < 1 && <circle cx={hx} cy={hy} r={mix(16, 64, ripple)} fill="none" stroke={ACC} strokeWidth={3} opacity={0.6 * (1 - ripple)} />}
@@ -279,7 +279,7 @@ export const AxisRescaleShockV2: React.FC = () => {
             )}
           </svg>
 
-          {/* 真值标签 */}
+          {/* Etichetta del valore vero */}
           {valS > 0 && (
             <div style={{
               position: 'absolute', left: hx - 40 - 330, top: hy - 70, width: 330, height: 140,

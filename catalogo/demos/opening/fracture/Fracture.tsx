@@ -1,16 +1,16 @@
-// fracture — Fracture Reassemble 碎片聚合（motion-lab 定稿转原生 Remotion）
-// 5×5 瓦片从 3D 空间随机碎片态（±大位移 + 三轴随机旋转）聚合成整面海报，
-// 按曼哈顿距离从中心向外波纹式就位；hold 后全部碎片沿背离中心的方向加速旋转飞出画面。
-// 正放=开场、倒放=转场。设计坐标 480×270（DesignStage 等比放大），参数以此坐标系标定。
+// fracture — Fracture Reassemble ricomposizione dei frammenti (versione definitiva di motion-lab portata a Remotion nativo)
+// 5×5 tessere si ricompongono da uno stato frammentato casuale nello spazio 3D (±grandi spostamenti + rotazione casuale sui tre assi) in un unico poster,
+// vanno al loro posto a onda dal centro verso l'esterno secondo la distanza di Manhattan; dopo l'hold tutti i frammenti volano fuori dal quadro accelerando e ruotando nella direzione che si allontana dal centro.
+// In avanti = apertura, al contrario = transizione. Coordinate di design 480×270 (DesignStage ingrandisce in proporzione), i parametri sono tarati su questo sistema di coordinate.
 //
-// 质感升级：
-// - 25 块瓦片切的是**同一张海报**（每块按自身格位偏移 background-position），拼齐才看见完整画面，
-//   而不是 25 块各自配色的拼布；海报 = 冷色深场 + 左上柔光 + 底部一道发光地平线弧 + 标题
-// - 标题印在海报上（每块瓦片带自己那一片字），hold 段亮起；退场时字跟着碎片一起被撕走，不再单独淡出
-// - 瓦片按朝向做明暗（越侧对镜头越暗），顶沿 1px 受光高光；落位最后 ~10f 一次阻尼小摆 = "咔哒"入槽
-// - hold 段整面海报极缓推近 3%；飞行段（聚合/飞散）包 CameraMotionBlur，hold 段不包
-// - 背景从死平 #0b0b10 换成带色相的柔光深场 + 海报身后一团随拼合程度亮起的环境光
-// - DesignStage 用 raster="zoom"：3D 瓦片里的字按目标分辨率栅格化，不靠 transform 放大位图（Q2）
+// Miglioramento della resa:
+// - Le 25 tessere ritagliano **lo stesso poster** (ognuna con background-position spostato secondo la propria cella), solo a pezzi uniti si vede l'immagine completa,
+//   e non 25 pezzi di patchwork ciascuno del proprio colore; poster = fondo scuro freddo + luce morbida in alto a sinistra + un arco di orizzonte luminoso in basso + titolo
+// - Il titolo è stampato sul poster (ogni tessera porta la propria fetta di testo), si illumina durante l'hold; all'uscita il testo viene strappato via insieme ai frammenti, senza dissolvenza separata
+// - Le tessere hanno luce/ombra secondo l'orientamento (più sono di taglio rispetto alla camera, più sono scure), 1px di riflesso luminoso sul bordo superiore; negli ultimi ~10f di assestamento una piccola oscillazione smorzata = lo «scatto» di incastro
+// - Durante l'hold l'intero poster si avvicina lentissimamente del 3%; il segmento di volo (ricomposizione/dispersione) è avvolto in CameraMotionBlur, l'hold no
+// - Lo sfondo passa dal piatto #0b0b10 a un fondo scuro con luce morbida tinta + una luce ambientale dietro il poster che si accende in base al grado di ricomposizione
+// - DesignStage usa raster="zoom": il testo nelle tessere 3D è rasterizzato alla risoluzione di destinazione, senza ingrandire un bitmap con transform (Q2)
 import React from 'react';
 import { AbsoluteFill, CameraMotionBlur } from 'os-engine';
 import { DesignStage, E, rand, seg, useT } from '../../_fixtures/Motion';
@@ -20,34 +20,34 @@ import { ShotcraftWordmark } from '../../_fixtures/Brand';
 export const FRACTURE_DURATION = 156; // 5200ms @30fps
 
 const N = 5;
-const ACCENT_HUE = 218; // 模板强调色相，可按项目替换（海报配色全部由它派生）
-const PW = 380; // 海报（拼合后）设计尺寸
+const ACCENT_HUE = 218; // Tinta d'accento del template, sostituibile per progetto (tutti i colori del poster ne derivano)
+const PW = 380; // Dimensioni di design del poster (ricomposto)
 const PH = 230;
-const TW = PW / N; // 76 —— 格距
+const TW = PW / N; // 76 — passo della griglia
 const TH = PH / N; // 46
-const SEAM = 0.5; // 拼缝（设计 px，放大后 2px）——拼齐后仍看得出是瓦片，又不会把字切缺笔
+const SEAM = 0.5; // Giunzioni (px di design, 2px dopo l'ingrandimento) — a pezzi uniti si vede ancora che sono tessere, senza però tagliare un tratto dalle lettere
 
-// 聚合曲线：起步柔、中段快、落位前长减速（比对称 inOutCubic 更"吸"进槽位）
+// Curva di ricomposizione: partenza morbida, centro veloce, lunga decelerazione prima di assestarsi (più «risucchiata» nell'alloggiamento della simmetrica inOutCubic)
 const landEase = bezier(0.42, 0, 0.3, 1);
 
-// 海报底图（整张，按 PW×PH 绘制；每块瓦片取自己那一格）
+// Immagine di fondo del poster (intera, disegnata a PW×PH; ogni tessera prende la propria cella)
 const h = ACCENT_HUE;
 const POSTER_BG = [
-  // 底部发光地平线弧：一圈细亮环 + 外侧柔晕
+  // Arco di orizzonte luminoso in basso: un sottile anello luminoso + alone morbido all'esterno
   `radial-gradient(circle at 64% 168%, rgba(0,0,0,0) 0 61%, hsla(${h},80%,78%,0.85) 61.6%, hsla(${h},70%,62%,0.28) 63.2%, hsla(${h},60%,50%,0) 70%)`,
-  // 弧内侧的地光
+  // Luce del suolo dentro l'arco
   `radial-gradient(ellipse 70% 55% at 64% 100%, hsla(${h},70%,55%,0.32) 0%, hsla(${h},70%,45%,0) 70%)`,
-  // 左上主光
+  // Luce principale in alto a sinistra
   `radial-gradient(ellipse 55% 75% at 18% 0%, hsla(${h},45%,78%,0.30) 0%, hsla(${h},45%,70%,0) 65%)`,
-  // 底色：冷色深场纵向渐变
+  // Colore di fondo: gradiente verticale di fondo scuro freddo
   `linear-gradient(165deg, hsl(${h},30%,21%) 0%, hsl(${h},34%,12%) 55%, hsl(${h},38%,8%) 100%)`,
 ].join(', ');
 
-// 瓦片参数表：格位 + 入场随机碎片态 + 退场方向（种子与 effect.js 完全一致）
+// Tabella dei parametri delle tessere: cella + stato frammentato casuale di ingresso + direzione di uscita (i seed sono del tutto identici a effect.js)
 const TILES = Array.from({ length: N * N }, (_, seed) => {
   const r = Math.floor(seed / N);
   const c = seed % N;
-  // 退场方向：背离画面中心（中心瓦片给随机角），保证全部飞出画面
+  // Direzione di uscita: in allontanamento dal centro del quadro (alla tessera centrale si dà un angolo casuale), per garantire che tutte volino fuori dal quadro
   const ang =
     r === 2 && c === 2
       ? rand(seed + 300) * Math.PI * 2
@@ -64,12 +64,12 @@ const TILES = Array.from({ length: N * N }, (_, seed) => {
     exX: Math.cos(ang) * (620 + rand(seed + 330) * 260),
     exY: Math.sin(ang) * (470 + rand(seed + 340) * 220),
     exR: (rand(seed + 350) - 0.5) * 300,
-    wob: rand(seed + 360) < 0.5 ? -1 : 1, // 入槽小摆的方向
+    wob: rand(seed + 360) < 0.5 ? -1 : 1, // Direzione della piccola oscillazione di incastro
     delay: (Math.abs(r - 2) + Math.abs(c - 2)) * 0.045,
   };
 });
 
-// 海报上的字：眉题 + video-shotcraft 字标（标志 + 小写字标；印在海报上，随瓦片切片）
+// Testo sul poster: sopratitolo + wordmark di video-shotcraft (logo + wordmark minuscolo; stampato sul poster, ritagliato insieme alle tessere)
 const PosterType: React.FC<{ on: number }> = ({ on }) => (
   <div
     style={{
@@ -83,7 +83,7 @@ const PosterType: React.FC<{ on: number }> = ({ on }) => (
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      // 底部垫 16（= 眉题高 + gap）：字标中心正落在第 3 行瓦片中心（y=115），标志不被横向拼缝切开
+      // Margine inferiore di 16 (= altezza del sopratitolo + gap): il centro del wordmark cade esattamente sul centro della tessera della riga 3 (y=115), il logo non viene tagliato dalla giunzione orizzontale
       paddingBottom: 16,
       boxSizing: 'border-box',
       fontFamily: FONT.sans,
@@ -94,23 +94,23 @@ const PosterType: React.FC<{ on: number }> = ({ on }) => (
     <div style={{ fontSize: 8.5, fontWeight: 600, letterSpacing: '0.24em', color: `hsla(${h},70%,86%,0.85)` }}>
       INTRODUCING
     </div>
-    {/* 字号 22 时整行居中，标志恰好落在第 2 列瓦片内（x≈76–119），不跨竖向拼缝 */}
+    {/* Con corpo 22 l'intera riga è centrata e il logo cade esattamente dentro la tessera della colonna 2 (x≈76–119), senza attraversare la giunzione verticale */}
     <ShotcraftWordmark size={22} tone="dark" gap={9} />
   </div>
 );
 
 const Scene: React.FC = () => {
   const t = useT();
-  const T = FRACTURE_DURATION - 1; // t→帧换算
+  const T = FRACTURE_DURATION - 1; // Conversione t→fotogrammi
   const typeOn = seg(t, 0.42, 0.52, E.outCubic);
-  // hold 段极缓推近（0.45 起步，飞散时继续保持速度不急停）
+  // Avvicinamento lentissimo nel segmento di hold (parte da 0.45, durante la dispersione mantiene la velocità senza fermarsi di colpo)
   const push = 1 + 0.03 * seg(t, 0.45, 1, E.inOutQuad);
-  // 拼合程度 → 海报身后环境光
+  // Grado di ricomposizione → luce ambientale dietro il poster
   const whole = seg(t, 0.28, 0.55, E.outCubic) * (1 - seg(t, 0.7, 0.86, E.inQuad));
   return (
     <DesignStage raster="zoom">
       <Backdrop tone="dark" light={{ x: 0.5, y: 0.08 }} accent={`hsl(${h},70%,60%)`} grain={0} vignette={0.55} />
-      {/* 海报身后的环境光：拼齐时亮起，像海报在发光 */}
+      {/* Luce ambientale dietro il poster: si accende a pezzi uniti, come se il poster emettesse luce */}
       <div
         style={{
           position: 'absolute',
@@ -135,17 +135,17 @@ const Scene: React.FC = () => {
           {TILES.map((tl, i) => {
             const land = tl.delay + 0.34;
             const tin = seg(t, tl.delay, land, landEase);
-            // 退场窗口收紧：最晚的角瓦片 0.79 起飞、0.97 前飞完（原 0.85 起飞导致 t=1 时还没出画）
+            // Finestra di uscita ristretta: l'ultima tessera d'angolo decolla a 0.79 e finisce di volare prima di 0.97 (con il decollo originale a 0.85 a t=1 non era ancora uscita dal quadro)
             const tout = seg(t, 0.7 + tl.delay * 0.5, 0.7 + tl.delay * 0.5 + 0.18, E.inCubic);
-            const inv = 1 - tin; // 入场：碎片态 → 就位
-            // 入槽小摆：落位后 ~10f 内 rotateX 一次阻尼摆动（≤2.5°）+ 微微压进 z
-            const since = (t - land) * T; // 落位后经过的帧数
+            const inv = 1 - tin; // Ingresso: stato frammentato → al posto
+            // Piccola oscillazione di incastro: entro ~10f dall'assestamento una singola oscillazione smorzata di rotateX (≤2.5°) + una lieve pressione in z
+            const since = (t - land) * T; // Fotogrammi trascorsi dopo l'assestamento
             const settle = since > 0 && since < 14 ? Math.exp(-since / 3.2) * Math.sin(since * 0.75) : 0;
             const rx = tl.rx * inv + tl.wob * 2.5 * settle;
             const ry = tl.ry * inv;
             const rz = tl.rz * inv + tl.exR * tout;
             const tz = tl.dz * inv - 4 * Math.abs(settle);
-            // 朝向明暗：法线越偏离镜头越暗（cosθ = cos rx · cos ry）
+            // Luce/ombra per orientamento: più la normale si allontana dalla camera più è scuro (cosθ = cos rx · cos ry)
             const facing = Math.abs(Math.cos((rx * Math.PI) / 180) * Math.cos((ry * Math.PI) / 180));
             const shade = (1 - facing) * 0.6;
             return (
@@ -161,15 +161,15 @@ const Scene: React.FC = () => {
                   overflow: 'hidden',
                   transform: `translate3d(${tl.dx * inv + tl.exX * tout}px,${tl.dy * inv + tl.exY * tout}px,${tz}px)
           rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`,
-                  opacity: Math.min(1, tin * 2.5), // 退场不淡出，实体飞出画面
+                  opacity: Math.min(1, tin * 2.5), // L'uscita non è una dissolvenza, i corpi solidi volano fuori dal quadro
                   boxShadow: `inset 0 0.35px 0 rgba(255,255,255,0.16), inset 0 0 0 0.3px rgba(255,255,255,0.07)`,
                 }}
               >
-                {/* 这一格的海报切片（底图 + 字），按格位反向偏移 */}
+                {/* La fetta di poster di questa cella (immagine di fondo + testo), con offset inverso secondo la cella */}
                 <div style={{ position: 'absolute', left: -tl.c * TW - SEAM / 2, top: -tl.r * TH - SEAM / 2, width: PW, height: PH, background: POSTER_BG }}>
                   <PosterType on={typeOn} />
                 </div>
-                {/* 朝向明暗 */}
+                {/* luce/ombra per orientamento */}
                 {shade > 0.004 && <div style={{ position: 'absolute', inset: 0, background: `rgba(4,6,12,${shade.toFixed(3)})` }} />}
               </div>
             );
@@ -182,7 +182,7 @@ const Scene: React.FC = () => {
 
 export const Fracture: React.FC = () => {
   const t = useT();
-  // 只给飞行段加运动模糊：聚合（t<0.53）与飞散（t>0.7）；hold 段读字，保持锐利
+  // Il motion blur si applica solo ai segmenti di volo: ricomposizione (t<0.53) e dispersione (t>0.7); l'hold serve a leggere il testo, resta nitido
   const flying = t < 0.53 || t > 0.7;
   return (
     <AbsoluteFill>
@@ -193,7 +193,7 @@ export const Fracture: React.FC = () => {
       ) : (
         <Scene />
       )}
-      {/* 颗粒放在模糊之外（多重采样会把颗粒抹平） */}
+      {/* La grana sta fuori dal blur (il campionamento multiplo cancellerebbe la grana) */}
       <Grain opacity={0.08} blend="soft-light" />
     </AbsoluteFill>
   );

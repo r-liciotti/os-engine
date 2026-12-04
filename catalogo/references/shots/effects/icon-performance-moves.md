@@ -1,42 +1,42 @@
 ---
 name: icon-performance-moves
-一句话: 图标表演——attention-bounce 求关注弹跳（图标连跳递增+落地压扁+镜头被吸引）
-适用: 半屏级 icon 特写段落；新功能引出
-时长: 156f（5.2s）
-能量: 蓄势引入
-标签: interaction
+in breve: performance dell'icona — attention-bounce, rimbalzo che chiede attenzione (l'icona salta più volte con altezza crescente + si schiaccia all'atterraggio + l'inquadratura ne è attratta)
+quando usarla: segmenti con primo piano di un'icona a mezzo schermo; introduzione di una nuova funzione
+durata: 156f (5.2s)
+energia: introduzione che accumula tensione
+tag: interaction
 ---
 
-## 意图
-库内图标动画品类首批入库：icon 是镜头怼着拍的表演者，不是 UI 角落的
-微交互。attention-bounce 是 macOS Dock 语汇——Dock 里的 video-shotcraft
-app 图标原地连跳 4 次一次比一次高（0.35→1.2 倍 icon 高），每次落地压扁
-（末跳宽 1.2x 高 0.8x）+涟漪溅点，邻居图标逐渐失焦、跳最高那下镜头向它
-轻推 8%（被吸引），落定后弹开「New in Shotcraft」功能面板——把"用户注意力"
-剪进叙事。
+## Intento
+Prima voce della categoria delle animazioni di icone nella libreria: l'icona è l'interprete ripreso da vicino
+dall'inquadratura, non una micro-interazione nell'angolo della UI. attention-bounce è il linguaggio del Dock di macOS — l'icona
+dell'app video-shotcraft nel Dock salta sul posto 4 volte, ogni volta più in alto (0.35→1.2 volte l'altezza dell'icona), a ogni atterraggio
+si schiaccia (all'ultimo salto larghezza 1.2x altezza 0.8x) + schizzo a ondulazione, le icone vicine perdono gradualmente il fuoco, e al salto più alto l'inquadratura
+si spinge leggermente verso l'icona dell'8% (ne è attratta); una volta assestata, si apre il pannello funzione «New in Shotcraft» — l'«attenzione dell'utente» viene
+montata nella narrazione.
 
-## 做法
-| 式 | 做法 | 适用 |
+## Come si realizza
+| Variante | Come si realizza | Quando usarla |
 |----|------|------|
-| A attention-bounce | 抛体弹跳（时长 ∝ √高度）递增 + 空中速度拉伸 + 落地 2f 挤压 + 涟漪溅点，邻居 rack focus 失焦，峰值跳镜头 scale 1.08 推近，落定触发角标 + 面板弹簧展开 | 新功能引出："看我"→镜头看它→它开面板 |
+| A attention-bounce | rimbalzo balistico (durata ∝ √altezza) crescente + allungamento per la velocità in aria + schiacciamento di 2f all'atterraggio + schizzo a ondulazione, le icone vicine perdono il fuoco con rack focus, al salto di picco l'inquadratura fa zoom-in con scale 1.08, all'assestamento scatta l'etichetta d'angolo + il pannello si apre con spring | introdurre una nuova funzione: «guardami» → l'inquadratura la guarda → lei apre il pannello |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| icon 尺寸 | 360–400px 高（半屏特写；demo 图标 360） | 角落小图标做表演没人看见——表演者必须占 C 位 |
-| 递增弹跳 | 4 跳 0.35→0.6→0.85→1.2 倍 icon 高，空中 14/18/22/26f（∝ √高度） | 等高连跳读作 loading；递增才是"越喊越大声"；时长不随高度变读作失重 |
-| 落地挤压 | 接触 2f，压扁量 0.1→0.2 递增（末跳宽 1.2x 高 0.8x），末跳阻尼余弦回稳 | squash 缺席=没有重量 |
-| 镜头推近 | 末跳 72–90f smooth 推 8%；邻居 30–96f 失焦到 7px、降饱和 30% | 镜头动作把"被吸引"的观众视角演出来 |
+| Dimensione dell'icona | 360–400px di altezza (primo piano a mezzo schermo; nella demo l'icona è 360) | una piccola icona nell'angolo che fa una performance non la vede nessuno — l'interprete deve occupare il posto centrale |
+| Rimbalzi crescenti | 4 salti 0.35→0.6→0.85→1.2 volte l'altezza dell'icona, in aria 14/18/22/26f (∝ √altezza) | salti della stessa altezza si leggono come loading; solo quelli crescenti sono «chiamare sempre più forte»; se la durata non segue l'altezza si legge come assenza di peso |
+| Schiacciamento all'atterraggio | contatto 2f, entità dello schiacciamento crescente 0.1→0.2 (ultimo salto larghezza 1.2x altezza 0.8x), nell'ultimo salto il coseno smorzato si stabilizza | senza squash non c'è peso |
+| Zoom-in dell'inquadratura | ultimo salto 72–90f smooth spinge dell'8%; le vicine 30–96f sfocate fino a 7px, saturazione ridotta del 30% | il movimento dell'inquadratura mette in scena il punto di vista dello spettatore «attratto» |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 同批 bell-swing-alert（铃铛甩摆）淘汰无附言——挂点摆动型 icon
-  表演相性存疑，做新 icon 表演优先弹跳/爆发型
-- 首版曾出画框（末跳最高点顶出），弹跳高度与画面上留白先算像素
-  （demo：地面 960、图标 360、末跳顶点 168px，推近 8% 后约 119px）
-- 声音：每次落地一声"duk"音调递升，面板弹出一声轻"叮"
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza della taratura e non la versione definitiva per la produzione,
+  la prima volta in produzione vanno ricontrollati su materiale reale
+- Nello stesso lotto bell-swing-alert (oscillazione della campanella) è stato scartato senza motivazione — le performance
+  di icone con oscillazione appesa hanno una compatibilità dubbia; per nuove performance di icone preferisci il tipo con rimbalzo/esplosione
+- La prima versione usciva dall'inquadratura (il punto più alto dell'ultimo salto sfondava), calcola in pixel l'altezza del rimbalzo e lo spazio libero sopra l'immagine
+  (demo: terreno 960, icona 360, vertice dell'ultimo salto 168px, dopo lo zoom-in dell'8% circa 119px)
+- Suono: a ogni atterraggio un «duk» con altezza crescente, all'apertura del pannello un leggero «ding»
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/icon-performance-moves/
-（AttentionBounce.tsx）
+(AttentionBounce.tsx)

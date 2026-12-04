@@ -1,22 +1,22 @@
-// flyline-arc —— 飞线连接
-// 暗场版 FakeDashboard A 压暗当底，左上卡→右下卡一条贝塞尔弧线"打"过去（22f, out-cubic 生长），
-// 亮点头部领跑、亮头暗尾拖尾；到达帧目标卡描边脉冲点亮。随后第二条线接力打到上中卡。
-// 收尾真静止：全部动画在 f86 前结束，之后所有元素冻结。
+// flyline-arc — collegamento con linea di volo
+// Versione su scena scura: FakeDashboard A oscurato come fondo, un arco di bezier dalla card in alto a sinistra a quella in basso a destra «colpisce» (22f, crescita out-cubic),
+// la testa luminosa fa da apripista, testa chiara e coda scura che si trascina; nel fotogramma di arrivo il contorno della card bersaglio pulsa e si accende. Poi la seconda linea passa il testimone fino alla card in alto al centro.
+// Immobilità finale vera: tutte le animazioni finiscono prima di f86, dopodiché tutti gli elementi si congelano.
 //
-// 质感升级：本卡定位是暗场段落（md「库内第一张整卡住在暗场」），底图换 FakeDashboard 深色版并
-// 压暗 0.65 + 暗角，飞线成为前景层；线体从"白线 + 深灰衬底"改为暗场版"白芯 + 两层靛蓝辉光"，
-// butt 端分段消除珠串；光头加彗尾亮段与靛蓝光晕；起点亮起一个锚点、落点留下一个节点；
-// 卡脉冲在暗场里改为提亮（强调色描边 + 外辉光 + 极淡卡面提亮），落点同帧一圈冲击环；颗粒防色带。
+// Miglioramento della resa: questa scheda è un segmento su scena scura (md «la prima scheda della libreria che vive interamente su scena scura»), l'immagine di base passa alla versione scura di FakeDashboard e
+// viene oscurata a 0.65 + vignettatura, la linea di volo diventa il layer in primo piano; il corpo della linea passa da «linea bianca + base grigio scuro» alla versione scena scura «nucleo bianco + due strati di bagliore indaco»,
+// i segmenti con terminazione butt eliminano l'effetto collana di perle; la testa luminosa ha un tratto luminoso di coda di cometa e un alone indaco; il punto di partenza accende un'ancora, il punto di arrivo lascia un nodo;
+// l'impulso della card sulla scena scura diventa schiarimento (contorno nel colore di accento + bagliore esterno + schiarimento leggerissimo della superficie della card), nello stesso fotogramma dell'arrivo un anello d'urto; grana contro il banding.
 import React, { useId } from 'react';
 import { useCurrentFrame, interpolate, Easing } from 'os-engine';
 import { FakeDashboard } from '../../_fixtures/Fixtures';
 import { Grain, Vignette } from '../../_fixtures/Polish';
 
-export const FLYLINE_ARC_DURATION = 140; // ~4.7s：动画 f86 前结束，末 54f 真静止
+export const FLYLINE_ARC_DURATION = 140; // ~4.7s: l'animazione finisce prima di f86, gli ultimi 54f di vera immobilità
 
 type Pt = { x: number; y: number };
 
-// 手写 cubic bezier 采样
+// Campionamento di un cubic bezier scritto a mano
 const bez = (p0: Pt, p1: Pt, p2: Pt, p3: Pt, t: number): Pt => {
   const u = 1 - t;
   return {
@@ -25,30 +25,30 @@ const bez = (p0: Pt, p1: Pt, p2: Pt, p3: Pt, t: number): Pt => {
   };
 };
 
-const N = 100; // 采样段数
-const GLOW = '128,138,255'; // 飞线辉光色（与暗场 dashboard 的强调色同族）
+const N = 100; // Numero di segmenti di campionamento
+const GLOW = '128,138,255'; // Colore del bagliore della linea di volo (della stessa famiglia del colore di accento del dashboard su scena scura)
 
-// 卡片几何（FakeDashboard variant A 实测网格）
-const CARD_LT = { x: 256, y: 108, w: 524, h: 454, cx: 518, cy: 335 }; // 左上
-const CARD_RB = { x: 1360, y: 590, w: 524, h: 454, cx: 1622, cy: 817 }; // 右下
-const CARD_TM = { x: 808, y: 108, w: 524, h: 454, cx: 1070, cy: 335 }; // 上中
+// Geometria delle card (griglia misurata della variante A di FakeDashboard)
+const CARD_LT = { x: 256, y: 108, w: 524, h: 454, cx: 518, cy: 335 }; // In alto a sinistra
+const CARD_RB = { x: 1360, y: 590, w: 524, h: 454, cx: 1622, cy: 817 }; // In basso a destra
+const CARD_TM = { x: 808, y: 108, w: 524, h: 454, cx: 1070, cy: 335 }; // In alto al centro
 
 const clampX = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
 
-// 一条飞线：靛蓝辉光衬底 + 亮头暗尾白芯分段 + 光头领跑（条件挂载）
+// Una linea di volo: base con bagliore indaco + segmenti con nucleo bianco a testa chiara e coda scura + testa luminosa che fa da apripista (montata in modo condizionale)
 const Flyline: React.FC<{
   frame: number;
-  start: number; // 生长起始帧
-  haloId: string; // 光头径向渐变 ID（父组件按实例生成）
+  start: number; // Fotogramma di inizio della crescita
+  haloId: string; // ID del gradiente radiale della testa luminosa (generato per istanza dal componente padre)
   p0: Pt; p1: Pt; p2: Pt; p3: Pt;
 }> = ({ frame, start, haloId, p0, p1, p2, p3 }) => {
   const DUR = 22;
   if (frame < start) return null;
   const e = interpolate(frame, [start, start + DUR], [0, 1], { easing: Easing.out(Easing.cubic), ...clampX });
   const growing = frame < start + DUR;
-  // 到达后 10f 内尾部亮度抹匀（ease-out）→ 之后完全静止
+  // Entro 10f dall'arrivo la luminosità della coda si uniforma (ease-out) → poi completamente ferma
   const settle = interpolate(frame, [start + DUR, start + DUR + 10], [0, 1], { easing: Easing.out(Easing.quad), ...clampX });
-  // 起点锚：生长前 6f 亮起
+  // Ancora di partenza: si accende 6f prima della crescita
   const anchor = interpolate(frame, [start, start + 6], [0, 1], { easing: Easing.out(Easing.cubic), ...clampX });
 
   const pts: Pt[] = [];
@@ -62,10 +62,10 @@ const Flyline: React.FC<{
 
   const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 
-  // 亮头暗尾：每段按"离头距离"给 opacity；到达后 settle 抹匀到 1。butt 端，相邻段不叠加出珠串
+  // Testa chiara e coda scura: a ogni segmento si dà un'opacity in base alla «distanza dalla testa»; dopo l'arrivo settle uniforma a 1. Terminazione butt, i segmenti adiacenti non si sovrappongono producendo un effetto collana di perle
   const segs = [];
   for (let i = 0; i < pts.length - 1; i++) {
-    const tSeg = Math.min(i / N, e) / Math.max(e, 0.001); // 0 尾 → 1 头
+    const tSeg = Math.min(i / N, e) / Math.max(e, 0.001); // 0 coda → 1 testa
     const grad = 0.3 + 0.7 * tSeg * tSeg;
     const op = grad + (1 - grad) * settle;
     segs.push(
@@ -80,14 +80,14 @@ const Flyline: React.FC<{
 
   return (
     <g>
-      {/* 起点锚 */}
+      {/* Ancora di partenza */}
       <circle cx={p0.x} cy={p0.y} r={9 * anchor} fill={`rgba(${GLOW},0.25)`} />
       <circle cx={p0.x} cy={p0.y} r={4.5 * anchor} fill="#ffffff" />
-      {/* 辉光衬底：宽幅低透明 + 次宽中透明两层 */}
+      {/* Base con bagliore: due strati, uno ampio a bassa trasparenza e uno meno ampio a trasparenza media */}
       <polyline points={poly} fill="none" stroke={`rgb(${GLOW})`} strokeWidth={18} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.1 + 0.04 * settle} />
       <polyline points={poly} fill="none" stroke="rgb(150,160,255)" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.24} />
       {segs}
-      {/* 光头 + 彗尾：仅生长期挂载，摘罩即真静止 */}
+      {/* Testa luminosa + coda di cometa: montate solo durante la crescita, togliere la maschera significa vera immobilità */}
       {growing && (
         <g>
           <polyline points={comet} fill="none" stroke="#ffffff" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.55} />
@@ -95,7 +95,7 @@ const Flyline: React.FC<{
           <circle cx={head.x} cy={head.y} r={7} fill="#ffffff" />
         </g>
       )}
-      {/* 落点节点：到达后常驻 */}
+      {/* Nodo di arrivo: resta fisso dopo l'arrivo */}
       {!growing && (
         <g>
           <circle cx={p3.x} cy={p3.y} r={11} fill={`rgba(${GLOW},0.22)`} />
@@ -106,14 +106,14 @@ const Flyline: React.FC<{
   );
 };
 
-// 目标卡脉冲：暗场里提亮——强调色描边 + 外辉光 + 极淡卡面提亮；落点同帧一圈冲击环 —— 条件挂载
+// Impulso della card bersaglio: sulla scena scura si schiarisce — contorno nel colore di accento + bagliore esterno + schiarimento leggerissimo della superficie della card; nello stesso fotogramma dell'arrivo un anello d'urto — montato in modo condizionale
 const CardPulse: React.FC<{
   frame: number;
-  at: number; // 触发帧
+  at: number; // Fotogramma di innesco
   rect: { x: number; y: number; w: number; h: number; cx: number; cy: number };
 }> = ({ frame, at, rect }) => {
   if (frame < at) return null;
-  // 扩散(起升)用 out-cubic 6f，消散 12f 到残余 0.25（被点亮的卡保持轻微描边，交代"已连接"）
+  // Diffusione (salita) con out-cubic 6f, dissolvenza 12f fino al residuo 0.25 (la card illuminata mantiene un leggero contorno, a indicare «già collegata»)
   const amp =
     frame <= at + 6
       ? interpolate(frame, [at, at + 6], [0, 1], { easing: Easing.out(Easing.cubic), ...clampX })
@@ -141,17 +141,17 @@ const CardPulse: React.FC<{
 
 export const FlylineArc: React.FC = () => {
   const frame = useCurrentFrame();
-  // 渐变 ID 按实例生成，多实例同场不串引（useId 的 «:» 在 url() 里非法，需清洗）
+  // L'ID del gradiente è generato per istanza, così più istanze nella stessa scena non si confondono (il «:» di useId non è valido in url(), va ripulito)
   const haloId = `headHalo-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
-  // 时间轴：线1 生长 10–32f → 卡RB脉冲 32–50f；线2 生长 46–68f → 卡TM脉冲 68–86f
-  // f86 后全静止（140f 总长 → 静止 54f ≥ 35f）
+  // Linea temporale: linea 1 crescita 10–32f → impulso della card RB 32–50f; linea 2 crescita 46–68f → impulso della card TM 68–86f
+  // Dopo f86 tutto fermo (lunghezza totale 140f → immobilità 54f ≥ 35f)
   const L1 = { p0: { x: CARD_LT.cx, y: CARD_LT.cy }, p1: { x: 818, y: 60 }, p2: { x: 1322, y: 380 }, p3: { x: CARD_RB.cx, y: CARD_RB.cy } };
   const L2 = { p0: { x: CARD_RB.cx, y: CARD_RB.cy }, p1: { x: 1760, y: 560 }, p2: { x: 1360, y: 150 }, p3: { x: CARD_TM.cx, y: CARD_TM.cy } };
 
   return (
     <div style={{ width: 1920, height: 1080, position: 'relative', background: '#0b0c10', overflow: 'hidden' }}>
-      {/* 背景：深色 dashboard 压暗 0.65，常量、不动画——让飞线成为前景层 */}
+      {/* Sfondo: dashboard scuro oscurato a 0.65, costante, non animato — fa della linea di volo il layer in primo piano */}
       <div style={{ filter: 'brightness(0.65) saturate(0.9)' }}>
         <FakeDashboard variant="A" tone="dark" />
       </div>

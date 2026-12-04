@@ -1,24 +1,24 @@
-// 对开门裂幕（barn-door-split-reveal）——旧页从正中裂成两扇门向外加速让位，新页从门缝里迎上来。
+// Sipario a battenti (barn-door-split-reveal) — la vecchia pagina si spacca al centro in due porte che cedono il posto accelerando verso l'esterno, e la nuova pagina viene incontro dalla fessura.
 //
-// 第二轮重设计（余烬 · 版本更替发布）：
-// - look = ember（暖黑 · 橙）。语义是"新旧交替"：旧页 = video-shotcraft 的现行版「Shotcraft 3」（示意版本号），
-//   冷灰、无强调色、像一块熄了火的金属板；新页 = 「Shotcraft 4」发布海报，暖黑舞台 + 余烬橙，眉题前挂镜刻标志。
-//   两页同一版式、同一槽位（眉题 / 220px 字标 / 副题 / 三枚数据），所以门一开，"3"的位置上站着"4"——取代关系一眼可读。
-// - 门是有厚度的实体板：内缘 10px 切面在门缝光里被照亮（橙色轮廓光），门面靠近裂缝处被光染暖；
-//   门缝里透出的是新页的光——先是一条发丝亮线自中点向上下描出（预告裂点），再撑开一道光缝，
-//   门滑走时新页带着一次过曝光束（屏幕混合，随门远去衰减）显影。
-// - 运动：裂缝预张 ease-in（预备）接门 ease-in 加速 1000px（"让位"不是"被推走"），按速度挂横向运动模糊；
-//   新页 1.08→1 迎上来（snappy，晚门 2f 起跳）；落定后副题逐词升起、三枚数据从旧值滚到新值
-//   （渲染 64s → 11.8s、手 K 关键帧 12 → 0：数字本身讲出"新版更省事"，均为示意值）。
+// Seconda rielaborazione (brace · lancio di avvicendamento di versione):
+// - look = ember (nero caldo · arancio). La semantica è «avvicendamento tra vecchio e nuovo»: vecchia pagina = la versione attuale di video-shotcraft «Shotcraft 3» (numero di versione indicativo),
+//   grigio freddo, senza colore d'accento, come una lastra di metallo a cui si è spento il fuoco; nuova pagina = poster di pubblicazione «Shotcraft 4», palco nero caldo + arancio brace, con davanti al sopratitolo il marchio dell'inquadratura.
+//   Le due pagine hanno lo stesso impaginato e lo stesso slot (sopratitolo / marchio da 220px / sottotitolo / tre dati), così appena le porte si aprono, nella posizione del «3» c'è il «4» — il rapporto di sostituzione si legge a colpo d'occhio.
+// - le porte sono lastre fisiche con spessore: il filo interno da 10px viene illuminato dalla luce della fessura (bordo luminoso arancio), la superficie delle porte vicino alla fessura è tinta di caldo dalla luce;
+//   dalla fessura trapela la luce della nuova pagina — prima una sottile linea luminosa si traccia dal punto centrale verso l'alto e il basso (anticipazione del punto di spacco), poi si apre una fessura di luce,
+//   e mentre le porte scivolano la nuova pagina si sviluppa con un fascio di sovraesposizione (blending screen, che decade man mano che le porte si allontanano).
+// - movimento: l'apertura preventiva della fessura in ease-in (preparazione) seguita dalle porte che accelerano in ease-in per 1000px («cedere il posto», non «essere spinte via»), con motion blur orizzontale in base alla velocità;
+//   la nuova pagina viene incontro da 1.08 a 1 (snappy, parte 2f dopo le porte); dopo l'assestamento il sottotitolo sale parola per parola e i tre dati scorrono dal vecchio al nuovo valore
+//   (rendering 64s → 11.8s, keyframe manuali 12 → 0: sono i numeri stessi a dire «la nuova versione è più comoda», tutti valori indicativi).
 //
-// 时间表（30fps，共 150f）：
-//   0–24    旧页建立：冷灰海报，相机极缓推近 1→1.015；第 0 帧即完整画面
-//   20–30   预告：中缝发丝亮线自中点向上下描出（snappy 10f），两侧门面被光染暖
-//   30–40   预备：缝隙 ease-in 撑开 0→16px，光缝变亮
-//   40–64   主动作：两扇门各 translateX ∓1000（ease-in 24f）+ 横向运动模糊
-//   42–78   新页 1.08→1 迎上（snappy 36f）；过曝光束 40–74 衰减
-//   64–110  跟随：副题逐词升起（64）、三枚数据错峰滚到新值（72–104）
-//   110–150 hold：余烬缓缓上浮、字标光呼吸、相机极缓推近 1.8%，尾帧是完整的发布海报
+// Tabella dei tempi (30fps, in tutto 150f):
+//   0–24    la vecchia pagina si stabilisce: poster grigio freddo, la camera si avvicina lentissimo 1→1.015; il fotogramma 0 è già un'immagine completa
+//   20–30   anticipazione: la sottile linea luminosa sulla giunzione centrale si traccia dal punto centrale verso l'alto e il basso (snappy 10f), le superfici delle porte ai due lati si tingono di caldo con la luce
+//   30–40   preparazione: la fessura si apre in ease-in da 0 a 16px, la fessura di luce si accende
+//   40–64   azione principale: le due porte con translateX ∓1000 ciascuna (ease-in 24f) + motion blur orizzontale
+//   42–78   la nuova pagina viene incontro 1.08→1 (snappy 36f); il fascio di sovraesposizione decade a 40–74
+//   64–110  follow-up: il sottotitolo sale parola per parola (64), i tre dati scorrono sfalsati ai nuovi valori (72–104)
+//   110–150 hold: la brace sale lentamente, il marchio respira di luce, la camera si avvicina lentissimo dell'1.8%, e l'ultimo fotogramma è il poster di pubblicazione completo
 import React from 'react';
 import { useCurrentFrame } from 'os-engine';
 import { EASE, FONT, SpeedBlur, bezier, mix, ramp, velocity } from '../../_fixtures/Polish';
@@ -28,27 +28,27 @@ import { ShotcraftMark } from '../../_fixtures/Brand';
 export const BARN_DOOR_SPLIT_DURATION = 150;
 
 const L = LOOKS.ember;
-// 旧页：冷灰金属板（刻意不用强调色）
+// Vecchia pagina: lastra di metallo grigio freddo (volutamente senza colore d'accento)
 const OLD = { bg0: '#1d1f23', bg1: '#141518', ink: '#9a9ea7', ink2: '#6f737b', ink3: '#4a4d54', line: 'rgba(255,255,255,0.07)' };
 
-const CRACK = 20; // 发丝亮线起
-const GAP = 30; // 缝隙预张起
-const SLIDE = 40; // 门开始加速
+const CRACK = 20; // Inizio della linea luminosa sottile
+const GAP = 30; // Inizio dell'apertura preventiva della fessura
+const SLIDE = 40; // Le porte cominciano ad accelerare
 const SLIDE_D = 24;
-const SLIDE_EASE = bezier(0.42, 0, 0.8, 0.25); // ease-in（≈cubic-in 偏猛）：起步可见、越走越快，不是最后一帧才消失
+const SLIDE_EASE = bezier(0.42, 0, 0.8, 0.25); // ease-in (≈cubic-in, piuttosto brusco): la partenza è visibile e va sempre più veloce, non scompare solo all'ultimo fotogramma
 
 const gapAt = (f: number) => 16 * ramp(f, GAP, 10, EASE.exit);
 const slideAt = (f: number) => 1000 * ramp(f, SLIDE, SLIDE_D, SLIDE_EASE);
-const doorAt = (f: number) => gapAt(f) / 2 + slideAt(f); // 单扇外移量
+const doorAt = (f: number) => gapAt(f) / 2 + slideAt(f); // Spostamento verso l'esterno di una singola porta
 
-// 三枚数据：旧值 → 新值（示意值）
+// Tre dati: vecchio valore → nuovo valore (valori indicativi)
 const STATS = [
   { from: 64, to: 11.8, dec: 1, unit: 's', label: 'Median render' },
   { from: 12, to: 0, dec: 0, unit: '', label: 'Manual keyframes' },
   { from: 6, to: 30, dec: 0, unit: '', label: 'Preview fps' },
 ];
 
-// 两页共用的版式骨架：眉题 / 字标 / 副题 / 数据行（同槽位 = 取代关系）
+// Scheletro di impaginato condiviso dalle due pagine: sopratitolo / marchio / sottotitolo / riga dei dati (stesso slot = rapporto di sostituzione)
 const Layout: React.FC<{
   kicker: React.ReactNode; mark: React.ReactNode; sub: React.ReactNode; stats: React.ReactNode;
 }> = ({ kicker, mark, sub, stats }) => (
@@ -71,10 +71,10 @@ const StatRow: React.FC<{ cells: { value: string; label: string; color: string; 
   </div>
 );
 
-// 旧页：Shotcraft 3（冷灰海报）
+// Vecchia pagina: Shotcraft 3 (poster grigio freddo)
 const OldPage: React.FC = () => (
   <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 70% 60% at 50% 30%, #25272c 0%, ${OLD.bg0} 45%, ${OLD.bg1} 100%)` }}>
-    {/* 板面的细横纹：拉丝金属的质地（极淡） */}
+    {/* Sottili righe orizzontali sulla superficie della lastra: la grana del metallo spazzolato (leggerissime) */}
     <div style={{ position: 'absolute', inset: 0, opacity: 0.5, background: 'repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 4px)' }} />
     <Layout
       kicker={<span style={{ ...type(30, 650, { caps: true }), letterSpacing: '0.22em', color: OLD.ink3 }}>Current release</span>}
@@ -87,7 +87,7 @@ const OldPage: React.FC = () => (
   </div>
 );
 
-// 新页：Shotcraft 4（余烬舞台上的发布海报）
+// Nuova pagina: Shotcraft 4 (poster di pubblicazione sul palco di brace)
 const NewPage: React.FC<{ frame: number }> = ({ frame }) => {
   const statP = (k: number) => ramp(frame, 72 + stagger(k, 3, 12, EASE.out), 26, EASE.snappy);
   const breath = 0.85 + 0.15 * Math.sin(frame / 16);
@@ -130,8 +130,8 @@ const NewPage: React.FC<{ frame: number }> = ({ frame }) => {
   );
 };
 
-// 门：960 宽视口里装一整页旧页（右门内层左移 960 对位拼合）+ 内缘切面 + 裂缝光染
-// （门不投影到新页上：光从门后来，影子落向镜头一侧，投在门缝里只会把光压灰）
+// Porte: in un viewport largo 960 sta un'intera vecchia pagina (il livello interno della porta destra è spostato a sinistra di 960 per combaciare) + filo interno + colorazione di luce della fessura
+// (le porte non proiettano ombra sulla nuova pagina: la luce viene da dietro le porte, l'ombra cade sul lato della camera, e proiettata nella fessura grigeggia soltanto la luce)
 const Door: React.FC<{ side: 'left' | 'right'; offset: number; light: number; edge: number }> = ({ side, offset, light, edge }) => {
   const inner = side === 'left' ? 'right' : 'left';
   const toward = side === 'left' ? 'to left' : 'to right';
@@ -143,14 +143,14 @@ const Door: React.FC<{ side: 'left' | 'right'; offset: number; light: number; ed
       <div style={{ position: 'absolute', top: 0, left: side === 'left' ? 0 : -960, width: 1920, height: 1080 }}>
         <OldPage />
       </div>
-      {/* 门面被裂缝光染暖：靠缝最亮，向外 520px 衰减 */}
+      {/* La superficie delle porte è tinta di caldo dalla luce della fessura: più luminosa vicino alla fessura, decade verso l'esterno per 520px */}
       {light > 0.01 && (
         <div style={{
           position: 'absolute', top: 0, bottom: 0, [inner]: 0, width: 620, mixBlendMode: 'screen', opacity: light,
           background: `linear-gradient(${toward}, ${alpha(L.light, 0.5)} 0%, ${alpha(L.light, 0.14)} 30%, ${alpha(L.light, 0)} 100%)`,
         }} />
       )}
-      {/* 板材切面：10px 厚度带，被门缝光照亮（亮 → 暖 → 暗） */}
+      {/* Filo del pannello: banda di spessore 10px, illuminata dalla luce della fessura (chiaro → caldo → scuro) */}
       {edge > 0.01 && (
         <div style={{
           position: 'absolute', top: 0, bottom: 0, [inner]: 0, width: 10, opacity: edge,
@@ -166,35 +166,35 @@ export const BarnDoorSplit: React.FC = () => {
   const door = doorAt(frame);
   const vx = velocity(doorAt, frame);
 
-  // 预告亮线：自中点向上下描出；缝隙一撑开就并入光缝
+  // Linea luminosa di anticipazione: si traccia dal punto centrale verso l'alto e il basso; non appena la fessura si apre confluisce nella fessura di luce
   const crack = ramp(frame, CRACK, 10, EASE.snappy);
-  const seamLight = ramp(frame, CRACK, 12, EASE.out); // 门面光染 / 切面亮度
+  const seamLight = ramp(frame, CRACK, 12, EASE.out); // Colorazione di luce della superficie delle porte / luminosità del filo
   const edge = frame >= GAP ? 1 : 0;
-  // 过曝光束：随门远去衰减
+  // Fascio di sovraesposizione: decade man mano che le porte si allontanano
   const flash = ramp(frame, GAP, 12, EASE.exit) * (1 - ramp(frame, SLIDE + 6, 30, EASE.out));
   const bP = ramp(frame, SLIDE + 2, 36, EASE.snappy);
-  const bScale = mix(1.08, 1, bP) * mix(1, 1.018, ramp(frame, 78, 72, EASE.smooth)); // 落定后再极缓推近，hold 段不死
+  const bScale = mix(1.08, 1, bP) * mix(1, 1.018, ramp(frame, 78, 72, EASE.smooth)); // Dopo l'assestamento si avvicina ancora lentissimo, perché il tratto di hold non sia morto
   const push = mix(1, 1.015, ramp(frame, 0, SLIDE, EASE.smooth));
   const doorsGone = frame > SLIDE + SLIDE_D;
   const showNew = frame >= GAP;
-  // 门面光染：门滑开后随之减弱（门离光源越远越暗）
+  // Colorazione di luce della superficie delle porte: si attenua man mano che le porte si aprono (più le porte sono lontane dalla sorgente di luce, più sono scure)
   const doorLight = seamLight * (1 - ramp(frame, SLIDE, 14, EASE.out) * 0.6);
 
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: L.bg[2] }}>
-      {/* 新页：只画一个 Stage 做舞台底；门缝一开才挂载 */}
+      {/* Nuova pagina: si disegna solo uno Stage come fondo del palco; si monta solo quando la fessura si apre */}
       {showNew && (
         <div style={{ position: 'absolute', inset: 0, transform: `scale(${bScale.toFixed(5)})`, transformOrigin: '50% 46%' }}>
           <Stage look={L} keyLight={{ x: 0.5, y: 0.12 }} fill={{ x: 0.5, y: 1.08 }} breathe={0.6}>
             <Dust look={L} count={28} seed={4} drift={0.35} opacity={0.55} color={L.accent2} />
           </Stage>
-          {/* 字标后的暖光晕 */}
+          {/* Alone di luce calda dietro il marchio */}
           <div style={{
             position: 'absolute', left: 960 - 700, top: 366 - 260, width: 1400, height: 520,
             background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${alpha(L.accent, 0.16)} 0%, ${alpha(L.accent, 0)} 70%)`,
           }} />
           <NewPage frame={frame} />
-          {/* 过曝光束：门缝里涌进来的光 */}
+          {/* Fascio di sovraesposizione: la luce che si riversa dalla fessura */}
           {flash > 0.01 && (
             <div style={{
               position: 'absolute', top: 0, bottom: 0, left: 960 - (door + 160), width: 2 * (door + 160), mixBlendMode: 'screen', opacity: flash,
@@ -212,7 +212,7 @@ export const BarnDoorSplit: React.FC = () => {
           <SpeedBlur vx={vx} amount={0.09} max={22}>
             <Door side="right" offset={door} light={doorLight} edge={edge} />
           </SpeedBlur>
-          {/* 裂点预告：发丝亮线 + 泛光，自中点向上下描出 */}
+          {/* Anticipazione del punto di spacco: sottile linea luminosa + bagliore, tracciata dal punto centrale verso l'alto e il basso */}
           {crack > 0 && frame < SLIDE + 4 && (
             <div style={{
               position: 'absolute', left: 960 - 1, top: 0, width: 2, height: 1080, transform: `scaleY(${crack.toFixed(4)})`,

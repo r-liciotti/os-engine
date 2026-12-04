@@ -1,43 +1,36 @@
 ---
 name: tension-camera-moves
-一句话: 情绪运镜两式——bullet-time 冻结环绕、pull-back 拉远孤立，相机替观众"感受"而非"看"
-适用: 情绪节点（震撼/收束）的运镜语言；与 space-camera-moves 的"炫技大动作"互补——这两式动作小、情绪重
-时长: 单式 5–6s（150–170f）；全片合计 ≤2 式（各 ≤1 次）
-能量: A 高 / B 低收
+in breve: due varianti di camera emotiva — bullet-time (orbita a tempo congelato) e pull-back (allontanamento che isola); la camera «sente» al posto dello spettatore invece di «guardare»
+quando usarla: linguaggio di camera per i punti emotivi (stupore/chiusura); complementare ai «grandi movimenti virtuosistici» di space-camera-moves — queste due varianti hanno un'azione piccola e un peso emotivo grande
+durata: singola variante 5–6s (150–170f); in tutto il video ≤2 varianti (ciascuna ≤1 volta)
+energia: A alta / B bassa, di chiusura
 ---
 
-## 意图
-space-camera-moves 三式是"把页面当 3D 实体拍"的高光炫技；这两式相反——
-动作本身克制，全部劲道在情绪语义上：A 说"这一刻值得停下时间看"
-（运动中的元素被冻住、相机绕行审视）；B 说"最后只剩这一件事"
-（后拉中周围逐层熄灭，孤悬一点收束全片）。两式各占一个情绪格，
-是分镜阶段"这一段观众该感到什么"的直接词汇。
+## Intento
+Le tre varianti di space-camera-moves sono i virtuosismi di punta del «riprendere la pagina come un solido 3D»; queste due sono l'opposto — l'azione in sé è sobria, tutta la forza sta nella semantica emotiva: A dice «questo momento merita di fermare il tempo per guardarlo» (gli elementi in movimento vengono congelati, la camera gira intorno a esaminare); B dice «alla fine resta una cosa sola» (durante l'allontanamento i dintorni si spengono strato dopo strato, e un solo punto sospeso chiude l'intero video). Le due varianti occupano ciascuna una casella emotiva, e sono il vocabolario diretto, in fase di storyboard, per «cosa deve sentire lo spettatore in questa sezione».
 
-## 两式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A bullet-time-freeze-orbit 冻结环绕 | 图表生长到一半连同柱顶喷出的火花一起冻住（火花悬在半空、拖尾保留），相机在真 3D 场景里绕面板 rotateY 扫 52° 再回，时间恢复接着长完 | 核心数据/图表的加冕时刻；"值得停表看"的一格 |
-| B pull-back-isolation 拉远孤立 | 从发光主卡特写后拉，8 张兄弟卡按距离错峰熄灭、背景沉黑，孤卡悬在暗场中央 | 结尾收束；"全片只为这一个数字"的谢幕 |
+| A bullet-time-freeze-orbit orbita congelata | il grafico, a metà crescita, viene congelato insieme alle scintille che schizzano dalla cima delle barre (le scintille restano sospese a mezz'aria con la scia conservata), la camera in una vera scena 3D spazza il pannello con rotateY di 52° e poi torna, il tempo riprende e il grafico finisce di crescere | il momento di incoronazione dei dati/grafici centrali; la casella del «vale la pena fermare il cronometro» |
+| B pull-back-isolation allontanamento che isola | dal primo piano della card principale luminosa la camera si allontana, 8 card sorelle si spengono sfalsate per distanza, lo sfondo sprofonda nel nero, la card isolata resta sospesa al centro del buio | chiusura finale; il sipario di «l'intero video esiste solo per questo numero» |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| A 双时钟 | 内容动画吃 `eff`（速度坡道积分：8f smooth 刹停 → 冻结 52f → 8f 恢复），相机吃真实 f | 命门：冻结期内容必须肉眼可见地完全静止，相机却在动——两个时钟各管各的；硬停硬起没有子弹时间的变速感 |
-| A 环绕 | perspective 1800 的 preserve-3d 场景（面板 / 带 z 深度的火花 / 网格地面 / 远处点阵墙）：rotateY 0→-52°（26f smooth）→ 顶点慢漂 12f → 回 0（22f swift），同步 rotateX 抬 6°、推近 160px | 50–55° 是"绕到侧面看"的下限；>70° 面板变纸片穿帮；没有深度参照物（单面板 + 纯色底）读不出是相机在绕 |
-| A 冻住的运动 | 火花拖尾长度、计数器滚动模糊都按内容时钟的速度算 | 冻结时它们保持"运动中"的形态——冻住的是瞬间，不是静物 |
-| B 后拉 | scale 2.2→0.62 / 110f Easing.out(cubic)，origin 锁主卡中心，按 2.2× CSS zoom 布局再缩小 | 前 20f 主卡仍占满画面，开场即特写不需要另加 hold；transform 放大的特写字会糊（Q2） |
-| B 熄灭 | 兄弟卡按 hypot 距离排序，帧 30 起每 8f 一张，16f 内 opacity→0（EASE.out）+ brightness→0.3 + 失焦 5px + 下沉 0.97；背景 60–110f 从亮柔光底交叉沉入带色相深场 | 由近到远熄灭 = "世界向外塌暗"；乱序熄灭读作故障 |
-| B 光晕 | 主卡两层冷白 box-shadow 60–100f 淡入，受光上沿同步浮现 | 光晕是"只剩它"的视觉证词，与沉黑同步才成立 |
-| 收尾 | 两式动作完毕 hold ≥30f（A 只留光的极缓呼吸；B 110–150f 真静止） | R1；B 式是全片句号，静止给足 40f+，可在屏幕空间加一句结语 |
+| A doppio orologio | l'animazione dei contenuti segue `eff` (integrale della rampa di velocità: frenata smooth 8f → congelamento 52f → ripartenza 8f), la camera segue f reale | punto decisivo: durante il congelamento il contenuto deve essere visibilmente del tutto fermo mentre la camera si muove — i due orologi fanno ciascuno il proprio mestiere; fermate e ripartenze brusche non danno la sensazione di velocità variabile del bullet time |
+| A orbita | scena preserve-3d con perspective 1800 (pannello / scintille con profondità z / pavimento a griglia / parete di punti lontana): rotateY 0→-52° (26f smooth) → deriva lenta al vertice 12f → ritorno a 0 (22f swift), in sincronia rotateX alzato di 6°, avvicinamento di 160px | 50–55° è il limite inferiore per «girare di lato a guardare»; >70° il pannello diventa una lastra di carta e tradisce; senza oggetti di riferimento in profondità (pannello singolo + fondo uniforme) non si legge che sia la camera a girare |
+| A movimento congelato | la lunghezza della scia delle scintille e il motion blur del contatore a scorrimento sono calcolati sulla velocità dell'orologio dei contenuti | durante il congelamento mantengono la forma «in movimento» — ciò che si congela è l'istante, non una natura morta |
+| B allontanamento | scale 2.2→0.62 / 110f Easing.out(cubic), origin bloccato sul centro della card principale, impaginata con CSS zoom 2.2× e poi rimpicciolita | nei primi 20f la card principale riempie ancora il quadro, l'apertura è già un primo piano e non serve un hold aggiuntivo; il testo del primo piano ingrandito con transform sfoca (Q2) |
+| B spegnimento | le card sorelle ordinate per distanza hypot, dal fotogramma 30 una ogni 8f, in 16f opacity→0 (EASE.out) + brightness→0.3 + sfocatura 5px + abbassamento 0.97; lo sfondo da 60–110f affonda in dissolvenza incrociata da un fondo di luce morbida chiara a un fondo profondo con tinta | spegnimento dal vicino al lontano = «il mondo si oscura verso l'esterno»; spegnimento in ordine sparso si legge come un guasto |
+| B alone | due strati di box-shadow bianco freddo sulla card principale in dissolvenza in entrata 60–100f, il bordo superiore illuminato compare in sincronia | l'alone è la testimonianza visiva di «resta solo lei», funziona solo se sincronizzato con l'affondamento nel nero |
+| Chiusura | a azioni concluse hold ≥30f (A lascia solo il respiro lentissimo della luce; B 110–150f vera immobilità) | R1; la variante B è il punto fermo dell'intero video, concedi alla fissità 40f+ e si può aggiungere una frase di chiusura nello spazio dello schermo |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- A 式与 speed-ramp-freeze/impact-feedback 同为时间操纵，同一镜头别叠用
-  （帧 remap 互相打架）；A 的冻结是"停给你看"+相机动，speed-ramp-freeze 的
-  定格是"停下来标注"——选语义不选形似
-- B 式放结尾时后接 outro-group-photo-launch 会打架（一收一放），二选一
+## Insidie note
+- La demo è stata calibrata e approvata su scala di grigi/materiale segnaposto — i parametri sono un punto di partenza per la regolazione, non una versione definitiva da produzione reale; al primo uso sul campo vanno riverificati con materiale reale
+- La variante A, come speed-ramp-freeze/impact-feedback, è una manipolazione del tempo: non vanno sovrapposte nella stessa inquadratura (le rimappature dei fotogrammi si combattono); il congelamento di A è «mi fermo per mostrartelo» + camera in movimento, il fermo immagine di speed-ramp-freeze è «mi fermo per annotare» — si sceglie la semantica, non la somiglianza della forma
+- La variante B messa in chiusura e seguita da outro-group-photo-launch si scontra (una chiude, l'altra apre): se ne sceglie una
 
-## 参考实现
+## Implementazione di riferimento
 demos/camera/tension-camera-moves/
-（BulletTimeFreezeOrbit.tsx / PullBackIsolation.tsx）
+(BulletTimeFreezeOrbit.tsx / PullBackIsolation.tsx)

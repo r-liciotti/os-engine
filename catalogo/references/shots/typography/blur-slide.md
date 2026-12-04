@@ -1,59 +1,61 @@
 ---
 name: blur-slide
-一句话: 标题逐词入场，y 0.38em→0 + blur 18→0 + opacity 0→1 三通道走同一条 ease-out 同步收敛，词间隔约 4f；副标题在标题收完前就错峰跟进
-适用: 几乎所有标题/副标题成对出现的场合；产品页首屏文案、章节小标题；需要"专业但不抢戏"的默认文字 reveal
-时长: 约 4.0s（120f@30fps）
-能量: 低（一次性收敛，无峰值无循环）
+in breve: titolo che entra parola per parola, con y 0.38em→0 + blur 18→0 + opacity 0→1 sui tre canali sulla stessa curva ease-out, che convergono insieme, con circa 4f tra una parola e l'altra; il sottotitolo parte sfalsato, prima che il titolo abbia finito
+quando usarla: quasi tutti i casi in cui titolo e sottotitolo compaiono in coppia; testi della prima schermata di una pagina prodotto, piccoli titoli di capitolo; reveal di testo predefinito, «professionale ma che non ruba la scena»
+durata: circa 4.0s (120f@30fps)
+energia: bassa (convergenza unica, senza picchi né cicli)
 ---
 
-## 意图
-这是文字 reveal 的**默认解**——没有奇观、没有机械感，只是把词一个个
-柔和地放到位。它的专业感全来自一件事：y、blur、opacity 三个通道共用
-同一个进度 `p`、同一条缓动，所以词是"从虚焦里浮出来"而不是"滑进来
-顺便淡一下"。当一支片里已经有别的重手法（乱码/滚轮），标题就该
-用这一卡，让位给主角。
+## Intento
+Questa è la **soluzione predefinita** per il reveal di testo: niente spettacolo,
+niente effetto meccanico, le parole vengono semplicemente posate al loro posto,
+una alla volta e con dolcezza. L'aspetto professionale dipende da una cosa sola:
+y, blur e opacity condividono lo stesso progresso `p` e la stessa curva, quindi
+la parola «emerge dalla sfocatura» e non «scivola dentro e intanto sfuma un po'».
+Quando nel video c'è già un altro effetto pesante (caratteri casuali/rullo), il titolo
+deve usare questa scheda e cedere la scena al protagonista.
 
-## 动效核心
-- 单词进度 `p = ramp(frame, start, dur, EASE.out)`（quint-out 级），三通道全绑同一个 p：
-  `opacity = p`、`translateY = (1-p)·dy`、`blur = (1-p)·B`px（demo 里主角词的字距收紧也挂在同一个 p 上）
-- 主标题（170px 衬线两行）：第一行 3 词 10f 起、词间 4f、每词 22f；第二行先停 6f 换气，
-  "feel" 26f、主角词 "cinematic." 30f 起且入场窗 30f（最后落定）；`dy = 64`px、`B = 18`px
-- 副标题（46px 无衬线，9 词）：34f 起、词间 2.4f、每词 20f、`dy = 26`px、`B = 9`px
-  ——间隔更密、位移更小，**层级差是靠幅度不是靠时长**
-- 错峰而非排队：副标题在 34f 起手，标题要到 60f 才收完，两段有 26f 重叠——
-  排队会读作两拍，重叠才是一句话
-- 拆词不拆字：`text.split(' ')` 后每词一个 span，`line` 用 `gap:0.32em`
-  撑词距（不靠空格）——逐字入场太碎，词级才有"念出来"的语感
-- demo 版式：paper look（暖白纸 + 墨 + 朱红），杂志刊头（video-shotcraft 字标）/刊脚发丝线框成一页，朱红全大写眉题 →
-  170px 衬线主标题（主角词斜体朱红）→ 46px 无衬线副标题，左对齐 168px 网格；后景一枚 5% 墨色的
-  760px 刊号数字反向慢漂做视差；文字层全程极缓推近 1→1.03（smooth），刊脚发丝线 72f 起画给 hold 段收尾
+## Cuore del movimento
+- Progresso della singola parola `p = ramp(frame, start, dur, EASE.out)` (livello quint-out), con tutti e tre i canali legati allo stesso p:
+  `opacity = p`, `translateY = (1-p)·dy`, `blur = (1-p)·B`px (nella demo anche la chiusura della spaziatura tra le lettere della parola protagonista è agganciata allo stesso p)
+- Titolo principale (serif 170px su due righe): la prima riga, 3 parole, parte a 10f, 4f tra una parola e l'altra, 22f per parola; la seconda riga prima fa una pausa di 6f per respirare,
+  «feel» 26f, la parola protagonista «cinematic.» parte a 30f con una finestra d'ingresso di 30f (si assesta per ultima); `dy = 64`px, `B = 18`px
+- Sottotitolo (sans-serif 46px, 9 parole): parte a 34f, 2.4f tra una parola e l'altra, 20f per parola, `dy = 26`px, `B = 9`px
+  — intervallo più fitto, spostamento più piccolo: **la differenza di livello gerarchico dipende dall'ampiezza, non dalla durata**
+- Sfalsato, non in coda: il sottotitolo parte a 34f mentre il titolo finisce solo a 60f, quindi le due parti si sovrappongono per 26f —
+  messe in coda si leggerebbero come due battute, sovrapposte sono una frase sola
+- Si divide per parole, non per lettere: dopo `text.split(' ')` ogni parola è uno span, e `line` usa `gap:0.32em`
+  per la distanza tra le parole (non gli spazi) — l'ingresso lettera per lettera è troppo frammentato, solo a livello di parola si ha la sensazione di «parlato»
+- Impaginazione della demo: paper look (carta bianco caldo + inchiostro + vermiglione), testata di rivista (marchio video-shotcraft)/filetti a piè di pagina a chiudere la pagina in una cornice, sopra-titolo vermiglione tutto maiuscolo →
+  titolo serif 170px (parola protagonista in corsivo vermiglione) → sottotitolo sans-serif 46px, allineato a sinistra su una griglia di 168px; sullo sfondo un numero di uscita
+  da 760px al 5% di inchiostro che deriva lentamente in senso inverso per creare parallasse; il livello del testo fa per tutta la durata uno zoom-in lentissimo 1→1.03 (smooth), il filetto a piè di pagina si disegna da 72f per chiudere la fase di hold
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 词间 stagger | 主 4f / 副 2.4f | 3–4f 是"逐词"的甜点；<2f 整行齐入没有 stagger，>8f 观众开始一个个数词 |
-| 单词入场窗 | 主 22f（主角词 30f）/ 副 20f，`EASE.out` | <10f 读作硬弹；>30f 每个词都在慢慢浮，整句拖沓 |
-| y 位移 | 主 64px（≈0.38em）/ 副 26px | 主副不等幅是层级来源；<0.15em 位移无感，>0.6em 词从画外飞进来变成滑入 |
-| blur 通道 | 主 `(1-p)·18`px / 副 `(1-p)·9`px | 这一通道就是"专业感"，删了退化成普通淡入上移；超过字号的 ~12% 中间帧糊成色块 |
-| 主副错峰 | 主 10f–60f / 副 34f–80f | 重叠 ~26f 是"一句话"；副标题起点推到主标题收完之后就读成两拍 |
-| 字号字重 | 170px 衬线 400 对 46px 无衬线 400 | 差 2 倍以上才有主副关系；字重相同时靠字体家族区分，副标题上 600+ 字重会和主标打架 |
-| 收尾 hold | 副标题 80f 收完，尾部约 40f（只剩极缓推近与刊脚收尾） | 静置 <8f 观众还没读完就切了 |
+| stagger tra parole | titolo 4f / sottotitolo 2.4f | 3–4f è il punto giusto per l'effetto «parola per parola»; <2f la riga entra tutta insieme senza stagger, >8f gli spettatori iniziano a contare le parole una per una |
+| finestra d'ingresso della parola | titolo 22f (parola protagonista 30f) / sottotitolo 20f, `EASE.out` | <10f si legge come un rimbalzo secco; >30f ogni parola galleggia lentamente e la frase si trascina |
+| spostamento y | titolo 64px (≈0.38em) / sottotitolo 26px | l'ampiezza diversa tra titolo e sottotitolo è l'origine della gerarchia; <0.15em lo spostamento non si percepisce, >0.6em la parola sembra arrivare da fuori quadro e diventa uno scivolamento |
+| canale blur | titolo `(1-p)·18`px / sottotitolo `(1-p)·9`px | questo canale è il «professionale»: eliminandolo si degrada in un normale fade-in con salita; oltre ~12% del corpo del testo i fotogrammi intermedi diventano macchie di colore |
+| sfalsamento titolo/sottotitolo | titolo 10f–60f / sottotitolo 34f–80f | una sovrapposizione di ~26f è «una frase»; se il sottotitolo parte dopo la fine del titolo si legge come due battute |
+| corpo e peso | serif 170px peso 400 contro sans-serif 46px peso 400 | serve una differenza di almeno 2 volte perché ci sia rapporto titolo/sottotitolo; a pari peso si distingue con la famiglia di font, un sottotitolo con peso 600+ litiga con il titolo |
+| hold finale | il sottotitolo finisce a 80f, in coda circa 40f (restano solo lo zoom-in lentissimo e la chiusura del piè di pagina) | con una pausa <8f lo spettatore non ha ancora finito di leggere e si cambia inquadratura |
 
-## 已知坑
-- demo 在占位文案上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- **占位文案是主 5 词（两行）/ 副 9 词，换项目文案时词数要贴近**：stagger 总长
-  = `gap × 词数`，词数翻倍末词起点就往后挪一倍，末词的入场会被挤到收尾 hold
-  ——超过 8 词就该同步把 gap 压到 2–2.5f
-- 三通道必须共用同一个 `p`：分开写三条缓动（哪怕曲线相同）就会出现
-  "位移到了但还糊着"的错位，柔和感立刻散掉
-- 词级拆分对中文文案要手动切：`split(' ')` 在中文上得到一整块，
-  须自己按语义分段成 3–5 个 span，别退化成逐字
-- 每行是绝对定位的 `flex` 行（左对齐 168px 网格），词距靠 `gap` 而非空格；
-  换文案时注意第一行不要超过 ~1450px 宽（170px 衬线约 17 个字符），否则撞右侧刊号后景
-- 这是**低能量默认卡**：与本类里的乱码/滚轮属于不同职能，同片可以
-  也应该共存（主角用重手法，其余标题全用本卡）
+## Insidie note
+- la demo è tarata su testo segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- **Il testo segnaposto è di 5 parole (due righe) per il titolo e 9 per il sottotitolo: cambiando testo di progetto il numero di parole deve restare vicino**: la durata totale dello stagger
+  = `gap × numero di parole`, raddoppiando le parole anche l'inizio dell'ultima si sposta del doppio, e l'ingresso dell'ultima parola viene spinto nell'hold finale
+  — oltre 8 parole va ridotto di pari passo il gap a 2–2.5f
+- i tre canali devono condividere lo stesso `p`: scrivere tre curve separate (anche se identiche)
+  produce lo sfasamento «lo spostamento è arrivato ma è ancora sfocato», e la morbidezza svanisce subito
+- la divisione per parole su un testo cinese va fatta a mano: `split(' ')` sul cinese restituisce un blocco unico,
+  bisogna dividerlo da sé in 3–5 span per senso, senza degradare a lettera per lettera
+- ogni riga è una riga `flex` posizionata in modo assoluto (griglia di 168px allineata a sinistra), la distanza tra parole viene da `gap` e non dagli spazi;
+  cambiando testo la prima riga non deve superare ~1450px di larghezza (serif 170px circa 17 caratteri), altrimenti urta lo sfondo con il numero di uscita sulla destra
+- questa è una **scheda predefinita a bassa energia**: ha una funzione diversa dai caratteri casuali/rullo di questa categoria, e nello stesso video possono
+  e devono convivere (il protagonista usa l'effetto pesante, tutti gli altri titoli usano questa scheda)
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/blur-slide/
-（BlurSlide.tsx）
+(BlurSlide.tsx)

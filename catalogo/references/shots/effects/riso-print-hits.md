@@ -1,49 +1,49 @@
 ---
 name: riso-print-hits
-一句话: 套印错位冲击帧——riso-misregistration-hit 单发：标题撞停瞬间裂成双色 riso 印版，抖两下"啪"地套准
-适用: 标题/卡片的命中强调，纸墨审美版的"故障闪"；全片 1–2 次的单发高潮
-时长: 4s（120f，单发）
-能量: 高
-标签: typography
+in breve: fotogramma d'urto con errore di registro di stampa — riso-misregistration-hit, colpo singolo: nell'istante in cui il titolo si schianta e si ferma si spacca in due matrici riso a due colori, trema due volte e va a registro con uno «schiocco»
+quando usarla: enfasi del colpo a segno di un titolo/card, la versione carta e inchiostro del «glitch flash»; un colpo singolo da culmine, 1–2 volte in tutto il video
+durata: 4s (120f, colpo singolo)
+energia: alta
+tag: typography
 ---
 
-## 意图
-RGB 色散故障闪（impact-feedback C 式的一部分）是荧光屏语言，与纸墨
-调性相克。这张卡给出印刷版平替：元素裂成两份单色 riso 印版（demo：荧光粉 × 蓝；
-multiply 油墨感而非 screen 荧光感，两版套准时叠成深色墨），
-像 risograph 没对准版，抖几下
-"啪"地套准——同样的冲击力，介质想象完全换成纸上油墨。单发：
-撞停瞬间裂版、震荡衰减、硬切套准，给一次命中盖章。demo 是一张 video-shotcraft 的
-双色 riso 宣传海报（「CRAFT IT / LOUD.」+ 三栏卖点，圆章中心是单色版镜刻标志）。
+## Intento
+Il glitch flash con dispersione cromatica RGB (parte della variante C di impact-feedback) è un linguaggio da schermo fosforescente, in conflitto con il tono
+carta e inchiostro. Questa scheda offre l'equivalente di stampa: l'elemento si spacca in due matrici riso monocolore (demo: rosa fluorescente × blu;
+sensazione di inchiostro con multiply e non di fosforescenza con screen, quando le due matrici vanno a registro si sovrappongono in un inchiostro scuro),
+come se il risograph avesse sbagliato l'allineamento delle matrici, trema qualche volta e
+va a registro con uno «schiocco» — stesso impatto, ma il mezzo immaginato cambia completamente in inchiostro su carta. Colpo singolo:
+nell'istante dell'arresto la matrice si spacca, l'oscillazione decade, un taglio netto riporta al registro, e un colpo a segno riceve il suo timbro. La demo è un poster promozionale riso a due colori di video-shotcraft
+(«CRAFT IT / LOUD.» + tre colonne di punti di forza, al centro del sigillo circolare il marchio Jingke in versione monocolore).
 
-## 做法
-| 式 | 做法 | 适用 |
+## Come si realizza
+| Variante | Come si realizza | Quando usarla |
 |----|------|------|
-| misregistration-hit 单发 | 标题 8f 撞入撞停，裂两版反向错 ~40px，44f 衰减震荡后硬切套准 + scale 脉冲 + 「ON REGISTER」圆章盖下 | 全片 1–2 次的命中盖章；标题/大字的到位一瞬 |
+| misregistration-hit colpo singolo | il titolo si schianta e si ferma in 8f, si spacca in due matrici sfasate in direzioni opposte di ~40px, dopo 44f di oscillazione che decade un taglio netto riporta al registro + impulso di scale + cala il sigillo circolare «ON REGISTER» | un timbro di colpo a segno 1–2 volte in tutto il video; l'istante in cui il titolo/un testo grande arriva a posto |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 双版 | 两色 riso 油墨：荧光粉 #ff4fa3 + 蓝 #1f5fc4（套准叠成深紫）。`mix-blend-mode: multiply` 叠在再生纸（#f3eee2 + 静态纸纤维/油墨颗粒）上，位移反向；套准即两版归零重合 | multiply 叠出的重影就是"油墨没对准"；screen 叠加立刻变荧光故障；两版选互补色相、套准后叠成近黑最好，别用纯灰（读作阴影） |
-| 错位包络 | `offset = A·cos(2πt/18)·exp(-t/60)`，A=(20,8)px 两版反向（300px 标题）；帧 72 硬切归零 | 命门：套准是**硬切跳变**不是渐收——衰减到 ~11px 残余时啪地归零才有"啪"；纯渐收读不出套准一拍 |
-| 撞入 | 8f Easing.in(cubic) 从画外撞停，命中帧即裂版 | 裂版必须与撞停同帧——晚 2f 就读作两件事 |
-| 套准脉冲 | 归零帧 4f scale 1.03→1；同帧圆章 scale 1.5→1 盖下；命中帧整页 1.2% 顿挫 10f 回落 | 盖章的一拍；省略则套准无重量 |
-| 作用域 | 错版只作用标题，背景（太阳 / 版记 / 信息栏）保持套准 | 整画面全裂读作故障而非印刷 |
-| 收尾 | 套准后 ≥40f 真静止 | R1 |
+| Due matrici | due inchiostri riso: rosa fluorescente #ff4fa3 + blu #1f5fc4 (a registro si sovrappongono in viola scuro). `mix-blend-mode: multiply` sovrapposto su carta riciclata (#f3eee2 + fibre di carta statiche/grana d'inchiostro), spostamento in direzioni opposte; andare a registro significa che le due matrici tornano a zero e coincidono | il doppio contorno ottenuto con multiply è proprio l'«inchiostro non allineato»; con la sovrapposizione screen diventa subito un glitch fosforescente; scegli per le due matrici tinte complementari, e la cosa migliore è che a registro si sovrappongano in un quasi nero, non usare grigio puro (si legge come ombra) |
+| Inviluppo dello sfasamento | `offset = A·cos(2πt/18)·exp(-t/60)`, A=(20,8)px con le due matrici in direzioni opposte (titolo da 300px); fotogramma 72 taglio netto a zero | il punto vitale: andare a registro è un **salto con taglio netto**, non una chiusura graduale — solo azzerando di scatto con uno «schiocco» quando è decaduto a un residuo di ~11px si ha lo «schiocco»; una chiusura puramente graduale non fa leggere il battito del registro |
+| Ingresso con schianto | 8f Easing.in(cubic) che si schianta dal fuori campo e si ferma, la matrice si spacca nel fotogramma del colpo | la spaccatura deve essere nello stesso fotogramma dell'arresto — con 2f di ritardo si legge come due cose |
+| Impulso di registro | nel fotogramma dell'azzeramento 4f scale 1.03→1; nello stesso fotogramma il sigillo circolare scale 1.5→1 cala; nel fotogramma del colpo l'intera pagina ha un contraccolpo dell'1.2% che rientra in 10f | il battito della timbratura; se lo ometti il registro non ha peso |
+| Ambito | lo sfasamento agisce solo sul titolo, lo sfondo (sole / marca di registro / barra informativa) resta a registro | se l'intera immagine si spacca si legge come un guasto e non come stampa |
+| Chiusura | dopo il registro ≥40f di vera immobilità | R1 |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- **错位幅度可感性判例（本批实渲）**：词汇表原案 ±5px 在 1920 宽画面
-  正常速度下肉眼几乎不可见——单版 16px/总分离 32px 起步才可感（200–300px 大标题按 20px/40px）；
-  幅度存疑时做极端版给用户看（可感性优先）
-- 本卡与 impact-feedback C（负片冲击帧）语义重叠——纸墨调性片子用本卡、
-  游戏/动漫调性用 C 式，同片不并用（P4）
-- 错位方向一横一纵混合（x 为主 y 少量）更像没对准版；纯横向读作
-  左右晃动
-- 300px 大字配 −0.045em 负字距时，相邻字形的横笔可能恰好相接（如 CRAFT 的 F→T 顶横），
-  两边抗锯齿叠出一条发丝亮缝——给前一个字单独再收 ~0.01em 让两笔重叠即可
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza della taratura e non la versione definitiva per la produzione,
+  la prima volta in produzione vanno ricontrollati su materiale reale
+- **Caso di riferimento sulla percepibilità dell'ampiezza dello sfasamento (render reale di questo lotto)**: la proposta originale del vocabolario di ±5px su un'immagine larga 1920
+  a velocità normale è quasi invisibile a occhio nudo — si percepisce solo partendo da 16px per matrice singola/32px di separazione totale (per titoli grandi da 200–300px, 20px/40px);
+  se l'ampiezza è dubbia, fai una versione estrema da mostrare all'utente (la percepibilità ha la priorità)
+- Questa scheda si sovrappone semanticamente a impact-feedback C (fotogramma d'urto in negativo) — per video con tono carta e inchiostro usa questa scheda,
+  per un tono da gioco/anime la variante C, non usarle insieme nello stesso video (P4)
+- Con una direzione di sfasamento mista, una orizzontale e una verticale (x prevalente, y in piccola quantità), sembra di più una matrice non allineata; una direzione puramente orizzontale si legge come
+  un dondolio da sinistra a destra
+- Con caratteri da 300px e crenatura negativa −0.045em, i tratti orizzontali di glifi adiacenti possono toccarsi esattamente (come il tratto orizzontale superiore di F→T in CRAFT),
+  l'antialiasing dei due lati sovrapposto produce una sottile fessura luminosa — basta stringere ancora di ~0.01em il carattere precedente perché i due tratti si sovrappongano
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/riso-print-hits/
-（RisoMisregistrationHit.tsx）
+(RisoMisregistrationHit.tsx)

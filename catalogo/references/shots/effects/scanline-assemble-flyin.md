@@ -1,53 +1,53 @@
 ---
 name: scanline-assemble-flyin
-一句话: 页面开场是一张只有网格与虚线槽位的蓝图画板，一条亮扫描线自上而下掠过；扫到每个槽位，该处组件就从画外飞入过冲贴合，带方向性残影模糊与落位咬合角标——扫完整页恰好装配完成
-适用: "页面自己生成"的开场；AI 建站/自动排版类产品的核心演示；从空白到成品的能力叙事
-时长: 约5.2s（156f@30fps）
-能量: 中高（扫描线是稳的，但每次组件飞入都是一个爆点，密度递进）
+in breve: l'apertura della pagina è una tavola di blueprint con solo griglia e slot tratteggiati, una linea di scansione luminosa la attraversa dall'alto verso il basso; quando la linea arriva a ogni slot, il componente di quel punto entra in volo dal fuori campo, supera il bersaglio e si incastra, con scia direzionale sfocata e angolari di aggancio all'atterraggio — finita la scansione dell'intera pagina, l'assemblaggio è completato esattamente
+quando usarla: aperture in cui «la pagina si genera da sola»; dimostrazione centrale di prodotti AI per la creazione di siti/impaginazione automatica; narrazione delle capacità dal vuoto al prodotto finito
+durata: circa 5.2s (156f@30fps)
+energia: medio-alta (la linea di scansione è stabile, ma ogni ingresso in volo di un componente è un punto esplosivo, con densità progressiva)
 ---
 
-## 意图
-让"页面被生成"这件事有一个可信的施工顺序：扫描线是施工进度条，
-组件从画外飞进来贴合是施工动作。关键是**扫完那一刻恰好装完最后一块**
-——扫描线提前收工或组件拖尾都会让"扫描驱动装配"的因果关系散掉。
+## Intento
+Dare all'«atto di generare la pagina» un ordine di cantiere credibile: la linea di scansione è la barra di avanzamento dei lavori,
+i componenti che entrano in volo dal fuori campo e si incastrano sono le azioni di cantiere. L'essenziale è che **nell'istante in cui finisce la scansione venga montato esattamente l'ultimo blocco**
+— se la linea di scansione finisce in anticipo o i componenti si trascinano, il rapporto causale «la scansione guida l'assemblaggio» si disperde.
 
-## 动效核心
-- 第 1 帧就是完整的"施工图"：全屏蓝图网格（24px 细线 α.045 + 120px 主线 α.085）、1640×860 画板虚线外框
-  与宽度标注、每个组件的虚线槽位（带 `H1 820×250` 类小标）——观众先看到"要装什么、装在哪"
-- 扫描线 8→92f **严格匀速**走画板 y −20→880：白芯 + 电光蓝三层辉光，两端各出画板 60px 渐隐；
-  线身后 180px 网格被照亮，且**页面底色被"刷"出来**（画板表面 mask 跟着扫描线下移）
-- 落位帧由槽位下缘反算：`land = frameAtY(y + h)`，按下缘排序钳制最小间隔 4f；飞行 14f **提前起飞**，
-  组件与扫描线同时到位。demo 实测 NAV 19f · BADGE 29f · H1 55f · BODY 66f · MEDIA 75f · CTA 79f · STATS 88f
-- 7 个组件各有画外起点：导航自上（0,−260），徽章 / H1 / 正文自左（−620…−980），媒体卡自右（+900,+80, 6°），
-  CTA / 数据行自下（+420…+460）；`EASE.overshoot` 过冲 ~8% 贴合，旋转 ±2–7° 同步归零
-- 运动中按位姿中心差分求速度，`SpeedBlur` 沿飞行方向拖影（0.32×速度、≤18px），落位 4f 后清零
-- 落位：槽位虚线 4f 内消失；四角电光蓝 L 角（臂长 22px）从外扩 20px 咬进到 10px，`land+1→+4` 亮、`+5→+14` 收；
-  满宽导航不加
-- 状态行 `BLOCKS 0n / 07` + 秒表实时走；最后一块落位后切 `✓ BUILT`、秒表定格，蓝图网格退到 30%、
-  媒体卡（银河样片镜头）亮起一档，之后 ~50f hold
+## Cuore del movimento
+- Il fotogramma 1 è già il «disegno di cantiere» completo: griglia di blueprint a tutto schermo (linee sottili da 24px α.045 + linee principali da 120px α.085), cornice tratteggiata della tavola 1640×860
+  con le quote di larghezza, lo slot tratteggiato di ogni componente (con una piccola etichetta tipo `H1 820×250`) — lo spettatore vede prima «cosa va montato e dove»
+- La linea di scansione 8→92f **rigorosamente a velocità costante** percorre y della tavola −20→880: nucleo bianco + tre strati di bagliore blu elettrico, alle due estremità esce di 60px dalla tavola e sfuma;
+  dietro la linea 180px di griglia sono illuminati, e **il colore di fondo della pagina viene «spazzolato» fuori** (la mask della superficie della tavola scende insieme alla linea di scansione)
+- Il fotogramma di atterraggio si ricava dal bordo inferiore dello slot: `land = frameAtY(y + h)`, ordinati per bordo inferiore e poi vincolati a un intervallo minimo di 4f; il volo di 14f **parte in anticipo**,
+  il componente e la linea di scansione arrivano in posizione contemporaneamente. Misurati nella demo NAV 19f · BADGE 29f · H1 55f · BODY 66f · MEDIA 75f · CTA 79f · STATS 88f
+- I 7 componenti hanno ciascuno un punto di partenza fuori campo: la navigazione dall'alto (0,−260), badge / H1 / testo da sinistra (−620…−980), la card media da destra (+900,+80, 6°),
+  CTA / riga dati dal basso (+420…+460); `EASE.overshoot` con overshoot ~8% e incastro, la rotazione ±2–7° torna a zero in sincrono
+- Durante il movimento la velocità si ricava per differenze sul centro della posa, `SpeedBlur` trascina l'ombra lungo la direzione di volo (0.32× velocità, ≤18px), azzerata 4f dopo l'atterraggio
+- Atterraggio: la linea tratteggiata dello slot scompare entro 4f; i quattro angoli a L blu elettrico (braccio da 22px) dall'espansione esterna di 20px si agganciano fino a 10px, `land+1→+4` si accendono, `+5→+14` rientrano;
+  la navigazione a tutta larghezza non li ha
+- Riga di stato `BLOCKS 0n / 07` + cronometro che scorre in tempo reale; dopo l'atterraggio dell'ultimo blocco passa a `✓ BUILT`, il cronometro si ferma, la griglia di blueprint scende al 30%,
+  la card media (inquadratura di esempio della galassia) si accende di un livello, poi ~50f di hold
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 扫描线 | 84f 匀速，画板 y −20→880 | 收工时刻要略晚于最后一块落位，才读作"扫完即装完" |
-| 触发换算 | land = SCAN0 + (y+h−Y0)/(Y1−Y0)·(SCAN1−SCAN0) | 改扫描窗口只改四个常量；飞行时长 FLIGHT 是提前起飞量，去掉就变成"扫过之后才动" |
-| 最小间隔 | prev + 4f | 下缘接近的 MEDIA / CTA 会同时落；钳制后才有"一块一块"的密度 |
-| 飞入位移 | 画外 260–980px，按组件所在方位定 | 位移小于 200px 读作"抖一下就位"，不是从画外来 |
-| 飞入旋转 | ±2–7° | 超过 12° 就读作"翻滚"，贴合时不服帖 |
-| 飞入缓动 | EASE.overshoot，14f | 过冲是"吸附贴合"的手感；纯 ease-out 就成了滑入 |
-| 残影模糊 | 方向性 SpeedBlur 0.32×速度、≤18px，落定清零 | 各向同性 blur 读作失焦而不是速度；不清零会留一层永久糊 |
-| 落位角标 | 外扩 20→10px、臂长 22px，3f 亮 / 9f 落 | 角标是"咬合"的听觉替代品；整圈描边闪框读作调试框、且 7 次群发违反 Q4 |
+| Linea di scansione | 84f a velocità costante, y della tavola −20→880 | l'istante di fine lavori deve essere un po' dopo l'atterraggio dell'ultimo blocco, solo così si legge «finita la scansione è finito l'assemblaggio» |
+| Conversione dell'innesco | land = SCAN0 + (y+h−Y0)/(Y1−Y0)·(SCAN1−SCAN0) | per cambiare la finestra di scansione si cambiano solo le quattro costanti; la durata del volo FLIGHT è la quantità di partenza in anticipo, se la togli diventa «si muove solo dopo che la scansione è passata» |
+| Intervallo minimo | prev + 4f | MEDIA / CTA, con bordi inferiori vicini, atterrerebbero insieme; solo dopo il vincolo c'è la densità del «un blocco alla volta» |
+| Spostamento d'ingresso | 260–980px dal fuori campo, deciso in base alla direzione in cui si trova il componente | con uno spostamento sotto 200px si legge come «un tremolio e va a posto», non come venire da fuori campo |
+| Rotazione d'ingresso | ±2–7° | oltre 12° si legge come «capovolgimento» e all'incastro non si assesta bene |
+| Easing d'ingresso | EASE.overshoot, 14f | l'overshoot è la sensazione dell'«aderire per adsorbimento»; un ease-out puro diventa uno scivolamento |
+| Scia sfocata | SpeedBlur direzionale 0.32× velocità, ≤18px, azzerato a posizione raggiunta | un blur isotropo si legge come fuori fuoco e non come velocità; se non lo azzeri resta uno strato di sfocatura permanente |
+| Angolari di atterraggio | espansione esterna 20→10px, braccio 22px, 3f accesi / 9f che rientrano | l'angolare è il sostituto uditivo dell'«incastro»; un lampo di cornice con contorno completo si legge come cornice di debug, e 7 invii in blocco violano Q4 |
 
-## 已知坑
-- **触发时刻与 PLAN 里的槽位 box 绑定**：换页面模板后每个组件的 box 要重测，否则组件在扫描线到达前就飞入
-- 组件在 `Fly` 里以槽位为原点绝对定位；角标层是组件内部的 SVG（overflow:visible），
-  组件自身若 `overflow:hidden` 会把外扩角标裁掉——媒体卡的裁切放在内层
-- 页面底色"刷出"用的是画板表面的 linear-gradient mask（跟扫描线 y），蓝图网格是另一层；
-  两层都随扫描线走，别把网格也 mask 掉，否则扫描线下方会变成死黑
-- 与 `scanline-annotate-focus` 共用"扫描线即因果"的逻辑；两张卡可以串联（先装配、后分析），
-  但扫描线要换向或留空档，否则读作重复
-- 页面内容为 video-shotcraft 的落地页（镜刻标志 + 字标导航、「Shoot the / launch film.」H1、样片镜头卡），强调色（电光蓝 / 青）取自 LOOKS.midnight，换肤改 L 即可
+## Insidie note
+- **Il momento di innesco è legato ai box degli slot in PLAN**: cambiando il template della pagina il box di ogni componente va rimisurato, altrimenti i componenti entrano in volo prima che arrivi la linea di scansione
+- In `Fly` i componenti sono posizionati in assoluto con lo slot come origine; il layer degli angolari è un SVG interno al componente (overflow:visible),
+  se il componente stesso ha `overflow:hidden` taglia gli angolari espansi verso l'esterno — il taglio della card media va messo nel layer interno
+- Il «far uscire» il colore di fondo della pagina usa una mask linear-gradient della superficie della tavola (segue la y della linea di scansione), la griglia di blueprint è un altro layer;
+  entrambi i layer seguono la linea di scansione, non mascherare anche la griglia, altrimenti sotto la linea di scansione diventa nero morto
+- Condivide con `scanline-annotate-focus` la logica della «linea di scansione come causalità»; le due schede si possono concatenare (prima assemblaggio, poi analisi),
+  ma la linea di scansione deve cambiare direzione o lasciare una pausa, altrimenti si legge come ripetizione
+- Il contenuto della pagina è la landing page di video-shotcraft (navigazione con marchio Jingke (incisione di inquadratura) + wordmark, H1 «Shoot the / launch film.», card con inquadratura di esempio), il colore di accento (blu elettrico / ciano) è preso da LOOKS.midnight, per cambiare pelle basta cambiare L
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/scanline-assemble-flyin/
-（ScanlineAssembleFlyin.tsx）
+(ScanlineAssembleFlyin.tsx)

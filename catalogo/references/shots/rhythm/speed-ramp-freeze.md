@@ -1,44 +1,32 @@
 ---
 name: speed-ramp-freeze
-一句话: 帧号非线性 remap 的节奏手法——定格标注（流动→定格圈注→解冻）
-适用: 卡片流/长横移中把一个重点"停下给人看"；教学解说、评审语境
-时长: 定格标注全程 158f（≈5.3s，定格段 67f ≥45f）
-能量: 中高（速度反差本身即energy beat）
+in breve: tecnica di ritmo con remap non lineare del numero di fotogramma — annotazione con fermo immagine (scorrimento → fermo immagine con cerchio → sblocco)
+quando usarla: in un flusso di schede o in una lunga traslazione, per «fermare» un punto importante e farlo guardare; spiegazioni didattiche, contesti di revisione
+durata: annotazione con fermo immagine in tutto 158f (≈5.3s, tratto di fermo 67f ≥45f)
+energia: medio-alta (il contrasto di velocità è di per sé un energy beat)
 ---
 
-## 意图
-匀速流读作 PPT（R2），全程快流观众抓不住重点（R3）。定格标注在一条
-运动里干脆停下来——马克笔圈出重点再走。技术根是帧号 remap（斜率即速率），
-语义是"停课划重点"。
+## Intento
+Un flusso a velocità costante si legge come una presentazione PPT (R2), e un flusso veloce per tutto il tempo non lascia allo spettatore il modo di afferrare il punto (R3). L'annotazione con fermo immagine dentro un unico movimento si ferma di colpo — il pennarello cerchia il punto e poi si riparte. La radice tecnica è il remap del numero di fotogramma (la pendenza è la velocità), il significato è «fermare la lezione e sottolineare».
 
-## 动效核心
-- 源动画匀速，输出帧对源帧做非线性 remap（斜率即速率）：流动段斜率 1（26px/源帧）→
-  定格段斜率 0 → 解冻段 smootherstep；**blur 联动速率**——按 remap 后的实际速度给方向性
-  模糊（Polish SpeedBlur，|v|<8px/f 不挂滤镜），定格段裸渲；CameraMotionBlur 多重采样会给
-  页面纹理染色，本卡不用
-- 定格段斜率 =0（瞬时切换，无缓入——定格要干脆）；定格那一帧给"按下暂停"的
-  信号：快门白闪 3f、整帧取景框四角弹入、时间码从 LIVE 走字切到 PAUSED 并停住；
-  强调色马克笔超椭圆一笔圈 10f 描边（stroke-dashoffset，1.08 圈、收笔不闭合）圈住目标 +
-  箭杆 6f + 箭头 3f 点题，feTurbulence（scale≈6）给手绘抖动，再接一行 68px 粗体批注 +
-  手绘下划线 + 署名；解冻段 smootherstep（ease-in 起步）22f 走完一张卡、
-  平均斜率 >1 补偿时长，墨迹 8f 淡出，但在目标卡角留一枚评论图钉随卡离场
-- 目标卡对位屏中并被"拾起"（抬高 + 放大 3–5% + 阴影加深），其余卡退暗 / 去饱和；
-  卡宽 600px 时 2x 卡片纹理是向下采样，任选一张都锐利（凝视/圈注对象必须锐利、居中）
+## Cuore del movimento
+- L'animazione sorgente è a velocità costante, il fotogramma di uscita viene rimappato in modo non lineare rispetto al fotogramma sorgente (la pendenza è la velocità): tratto di scorrimento con pendenza 1 (26px/fotogramma sorgente) → tratto di fermo con pendenza 0 → tratto di sblocco con smootherstep; **il blur è legato alla velocità** — blur direzionale in base alla velocità effettiva dopo il remap (Polish SpeedBlur, con |v|<8px/f non si monta alcun filtro), il tratto di fermo viene reso senza filtri; CameraMotionBlur con campionamento multiplo colora la texture della pagina, e questa scheda non lo usa
+- La pendenza del tratto di fermo =0 (cambio istantaneo, senza ease-in — il fermo immagine deve essere secco); sul fotogramma del fermo si dà il segnale di «pausa premuta»: flash bianco dell'otturatore per 3f, i quattro angoli del riquadro di inquadratura che rimbalzano dentro, il timecode che da LIVE passa a PAUSED e si ferma; un ovale-super color accento tracciato con un tratto di pennarello in 10f (stroke-dashoffset, 1.08 giri, tratto finale che non si chiude) cerchia il bersaglio + asta della freccia 6f + punta 3f per dare il titolo, feTurbulence (scale≈6) dà il tremolio della mano, poi segue una riga di annotazione in grassetto da 68px + sottolineatura a mano + firma; tratto di sblocco con smootherstep (partenza ease-in) 22f per percorrere una scheda, pendenza media >1 per compensare la durata, l'inchiostro svanisce in 8f ma sull'angolo della scheda bersaglio resta una puntina di commento che esce di scena insieme alla scheda
+- La scheda bersaglio si allinea in mezzo allo schermo ed è «sollevata» (alzata + ingrandita del 3–5% + ombra più profonda), mentre le altre schede si oscurano / perdono saturazione; con schede larghe 600px la texture 2x è un downsampling, qualunque scheda scelta resta nitida (l'oggetto dello sguardo/del cerchio deve essere nitido e centrato)
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
-|------|--------|----------|
-| 定格时长 | ≥45f | 短了凝视不成立（R3 宁慢勿快） |
-| 解冻补偿 | smootherstep 22f 走完一张卡（平均斜率 >1） | 解冻太慢全片拖沓；不补偿则定格吃掉的时间读作冷场 |
-| 圈注描边 | 10f 划完 + 抖动 scale 6 | 太慢像加载动画；无抖动像机械标注 |
-| 暂停信号 | 快门白闪 3f + 取景框四角 + 时间码 PAUSED | 无信号时观众分不清"定格"和"卡顿" |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
+|------|------|------|
+| Durata del fermo | ≥45f | se più breve lo sguardo fisso non regge (R3, meglio lento che veloce) |
+| Compensazione dello sblocco | smootherstep 22f per percorrere una scheda (pendenza media >1) | uno sblocco troppo lento trascina tutto il video; senza compensazione il tempo mangiato dal fermo si legge come un vuoto |
+| Tratto del cerchio | 10f per tracciarlo + tremolio scale 6 | troppo lento sembra un'animazione di caricamento; senza tremolio sembra un'annotazione meccanica |
+| Segnale di pausa | flash bianco dell'otturatore 3f + quattro angoli del riquadro + timecode PAUSED | senza segnale lo spettatore non distingue il «fermo immagine» da un blocco |
 
-## 已知坑
-- SFX 钉帧跟**输出帧**不跟源帧（画面动作在输出时间轴上发生）；
-  拟音槽位：定格配马克笔沙沙声（S4），本卡转正时未配、实战补
-- 定格标注一支 30s 片 ≤2 次（克制原则）
-- 参数经占位素材调校转正，非实战定稿，首次实战后回验
+## Insidie note
+- L'aggancio dei suoni SFX segue i **fotogrammi di uscita**, non quelli sorgente (l'azione dell'immagine avviene sulla linea temporale di uscita); slot di foley previsto: per il fermo immagine il fruscio del pennarello (S4), che non era stato abbinato quando questa scheda è stata promossa, da integrare nell'uso reale
+- L'annotazione con fermo immagine al massimo 2 volte in un video da 30s (principio di sobrietà)
+- I parametri sono stati promossi dopo la taratura su materiale segnaposto, non sono la versione definitiva, da riverificare dopo il primo uso reale
 
-## 参考实现
+## Implementazione di riferimento
 demos/rhythm/speed-ramp-freeze/
-（FreezeAnnotateReal.tsx）
+(FreezeAnnotateReal.tsx)

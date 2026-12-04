@@ -1,47 +1,45 @@
 ---
 name: theme-switch-moves
-一句话: 主题切换两式——theme-sweep 斜向扫场（边界扫过处就地换肤）与 palette-ripple 组合款（⌘K 面板收缩成点、涟漪从点荡开换肤）
-适用: 深色模式/主题功能的叙事段落；同一 UI "在你眼前变色"而非切到新场景
-时长: A 140f（4.7s）/ B 156f（5.2s）
-能量: A 中 / B 中高（组合款有完整因果链）
+in breve: cambio di tema in due varianti — theme-sweep, spazzata diagonale (dove passa il confine il tema cambia sul posto) e palette-ripple, versione combinata (il pannello ⌘K si contrae in un punto, dal punto si propaga un'onda che cambia il tema)
+quando usarla: sezioni narrative su modalità scura/funzione dei temi; la stessa UI «cambia colore sotto i tuoi occhi» invece di passare a una nuova scena
+durata: A 140f (4.7s) / B 156f (5.2s)
+energia: A media / B medio-alta (la versione combinata ha una catena causale completa)
 ---
 
-## 意图
-深浅模式切换的两种拍法。A（Notion/Figma/Linear 惯用）：15° 斜向
-边界带亮线扫过全画面（demo 从开关所在的右侧扫向左侧），边界经过处浅色**就地**变深色，同布局
-双主题共存一瞬——观众看到的是"同一个 UI 换肤"，不是转场。
-B（组合变异）：⌘K 面板输入 "dark" 回车，面板收缩成一个亮点，
-深色涟漪**从该点**荡开扫过全 UI——"命令引发换肤"的因果链完整可读。
-组合命门：涟漪圆心必须是面板收缩点、起始帧必须是收缩完成帧。
+## Intento
+Due modi di girare il passaggio tra modalità chiara e scura. A (uso abituale di Notion/Figma/Linear): un confine diagonale a 15° con una linea luminosa spazza l'intera immagine (nella demo da destra, dove sta l'interruttore, verso sinistra), e dove passa il confine il chiaro diventa scuro **sul posto**; per un istante lo stesso layout vive in due temi — lo spettatore vede «la stessa UI cambiare pelle», non una transizione.
+B (variante combinata): nel pannello ⌘K si digita "dark" e Invio, il pannello si contrae in un punto luminoso,
+un'onda scura **da quel punto** si propaga su tutta la UI — la catena causale «il comando provoca il cambio di pelle» è completa e leggibile.
+Punto vitale della combinazione: il centro dell'onda deve essere il punto di contrazione del pannello, e il fotogramma iniziale deve essere il fotogramma di contrazione completata.
 
-## 两式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 2 varianti
+| Variante | Come si fa | Quando usarla |
 |----|------|------|
-| A theme-sweep-toggle | 特写顶栏日夜开关（zoom 2.0）：指针按下、旋钮弹簧拨到月亮（太阳收光芒长出月牙）→ 深色世界 clip-path polygon 15° 斜边从开关一侧扫过（64f，bezier(.3,0,.35,1)），同时相机 30f 拉开到全景；边界 = 晨昏线：白热核心线 + 亮侧随速度变宽的落日橙暮光带 + 夜侧冷蓝辉；扫完"开灯"（今日胶囊 / 此刻线 / 窗口轮廓光依次亮起）坐实 | 主题功能直接展示 |
-| B palette-theme-ripple | 面板弹簧落下→人手节奏逐字输入→回车面板 CRT 关机式收缩（先纵向压成亮线、再横向收成亮点）+ 亮点与横向余辉钉住 5f→圆形 clip 半径 6→1260px 强 ease-out 荡开，3px 白热环 + 珊瑚外辉 / 白色内辉 + 晚 4f 回声环，深色版 1.035→1 坐实、相机顺势呼气退回 | 命令面板+主题联动的高光段 |
+| A theme-sweep-toggle | Primo piano dell'interruttore giorno/notte nella barra in alto (zoom 2.0): il puntatore preme, la manopola scatta a molla sulla luna (il sole ritira i raggi e fa crescere una falce) → il mondo scuro con bordo obliquo a 15° in clip-path polygon spazza da un lato dell'interruttore (64f, bezier(.3,0,.35,1)), mentre la camera si allarga in 30f fino al campo lungo; il confine = linea del terminatore: linea centrale incandescente bianca + banda di crepuscolo arancione tramonto che si allarga sul lato illuminato in funzione della velocità + bagliore blu freddo sul lato notturno; a spazzata finita si «accende la luce» (la capsula di oggi / la linea del momento attuale / il contorno luminoso della finestra si illuminano in successione) a confermare | Dimostrazione diretta della funzione dei temi |
+| B palette-theme-ripple | Il pannello cade a molla → digitazione carattere per carattere a ritmo umano → con Invio il pannello si contrae come lo spegnimento di un CRT (prima compresso in verticale in una linea luminosa, poi ristretto in orizzontale in un punto luminoso) + il punto luminoso e il bagliore residuo orizzontale restano fissi per 5f → clip circolare con raggio 6→1260px, ease-out forte, che si propaga, con anello incandescente bianco da 3px + alone esterno corallo / alone interno bianco + anello di eco in ritardo di 4f, la versione scura 1.035→1 a confermare, la camera espira e si ritira | Sezione di punta con pannello comandi + tema collegati |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 深色版制作 | 对色板逐键手工映射（bg/card/border 各自定深色值） | 滤镜反转出来的深色是错的（图像/头像全反） |
-| A 斜边超扫 | 斜线在世界坐标外扩 400px 计算多边形，终点越过左下角 | 不超扫角落残留浅色三角 |
-| A 因果 | 扫场起点紧贴开关、按下后 ~6f 边界就扫过开关；相机从开关特写拉开 | 边界从远处出现或晚 10f 以上，读不出"是这个开关引起的" |
-| A 海报帧 | 相机全景到位（40f）早于晨昏线过中线（~44–50f） | 拉开太晚 → 全景里看不到昼夜同屏，手法只剩特写 |
-| A 坐实 | 扫完后夜里才有的光依次亮起（今日胶囊 / 此刻线 / 窗口轮廓光） | 比 scale 0.99 更有语义；不要再叠全屏闪白 |
-| B 因果钉扎 | 亮点在收缩点挂 5f（+ 横向余辉），涟漪圆心=该点坐标、起始帧=亮点结束帧 | 圆心错位/错帧就断了"命令→换肤"因果（组合命门） |
-| B 涟漪半径 | 终值 ≈ 圆心到最远角距离 × 1.1（demo 1260px） | 终值给太大（如 2000+）曲线前段一闪而过，圆形读不出来 |
-| B 浅色层 | 扫场完成后条件卸载 | 真静止前提 |
+| realizzazione della versione scura | mappatura manuale chiave per chiave della palette (bg/card/border con ciascuno il proprio valore scuro) | Lo scuro ottenuto con un filtro di inversione è sbagliato (immagini/avatar tutti invertiti) |
+| A bordo obliquo con sovra-spazzata | la linea obliqua calcola il poligono ampliato di 400px in coordinate del mondo, il punto finale supera l'angolo in basso a sinistra | Senza sovra-spazzata negli angoli resta un triangolo chiaro |
+| A causalità | punto di partenza della spazzata aderente all'interruttore, ~6f dopo la pressione il confine ha già passato l'interruttore; la camera si allarga dal primo piano dell'interruttore | Se il confine compare da lontano o con più di 10f di ritardo, non si legge che «è stato questo interruttore a provocarlo» |
+| A fotogramma da poster | la camera arriva al campo lungo (40f) prima che il terminatore passi la linea mediana (~44–50f) | Allargamento troppo tardi → nel campo lungo non si vede giorno e notte nello stesso schermo, e del procedimento resta solo il primo piano |
+| A conferma | a spazzata finita si accendono in successione le luci che esistono solo di notte (capsula di oggi / linea del momento attuale / contorno luminoso della finestra) | Più significativo di scale 0.99; non sovrapporci anche un flash bianco a schermo intero |
+| B ancoraggio causale | il punto luminoso resta 5f sul punto di contrazione (+ bagliore residuo orizzontale), centro dell'onda = coordinate di quel punto, fotogramma iniziale = fotogramma di fine del punto luminoso | Centro sfalsato o fotogramma sfalsato spezza la causalità «comando → cambio di pelle» (punto vitale della combinazione) |
+| B raggio dell'onda | valore finale ≈ distanza dal centro all'angolo più lontano × 1.1 (nella demo 1260px) | Con un valore finale troppo grande (ad es. 2000+) la parte iniziale della curva passa in un lampo e il cerchio non si legge |
+| B livello chiaro | a spazzata completata viene rimosso in modo condizionale | Premessa della vera immobilità |
 
-## 已知坑
-- demo 在为镜头设计的 video-shotcraft UI（A 发布周制作排期 / B 样片画廊）上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 两版布局必须逐像素一致——布局有出入就读作"切换到另一个页面"，
-  手法即失效
-- 真实页面实战：深浅两版分别真实截图（Q1），不做滤镜假深色
-- 一支片主题切换 ≤1 次：它是功能叙事不是转场，反复切读作演示事故
-- 声音：A 扫场一声长 whoosh；B 回车一声确认 + 涟漪荡开接 whoosh
-  （S4 拟音优先）
+## Insidie note
+- la demo è stata tarata sulla UI di video-shotcraft progettata per l'inquadratura (A calendario di produzione della settimana di lancio / B galleria di campioni) — i parametri sono un punto di partenza per la taratura, non la versione definitiva per la produzione;
+  al primo uso in produzione vanno ricontrollati con materiali reali
+- Le due versioni di layout devono coincidere pixel per pixel — se il layout differisce si legge come «passaggio a un'altra pagina»,
+  e la tecnica perde efficacia
+- Uso su pagine reali in produzione: la versione chiara e quella scura vanno catturate come screenshot reali separati (Q1), niente finto scuro con filtri
+- In un video il cambio di tema ≤1 volta: è una narrazione di funzione, non una transizione; ripetuto si legge come un incidente di dimostrazione
+- Suono: in A una lunga whoosh per la spazzata; in B una conferma all'Invio e poi l'onda che si propaga seguita da una whoosh
+  (priorità al foley S4)
 
-## 参考实现
+## Implementazione di riferimento
 demos/interaction/theme-switch-moves/
-（PaletteThemeRipple.tsx / ThemeSweepToggle.tsx）
+(PaletteThemeRipple.tsx / ThemeSweepToggle.tsx)

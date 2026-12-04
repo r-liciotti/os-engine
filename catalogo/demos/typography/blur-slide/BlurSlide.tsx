@@ -1,24 +1,24 @@
-// blur-slide — Blur Slide 逐词入场（第二轮重设计：编辑排版海报）
-// 手法不变：标题逐词入场，y 位移 + blur + opacity 三通道共用同一个进度 p、同一条缓动同步收敛
-// ——词是"从虚焦里浮出来"，不是"滑进来顺便淡一下"；副标题在标题收完前错峰跟进，重叠读作一句话。
+// blur-slide — Blur Slide ingresso parola per parola (seconda riedizione: poster di impaginazione editoriale)
+// Tecnica invariata: il titolo entra parola per parola, spostamento y + blur + opacity sui tre canali con lo stesso progresso p e la stessa curva, che convergono insieme
+// — la parola «emerge dalla sfocatura», non «scivola dentro e intanto sfuma un po'»; il sottotitolo parte sfalsato prima che il titolo abbia finito, e la sovrapposizione si legge come una frase sola.
 //
-// 设计决定
-// - look：paper（暖白纸 · 墨 · 朱红）。编辑排版语境：杂志刊头 + 大衬线标题 + 无衬线副标，
-//   左对齐在 168px 安全边距的网格上，右侧留白给标题的尾巴呼吸。
-// - 层级：刊头 24px 全大写（纹理级）→ 栏目眉题 30px 朱红全大写 → 主标题 170px 衬线两行 →
-//   副标题 46px 无衬线。主副字号差 3.7 倍，字重 400 衬线对 400 无衬线靠字体家族区分。
-// - 强调色只给一个词：第二行的斜体 "cinematic." 是朱红，它最后落定、入场窗更长（主角）。
-// - 文案：主 5 词 "Make every launch / feel cinematic."、副 9 词（video-shotcraft 的宣传句）；刊头是 video-shotcraft 字标。
+// Scelte di progetto
+// - look: paper (carta bianco caldo · inchiostro · vermiglione). Contesto di impaginazione editoriale: testata di rivista + grande titolo serif + sottotitolo sans-serif,
+//   allineato a sinistra su una griglia con margine di sicurezza di 168px, a destra lo spazio bianco lascia respirare la coda del titolo.
+// - gerarchia: testata 24px tutto maiuscolo (livello texture) → sopra-titolo di rubrica 30px vermiglione tutto maiuscolo → titolo principale serif 170px su due righe →
+//   sottotitolo sans-serif 46px. Il rapporto di corpo tra titolo e sottotitolo è 3.7 volte, il peso 400 serif contro 400 sans-serif si distingue con la famiglia di font.
+// - il colore d'accento a una sola parola: il corsivo "cinematic." della seconda riga è vermiglione, si assesta per ultimo e ha una finestra d'ingresso più lunga (protagonista).
+// - testo: titolo di 5 parole "Make every launch / feel cinematic.", sottotitolo di 9 parole (frase promozionale di video-shotcraft); la testata è il marchio video-shotcraft.
 //
-// 时间表（30fps，120f）
-//   0–24   刊头与发丝线已在画面（首帧不空），发丝线从左向右画出（snappy 24f）
-//   4–22   栏目眉题 blur-slide 入场（与手法同族，做"预备"）
-//   10–40  主标题第一行 3 词，词间 4f，每词 22f
-//   26–58  第二行：先停 6f 换气，"feel" 22f、"cinematic." 30f（最后落定，字距同 p 收紧）
-//   34–80  副标题 9 词，词间 2.4f、每词 20f、位移/模糊更小——层级靠幅度不靠时长；与主标题重叠 24f
-//   72–98  刊脚发丝线从右向左画出 + 页码淡入（hold 段的余波，版面闭合成完整一页）
-//   80–119 落定 hold 40f：整组极缓推近 1→1.03（smooth，起止零速度）+ 纸面主光极缓呼吸
-// 曲线：三通道共用 EASE.out（quint-out 级），起手快、尾巴长，词"浮"上来而不是"弹"上来。
+// Tabella dei tempi (30fps, 120f)
+//   0–24   testata e filetto sono già in quadro (il primo fotogramma non è vuoto), il filetto si disegna da sinistra a destra (snappy 24f)
+//   4–22   sopra-titolo di rubrica entra in blur-slide (della stessa famiglia della tecnica, fa da «preparazione»)
+//   10–40  prima riga del titolo principale, 3 parole, 4f tra le parole, 22f per parola
+//   26–58  seconda riga: prima pausa di 6f per respirare, "feel" 22f, "cinematic." 30f (si assesta per ultima, la spaziatura tra le lettere si stringe con lo stesso p)
+//   34–80  sottotitolo di 9 parole, 2.4f tra le parole, 20f per parola, spostamento/sfocatura più piccoli — la gerarchia dipende dall'ampiezza e non dalla durata; si sovrappone al titolo per 24f
+//   72–98  il filetto a piè di pagina si disegna da destra a sinistra + il numero di pagina entra in dissolvenza (coda della fase di hold, l'impaginazione si chiude in una pagina completa)
+//   80–119 hold di assestamento 40f: l'intero gruppo fa uno zoom-in lentissimo 1→1.03 (smooth, velocità zero a inizio e fine) + la luce principale sulla carta respira lentissimamente
+// Curva: i tre canali condividono EASE.out (livello quint-out), partenza rapida e coda lunga, la parola «galleggia» verso l'alto e non «rimbalza».
 import React from 'react';
 import { useCurrentFrame } from 'os-engine';
 import { LOOKS, SERIF, Stage, alpha } from '../../_fixtures/Look';
@@ -28,10 +28,10 @@ import { ShotcraftWordmark } from '../../_fixtures/Brand';
 export const BLUR_SLIDE_DURATION = 120; // 4000ms @30fps
 
 const L = LOOKS.paper;
-const LEFT = 168; // 左侧安全边距 / 网格起点
+const LEFT = 168; // Margine di sicurezza a sinistra / punto di partenza della griglia
 
-// 单词：start 起始帧、dur 入场时长、dy 位移（px）、blur 最大模糊（px）。
-// opacity / translateY / blur（及可选字距）全部绑同一个 p —— 本卡的核心，不可拆成多条缓动。
+// Parola: start fotogramma iniziale, dur durata d'ingresso, dy spostamento (px), blur sfocatura massima (px).
+// opacity / translateY / blur (e la spaziatura tra le lettere opzionale) sono tutti legati allo stesso p — il cuore di questa scheda, non va diviso in più curve di easing.
 type Word = { text: string; start: number; dur: number; style?: React.CSSProperties; track?: [number, number] };
 
 const Words: React.FC<{ words: Word[]; dy: number; blur: number; gap: string; style: React.CSSProperties }> = ({ words, dy, blur, gap, style }) => {
@@ -60,7 +60,7 @@ const Words: React.FC<{ words: Word[]; dy: number; blur: number; gap: string; st
   );
 };
 
-// 主标题：第一行 3 词等距 4f；第二行先停 6f 换气，主角词入场窗更长、字距同 p 由松到紧
+// Titolo principale: prima riga 3 parole equidistanti 4f; seconda riga prima pausa di 6f per respirare, la parola protagonista ha una finestra d'ingresso più lunga, la spaziatura passa da larga a stretta con lo stesso p
 const H1_A: Word[] = ['Make', 'every', 'launch'].map((text, i) => ({ text, start: 10 + i * 4, dur: 22 }));
 const H1_B: Word[] = [
   { text: 'feel', start: 26, dur: 22 },
@@ -69,30 +69,30 @@ const H1_B: Word[] = [
     style: { fontStyle: 'italic', color: L.accent },
   },
 ];
-// 副标题：9 词，词间 2.4f（词数多于原稿，gap 按卡片规则压密）
+// Sottotitolo: 9 parole, 2.4f tra le parole (più parole del testo originale, il gap viene ridotto secondo la regola della scheda)
 const H2: Word[] = 'Shot recipes and camera moves, crafted by your agent.'.split(' ').map((text, i) => ({ text, start: 34 + i * 2.4, dur: 20 }));
 
 export const BlurSlide: React.FC = () => {
   const frame = useCurrentFrame();
-  // 整组极缓推近：以文字块左缘为原点，全程 smooth，尾段速度归零
+  // Zoom-in lentissimo dell'intero gruppo: origine al bordo sinistro del blocco di testo, smooth per tutto il tempo, nel tratto finale la velocità va a zero
   const push = 1 + 0.03 * ramp(frame, 0, 119, EASE.smooth);
-  // 刊头发丝线：从左向右画出
+  // Filetto della testata: si disegna da sinistra a destra
   const rule = ramp(frame, 0, 24, EASE.snappy);
-  // 栏目眉题：同族 blur-slide，单元 = 整行
+  // Sopra-titolo di rubrica: blur-slide della stessa famiglia, unità = riga intera
   const kick = ramp(frame, 4, 18, EASE.out);
-  // 后景刊号：从虚焦里慢慢显影（比标题慢得多，只做空间层次）
+  // Numero di uscita sullo sfondo: affiora lentamente dalla sfocatura (molto più lento del titolo, serve solo alla stratificazione spaziale)
   const folio = ramp(frame, 0, 48, EASE.out);
-  // 刊脚：副标题收尾时（72f）起画，26f snappy
+  // Piè di pagina: parte quando il sottotitolo si chiude (72f), 26f snappy
   const foot = ramp(frame, 72, 26, EASE.snappy);
   const headline: React.CSSProperties = {
     fontFamily: SERIF, fontSize: 170, fontWeight: 400, lineHeight: 1, letterSpacing: '-0.035em', color: L.ink,
   };
   return (
     <Stage look={L} keyLight={{ x: 0.3, y: 0.18 }} fill={null} breathe={0.6} grain={0.06} vignette={0.1}>
-      {/* 纸面右下一抹朱红余温（极淡），让暖白不是死平 */}
+      {/* In basso a destra sulla carta un tenue calore vermiglione (leggerissimo), perché il bianco caldo non sia piatto e morto */}
       <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 40% 50% at 96% 100%, ${alpha(L.accent, 0.06)}, ${alpha(L.accent, 0)} 70%)` }} />
 
-      {/* 后景：刊号大数字（5% 墨色），比文字层推得更慢且反向漂移 → 前后景视差 */}
+      {/* Sfondo: grande numero di uscita (inchiostro al 5%), spinto più lentamente del livello del testo e che deriva in senso inverso → parallasse tra sfondo e primo piano */}
       <div
         style={{
           position: 'absolute', right: 120, top: 150, fontFamily: SERIF, fontSize: 760, fontWeight: 400, lineHeight: 1, letterSpacing: '-0.06em',
@@ -102,22 +102,22 @@ export const BlurSlide: React.FC = () => {
       >
         07
       </div>
-        {/* 刊头：纹理级小字（不需要读），首帧即在；不随文字推近（页面家具是固定的） */}
+        {/* Testata: testo piccolo a livello di texture (non serve leggerlo), presente dal primo fotogramma; non segue lo zoom-in del testo (gli arredi della pagina sono fissi) */}
         <div style={{ position: 'absolute', left: LEFT, right: LEFT, top: 92, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: FONT.sans, fontSize: 24, fontWeight: 600, letterSpacing: '0.2em', color: L.ink2, opacity: 0.4 + 0.6 * rule }}>
-          {/* 刊头字标：video-shotcraft（全小写，字标不加 caps 字距） */}
+          {/* Marchio della testata: video-shotcraft (tutto minuscolo, il marchio non prende spaziatura caps) */}
           <ShotcraftWordmark size={24} markScale={1.5} gap={12} tone="light" color={L.ink2} />
           <span style={{ color: L.ink3 }}>N° 07 — OCTOBER 2026</span>
         </div>
         <div style={{ position: 'absolute', left: LEFT, top: 140, width: 1920 - LEFT * 2, height: 1.5, background: alpha(L.ink, 0.22), transform: `scaleX(${rule.toFixed(4)})`, transformOrigin: '0 50%' }} />
 
-        {/* 刊脚：副标题落定后从右向左画出一条发丝线 + 页码，给 hold 段一个收尾动作并把版面框成完整一页 */}
+        {/* Piè di pagina: dopo l'assestamento del sottotitolo si disegna da destra a sinistra un filetto + numero di pagina, dando alla fase di hold un'azione di chiusura e inquadrando l'impaginazione in una pagina completa */}
         <div style={{ position: 'absolute', left: LEFT, top: 972, width: 1920 - LEFT * 2, height: 1.5, background: alpha(L.ink, 0.18), transform: `scaleX(${foot.toFixed(4)})`, transformOrigin: '100% 50%' }} />
         <div style={{ position: 'absolute', right: LEFT, top: 994, fontFamily: FONT.sans, fontSize: 24, fontWeight: 600, letterSpacing: '0.2em', color: L.ink3, opacity: foot }}>
           PAGE 07
         </div>
 
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${push.toFixed(5)})`, transformOrigin: `${LEFT}px 560px` }}>
-        {/* 栏目眉题 */}
+        {/* Sopra-titolo di rubrica */}
         <div
           style={{
             position: 'absolute', left: LEFT, top: 318, display: 'flex', alignItems: 'center', gap: 18,
@@ -129,11 +129,11 @@ export const BlurSlide: React.FC = () => {
           RELEASE NOTES
         </div>
 
-        {/* 主标题两行：衬线 170px，负字距 */}
+        {/* Titolo principale su due righe: serif 170px, spaziatura negativa */}
         <Words words={H1_A} dy={64} blur={18} gap="0.24em" style={{ ...headline, position: 'absolute', left: LEFT - 6, top: 384 }} />
         <Words words={H1_B} dy={64} blur={18} gap="0.24em" style={{ ...headline, position: 'absolute', left: LEFT - 6, top: 556 }} />
 
-        {/* 副标题：无衬线 46px，位移与模糊都比主标题小一档 */}
+        {/* Sottotitolo: sans-serif 46px, spostamento e sfocatura più piccoli di un gradino rispetto al titolo */}
         <Words
           words={H2}
           dy={26}

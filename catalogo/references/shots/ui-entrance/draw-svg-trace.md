@@ -1,55 +1,55 @@
 ---
 name: draw-svg-trace
-一句话: 描边生长圈注——一条带笔头的墨线沿元素轮廓跑一圈把它"画"出来，闭合瞬间闪黑交棒、内容淡入；同套路可给标题画下划线
-适用: 单个卡片/图表/标题的被点名入场；元素级手法（整页级蓝图描线归 wall-reveal-moves B 式）
-时长: 132f（预告 10f + 描边 40f + 闪黑交棒 16f + 下划线 18f + hold 40f，约 4.4s）
-能量: 中
-标签: typography
+in breve: Cerchiatura a tratto che cresce: una linea d'inchiostro con punta corre una volta attorno al contorno di un elemento «disegnandolo»; nell'istante della chiusura un lampo nero passa il testimone e il contenuto compare in dissolvenza; lo stesso schema può tracciare una sottolineatura sotto un titolo
+quando usarla: ingresso di una singola scheda/grafico/titolo chiamato per nome; tecnica a livello di elemento (il tracciamento di blueprint a pagina intera appartiene alla variante B di wall-reveal-moves)
+durata: 132f (anteprima 10f + tracciamento 40f + lampo nero e passaggio di testimone 16f + sottolineatura 18f + hold 40f, circa 4.4s)
+energia: media
+tag: typography
 ---
 
-## 意图
-"画出来"是纸墨审美里最顺手的入场隐喻：元素不是飞进来也不是淡进来，
-而是被一支看不见的笔当场描出来。库内 wall-reveal-moves B 式已有整页
-蓝图版（全屏线框逐段画+区域点亮），本卡是它的**元素级特写版**——
-一条线、一个主体、一次闭合，笔头可见、方向可读，适合"接下来讲它"
-的点名时刻。第二用法是标题下划线生长：同一套路 18f 短版，给重点词
-一笔手绘强调，与马克笔审美 token 天然同族。
+## Intento
+«Disegnare» è la metafora d'ingresso più naturale dell'estetica carta e inchiostro: l'elemento non vola dentro né sfuma dentro,
+ma viene tracciato sul momento da una penna invisibile. Nella libreria la variante B di wall-reveal-moves offre già una versione a pagina intera
+da blueprint (wireframe a schermo intero tracciato a segmenti + aree che si accendono); questa scheda ne è la **versione in primo piano a livello di elemento**:
+una linea, un soggetto, una chiusura, con la punta visibile e la direzione leggibile, adatta al momento in cui si chiama per nome «ora parliamo di questo».
+Il secondo uso è la crescita di una sottolineatura sotto un titolo: lo stesso schema in versione breve da 18f, per dare a una parola chiave
+un tratto di enfasi disegnato a mano, di famiglia naturale con il token estetico del pennarello.
 
-## 动效核心
-- **免测周长**：SVG rect/path 设 `pathLength={1}`，strokeDasharray="1"，
-  dashoffset 1→0（40f Easing.inOut(cubic)）——不用 getTotalLength
-- **笔头**：同一路径再叠三段渐细短 dash（0.04/6.4px → 0.024/8px → 0.011/9.6px），dashoffset = 笔头长 − p，
-  天然跑在最前；再加一颗按圆角矩形弧长精确定位的实心笔尖（带落影）；
-  没有笔头就只是"边框在变长"，有笔头才是"有人在画"
-- 预告：开场 0–12f 四角先长出裁切标记（印刷对位线，错峰 2f），底下是一层中心清晰、四周隐去的绘图纸点阵——
-  第 1 帧就有画面，观众先知道"这里要画一个东西"；闭合时裁切标记外弹 22px 并淡出
-- 闭合闪：50–52f 描边冲纯黑 + 6→11px 加粗，52–58f out 回落
-  ——白底上加深加粗，不用发光（判例）
-- 交棒：56–66f 描边层淡出、元素自身发丝边淡入；50f 起卡底上墨、卡片从贴地升起（阴影长出来），
-  内容自上而下 3f 错峰由虚到实 + 上浮，柱图错峰 1.5f 从基线长出——闭合即"画完了"，内容跟着"上色"
-- 第二用法：74–92f 给重点词「100%」画一笔朱红马克笔下划线（略带弧度的手绘路径，笔头跟随），画完常驻
+## Cuore del movimento
+- **Senza misurare il perimetro**: per l'rect/path SVG si imposta `pathLength={1}`, strokeDasharray="1",
+  dashoffset 1→0 (40f Easing.inOut(cubic)) — non serve getTotalLength
+- **Punta della penna**: sullo stesso percorso si sovrappongono tre brevi dash via via più sottili (0.04/6.4px → 0.024/8px → 0.011/9.6px), dashoffset = lunghezza della punta − p,
+  che per natura corrono davanti a tutto; si aggiunge poi una punta piena posizionata con precisione sulla lunghezza d'arco del rettangolo arrotondato (con ombra portata);
+  senza punta sembra solo «il bordo che si allunga», con la punta sembra che «qualcuno stia disegnando»
+- Anteprima: nei primi 0–12f crescono per prime ai quattro angoli le crocini di taglio (linee di registro di stampa, sfalsate di 2f), e sotto c'è uno strato di punti da carta da disegno nitido al centro e svanito ai bordi —
+  già al fotogramma 1 c'è un'immagine, e lo spettatore sa subito che «qui verrà disegnato qualcosa»; alla chiusura i crocini di taglio schizzano verso l'esterno di 22px e svaniscono
+- Lampo di chiusura: a 50–52f il tratto passa a nero puro + si ingrossa da 6 a 11px, a 52–58f ricade con out
+  — su fondo bianco si scurisce e ingrossa, senza usare il glow (caso di riferimento)
+- Passaggio di testimone: a 56–66f lo strato del tratto svanisce e il filo sottile proprio dell'elemento compare in dissolvenza; dal 50f l'inchiostro sale sul fondo della scheda e la scheda si solleva da terra (cresce l'ombra),
+  il contenuto passa da sfocato a nitido dall'alto verso il basso con stagger di 3f + leggera salita, i grafici a barre crescono dalla linea di base con stagger di 1.5f — la chiusura vale «disegno finito», e il contenuto segue «colorandosi»
+- Secondo uso: a 74–92f si traccia sotto la parola chiave «100%» una sottolineatura a pennarello vermiglio (percorso disegnato a mano con una leggera curvatura, la punta lo segue), che resta in scena una volta finita
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 描边速度 | 一整圈 40f（10→50f，inOut cubic 起收有呼吸） | <28f 读不出"在画"，>60f 读作加载中 |
-| 主线 / 笔头 | 主线 6px；笔头三段渐细最粗 9.6px、笔尖 r 7.5 | 笔头≤主线粗细就消失在主线里 |
-| 闭合闪 | 2f 冲黑 + 加粗到 11px，6f 回落 | 没有这一下，"画完"没有句号 |
-| 主体尺寸 | 1120×660、圆角 28（描边 rx 同值） | 主体占画宽 ~58%，描边一圈才有"画了一个大东西"的分量；描边 rx 必须等于卡片圆角 |
-| 下划线版 | 18f out cubic 单向生长，12px 朱红、路径带 ±5px 手绘弧度，画完常驻 | 用在单个重点词；一屏 ≥2 条读作装饰线 |
-| 收尾 | 交棒完成后 hold 40f（92→132f），只留 0.9% 极缓推近 | R1 |
+| Velocità del tracciamento | un giro intero in 40f (10→50f, inOut cubic con partenza e arrivo «che respirano») | <28f non si legge come «sta disegnando», >60f si legge come caricamento |
+| Linea principale / punta | linea principale 6px; punta in tre tratti via via più sottili, massimo 9.6px, punta piena r 7.5 | Una punta ≤ allo spessore della linea principale si perde nella linea principale |
+| Lampo di chiusura | 2f di scatto al nero + ingrossamento fino a 11px, 6f di ritorno | Senza questo colpo, «disegno finito» non ha il punto fermo |
+| Dimensione del soggetto | 1120×660, angoli arrotondati 28 (rx del tratto uguale) | Il soggetto occupa ~58% della larghezza dell'immagine, solo così il giro di tracciamento ha il peso di «ho disegnato una cosa grande»; l'rx del tratto deve essere uguale al raggio degli angoli della scheda |
+| Versione sottolineatura | 18f out cubic crescita unidirezionale, 12px vermiglio, percorso con curvatura a mano di ±5px, resta in scena una volta finita | Da usare su una singola parola chiave; due o più linee in una schermata si leggono come linee decorative |
+| Chiusura | dopo il completamento del passaggio di testimone hold di 40f (92→132f), resta solo uno zoom lentissimo dello 0.9% | R1 |
 
-## 已知坑
-- demo 用手搓的 video-shotcraft 渲染报告卡（paper 纸墨 look，「Cuts on the beat / 100%」+ 逐镜头能量柱 + 标志字标署名）调校——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 wall-reveal-moves B 式（整页蓝图描线）同族互斥：同片二选一，
-  都上读作重复报幕
-- 描边路径必须与元素真实轮廓吻合（圆角 rx 一致）——线画的是 14px
-  圆角、元素是 8px，交棒瞬间错型穿帮
-- 真实素材上内容淡入别抢在闭合前：线还没画完内容先出来，"画"的
-  因果就断了
-- 一次点名画一个主体；同屏多元素排队各画一圈读作加载动画
+## Insidie note
+- La demo è tarata su una scheda di rapporto di rendering video-shotcraft fatta a mano (look carta e inchiostro paper, «Cuts on the beat / 100%» + barre di energia per inquadratura + firma con wordmark del marchio): i parametri sono un punto di partenza per la taratura e non una versione definitiva di produzione,
+  al primo uso reale vanno riverificati con il materiale vero
+- Della stessa famiglia della variante B di wall-reveal-moves (tracciamento blueprint a pagina intera) e reciprocamente esclusiva: nello stesso video se ne sceglie una sola,
+  usarle entrambe si legge come un annuncio ripetuto
+- Il percorso del tratto deve coincidere con il vero contorno dell'elemento (stesso raggio rx degli angoli) — se la linea disegna
+  angoli arrotondati da 14px e l'elemento li ha da 8px, nell'istante del passaggio di testimone la forma non coincide e si vede il difetto
+- Sul materiale reale la dissolvenza del contenuto non deve anticipare la chiusura: se il contenuto esce prima che la linea sia finita,
+  il nesso causale del «disegnare» si spezza
+- Una chiamata per nome disegna un solo soggetto; più elementi nella stessa schermata che disegnano un giro a turno si leggono come un'animazione di caricamento
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/draw-svg-trace/
-（DrawSvgTrace.tsx）
+(DrawSvgTrace.tsx)

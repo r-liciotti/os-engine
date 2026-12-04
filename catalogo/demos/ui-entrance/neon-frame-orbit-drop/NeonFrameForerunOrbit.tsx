@@ -1,24 +1,24 @@
-// neon-frame-forerun-orbit v5（批次 14 #1）。用户意见（逐字）：
-// "这个应该是所有组件和文字同时从空中往下贴合"
-// ——单点修正：v4 的错峰贴落改为**所有组件和文字同时**从空中往下贴合
-// （同帧起落、同帧贴合，同形软影同步收敛）。判例：整体登场镜=同时贴合，
-// 错峰是巡礼镜的语法。其余全部保留：同款霓虹渐变框+灰面板+背景霓虹管
-// 框群；镜头视角 rotateY 从左侧(+38°) 连续弧线旋到右侧(-26°)。
-// —— 质感层（改版）：与 neon-frame-forerun 同步升级——灰条面板换成出版级工作台首页（面板高 900→790）；
-// 同形软影改纯剪影、越高越大越虚越淡；悬空本体按高度微放大；面板补深色落地影；
-// 整体机位缩一档（原 scale 0.9–1.0 弧线中段面板左上角出画）；暗角 + 颗粒；补导出时长 140f。
-// —— 品牌轮：Northwind → video-shotcraft 标志 + 字标，页面内容换成镜头/渲染的世界。
+// neon-frame-forerun-orbit v5 (lotto 14 #1). Parere dell'utente (alla lettera):
+// «questo dovrebbe essere che tutti i componenti e i testi si posano insieme dall'aria»
+// — correzione in un solo punto: la posa con stagger della v4 diventa **tutti i componenti e i testi insieme** che si posano dall'aria
+// (stesso fotogramma per staccarsi e aderire, ombre morbide della stessa forma che convergono in sincronia). Caso di riferimento: inquadratura di ingresso d'insieme = posa simultanea,
+// lo stagger è la grammatica dell'inquadratura di giro d'orizzonte. Tutto il resto è conservato: stessa cornice con gradiente neon + pannello grigio + gruppo di cornici con tubi neon di sfondo;
+// punto di vista della camera rotateY che passa con un arco continuo da sinistra (+38°) a destra (-26°).
+// — Livello di matericità (rifacimento): aggiornato in sincronia con neon-frame-forerun — il pannello a barre grigie diventa la home di un banco di lavoro di qualità editoriale (altezza pannello 900→790);
+// l'ombra morbida della stessa forma diventa pura silhouette, più alto = più grande, più sfocata, più pallida; il corpo sospeso si ingrandisce leggermente con l'altezza; il pannello riceve un'ombra scura a terra;
+// il punto di vista complessivo si riduce di un gradino (nell'arco originale con scale 0.9–1.0 l'angolo in alto a sinistra del pannello usciva dall'inquadratura a metà); vignettatura + grana; aggiunta la durata di esportazione 140f.
+// — Giro di marca: Northwind → marchio + wordmark video-shotcraft, il contenuto della pagina cambiato nel mondo delle inquadrature/rendering.
 import React, { useId } from 'react';
 import { AbsoluteFill, useCurrentFrame, interpolate, Easing } from 'os-engine';
 import { FONT, Grain, Vignette } from '../../_fixtures/Polish';
 import { BRAND, ShotcraftMark } from '../../_fixtures/Brand';
 
-export const NEON_FRAME_FORERUN_ORBIT_DURATION = 140; // 描框 0.5s + 旋转&同时贴落 3.8s + 落定
+export const NEON_FRAME_FORERUN_ORBIT_DURATION = 140; // Tracciamento della cornice 0.5s + rotazione e posa simultanea 3.8s + assestamento
 
-const easeFall = Easing.bezier(0.5, 0.05, 0.6, 1); // 加速下落、末端软着陆
+const easeFall = Easing.bezier(0.5, 0.05, 0.6, 1); // Caduta con accelerazione, atterraggio morbido finale
 
-/* 悬浮 + 同形软影：h=悬浮高度(px)。本体向左上抬起（主光在左上），原位留同形剪影软影：
- * 越高越大、越虚、越淡，贴近时收小变实；h→0 时重合、影子消失（对标批次11 GrazeFaceTour FloatWrap） */
+/* Sospensione + ombra morbida della stessa forma: h=altezza di sospensione (px). Il corpo si solleva verso l'alto a sinistra (luce principale in alto a sinistra), sul posto resta un'ombra morbida a silhouette della stessa forma:
+ * più alto è più grande, sfocata, pallida, avvicinandosi si riduce e diventa piena; a h→0 coincidono e l'ombra scompare (riferimento: lotto 11 GrazeFaceTour FloatWrap) */
 const FloatWrap: React.FC<{ h: number; children: React.ReactNode }> = ({ h, children }) => (
   <div style={{ position: 'relative' }}>
     {h > 1 && (
@@ -34,9 +34,9 @@ const FloatWrap: React.FC<{ h: number; children: React.ReactNode }> = ({ h, chil
   </div>
 );
 
-/* v5：所有组件和文字**同时**从空中往下贴合——统一 land 时刻 LAND，
- * 同帧起落（t=LAND-FALL）、同帧贴合（t=LAND），软影同步收敛；
- * 各组件仅悬浮高度 H 略有差异（同窗下落，速度随高度自然区分） */
+/* v5: tutti i componenti e i testi si posano **insieme** dall'aria — istante di atterraggio unico LAND,
+ * stesso fotogramma per staccarsi (t=LAND-FALL) e per aderire (t=LAND), ombre morbide che convergono in sincronia;
+ * i componenti differiscono solo per una leggera altezza di sospensione H (cadono nella stessa finestra, la velocità si distingue naturalmente con l'altezza) */
 const LAND = 0.52;
 const liftOf = (t: number, land: number, H: number) => {
   const FALL = 0.3;
@@ -57,12 +57,12 @@ const ACC = '#6a5ae0';
 
 const PW = 1330;
 const PH = 790;
-const PL = 1000; // 归一路径长
+const PL = 1000; // Lunghezza normalizzata del percorso
 
-// 直角矩形路径：从左缘中点出发（对应截图①左缘先亮）
+// Percorso rettangolare ad angolo retto: parte dal centro del bordo sinistro (corrisponde allo screenshot ① in cui si accende prima il bordo sinistro)
 const FRAME_D = `M 0 ${PH / 2} L 0 0 L ${PW} 0 L ${PW} ${PH} L 0 ${PH} Z`;
 
-// 线性小图标（18 视框）
+// Piccola icona lineare (viewBox 18)
 const Glyph: React.FC<{ k: number; c?: string }> = ({ k, c = INK2 }) => {
   const p = { fill: 'none', stroke: c, strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
@@ -112,19 +112,19 @@ const Chip: React.FC<{ w: number; i: number }> = ({ w, i }) => {
   );
 };
 
-/* 与 neon-frame-forerun 同款工作台首页；t=贴落进程。本变体 liftOf 忽略 land，全体同帧起落、同帧贴合 */
+/* Stessa home del banco di lavoro di neon-frame-forerun; t=progresso della posa. In questa variante liftOf ignora land, tutti si staccano e aderiscono nello stesso fotogramma */
 const HomePage: React.FC<{ t?: number }> = ({ t = 1 }) => {
   const L = (land: number, H = 72) => liftOf(t, land, H * 1.7);
   return (
   <div style={{
     width: PW, height: PH, background: 'linear-gradient(180deg, #f8f8f7 0%, #f3f3f1 100%)', borderRadius: 6, display: 'flex',
-    // 不裁切：悬空组件按透视本就会探出面板边缘，裁掉会在半空被切成半截
+    // Senza ritaglio: i componenti sospesi per prospettiva sporgono per natura dal bordo del pannello, ritagliandoli verrebbero tagliati a metà in aria
     overflow: 'visible', boxSizing: 'border-box', fontFamily: FONT.sans,
   }}>
     <div style={{ width: 290, background: '#f0f0ee', borderRadius: '6px 0 0 6px', boxShadow: `inset -1px 0 0 ${HAIR}`, padding: '26px 22px', boxSizing: 'border-box' }}>
       <FloatWrap h={L(0.24, 84)}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 26, padding: '0 4px' }}>
-          {/* 品牌：镜刻标志（亮底版）+ video-shotcraft 字标 */}
+          {/* Marchio: marchio Jingke (versione per fondo chiaro) + wordmark video-shotcraft */}
           <ShotcraftMark size={30} tone="light" />
           <div style={{ fontFamily: BRAND.font, fontSize: 17, fontWeight: 700, color: INK, letterSpacing: '0.01em', whiteSpace: 'nowrap' }}>{BRAND.name}</div>
           <svg width={12} height={12} viewBox="0 0 12 12" style={{ marginLeft: 2 }}><path d="M3 4.5 L6 7.5 L9 4.5" fill="none" stroke={INK3} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -220,14 +220,14 @@ const BG_FRAMES: BgFrame[] = Array.from({ length: 18 }).map(() => ({
 
 export const NeonFrameForerunOrbit: React.FC = () => {
   const frame = useCurrentFrame();
-  // 滤镜/渐变 ID 按实例生成，多实例同场不串引（useId 的 «:» 在 url() 里非法，需清洗）
+  // Gli ID di filtri/gradienti sono generati per istanza, più istanze nella stessa scena non si confondono (i «:» di useId non sono validi dentro url(), vanno ripuliti)
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  // 开场快速描框（同款左缘中点两头奔画，14 帧成型——样式与 v3 一致）
+  // Tracciamento veloce della cornice in apertura (stessa corsa da due estremità dal centro del bordo sinistro, formata in 14 fotogrammi — stile uguale alla v3)
   const trace = interpolate(frame, [0, 14], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
     easing: Easing.bezier(0.3, 0.1, 0.3, 1),
   });
-  // 面板早亮：本变体主角是旋转+贴落，不复刻暗转亮长过程
+  // Il pannello si accende presto: in questa variante la protagonista è rotazione + posa, non si replica il lungo processo dal buio alla luce
   const lit = interpolate(frame, [8, 30], [0.25, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
     easing: Easing.bezier(0.35, 0, 0.3, 1),
@@ -241,27 +241,27 @@ export const NeonFrameForerunOrbit: React.FC = () => {
   const bgLit = interpolate(frame, [0, 30, 100, 136], [0.3, 1, 0.85, 0.1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
   });
-  // 视角弧线：从页面左侧(+38°)连续旋到右侧(-26°)，全程不停——
-  // ease-in-out 起止柔和、中段持续转动
+  // Arco del punto di vista: dal lato sinistro della pagina (+38°) ruota con continuità fino al destro (-26°), senza mai fermarsi —
+  // ease-in-out morbido a inizio e fine, rotazione continua nel tratto centrale
   const orbit = interpolate(frame, [0, 128], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
     easing: Easing.bezier(0.42, 0.05, 0.32, 1),
   });
   const rotY = 38 - 64 * orbit;             // +38° → -26°
   const rotX = 6 - 2.5 * orbit;
-  const rotZ = 3 - 7.5 * orbit;             // 左视角微仰 → 右视角微俯（对齐 v3 落定姿态）
-  const scale = 0.8 + 0.08 * Math.sin(orbit * Math.PI) + 0.1 * orbit; // 弧线中段略推近，落定 0.9 与姊妹镜同框
-  // 透视原点随视角横移：镜头从左绕到右
+  const rotZ = 3 - 7.5 * orbit;             // Punto di vista sinistro leggermente verso l'alto → punto di vista destro leggermente dall'alto (allineato alla posa di assestamento della v3)
+  const scale = 0.8 + 0.08 * Math.sin(orbit * Math.PI) + 0.1 * orbit; // A metà dell'arco leggero avvicinamento, assestamento a 0.9 nella stessa inquadratura della scheda sorella
+  // L'origine della prospettiva si sposta lateralmente con il punto di vista: la camera gira da sinistra a destra
   const pOrigin = 30 + 34 * orbit;
   const headP = trace * (PL / 2);
-  // 贴落进程：与旋转同时进行（帧 10–118），错峰起点+重叠下落
+  // Progresso della posa: avviene insieme alla rotazione (fotogrammi 10–118), partenze sfalsate + cadute sovrapposte
   const drop = interpolate(frame, [10, 118], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
   });
 
   return (
     <AbsoluteFill style={{ background: '#060509', overflow: 'hidden' }}>
-      {/* 背景霓虹管框群（同款） */}
+      {/* Gruppo di cornici con tubi neon di sfondo (stesso) */}
       <svg width={1920} height={1080} style={{ position: 'absolute' }}>
         <defs>
           <filter id={`obgblur-${uid}`} x="-60%" y="-60%" width="220%" height="220%">
@@ -281,7 +281,7 @@ export const NeonFrameForerunOrbit: React.FC = () => {
           );
         })}
       </svg>
-      {/* 主体：视角弧线旋转中的框+面板 */}
+      {/* Soggetto: cornice + pannello durante la rotazione ad arco del punto di vista */}
       <div style={{ position: 'absolute', inset: 0, perspective: 1500, perspectiveOrigin: `${pOrigin}% 44%` }}>
         <div style={{
           position: 'absolute', left: (1920 - PW) / 2, top: (1080 - PH) / 2 - 10,
@@ -296,7 +296,7 @@ export const NeonFrameForerunOrbit: React.FC = () => {
               opacity: 1 - lit,
             }} />
           </div>
-          {/* 面板落地影：深色、大而虚，把面板从背景管群里托出来 */}
+          {/* Ombra di atterraggio del pannello: scura, grande e sfocata, solleva il pannello dal gruppo di tubi di sfondo */}
           <div style={{
             position: 'absolute', left: 0, top: 0, width: PW, height: PH, borderRadius: 6, pointerEvents: 'none',
             boxShadow: '0 30px 90px -10px rgba(0,0,0,0.75), 0 8px 24px rgba(0,0,0,0.45)', opacity: Math.min(1, trace * 1.4),

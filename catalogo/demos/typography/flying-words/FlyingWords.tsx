@@ -1,22 +1,22 @@
-// flying-words — 词语纵深隧道：关键词在远处纵深生成，沿 z 轴向相机飞来擦身而过，透明度按
-// [0,1,0.5,0.2,0] 生命周期曲线变化；相机不动、元素动，spawn 完全确定性、跑满 2 整圈首尾无缝。
+// flying-words — tunnel di profondità di parole: le parole chiave si generano in lontananza in profondità, volano lungo l'asse z verso la camera sfiorandola, l'opacità varia secondo la
+// curva di ciclo di vita [0,1,0.5,0.2,0]; la camera è ferma, gli elementi si muovono, lo spawn è completamente deterministico, 2 giri interi con inizio e fine senza giunture.
 //
-// 第二轮重设计（深蓝夜 · 光速隧道 + 前景字标）：
-// - look = midnight（深蓝黑 · 电光蓝）。按 1920×1080 原生作画（不再 480×270 放大），透视手算
-//   s = P/(P−z)（P=4400，z −7000→+3200，与 CSS perspective 逐点等价），所以每个元素都能按屏幕速度做效果。
-// - 三层纵深：① 隧道壁——10 道扁椭圆发丝环同速朝镜头推进（隧道的"结构"，近处变粗变淡出画）；
-//   ② 光速流线——56 粒尘埃画成沿径向拉长的线段（长度 = 本帧屏幕位移，越近越长），速度感的主力；
-//   ③ 22 个产品能力关键词：黄金角铺位、远小近大、远端大气雾失焦、近端按速度沿运动方向拖出 6 层渐虚残影
-//   （text-shadow 方向拖尾，比全屏 SVG 滤镜便宜得多）+ 冲到眼前时失焦。
-// - 字的层次：冷白三阶 sans 700 为主，6 个关键词用衬线斜体，4 个强调词电光蓝带泛光（光只给强调词）。
-// - 隧道尽头：中心电光蓝光晕按 2 次/片呼吸（与 CYCLES 对齐），整条隧道以 sin(2πt) 极缓滚转 ±2.5°，
-//   画面无一刻静止但不晃（滚转是周期的，首尾一致）。
-// - 前景：中段生命曲线压到 0.5 就是为前景让位——demo 在正中压一组静态字标（mono 眉题 + 112px 标题 +
-//   一层径向暗幕；飞进字标椭圆区的词压到 20%），证明隧道作背景层不打架；字标静止 = 循环无缝。
-// - 品牌：眉题 = 镜刻标志 + video-shotcraft 小字，标题 = 品牌短句；词表混入 video-shotcraft 的能力词。
+// Seconda riedizione (notte blu profonda · tunnel a velocità della luce + logotipo in primo piano):
+// - look = midnight (nero blu profondo · blu elettrico). Disegnato in 1920×1080 nativo (non più ingrandito da 480×270), prospettiva calcolata a mano
+//   s = P/(P−z) (P=4400, z −7000→+3200, equivalente punto per punto alla CSS perspective), quindi ogni elemento può avere effetti in base alla velocità sullo schermo.
+// - tre strati di profondità: ① pareti del tunnel — 10 anelli a filo di ellisse piatta spinti verso l'obiettivo alla stessa velocità («struttura» del tunnel, da vicino diventano più spessi e svaniscono fuori quadro);
+//   ② linee di velocità della luce — 56 granelli di polvere disegnati come segmenti allungati in direzione radiale (lunghezza = spostamento sullo schermo in questo fotogramma, più è vicino più è lungo), il principale responsabile della sensazione di velocità;
+//   ③ 22 parole chiave delle capacità del prodotto: disposte con l'angolo aureo, lontane piccole e vicine grandi, sfocatura da foschia atmosferica sul tratto lontano, sul tratto vicino in base alla velocità lungo la direzione del movimento si trascinano 6 strati di immagini residue sempre più sfumate
+//   (scia direzionale con text-shadow, molto più economica di un filtro SVG a schermo intero) + sfocatura quando si precipitano davanti agli occhi.
+// - gerarchia del testo: tre gradi di sans 700 bianco freddo come base, 6 parole chiave in corsivo serif, 4 parole d'accento blu elettrico con bagliore (la luce solo alle parole d'accento).
+// - fine del tunnel: l'alone blu elettrico al centro respira 2 volte per video (allineato a CYCLES), l'intero tunnel ruota con sin(2πt) molto lentamente di ±2.5°,
+//   l'immagine non è mai ferma ma non ondeggia (il rollio è periodico, inizio e fine coincidono).
+// - primo piano: abbassare a 0.5 la curva di vita del tratto centrale serve proprio a cedere spazio al primo piano — la demo mette al centro un gruppo di logotipo statico (sopra-titolo mono + titolo 112px +
+//   un livello di velo scuro radiale; le parole che volano dentro l'area ellittica del logotipo sono portate al 20%), dimostrando che il tunnel come livello di sfondo non crea conflitto; logotipo fermo = ciclo senza giunture.
+// - marchio: sopra-titolo = marchio Jingke + testo piccolo video-shotcraft, titolo = frase breve del marchio; nella lista di parole sono mescolate parole di capacità di video-shotcraft.
 //
-// 时间轴：t = frame / DURATION（末帧的下一帧 = 第 0 帧，真正无缝 loop）；CYCLES = 2 整圈。
-//   每个元素 u = (t·CYCLES + 相位) mod 1：0 远处生成 → 0.25 亮到满 → 0.6 压到半透 → 1 擦身出画。
+// Asse del tempo: t = frame / DURATION (il fotogramma dopo l'ultimo = il fotogramma 0, vero loop senza giunture); CYCLES = 2 giri interi.
+//   Per ogni elemento u = (t·CYCLES + fase) mod 1: 0 generato in lontananza → 0.25 si accende fino al massimo → 0.6 portato a semitrasparente → 1 sfiora e esce dal quadro.
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { FONT } from '../../_fixtures/Polish';
@@ -26,9 +26,9 @@ import { BRAND, PITCH, ShotcraftMark } from '../../_fixtures/Brand';
 export const FLYING_WORDS_DURATION = 180; // 6000ms @30fps
 
 const L = LOOKS.midnight;
-const CYCLES = 2; // 整数圈 → 首尾一致
+const CYCLES = 2; // Giri interi → inizio e fine coincidono
 
-// 关键词表：换成项目自己的关键词即可，词数/字长接近就不影响节奏（这里是 video-shotcraft 的能力词）
+// Lista di parole chiave: basta sostituirla con le parole chiave del progetto, con numero di parole/lunghezza vicini il ritmo non ne risente (qui sono le parole di capacità di video-shotcraft)
 const WORDS = ['Timeline', 'Keyframes', 'Easing', 'Camera', 'Depth', 'Parallax', 'Motion blur', 'Springs',
   'Layers', 'Shot cards', 'Typography', 'Lighting', 'Grain', 'Remotion', 'Beat grid', 'Stagger',
   'Transitions', 'Color', 'Workbench', 'Audio sync', 'Storyboard', 'Orbit'];
@@ -37,7 +37,7 @@ const ACCENT = new Set([3, 7, 12, 19]); // Camera / Springs / Grain / Audio sync
 const SERIF_IDX = new Set([1, 5, 10, 14, 17, 21]);
 const INKS = ['#f2f5ff', '#c3cbe2', '#8a95b5'];
 
-const P = 4400; // 透视距离
+const P = 4400; // Distanza prospettica
 const Z0 = -7000;
 const Z1 = 3200;
 const CX = 960;
@@ -49,7 +49,7 @@ const rand = (n: number) => {
 };
 
 const ITEMS = WORDS.map((w, i) => {
-  // 黄金角铺开 + 半径避开正中（近处不堆成一团）
+  // Disposizione con angolo aureo + raggio che evita il centro esatto (da vicino non si ammassano)
   const a = i * 2.39996 + rand(i * 7 + 1) * 0.8;
   const r = 330 + rand(i * 13 + 2) * 660;
   const accent = ACCENT.has(i);
@@ -69,7 +69,7 @@ const DUST = Array.from({ length: 56 }, (_, i) => {
 
 const RINGS = Array.from({ length: 10 }, (_, k) => ({ ph: k / 10 }));
 
-// 生命周期透明曲线 [0,1,0.5,0.2,0] @ [0,0.25,0.6,0.85,1]，分段线性
+// Curva di opacità del ciclo di vita [0,1,0.5,0.2,0] @ [0,0.25,0.6,0.85,1], lineare a tratti
 const OP = [0, 1, 0.5, 0.2, 0];
 const OT = [0, 0.25, 0.6, 0.85, 1];
 const curve = (u: number) => {
@@ -79,7 +79,7 @@ const curve = (u: number) => {
   return 0;
 };
 
-// z 线性推进；drift = 0.5 + u·1.35（远处收拢、越近越向外散开）；roll = 整条隧道的滚转角
+// z avanza linearmente; drift = 0.5 + u·1.35 (in lontananza si raccolgono, più sono vicine più si disperdono verso l'esterno); roll = angolo di rollio dell'intero tunnel
 const project = (x: number, y: number, u: number, roll: number, drift = true) => {
   const z = Z0 + (Z1 - Z0) * u;
   const d = drift ? 0.5 + u * 1.35 : 1;
@@ -93,20 +93,20 @@ export const FlyingWords: React.FC = () => {
   const frame = useCurrentFrame();
   const t = frame / FLYING_WORDS_DURATION;
   const roll = (2.5 * Math.PI / 180) * Math.sin(t * Math.PI * 2);
-  const du = CYCLES / FLYING_WORDS_DURATION; // 每帧 u 的增量
+  const du = CYCLES / FLYING_WORDS_DURATION; // Incremento di u per fotogramma
   const glowB = 0.82 + 0.14 * Math.sin(t * Math.PI * 4);
 
   return (
     <AbsoluteFill>
       <Stage look={L} keyLight={{ x: 0.5, y: 0.5 }} fill={null} intensity={0.5} vignette={0.7} grain={0.08}>
-        {/* 隧道尽头光晕：呼吸 2 次/片，与 CYCLES 对齐 */}
+        {/* Alone alla fine del tunnel: respira 2 volte per video, allineato a CYCLES */}
         <div style={{
           position: 'absolute', left: CX - 520, top: CY - 360, width: 1040, height: 720, borderRadius: '50%', opacity: glowB,
           background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${alpha(L.light, 0.42)} 0%, ${alpha(L.light, 0.12)} 38%, ${alpha(L.light, 0)} 70%)`,
         }} />
       </Stage>
 
-      {/* ① 隧道壁 + ② 光速流线（一张 SVG） */}
+      {/* ① pareti del tunnel + ② linee di velocità della luce (un solo SVG) */}
       <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}>
         {RINGS.map((rg, k) => {
           const u = (t * CYCLES + rg.ph) % 1;
@@ -134,13 +134,13 @@ export const FlyingWords: React.FC = () => {
         })}
       </svg>
 
-      {/* ③ 关键词：远端雾、中段清晰、近端方向拖尾 + 失焦 */}
+      {/* ③ parole chiave: foschia sul tratto lontano, nitide nel tratto centrale, scia direzionale + sfocatura sul tratto vicino */}
       {ITEMS.map((it, i) => {
         const u = (t * CYCLES + it.ph) % 1;
         const p = project(it.x, it.y, u, roll);
         const q = project(it.x, it.y, Math.max(0, u - du), roll);
-        const vx = p.sx - q.sx, vy = p.sy - q.sy; // 屏幕速度 px/帧
-        // 前景字标区（椭圆）里的词压到 20%：像被暗幕遮住，不和标题打架
+        const vx = p.sx - q.sx, vy = p.sy - q.sy; // Velocità sullo schermo px/fotogramma
+        // Le parole dentro l'area del logotipo in primo piano (ellisse) sono portate al 20%: come coperte dal velo scuro, non entrano in conflitto con il titolo
         const k = ((p.sx - CX) / 760) ** 2 + ((p.sy - CY) / 190) ** 2;
         const occl = k < 1 ? 0.2 + 0.8 * k * k : 1;
         const op = curve(u) * occl;
@@ -171,7 +171,7 @@ export const FlyingWords: React.FC = () => {
         );
       })}
 
-      {/* 前景字标：静态（循环无缝），一层极淡径向暗幕把它和隧道分开 */}
+      {/* Logotipo in primo piano: statico (ciclo senza giunture), un velo scuro radiale leggerissimo lo separa dal tunnel */}
       <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
         <div style={{
           position: 'absolute', left: CX - 760, top: CY - 260, width: 1520, height: 520, borderRadius: '50%',

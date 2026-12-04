@@ -1,61 +1,61 @@
 ---
 name: text-column-converge
-一句话: 双词对峙合拢——左"NEW"右特性词钉死在等屏边距两侧硬切轮换、全程零收缩，换到最后一词才唯一一次 ease-in-out 滑到居中咬合成短语，下方小字近乎硬切浮现；收尾揭晓型文字卡
-适用: 特性清单收束到产品名/口号的段落（"NEW × 一串特性 → NEW <产品名>"式）；发布会式 recap、版本号揭晓
-时长: 轮换 7–16f/词 × 8–9 词 + 合拢 ~36f + 小字后静置；全段约 5–6s
-能量: 中低（机器节奏、小字规格清单气质，不是砸字）
-标签: outro
+in breve: confronto a due parole che si chiude — a sinistra «NEW», a destra la parola della caratteristica, inchiodate ai due lati con margini di schermo uguali, si alternano con taglio netto e senza alcuna contrazione per tutto il tempo; solo all'ultima parola, un'unica volta con ease-in-out, scivolano verso il centro e si incastrano formando una locuzione, il testo piccolo sotto compare quasi con taglio netto; scheda di testo di tipo rivelazione finale
+quando usarla: paragrafi in cui un elenco di caratteristiche converge sul nome del prodotto/slogan (stile «NEW × una serie di caratteristiche → NEW <nome del prodotto>»); recap in stile keynote, rivelazione di un numero di versione
+durata: alternanza 7–16f/parola × 8–9 parole + chiusura ~36f + fermo dopo il testo piccolo; l'intero tratto circa 5–6s
+energia: medio-bassa (ritmo da macchina, atmosfera da elenco di specifiche in piccolo, non un testo che sbatte)
+tag: outro
 ---
 
-## 意图
-两词分踞左右像目录页对峙，观众以为只是轮换字幕；直到最后一词
-停稳才发现左右其实是同一句话的两半——唯一一次连续合拢把整段
-轮换追认为"悬念铺垫"。命门是**钉死**：轮换期两词位置一像素不动、
-左右屏边距完全相等（原片实测 412 vs 413@1280），任何渐进收缩都会
-提前剧透合拢、把揭晓稀释成进度条。合拢只许发生一次，且必须在
-最后一词之后——这是收尾揭晓，不是持续动效。
+## Intento
+Le due parole, piazzate a sinistra e a destra come in una pagina di indice, sembrano un semplice sottotitolo che alterna; solo quando l'ultima parola
+si ferma lo spettatore scopre che i due lati sono in realtà due metà della stessa frase — l'unica chiusura continua ricostruisce l'intero tratto
+di alternanza come «preparazione della suspense». Il punto vitale è **l'inchiodatura**: durante l'alternanza le posizioni delle due parole non si muovono di un pixel,
+i margini di schermo a sinistra e a destra sono perfettamente uguali (misurato sul video originale 412 vs 413@1280), qualsiasi contrazione graduale
+anticiperebbe la chiusura e diluirebbe la rivelazione in una barra di avanzamento. La chiusura può avvenire una volta sola, e deve essere
+dopo l'ultima parola — questa è una rivelazione finale, non un movimento continuo.
 
-## 动效核心
-- 左词左缘、右词右缘各自钉死在等屏边距处（原片实测 412/413px
-  @1280，×1.5 → 618/1302@1920）；右词换长换短一律右缘定位
-- 词轮换纯硬切，停留帧数不均（16/12/9/8/7/8/10/12f，机器节奏
-  带人味）；轮换全程间距零收缩（判例：渐进收缩版被用户驳回重做）
-- **唯一一次合拢**：末词停稳 ~10f 后，~1.2s（36f）ease-in-out
-  （cubic）连续滑动，两词滑到以屏幕中线居中定格
-- 合拢终点按等宽字体实际步进算（0.6em+letterSpacing × 字符数），
-  两词恰好一空格咬合，无重叠无缝隙；无 stamp 缩放、无二次补偿移动
-  （demo：video-shotcraft 八个特性词轮换，末词为全小写字标 video-shotcraft，终点按 `NEW ` + 字标字符数算；
-  小字为品牌短句后半 "CRAFT THE SHOT."）
-- 定格 ~18f 后斜体小字近乎硬切浮现（4f 快淡、零位移），与整行
-  同左缘、字号同正文
-- 质感：冷色深底 + 极淡顶光 + 暗角/颗粒；词换瞬间 1 帧提亮；NEW 轮换期为次级灰、
-  合拢中随进度提亮到主色；合拢滑动按速度加水平运动模糊（≤4px，静止为 0）；
-  demo 全长 180f（导出 `TEXT_COLUMN_CONVERGE_DURATION`）
+## Cuore del movimento
+- Il bordo sinistro della parola di sinistra e il bordo destro della parola di destra sono inchiodati ciascuno al margine di schermo uguale (misurato sul video originale 412/413px
+  @1280, ×1.5 → 618/1302@1920); la parola di destra, lunga o corta, è sempre posizionata dal bordo destro
+- L'alternanza delle parole è a taglio netto puro, con un numero di fotogrammi di permanenza non uniforme (16/12/9/8/7/8/10/12f, ritmo da macchina
+  con un tocco umano); durante tutta l'alternanza la distanza non si contrae mai (caso di riferimento: la versione con contrazione graduale è stata respinta dall'utente e rifatta)
+- **L'unica chiusura**: ~10f dopo che l'ultima parola si è fermata, uno scorrimento continuo di ~1.2s (36f) con ease-in-out
+  (cubic), le due parole scivolano fino a fermarsi centrate sulla mezzeria dello schermo
+- Il punto di arrivo della chiusura si calcola sul passo reale del font a larghezza fissa (0.6em+letterSpacing × numero di caratteri),
+  le due parole si incastrano esattamente con uno spazio, senza sovrapposizioni né fessure; niente scala stamp, niente secondo spostamento di compensazione
+  (demo: otto parole di caratteristica di video-shotcraft che si alternano, l'ultima è il marchio tutto minuscolo video-shotcraft, il punto di arrivo si calcola con `NEW ` + il numero di caratteri del marchio;
+  il testo piccolo è la seconda metà della frase breve del marchio "CRAFT THE SHOT.")
+- ~18f dopo la fermata, il testo piccolo in corsivo compare quasi con taglio netto (dissolvenza rapida di 4f, spostamento zero), con lo stesso
+  bordo sinistro dell'intera riga e corpo uguale a quello del testo
+- Resa visiva: fondo scuro freddo + luce zenitale tenuissima + vignettatura/grana; nell'istante del cambio di parola 1 fotogramma di luminosità aumentata; NEW durante l'alternanza è grigio secondario,
+  durante la chiusura si illumina seguendo il progresso fino al colore principale; lo scorrimento della chiusura aggiunge motion blur orizzontale in base alla velocità (≤4px, a riposo 0);
+  la demo dura in tutto 180f (esporta `TEXT_COLUMN_CONVERGE_DURATION`)
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 屏边距 | 618px@1920（**原片实测** 412/413@1280 ×1.5） | 左右差 >2px 读作没对齐；边距是本卡身份，别改成黄金分割 |
-| 词停留 | 7–16f 不均 | 均匀停留读作节拍器；<7f 读不完词 |
-| 合拢触发 | 末词停稳 +10f（原片 32.4→32.7s 实测） | 停稳期太短，观众没意识到"这词不换了"就开始滑 |
-| 合拢时长 | 36f ease-in-out cubic（**原片实测** ~1.2s 连续滑动） | <24f 读作弹跳归位；>50f 读作拖 |
-| 咬合步进 | 0.6em+letterSpacing/字符，等宽字体 | 非等宽字体步进不可预测，会重叠或漏缝 |
-| 字号 | 42@1080p（**原片实测**字高 ~20/720） | 这段是小字规格清单气质，放大到 60+ 就成了砸字（单词重锤去用 outline-word-fill） |
-| 小字浮现 | 定格 +18f，4f 快淡零位移（原片 34.4→34.6s 间直接出现） | 加滑入/长淡入就抢了合拢的戏 |
+| margine di schermo | 618px@1920 (**misurato sul video originale** 412/413@1280 ×1.5) | una differenza sinistra/destra >2px si legge come non allineato; il margine è l'identità di questa scheda, non cambiarlo in sezione aurea |
+| permanenza della parola | 7–16f non uniforme | una permanenza uniforme si legge come un metronomo; <7f non si fa in tempo a leggere la parola |
+| attivazione della chiusura | ultima parola ferma +10f (misurato sul video originale 32.4→32.7s) | se il periodo di fermata è troppo breve, lo spettatore non si accorge che «questa parola non cambia più» e lo scorrimento è già iniziato |
+| durata della chiusura | 36f ease-in-out cubic (**misurato sul video originale** ~1.2s di scorrimento continuo) | <24f si legge come un rimbalzo che torna al posto; >50f si legge come un trascinarsi |
+| passo dell'incastro | 0.6em+letterSpacing/carattere, font a larghezza fissa | con un font non a larghezza fissa il passo è imprevedibile, ci saranno sovrapposizioni o fessure |
+| corpo | 42@1080p (**misurato sul video originale** altezza del carattere ~20/720) | questo tratto ha l'atmosfera da elenco di specifiche in piccolo, ingrandito a 60+ diventa un testo che sbatte (per il colpo di martello su una parola usare outline-word-fill) |
+| comparsa del testo piccolo | fermata +18f, dissolvenza rapida di 4f a spostamento zero (nel video originale compare direttamente tra 34.4→34.6s) | aggiungendo uno scorrimento in entrata/una lunga dissolvenza si ruba la scena alla chiusura |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 type-rhythm-sync（字属性节拍）/beat-cut-moves（硬切节拍）撞
-  领域：那两张是"轮换本身即内容"；本卡命门是**位置钉死 + 末次合拢**
-  的收尾揭晓，轮换只是铺垫。若段落没有"合拢揭晓"就别用本卡
-- 合拢只许一次——每切一词收一档的渐进收缩版已被原片对照证伪并
-  删除，别复活
-- 必须等宽字体（demo 用 SF Mono）；比例字体下咬合终点算不准
-- 原片词换瞬间带 1 帧亮度闪烁（打字机换行感），demo 已加回 1f 提亮；
-  闪烁 >1f 会读作故障
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- si sovrappone al territorio di type-rhythm-sync (ritmo delle proprietà del testo)/beat-cut-moves (ritmo dei tagli netti):
+  quelle due sono «l'alternanza stessa è il contenuto»; il punto vitale di questa scheda è la rivelazione finale con **posizione inchiodata + un'ultima chiusura**,
+  mentre l'alternanza è solo preparazione. Se il paragrafo non ha una «rivelazione con chiusura» non usare questa scheda
+- la chiusura può avvenire una sola volta — la versione con contrazione graduale, che stringeva di un gradino a ogni parola cambiata, è stata smentita dal confronto con il video originale
+  ed eliminata, non farla rivivere
+- serve un font a larghezza fissa (la demo usa SF Mono); con un font proporzionale il punto di arrivo dell'incastro non si calcola con precisione
+- nel video originale l'istante del cambio di parola ha 1 fotogramma di lampo di luminosità (sensazione da cambio di riga di macchina da scrivere), la demo lo ha ripristinato con 1f di aumento di luminosità;
+  un lampo >1f si legge come un guasto
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/text-column-converge/
-（TextColumnConverge.tsx）
-原片出处：raycast-teams.mp4 28–36s
+(TextColumnConverge.tsx)
+Video originale: raycast-teams.mp4 28–36s

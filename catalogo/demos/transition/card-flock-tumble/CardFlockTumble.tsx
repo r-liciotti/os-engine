@@ -1,28 +1,28 @@
-// card-flock-tumble —— 三张 UI 页卡从侧棱薄边 3D 翻飞成阶梯站定（一条 Catmull-Rom 样条，全程清晰），
-// 站定后保持慢转不停，10f 加速吸入中心，炸出单个湍流烟雾环扩散，巨字横贯收场。
-// 用户历次裁决全部保留：三卡全程零模糊；烟雾环只有一个、湍流絮边、衰减极慢；站定后不许停；收束要快；不加粒子。
+// card-flock-tumble — tre card di pagine UI volano in 3D dal bordo laterale sottile e si fermano a scalinata (una sola spline Catmull-Rom, sempre nitide),
+// da ferme continuano a ruotare lentamente senza fermarsi, in 10f vengono risucchiate accelerando al centro, fanno esplodere un singolo anello di fumo turbolento che si espande, e chiude una scritta gigante che attraversa lo schermo.
+// Tutti i verdetti precedenti dell'utente sono mantenuti: le tre card senza alcuna sfocatura per tutta la durata; un solo anello di fumo, bordo turbolento sfilacciato, decadimento lentissimo; da ferme non devono fermarsi; la raccolta deve essere veloce; nessuna particella.
 //
-// 第二轮重设计（设计决定）
-// - look = aurora（紫粉极光暗场）。整片收成一套色：卡片环境辉光、背景字墙、烟雾环、巨字全部落在
-//   紫 → 粉 → 奶桃这一条色带上，去掉原来黄 / 品红 / 紫 / 蓝四色彩虹，能量感靠亮度和运动，不靠色数。
-// - 背景：彩虹描边字墙换成两行 300px 单色描边「CRAFT THE SHOT」反向缓移（淡紫 0.16），卡后一团极光
-//   主光把卡片群托起来；收束时字墙随吸入向中心收缩并淡出（不糊卡片）。
-// - 构图：卡片群重心移回画面中心偏下（原版偏左上），收束点 = 环心 = 巨字中心，一条视线。
-// - 节奏：去掉原版 72–84f 的黑场空档——吸入到点（70f）同一帧中心一记白热闪核（6f 衰减），环从闪核里
-//   长出；巨字 74f 就"砸"进来（1.22 → 1，snappy 14f + 字距收拢），之后极缓长大不停；眉题 / 标语随后错峰。
-// - 巨字改成实心：白热芯 → 淡紫的竖向渐变填充 + 粉紫泛光（全片唯一的泛光主角，Q4），
-//   上方 video-shotcraft 标志 + 字标眉题、下方 44px 品牌短句，结尾是一张完整的发布海报。
-// - 卡片 UI = video-shotcraft 工作台（收件箱 / 镜头列表 / 首页），按 CARD_ZOOM 布局级放大栅格化（Q2）。
+// Seconda rielaborazione (decisioni di design)
+// - look = aurora (campo scuro con aurora viola-rosa). L'intero video è raccolto in un solo schema di colore: bagliore ambientale delle card, muro di lettere di sfondo, anello di fumo, scritta gigante cadono tutti
+//   su un'unica banda di colore viola → rosa → crema-pesca, eliminando l'arcobaleno originale a quattro colori giallo / magenta / viola / blu; il senso di energia viene dalla luminosità e dal movimento, non dal numero di colori.
+// - sfondo: il muro di lettere arcobaleno a contorno è sostituito da due righe da 300px «CRAFT THE SHOT» a contorno monocromatico che scorrono lentamente in direzione opposta (lilla tenue 0.16), dietro le card una luce principale aurora
+//   sostiene il gruppo di card; durante la raccolta il muro di lettere si contrae verso il centro con il risucchio e sfuma (senza sfocare le card).
+// - composizione: il baricentro del gruppo di card torna al centro dell'immagine spostato in basso (nell'originale era in alto a sinistra), punto di raccolta = centro dell'anello = centro della scritta gigante, un'unica linea di sguardo.
+// - ritmo: eliminato il vuoto di nero di 72–84f dell'originale — nello stesso fotogramma in cui il risucchio arriva al punto (70f) un nucleo di flash bianco incandescente al centro (decadimento in 6f), e l'anello
+//   nasce dal flash; la scritta gigante a 74f «piomba» dentro (1.22 → 1, snappy 14f + spaziatura che si stringe), poi cresce lentissimo senza fermarsi; sopratitolo / slogan seguono sfalsati.
+// - la scritta gigante diventa piena: riempimento con gradiente verticale dal nucleo bianco incandescente al lilla tenue + bagliore rosa-viola (l'unico protagonista del bagliore di tutto il video, Q4),
+//   sopra il logo di video-shotcraft + sopratitolo col marchio, sotto la breve frase del brand da 44px, e il finale è un poster di pubblicazione completo.
+// - la UI delle card = banco di lavoro di video-shotcraft (posta in arrivo / elenco inquadrature / home), rasterizzata con ingrandimento a livello di layout tramite CARD_ZOOM (Q2).
 //
-// 时间表（30fps，135f）
-//   0–22    字墙亮起（6–22f），第一张卡侧棱薄边已在画面
-//   10–54   翻飞：侧棱 → 翻飞 → 阶梯站定（样条 + out cubic）
-//   46–62   站定慢转（ry +0.34°/f，不停）
-//   62–72   收束：10f ease-in 吸入中心缩小；字墙同步向心收缩淡出
-//   70–76   闪核：白热核 + 全屏微曝，6f 衰减
-//   70–135  烟雾环：减速外扩 → 全程缓慢长大，衰减极慢
-//   74–88   巨字砸入（snappy）→ 之后极缓长大；84f 眉题、92f 标语逐词升起
-//   106–135 hold：环继续长、字极缓推近，尾帧是海报
+// Tabella dei tempi (30fps, 135f)
+//   0–22    il muro di lettere si accende (6–22f), la prima card ha già in scena il bordo laterale sottile
+//   10–54   volo: bordo laterale → volo → posizione a scalinata (spline + out cubic)
+//   46–62   rotazione lenta da ferme (ry +0.34°/f, senza fermarsi)
+//   62–72   raccolta: 10f ease-in risucchiate al centro rimpicciolendosi; il muro di lettere si contrae verso il centro in sincrono e sfuma
+//   70–76   nucleo di flash: nucleo bianco incandescente + micro-sovraesposizione su tutto lo schermo, decadimento in 6f
+//   70–135  anello di fumo: espansione che rallenta → crescita lenta per tutta la durata, decadimento lentissimo
+//   74–88   la scritta gigante piomba dentro (snappy) → poi cresce lentissimo; a 84f il sopratitolo, a 92f lo slogan sale parola per parola
+//   106–135 hold: l'anello continua a crescere, la scritta si avvicina lentissimo, l'ultimo fotogramma è il poster
 import React, { useId } from 'react';
 import { AbsoluteFill, useCurrentFrame, interpolate, Easing } from 'os-engine';
 import { EASE, Grain, Vignette, ramp, mix } from '../../_fixtures/Polish';
@@ -32,22 +32,22 @@ import { BRAND, PITCH, ShotcraftMark } from '../../_fixtures/Brand';
 const L = LOOKS.aurora;
 const DISPLAY = '"Avenir Next", "SF Pro Display", "Helvetica Neue", sans-serif';
 
-// ---------- 时间轴 ----------
+// ---------- Asse dei tempi ----------
 export const CARD_FLOCK_TUMBLE_DURATION = 135;
-const WALL_UP = [6, 22] as const; // 字墙亮起
-const FLIGHT = [10, 54] as const; // 侧棱→翻飞→站定：一条连续样条
-const CARD_OUT = [62, 72] as const; // 收束（快！10 帧向中心聚拢）
-const RING_T0 = 70; // 烟雾环自收束点扩散（= 闪核帧）
-const TEXT_T0 = 74; // 巨字砸入
-const CY_OFF = 30; // 卡片群 / 收束点相对画面中心的下移（构图重心）
+const WALL_UP = [6, 22] as const; // Il muro di lettere si accende
+const FLIGHT = [10, 54] as const; // Bordo laterale → volo → posizione finale: un'unica spline continua
+const CARD_OUT = [62, 72] as const; // Raccolta (veloce! 10 fotogrammi di convergenza verso il centro)
+const RING_T0 = 70; // L'anello di fumo si espande dal punto di raccolta (= fotogramma del nucleo di flash)
+const TEXT_T0 = 74; // La scritta gigante piomba dentro
+const CY_OFF = 30; // Spostamento in basso del gruppo di card / punto di raccolta rispetto al centro dell'immagine (baricentro della composizione)
 
-// ---------- 背景：单色描边字墙 + 极光主光 ----------
+// ---------- Sfondo: muro di lettere a contorno monocromatico + luce principale aurora ----------
 const Backdrop: React.FC<{ frame: number }> = ({ frame }) => {
   const up = interpolate(frame, [WALL_UP[0], WALL_UP[1]], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE.out });
-  const k = ramp(frame, CARD_OUT[0], CARD_OUT[1] - CARD_OUT[0] + 4, EASE.exit); // 收束：向心收 + 淡出
+  const k = ramp(frame, CARD_OUT[0], CARD_OUT[1] - CARD_OUT[0] + 4, EASE.exit); // Raccolta: contrazione verso il centro + dissolvenza
   const wallOp = up * (1 - k);
   const drift = frame * 2.4;
-  // 收束后极光主光换成环后的一团余辉
+  // Dopo la raccolta la luce principale aurora diventa una macchia di bagliore residuo dietro l'anello
   const bloomA = mix(0.5, 0.32, ramp(frame, CARD_OUT[0], 14, EASE.smooth));
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, ${L.bg[0]} 0%, ${L.bg[1]} 55%, ${L.bg[2]} 100%)`, overflow: 'hidden' }}>
@@ -68,7 +68,7 @@ const Backdrop: React.FC<{ frame: number }> = ({ frame }) => {
           ))}
         </AbsoluteFill>
       )}
-      {/* 地平线余光 */}
+      {/* Luce residua dell'orizzonte */}
       <div style={{
         position: 'absolute', left: '-10%', right: '-10%', top: '74%', height: '30%',
         background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${alpha(L.accent, 0.12)} 0%, ${alpha(L.accent, 0)} 70%)`,
@@ -77,9 +77,9 @@ const Backdrop: React.FC<{ frame: number }> = ({ frame }) => {
   );
 };
 
-// ---------- video-shotcraft UI 卡（出版级假内容：侧栏导航 + 三种页面——收件箱 / 镜头列表 / 首页） ----------
-// 卡片在 3D 里放大到 1.6–1.74 倍：按 CARD_ZOOM 布局级放大（CSS zoom，按目标尺寸栅格化），
-// 外层再 scale(s / CARD_ZOOM) 缩回——文字不是 560 宽位图被放大的糊字（Q2）。
+// ---------- Card UI di video-shotcraft (contenuti finti di qualità da pubblicazione: navigazione laterale + tre tipi di pagina — posta in arrivo / elenco inquadrature / home) ----------
+// Le card in 3D vengono ingrandite di 1.6–1.74 volte: ingrandimento a livello di layout con CARD_ZOOM (CSS zoom, rasterizzato alla dimensione di destinazione),
+// e poi all'esterno riportate indietro con scale(s / CARD_ZOOM) — il testo non è una bitmap larga 560 ingrandita in lettere sfocate (Q2).
 const CARD_ZOOM = 1.75;
 const UI = {
   sans: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Inter, Arial, sans-serif',
@@ -191,7 +191,7 @@ const UiCard: React.FC<{ seed: number; title: string }> = ({ seed, title }) => (
     style={{
       width: 560, height: 400, borderRadius: 16, boxSizing: 'border-box', display: 'flex', overflow: 'hidden', fontFamily: UI.sans,
       background: 'linear-gradient(180deg, #ffffff 0%, #faf8ff 100%)',
-      // 极光场的紫色环境辉光 + 落地暗影 + 顶部受光内高光 + 1px 发丝外框
+      // Bagliore ambientale viola del campo aurora + ombra a terra + highlight interno di luce sul bordo superiore + cornice esterna sottilissima da 1px
       boxShadow: `inset 0 1px 0 #ffffff, 0 0 0 1px ${alpha('#d6c4ff', 0.4)}, 0 0 70px ${alpha(L.light, 0.32)}, 0 26px 70px rgba(4,1,12,0.6)`,
     }}
   >
@@ -237,7 +237,7 @@ const UiCard: React.FC<{ seed: number; title: string }> = ({ seed, title }) => (
   </div>
 );
 
-// ---------- 闪核：吸入到点同一帧的白热核 + 一层全屏微曝（6f 衰减；不画几何描边环、不加粒子） ----------
+// ---------- Nucleo di flash: nucleo bianco incandescente nello stesso fotogramma in cui il risucchio arriva al punto + un livello di micro-sovraesposizione su tutto lo schermo (decadimento in 6f; senza anello geometrico a contorno e senza particelle) ----------
 const CoreFlash: React.FC<{ frame: number }> = ({ frame }) => {
   const t = frame - RING_T0;
   if (t < -1 || t > 14) return null;
@@ -253,9 +253,9 @@ const CoreFlash: React.FC<{ frame: number }> = ({ frame }) => {
   );
 };
 
-// ---------- 单个湍流烟雾环 ----------
-// 形态（用户对照原片定稿）：只有一个环；边缘破碎起絮（湍流位移）、环身明暗斑块交错；
-// 紫粉为主、顶部奶桃色；出现后减速外扩且全程缓慢长大；衰减极慢（弥散变淡而非熄灭）；中心无水面光。
+// ---------- Un solo anello di fumo turbolento ----------
+// Forma (definita dall'utente in confronto al video originale): un solo anello; bordo frantumato che si sfilaccia (spostamento turbolento), sul corpo dell'anello macchie chiare e scure alternate;
+// prevalenza viola-rosa, crema-pesca in alto; dopo la comparsa si espande rallentando e cresce lentamente per tutta la durata; decadimento lentissimo (si dissolve e schiarisce invece di spegnersi); nessuna luce da superficie d'acqua al centro.
 const SmokeRing: React.FC<{ frame: number }> = ({ frame }) => {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const t = frame - RING_T0;
@@ -283,7 +283,7 @@ const SmokeRing: React.FC<{ frame: number }> = ({ frame }) => {
             <feTurbulence type="fractalNoise" baseFrequency="0.019 0.023" numOctaves={3} seed={73} result="n" />
             <feDisplacementMap in="SourceGraphic" in2="n" scale={disp * 1.1} xChannelSelector="R" yChannelSelector="G" />
           </filter>
-          {/* 顶部奶桃 → 粉 → 紫的环身渐变（aurora 色带） */}
+          {/* Gradiente del corpo dell'anello dal crema-pesca in alto → rosa → viola (banda aurora) */}
           <linearGradient id={`ringGrad-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="hsla(24 80% 82% / 0.92)" />
             <stop offset="38%" stopColor="hsla(322 78% 72% / 0.9)" />
@@ -309,7 +309,7 @@ const SmokeRing: React.FC<{ frame: number }> = ({ frame }) => {
   );
 };
 
-// ---------- 卡片位姿：Catmull-Rom 样条连续插值（真 3D 丝滑转动） ----------
+// ---------- Posa delle card: interpolazione continua con spline Catmull-Rom (rotazione 3D fluidissima) ----------
 type Pose = { x: number; y: number; rx: number; ry: number; rz: number; s: number };
 const POSE_KEYS: (keyof Pose)[] = ['x', 'y', 'rx', 'ry', 'rz', 's'];
 
@@ -328,7 +328,7 @@ const splinePose = (keys: Pose[], u: number): Pose => {
   return out;
 };
 
-// 三卡：k0 侧棱（近 90° 薄边）→ k1 翻飞中段 → k2 阶梯站定（大幅重叠成一叠，s 1.6–1.74）
+// Tre card: k0 bordo laterale (bordo sottile vicino a 90°) → k1 metà del volo → k2 posizione a scalinata (fortemente sovrapposte in una pila, s 1.6–1.74)
 const CARDS: { title: string; k: [Pose, Pose, Pose]; conv: Pose }[] = [
   {
     title: 'Inbox',
@@ -364,7 +364,7 @@ const lerpPose = (a: Pose, b: Pose, t: number): Pose => {
   return out;
 };
 
-// 站定后慢转（不许停，平方缓入避免与样条衔接顿挫），收束从漂移后姿态出发
+// Rotazione lenta da ferme (non devono fermarsi, ingresso con quadrato per evitare lo scatto nel raccordo con la spline), la raccolta parte dalla posa dopo la deriva
 const idleAt = (f: number) => {
   const t = Math.min(f, CARD_OUT[0]) - FLIGHT[1] * 0.86;
   if (t <= 0) return { ry: 0, rx: 0, rz: 0 };
@@ -375,19 +375,19 @@ const idleAt = (f: number) => {
 export const CardFlockTumble: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // 巨字：14f snappy 从 1.22 砸到 1、字距同步收拢，之后极缓长大（不停在死帧上）
+  // Scritta gigante: in 14f snappy piomba da 1.22 a 1, con la spaziatura che si stringe in sincrono, poi cresce lentissimo (senza fermarsi su un fotogramma morto)
   const st = frame - TEXT_T0;
   const slam = ramp(frame, TEXT_T0, 14, EASE.snappy);
   const textScale = mix(1.22, 1, slam) + Math.max(0, st - 14) * 0.0008;
   const textOp = ramp(frame, TEXT_T0, 5, EASE.out);
-  const glowK = 0.6 + 0.4 * Math.exp(-Math.max(0, st) / 10); // 落地一瞬泛光更亮，随后回落
+  const glowK = 0.6 + 0.4 * Math.exp(-Math.max(0, st) / 10); // Nell'istante dell'atterraggio il bagliore è più luminoso, poi ricade
   const tracking = mix(0.06, -0.025, slam);
 
   return (
     <AbsoluteFill style={{ background: L.bg[2] }}>
       <Backdrop frame={frame} />
 
-      {/* 卡片群（全程清晰：无 blur） */}
+      {/* Gruppo di card (sempre nitido: senza blur) */}
       {frame < CARD_OUT[1] + 2 && (
         <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', perspective: 1400, transform: `translateY(${CY_OFF}px)` }}>
           {CARDS.map((c, i) => {
@@ -401,7 +401,7 @@ export const CardFlockTumble: React.FC = () => {
               pose = splinePose(c.k, Easing.out(Easing.cubic)(raw));
               pose = { ...pose, ry: pose.ry + drift.ry, rx: pose.rx + drift.rx, rz: pose.rz + drift.rz };
             } else {
-              // 收束：10 帧 ease-in 加速向中心聚拢缩小；透明度前 55% 满格，"吸入"清晰可读
+              // Raccolta: 10 fotogrammi di accelerazione ease-in che convergono al centro rimpicciolendo; opacità piena per il primo 55%, il «risucchio» è chiaramente leggibile
               const r = Math.min(1, (frame - CARD_OUT[0]) / (CARD_OUT[1] - CARD_OUT[0]));
               const e = Easing.in(Easing.quad)(r);
               const from = { ...c.k[2], ry: c.k[2].ry + drift.ry, rx: c.k[2].rx + drift.rx, rz: c.k[2].rz + drift.rz };
@@ -415,7 +415,7 @@ export const CardFlockTumble: React.FC = () => {
               }}>
                 <div style={{ zoom: CARD_ZOOM, position: 'relative' }}>
                   <UiCard seed={i} title={c.title} />
-                  {/* 叠层景深：后排卡压暗一档 */}
+                  {/* Profondità a livelli sovrapposti: le card nelle file posteriori sono scurite di un grado */}
                   {i < 2 && (
                     <div style={{ position: 'absolute', inset: 0, borderRadius: 16, background: '#140b26', opacity: i === 0 ? 0.2 : 0.1, pointerEvents: 'none' }} />
                   )}
@@ -429,10 +429,10 @@ export const CardFlockTumble: React.FC = () => {
       <SmokeRing frame={frame} />
       <CoreFlash frame={frame} />
 
-      {/* 巨字锁版：眉题 / 实心巨字 / 标语 */}
+      {/* Blocco della scritta gigante: sopratitolo / scritta gigante piena / slogan */}
       {st >= 0 && (
         <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', transform: `translateY(${CY_OFF}px)` }}>
-          {/* 眉题：品牌标志 + 全小写字标（字标不做全大写） */}
+          {/* Sopratitolo: logo del brand + marchio tutto minuscolo (il marchio non va in maiuscolo) */}
           <div style={{ position: 'absolute', top: 540 - 262, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 18 }}>
             <ShotcraftMark size={50} tone="dark" frameProgress={ramp(frame, TEXT_T0 + 8, 12, EASE.out)} cutProgress={ramp(frame, TEXT_T0 + 14, 10, EASE.out)} />
             <div style={{ ...type(30, 700), fontFamily: BRAND.font, color: '#f1e9ff', letterSpacing: '0.12em' }}>

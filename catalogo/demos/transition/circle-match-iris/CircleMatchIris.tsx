@@ -1,26 +1,26 @@
-// circle-match-iris — 圆心匹配光圈切（match-cut × iris）：光圈从前景一个真圆的圆心炸开，
-// 圈内新景的圆环图表接在同一个圆上——"这个人的头像"变成"这个人的数据"。
+// circle-match-iris — stacco a iride con corrispondenza di centro (match-cut × iris): l'iride esplode dal centro di un vero cerchio in primo piano,
+// il grafico ad anello della nuova scena dentro il cerchio si aggancia allo stesso cerchio — «l'avatar di questa persona» diventa «i dati di questa persona».
 //
-// 第二轮重设计（创作者周榜 · 荧光柠檬）：
-// - look = lime（石墨底 + 荧光黄绿）。景 A 是 video-shotcraft 工作室的本周出片榜：五行大字号排行，
-//   第 3 行是「你」——荧光绿实心头像圆（72px）是全片唯一的强调色块，也是匹配剪辑的锚点。
-// - 定睛：其他行降到 32% 亮度、「你」这行抬亮，头像两次脉冲 + 两道荧光涟漪；相机以锚点为原点缓推 3%
-//   （锚点在屏幕上纹丝不动）。
-// - 接圆（命门）：头像实心圆本身"镂空"成圆环——描边宽度从 = 直径（实心盘）收到 44px、半径 36→300，
-//   光圈半径 = 圆环外沿 + 一段 ease-in 加速的外扩，所以是"圆环把光圈撑开"，接圆发生在光圈吃满屏之前。
-//   旧页同时以锚点为心被推远（放大 + 压暗），新景"压"在旧页之上。
-// - 景 B：同心的计时刻度盘 + 圆环 sweep 到 87%（本周出片目标），中央 200px 数字与 sweep 同步计数；右侧大标题逐词升起、
-//   三枚数据错峰落位。
+// Seconda rielaborazione (classifica settimanale dei creatori · limone fluorescente):
+// - look = lime (base grafite + verde-giallo fluorescente). La scena A è la classifica di video prodotti della settimana nello studio di video-shotcraft: cinque righe di classifica a caratteri grandi,
+//   la riga 3 è «tu» — il cerchio pieno dell'avatar verde fluorescente (72px) è l'unico blocco di colore d'accento di tutto il video, ed è anche l'ancora del match cut.
+// - fissare lo sguardo: le altre righe scendono al 32% di luminosità, la riga «tu» viene alzata, l'avatar fa due impulsi + due ondulazioni fluorescenti; la camera si avvicina lentamente del 3% con l'ancora come origine
+//   (l'ancora sullo schermo non si muove di un millimetro).
+// - aggancio del cerchio (il punto decisivo): il cerchio pieno dell'avatar stesso viene «svuotato» in un anello — la larghezza del tratto si riduce da = diametro (disco pieno) a 44px, raggio 36→300,
+//   raggio dell'iride = bordo esterno dell'anello + un'espansione accelerata ease-in, quindi è «l'anello a spalancare l'iride», e l'aggancio del cerchio avviene prima che l'iride riempia lo schermo.
+//   Nello stesso tempo la vecchia pagina viene allontanata con l'ancora come centro (ingrandimento + oscuramento), e la nuova scena «preme» sopra la vecchia pagina.
+// - scena B: quadrante di tacche concentrico + sweep dell'anello fino all'87% (obiettivo di video prodotti della settimana), il numero da 200px al centro conta in sincrono con lo sweep; a destra il grande titolo sale parola per parola,
+//   tre dati si posano sfalsati.
 //
-// 时间表（30fps，共 165f）：
-//   0–18    预备：舞台光、五行榜单逐行从下浮现（第 0 帧已有第一行的起始态）
-//   14–40   定睛：其余行压暗；18f / 30f 两次头像脉冲 + 涟漪；相机以锚点缓推 1→1.03
-//   40–47   蓄力：头像收到 0.9（预备）
-//   47–75   主动作：实心头像镂空成圆环，r 36→300（spring 式 expo-out，28f），光圈被圆环撑开，
-//           54–84 光圈 ease-in 加速外扩吃满屏；旧页放大 1.03→1.22 并压暗
-//   60–118  跟随：sweep 0→87%（慢起长尾 58f），数字同步计数；76–104 右侧标题逐词升起、数据错峰；
-//           108f 排名胶囊回扣景 A
-//   118–165 hold：刻度盘极缓旋转 + 圆环光呼吸，最后是一张完整的海报
+// Tabella dei tempi (30fps, in tutto 165f):
+//   0–18    preparazione: luce di scena, le cinque righe della classifica affiorano una a una dal basso (al fotogramma 0 c'è già lo stato iniziale della prima riga)
+//   14–40   fissare lo sguardo: le altre righe si oscurano; a 18f / 30f due impulsi dell'avatar + ondulazioni; la camera si avvicina lentamente 1→1.03 con l'ancora come centro
+//   40–47   carica: l'avatar si riduce a 0.9 (preparazione)
+//   47–75   azione principale: il disco pieno dell'avatar viene svuotato in anello, r 36→300 (expo-out in stile spring, 28f), l'iride viene spalancata dall'anello,
+//           54–84 l'iride si espande accelerando in ease-in fino a riempire lo schermo; la vecchia pagina si ingrandisce 1.03→1.22 e si oscura
+//   60–118  follow-up: sweep 0→87% (partenza lenta e coda lunga 58f), il numero conta in sincrono; 76–104 il titolo a destra sale parola per parola, i dati sfalsati;
+//           108f la capsula della classifica richiama la scena A
+//   118–165 hold: quadrante di tacche con rotazione lentissima + respiro luminoso dell'anello, alla fine un poster completo
 import React from 'react';
 import { useCurrentFrame } from 'os-engine';
 import { EASE, FONT, Grain, bezier, mix, ramp } from '../../_fixtures/Polish';
@@ -31,18 +31,18 @@ export const CIRCLE_MATCH_IRIS_DURATION = 165;
 
 const L = LOOKS.lime;
 
-// ── 锚点：两景共用的唯一圆心（所有圆——头像、涟漪、光圈、圆环、刻度盘——都引用这一组常量）──
-const CX = 540; // = ROW_X + 行左内边距 36 + 名次列 84 + 头像半径
+// ── Ancora: l'unico centro condiviso dalle due scene (tutti i cerchi — avatar, ondulazioni, iride, anello, quadrante di tacche — fanno riferimento a questo gruppo di costanti) ──
+const CX = 540; // = ROW_X + padding sinistro della riga 36 + colonna della posizione 84 + raggio dell'avatar
 const CY = 540;
-const AV_R = 36; // 头像半径
-const RING_R = 300; // 新景圆环半径
-const RING_W = 44; // 圆环描边宽
+const AV_R = 36; // Raggio dell'avatar
+const RING_R = 300; // Raggio dell'anello della nuova scena
+const RING_W = 44; // Larghezza del tratto dell'anello
 const GOAL = 0.87;
 
-// 榜单几何：五行，行距 124，第 3 行（index 2）中心落在 CY
+// Geometria della classifica: cinque righe, interlinea 124, il centro della riga 3 (index 2) cade in CY
 const ROW_H = 108;
 const ROW_PITCH = 124;
-const ROW_X = 384; // 行左缘
+const ROW_X = 384; // Bordo sinistro della riga
 const ROW_W = 1152;
 const rowTop = (i: number) => CY - ROW_H / 2 + (i - 2) * ROW_PITCH;
 const ME = 2;
@@ -61,17 +61,17 @@ const STATS = [
   { v: '4:52', u: 'min', k: 'Avg render' },
 ];
 
-// 光圈外扩：前段很慢（让圆环先把它撑开）、后段加速吃满
+// Espansione dell'iride: tratto iniziale lentissimo (lasciare che sia l'anello a spalancarla per primo), tratto finale accelerato fino a riempire
 const IRIS_EASE = bezier(0.62, 0, 0.32, 1);
-// sweep：起笔稍慢（接住圆环生长的尾速）、长尾落定，读数在最后 1/3 慢慢爬到 87
+// sweep: il tratto parte un po' più lento (raccoglie la velocità di coda della crescita dell'anello), coda lunga fino all'assestamento, e la lettura sale lentamente fino a 87 nell'ultimo terzo
 const SWEEP_EASE = bezier(0.4, 0, 0.12, 1);
 
 export const CircleMatchIris: React.FC = () => {
   const f = useCurrentFrame();
 
-  // ── 景 A ──
+  // ── Scena A ──
   const rowIn = (i: number) => ramp(f, -6 + stagger(i, 5, 14, EASE.out), 16, EASE.snappy);
-  const focus = ramp(f, 14, 18, EASE.out); // 其余行压暗
+  const focus = ramp(f, 14, 18, EASE.out); // Le altre righe si oscurano
   const pulse = (s: number) => ramp(f, s, 5, EASE.snappy) - ramp(f, s + 5, 11, EASE.out);
   const anticip = ramp(f, 40, 7, EASE.swift);
   const avScale = 1 + 0.16 * (pulse(18) + pulse(30)) - 0.1 * anticip;
@@ -79,19 +79,19 @@ export const CircleMatchIris: React.FC = () => {
     const p = ramp(f, s, 22, EASE.out);
     return { r: AV_R + 10 + p * 64, o: f >= s && f < s + 22 ? 0.85 * (1 - p) : 0, w: mix(4, 1, p) };
   });
-  // 相机：以锚点为原点缓推，开圈时旧页被推远（放大 + 压暗）
+  // Camera: avvicinamento lento con l'ancora come origine, e quando si apre il cerchio la vecchia pagina viene allontanata (ingrandimento + oscuramento)
   const push = ramp(f, 4, 40, EASE.smooth);
   const away = ramp(f, 47, 34, EASE.exit);
   const aScale = 1 + 0.03 * push + 0.19 * away;
   const aDim = 1 - 0.55 * away;
 
-  // ── 接圆：实心头像 → 圆环 ──
+  // ── Aggancio del cerchio: avatar pieno → anello ──
   const grow = ramp(f, 47, 28, EASE.snappy);
   const ringR = mix(AV_R * 0.9, RING_R, grow);
-  const ringW = mix(AV_R * 0.9 * 2, RING_W, ramp(f, 47, 22, EASE.snappy)); // 描边 = 直径时就是实心盘
+  const ringW = mix(AV_R * 0.9 * 2, RING_W, ramp(f, 47, 22, EASE.snappy)); // Quando il tratto = diametro è un disco pieno
   const opened = f >= 47;
   const irisR = ringR + ringW / 2 + 10 + 2400 * ramp(f, 54, 30, IRIS_EASE);
-  const discToTrack = ramp(f, 50, 14, EASE.out); // 实心荧光 → 暗轨
+  const discToTrack = ramp(f, 50, 14, EASE.out); // Fluorescente pieno → binario scuro
   const sweep = GOAL * ramp(f, 60, 58, SWEEP_EASE);
   const circ = 2 * Math.PI * ringR;
   const headA = -Math.PI / 2 + sweep * 2 * Math.PI;
@@ -105,13 +105,13 @@ export const CircleMatchIris: React.FC = () => {
 
   return (
     <div style={{ width: 1920, height: 1080, position: 'relative', overflow: 'hidden', background: L.bg[2] }}>
-      {/* ===== 景 A：video-shotcraft 出片周榜（共享舞台只有这一层 Stage；景 B 在光圈里自带暗底） ===== */}
+      {/* ===== Scena A: classifica settimanale dei video prodotti di video-shotcraft (il palco condiviso è solo questo livello Stage; la scena B porta con sé il proprio fondo scuro dentro l'iride) ===== */}
       <div style={{ position: 'absolute', inset: 0, transformOrigin: `${CX}px ${CY}px`, transform: `scale(${aScale.toFixed(4)})`, filter: away > 0 ? `brightness(${aDim.toFixed(3)})` : undefined }}>
         <Stage look={L} keyLight={{ x: 0.5, y: -0.06 }} fill={{ x: 0.92, y: 0.98 }} intensity={0.7} grain={0} breathe={0.4} />
-        {/* 页眉 */}
+        {/* Intestazione */}
         <div style={{ position: 'absolute', left: ROW_X, top: 76, width: ROW_W, display: 'flex', alignItems: 'flex-end', opacity: ramp(f, 0, 14, EASE.out) }}>
           <div>
-            {/* 品牌眉题：标志 + 小写字标（字标不做全大写）+ caps 小标签 */}
+            {/* Sopratitolo del brand: logo + marchio minuscolo (il marchio non va in maiuscolo) + piccola etichetta caps */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <ShotcraftMark size={34} tone="dark" />
               <span style={{ ...type(TYPE.label + 4, 700), fontFamily: BRAND.font, letterSpacing: '0.03em', color: L.ink }}>{BRAND.name}</span>
@@ -138,7 +138,7 @@ export const CircleMatchIris: React.FC = () => {
                 : `inset 0 0 0 1px ${L.line}, inset 0 1px 0 ${alpha('#ffffff', 0.04)}`,
             }}>
               <div style={{ ...type(TYPE.small, 600, { mono: true }), width: 84, color: me ? L.accent : L.ink3 }}>{r.rank}</div>
-              {/* 头像槽：「你」的头像单独画在外层（脉冲 / 接圆要精确对心） */}
+              {/* Slot dell'avatar: l'avatar di «tu» è disegnato a parte nel livello esterno (impulso / aggancio del cerchio richiedono un centro esatto) */}
               <div style={{
                 width: AV_R * 2, height: AV_R * 2, borderRadius: '50%', flex: 'none',
                 background: me ? 'transparent' : `linear-gradient(150deg, #3a3f33, #22261e)`,
@@ -159,7 +159,7 @@ export const CircleMatchIris: React.FC = () => {
         })}
       </div>
 
-      {/* 「你」的头像（锚点真圆）+ 涟漪 —— 开圈后由圆环接管 */}
+      {/* L'avatar di «tu» (cerchio vero come ancora) + ondulazioni — dopo l'apertura del cerchio subentra l'anello */}
       {!opened && (
         <>
           <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
@@ -177,16 +177,16 @@ export const CircleMatchIris: React.FC = () => {
         </>
       )}
 
-      {/* ===== 景 B：本周目标圆环，从同一圆心被圆环撑开 ===== */}
+      {/* ===== Scena B: anello dell'obiettivo della settimana, spalancato dall'anello dallo stesso centro ===== */}
       {opened && (
         <>
-          {/* 圈外落影：新景压在旧页上 */}
+          {/* Ombra proiettata fuori dal cerchio: la nuova scena preme sulla vecchia pagina */}
           <div style={{
             position: 'absolute', inset: 0, pointerEvents: 'none',
             background: `radial-gradient(circle at ${CX}px ${CY}px, rgba(0,0,0,0) ${irisR.toFixed(1)}px, rgba(0,0,0,0.45) ${(irisR + 1).toFixed(1)}px, rgba(0,0,0,0) ${(irisR + 90).toFixed(1)}px)`,
           }} />
           <div style={{ position: 'absolute', inset: 0, clipPath: `circle(${irisR.toFixed(1)}px at ${CX}px ${CY}px)` }}>
-            {/* B 底：更深的橄榄黑 + 以圆心为光源的荧光余光 + 右上冷白主光 */}
+            {/* Fondo di B: nero oliva più profondo + bagliore residuo fluorescente con il centro del cerchio come sorgente + luce principale bianco freddo in alto a destra */}
             <div style={{
               position: 'absolute', inset: 0,
               background:
@@ -207,7 +207,7 @@ export const CircleMatchIris: React.FC = () => {
                   <stop offset="100%" stopColor={L.accent} stopOpacity={0} />
                 </radialGradient>
               </defs>
-              {/* 同心计时刻度盘（120 格，每 10 格长刻度），极缓旋转 */}
+              {/* Quadrante di tacche concentrico (120 tacche, tacca lunga ogni 10), rotazione lentissima */}
               <g opacity={dialIn} transform={`rotate(${dialRot.toFixed(3)} ${CX} ${CY})`}>
                 {Array.from({ length: 120 }, (_, i) => {
                   const a = (i / 120) * Math.PI * 2;
@@ -220,10 +220,10 @@ export const CircleMatchIris: React.FC = () => {
                 })}
               </g>
               <circle cx={CX} cy={CY} r={RING_R - RING_W / 2 - 22} fill="none" stroke={alpha(L.ink, 0.06 * dialIn)} strokeWidth={1.5} />
-              {/* 暗轨：开圈瞬间还是实心荧光头像，再退成暗轨 */}
+              {/* Binario scuro: nell'istante dell'apertura del cerchio è ancora l'avatar fluorescente pieno, poi si ritira in binario scuro */}
               <circle cx={CX} cy={CY} r={ringR} fill="none" strokeWidth={ringW}
                 stroke={discToTrack < 1 ? `rgba(${mix(198, 40, discToTrack).toFixed(0)},${mix(244, 48, discToTrack).toFixed(0)},${mix(50, 28, discToTrack).toFixed(0)},1)` : '#283018'} />
-              {/* sweep 弧：从 12 点起笔 */}
+              {/* Arco sweep: il tratto parte dalle ore 12 */}
               {sweep > 0.002 && (
                 <circle cx={CX} cy={CY} r={ringR} fill="none" stroke="url(#cmi-arc)" strokeWidth={ringW} strokeLinecap="round"
                   strokeDasharray={`${(sweep * circ).toFixed(2)} ${circ.toFixed(2)}`} transform={`rotate(-90 ${CX} ${CY})`}
@@ -231,7 +231,7 @@ export const CircleMatchIris: React.FC = () => {
               )}
               {sweep > 0.01 && <circle cx={hx} cy={hy} r={RING_W * 1.25} fill="url(#cmi-head)" />}
             </svg>
-            {/* 中央数字：随 sweep 计数 */}
+            {/* Numero al centro: conta con lo sweep */}
             <div style={{
               position: 'absolute', left: CX - 240, top: CY - 130, width: 480, height: 260, display: 'flex', flexDirection: 'column',
               alignItems: 'center', justifyContent: 'center', opacity: numIn, transform: `scale(${mix(0.86, 1, ramp(f, 58, 22, EASE.snappy)).toFixed(4)})`,
@@ -242,7 +242,7 @@ export const CircleMatchIris: React.FC = () => {
               </div>
               <div style={{ ...type(TYPE.small, 500), color: L.ink2, marginTop: 8 }}>of 54-shot goal</div>
             </div>
-            {/* 右侧：标题 + 数据 */}
+            {/* A destra: titolo + dati */}
             <div style={{ position: 'absolute', left: 1010, top: 262, width: 820 }}>
               <div style={{ ...type(TYPE.label, 700, { caps: true }), letterSpacing: '0.22em', color: L.accent, opacity: ramp(f, 72, 14, EASE.out) }}>
                 Your week · Mara K.
@@ -268,7 +268,7 @@ export const CircleMatchIris: React.FC = () => {
                   );
                 })}
               </div>
-              {/* 叙事收口：回扣景 A 的排名 */}
+              {/* Chiusura narrativa: richiamo della classifica della scena A */}
               <div style={{
                 marginTop: 56, display: 'inline-flex', alignItems: 'center', gap: 16, padding: '16px 26px', borderRadius: 999,
                 background: alpha(L.accent, 0.1), boxShadow: `inset 0 0 0 1px ${alpha(L.accent, 0.28)}`,
@@ -279,7 +279,7 @@ export const CircleMatchIris: React.FC = () => {
               </div>
             </div>
           </div>
-          {/* 光圈边缘受光环（只在开圈初段） */}
+          {/* Anello di luce sul bordo dell'iride (solo nella fase iniziale dell'apertura) */}
           {rimO > 0.01 && (
             <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
               <circle cx={CX} cy={CY} r={irisR} fill="none" stroke={L.accent} strokeWidth={2} opacity={0.7 * rimO}

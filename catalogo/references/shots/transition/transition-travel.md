@@ -1,43 +1,42 @@
 ---
 name: transition-travel
-一句话: 穿越式转场——字腔穿越：巨型章节标题的字形就是一扇窗，镜头钻进字形笔画完成换景
-适用: 前后两镜存在"元素/容器"级空间关系的接缝（技法卡，与 shot-transitions 三式互补选用）
-时长: n/a（技法卡；demo 150f，主推动作段 52f，前后 hold 另计，帧数从相邻镜头预算里划）
-能量: n/a（技法卡，不占能量位）
-标签: camera
+in breve: transizione di attraversamento — attraversamento della cavità della lettera: la forma delle lettere di un gigantesco titolo di capitolo è una finestra, e la camera si infila nei tratti della lettera compiendo il cambio scena
+quando usarla: giunzione in cui tra le due inquadrature esiste una relazione spaziale a livello di «elemento/contenitore» (scheda di tecnica, da scegliere in modo complementare alle tre varianti di shot-transitions)
+durata: n/a (scheda di tecnica; la demo è di 150f, tratto di spinta principale 52f, gli hold prima e dopo si contano a parte, con i fotogrammi ricavati dal budget delle inquadrature adiacenti)
+energia: n/a (scheda di tecnica, non occupa un posto di energia)
+tag: camera
 ---
 
-## 意图
-shot-transitions 三式是"交棒"型——前镜收尾、后镜入场，接缝靠白闪/糊帧/
-窗口盖住换页瞬间。本卡是"穿越"型——后景在前景画面里
-以真实元素存在（字形洞），镜头一条连续空间运动钻进去，
-观众从头到尾跟着同一个物体，没有交棒瞬间。选型口径：后景能在前景里"预先
-在场"→穿越；两景只是先后关系、无空间嵌套→交棒。字腔穿越的语义是
-"标题即是门"（章节字卡与转场二合一）。
+## Intento
+Le tre varianti di shot-transitions sono di tipo «passaggio di testimone» — l'inquadratura precedente si chiude, la successiva entra, e la giunzione copre l'istante del cambio pagina con flash bianco/fotogrammi sfocati/
+finestra. Questa scheda è di tipo «attraversamento» — lo sfondo esiste nell'immagine in primo piano
+come elemento reale (il foro della lettera), la camera con un unico movimento spaziale continuo vi si infila,
+e lo spettatore segue dall'inizio alla fine lo stesso oggetto, senza un istante di passaggio di testimone. Criterio di scelta: se lo sfondo può essere «già presente in anticipo» nel primo piano → attraversamento; se le due scene hanno solo un rapporto di successione, senza annidamento spaziale → passaggio di testimone. La semantica dell'attraversamento della cavità della lettera è
+«il titolo è la porta» (scheda-titolo di capitolo e transizione in uno).
 
-## 选型表
+## Tabella di scelta
 
-| 式 | 做法 | 适用接缝 |
+| Variante | Come si fa | Giunzione adatta |
 |----|------|----------|
-| A 字腔穿越 letterform-zoom | 巨型标题字形（SVG mask 挖洞）透出新页，指数推进穿洞，洞撑满瞬间接管、残余笔画甩出画外 | 章节标题→正文；替代 paper-title-card 章节字卡的高能量款 |
+| A attraversamento della cavità della lettera letterform-zoom | Le lettere del gigantesco titolo (foro scavato con SVG mask) lasciano trasparire la nuova pagina, l'avanzamento esponenziale attraversa il foro, e nell'istante in cui il foro riempie tutto lo schermo prende il comando, mentre i tratti residui vengono scagliati fuori dall'inquadratura | Titolo di capitolo→corpo; variante ad alta energia in sostituzione della scheda-titolo di capitolo paper-title-card |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| A 穿腔主推 | 盖板 SVG mask（白底+黑字 900 字重）挖洞，transform-origin 对准字形笔画（洞）中心——锚在字腔里推到底撑满的是盖板不是洞（demo：「EDITS」560px 的 I 竖笔中心 973,515，竖笔 107px×30 > 画宽；选词时让 I 竖笔落在画面中线附近，洞才从正中撑开）；scale=30^u，u 52f bezier(0.6,0,0.85,0.5) 慢起陡收，推前 26–34f 后吸 2% 预备 | ZOOM_MAX 按"洞撑满画面"配，笔画越细倍数越大；慢起段留给观众看清"洞里有东西" |
-| A 洞里有东西 | 盖板暗、洞里亮：暖黑盖板 vs 熔金渐变 video-shotcraft 发布页，洞里的卡片也做成亮面（奶白磨砂）；字缘一圈模糊橙色描边只画在盖板区域（光从洞里漏出来）+ 1.5px 暖白切口边 | 洞里有深色块时那几个字母读作"实心字"，穿洞的悬念就没了 |
-| A 洞里只给光不给字 | 字卡 hold 期页面的文字/卡片层完全隐去，洞里只透出暖色渐变 + 柔光形（卡片位一团奶白光、标题位一抹暗赤）；主推中段 64–90f 内容层由 18px 失焦淡入合焦（EASE.out），接管时已清晰 | 洞里能读到页面标题时，两层可读文字互相抢，标题字读作"杂乱"而不是一个干净的镂空 |
-| A 撤场与拖影 | scale∈[14,26] 盖板 opacity 1→0；u>0.35 起期望模糊 0→20px（除以 scale 写进 blur）+ 四层更早 0.8–3.2 帧的半透明盖板残影叠成径向变焦拖尾；接管瞬间页面 brightness +12% 一闪回落 | blur 不除 scale 会被放大成糊墙；只用两层残影会读成硬边半透明色块，四层才连成拖尾 |
-| A 后景视差 | 页面只推 1→1.08（主推期 0.7·u，接管后 quint-out 补完，交接处速度连续）+ 0–100f 向左漂 28px；接管后渲染卡上的镜头计数 0→12、时长条错峰填满、DONE 标签弹出 | 后景不动则洞里是张死图；后景推太多会和盖板同速，纵深消失 |
+| A spinta principale attraverso la cavità | la mask SVG della copertura (fondo bianco + testo nero con peso 900) scava il foro, con transform-origin allineato al centro del tratto della lettera (il foro) — ancorare dentro la cavità e spingere fino in fondo fa riempire lo schermo alla copertura, non al foro (demo: centro del tratto verticale della I di «EDITS» a 560px 973,515, tratto verticale 107px×30 > larghezza dell'immagine; nella scelta della parola far cadere il tratto verticale della I vicino alla linea mediana dell'immagine, così il foro si apre dal centro esatto); scale=30^u, u 52f bezier(0.6,0,0.85,0.5) partenza lenta e chiusura ripida, prima della spinta 26–34f di rientro del 2% come preparazione | ZOOM_MAX si calibra su «il foro riempie l'immagine», più sottile è il tratto più il moltiplicatore è grande; il tratto di partenza lenta è lasciato allo spettatore perché veda bene che «nel foro c'è qualcosa» |
+| A nel foro c'è qualcosa | la copertura è scura, il foro è luminoso: copertura nero caldo contro pagina di rilascio video-shotcraft con gradiente oro fuso, e anche le card nel foro sono fatte con superficie chiara (bianco latte satinato); un giro di contorno arancione sfocato sul bordo delle lettere disegnato solo nell'area della copertura (la luce che trapela dal foro) + bordo di taglio bianco caldo da 1.5px | Se nel foro ci sono blocchi scuri, quelle lettere si leggono come «lettere piene», e la suspense dell'attraversamento del foro va persa |
+| A nel foro solo luce, non testo | durante l'hold della scheda-titolo i livelli di testo/card della pagina sono completamente nascosti, e nel foro trapela solo un gradiente caldo + forme di luce morbida (una macchia di luce bianco latte nella posizione della card, una pennellata rosso scuro nella posizione del titolo); a metà della spinta principale, 64–90f, il livello dei contenuti sfuma in ingresso da sfocato 18px a messo a fuoco (EASE.out), ed è già nitido quando prende il comando | Se nel foro si legge il titolo della pagina, i due livelli di testo leggibile si rubano la scena e il titolo si legge come «disordine» invece che come un traforo pulito |
+| A uscita di scena e scie | per scale∈[14,26] opacity della copertura 1→0; da u>0.35 il blur atteso 0→20px (diviso per scale e scritto nel blur) + quattro livelli di scie residue della copertura semitrasparente di 0.8–3.2 fotogrammi prima sovrapposti a formare una coda di zoom radiale; nell'istante in cui prende il comando la brightness della pagina +12% con un lampo che ricade | Se il blur non è diviso per scale viene ingrandito in un muro sfocato; con due soli livelli di scie si legge come blocchi di colore semitrasparenti a bordo netto, solo con quattro si congiungono in una coda |
+| A parallasse dello sfondo | la pagina avanza solo da 1 a 1.08 (0.7·u nel periodo della spinta principale, completata con quint-out dopo che ha preso il comando, con velocità continua nel punto di consegna) + deriva a sinistra di 28px in 0–100f; dopo che ha preso il comando, sulla card di rendering il conteggio delle inquadrature 0→12, le barre di durata si riempiono sfalsate e compare con rimbalzo l'etichetta DONE | Se lo sfondo non si muove, il foro mostra un'immagine morta; se lo sfondo avanza troppo va alla stessa velocità della copertura e la profondità sparisce |
 
-## 已知坑
-- 推进锚点要按渲染帧实测（demo 的竖笔坐标是从静帧量出来的），换字体/换词/渲染器字距
-  不同都会漂——渲后看推进方向，洞不居中就微调 origin，别信字宽 em 值手推的数；
-  锚点笔画离画面中线太远（如「FILM」的 I 在 x≈726）时，洞偏在一侧撑开、另一侧盖板久久不退，换词让竖笔居中
-- 后景页面推到 1.08 时四周会被裁掉 4%：版面安全边距要按"推完后"留（demo 左右 200/230、顶 122）
-- 字腔穿越与交棒三式同一接缝不叠加，一缝一式；穿越式已自带高能量，
-  再包白闪/震屏读作穿帮（规矩同 shot-transitions）
+## Insidie note
+- Il punto d'ancoraggio della spinta va misurato sul fotogramma renderizzato (le coordinate del tratto verticale nella demo sono state misurate su un fotogramma fermo); cambiando font/parola/renderer la spaziatura
+  è diversa e deriva — dopo il render guardare la direzione di spinta, e se il foro non è centrato regolare con finezza l'origin, senza fidarsi di un valore calcolato a mano con la larghezza dei caratteri in em;
+  quando il tratto d'ancoraggio è troppo lontano dalla linea mediana dell'immagine (per esempio la I di «FILM» a x≈726), il foro si apre da un lato mentre dall'altro la copertura non si ritira per molto tempo: cambiare parola in modo che il tratto verticale sia centrato
+- Quando la pagina di sfondo avanza fino a 1.08, intorno viene tagliato il 4%: i margini di sicurezza dell'impaginato vanno lasciati «dopo la spinta completa» (nella demo sinistra e destra 200/230, in alto 122)
+- L'attraversamento della cavità della lettera non si sovrappone alle tre varianti di passaggio di testimone sulla stessa giunzione, una giunzione una variante; l'attraversamento ha già in sé alta energia,
+  e avvolgerlo ancora con flash bianco/scossa dello schermo si legge come smascheramento (stessa regola di shot-transitions)
 
-## 参考实现
+## Implementazione di riferimento
 demos/transition/transition-travel/
-（LetterformZoom.tsx）
+(LetterformZoom.tsx)

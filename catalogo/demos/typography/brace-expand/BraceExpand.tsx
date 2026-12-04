@@ -1,26 +1,26 @@
-// brace-expand — Brace Expand Reveal 括号拉幕
-// 一对紧贴的花括号先小字号出现在正中，随即带一次过冲向左右弹开并放大到标题级，括号之间的标题像被拉开的幕布
-// 一样从中间露出（clip 宽度严格绑括号间距），落定后字距再细微松弛。
+// brace-expand — Brace Expand Reveal sipario di parentesi
+// Una coppia di parentesi graffe affiancate compare prima in corpo piccolo al centro, poi con un overshoot si apre verso destra e sinistra ingrandendosi fino al livello del titolo, e il titolo tra le parentesi, come un sipario che si apre,
+// emerge dal centro (la larghezza della clip è legata rigorosamente alla distanza tra le parentesi), e a riposo la spaziatura tra le lettere si allenta appena.
 //
-// 第二轮重设计（午夜 · 开发者发布会字卡）：
-// - look = midnight。画面是一张技术产品发布字卡：等宽 300px 电光蓝花括号（带泛光）夹住 164px 800 字重的
-//   品牌名「video-shotcraft」（全小写，字宽贴满括号内腔）；上方等宽眉题「// shot recipes for your agent」、
-//   下方副标（品牌短句 Frame motion. Craft the shot.）逐词浮现。背景是编辑器式点阵网格
-//   （径向渐隐）+ 顶光 + 地平线光带，括号下方一道冷光反射。
-// - 开场：第 0 帧画面中心已有一个闪烁的输入光标（编辑器语感，不是空帧）；6f 光标被一对紧贴的 0.4 倍小括号
-//   "{}" 硬切替换（符号啪地在那儿，不淡入）——先建立"这是一对括号"。
-// - 主动作：14f 起物理弹簧 ex（damping 14 / stiffness 130：起跳后 ~8f 到位、~11f 过冲峰 ≈9%、一次回弹）；
-//   sc = mix(0.4, 1, ex)，幕布半宽 x = (HALF−内缘)·ex·sc，位移与放大乘在一起（放大本身也在推开括号）；
-//   括号中心 = ±(x + 内缘·sc)，文字 clip 宽度 = 2x，严格绑括号内缘，括号与文字共用同一个 sc。括号按水平速度加方向性运动模糊，落定为 0。
-// - 余波：落定后字距 −0.05em → −0.03em 松弛（呼一口气）、括号泛光从峰值回落；眉题与副标随后入场。
+// Seconda riedizione (mezzanotte · scheda per un lancio rivolto agli sviluppatori):
+// - look = midnight. L'immagine è una scheda di lancio di un prodotto tecnico: parentesi graffe monospaziate da 300px blu elettrico (con bagliore) che racchiudono il nome del marchio
+//   «video-shotcraft» da 164px peso 800 (tutto minuscolo, la larghezza del testo riempie la cavità interna delle parentesi); sopra il sopra-titolo monospaziato «// shot recipes for your agent»,
+//   sotto il sottotitolo (frase breve del marchio Frame motion. Craft the shot.) che emerge parola per parola. Lo sfondo è una griglia di punti in stile editor
+//   (dissolvenza radiale) + luce zenitale + fascia di luce all'orizzonte, e sotto le parentesi un riflesso di luce fredda.
+// - apertura: al fotogramma 0 al centro dell'immagine c'è già un cursore di input lampeggiante (sapore da editor, non un fotogramma vuoto); a 6f il cursore viene sostituito con taglio netto da una coppia di piccole parentesi a 0.4 volte, affiancate
+//   "{}" (il simbolo è lì all'improvviso, senza dissolvenza) — prima si stabilisce «questa è una coppia di parentesi».
+// - azione principale: da 14f spring fisica ex (damping 14 / stiffness 130: dopo la partenza ~8f per arrivare in posizione, ~11f picco di overshoot ≈9%, un solo rimbalzo);
+//   sc = mix(0.4, 1, ex), semilarghezza del sipario x = (HALF−bordo interno)·ex·sc, spostamento e ingrandimento si moltiplicano (anche l'ingrandimento da solo spinge le parentesi verso l'esterno);
+//   centro delle parentesi = ±(x + bordo interno·sc), larghezza della clip del testo = 2x, legata rigorosamente al bordo interno delle parentesi, parentesi e testo condividono lo stesso sc. Alle parentesi si aggiunge motion blur direzionale in base alla velocità orizzontale, a riposo 0.
+// - coda: dopo l'assestamento la spaziatura passa da −0.05em a −0.03em (un respiro), il bagliore delle parentesi ricade dal picco; poi entrano sopra-titolo e sottotitolo.
 //
-// 时间表（30fps，共 120f）：
-//   0–6     光标闪烁（中心，第 0 帧即在）
-//   6–14    小括号 "{}" 硬切出现、静置 8f
-//   14–38   弹开：弹簧 ~22f 到位、~25f 过冲峰 ≈9%、~38f 收敛；文字从中间被"拉"出来
-//   40–64   松弛：字距 −0.05→−0.03em（smooth）、泛光回落
-//   44–80   眉题字距收拢入场（44f）、副标逐词浮现（54f 起）
-//   80–120  hold：整幅极缓前推 1→1.012
+// Tabella dei tempi (30fps, in tutto 120f):
+//   0–6     il cursore lampeggia (al centro, presente già al fotogramma 0)
+//   6–14    le piccole parentesi "{}" compaiono con taglio netto, ferme 8f
+//   14–38   apertura: spring ~22f per arrivare in posizione, ~25f picco di overshoot ≈9%, ~38f convergenza; il testo viene «tirato fuori» dal centro
+//   40–64   allentamento: spaziatura −0.05→−0.03em (smooth), il bagliore ricade
+//   44–80   il sopra-titolo entra con la spaziatura che si stringe (44f), il sottotitolo emerge parola per parola (da 54f)
+//   80–120  hold: l'intera immagine avanza lentissimamente 1→1.012
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, SpeedBlur, mix, ramp } from '../../_fixtures/Polish';
@@ -30,17 +30,17 @@ import { BRAND, PITCH } from '../../_fixtures/Brand';
 export const BRACE_EXPAND_DURATION = 120;
 
 const L = LOOKS.midnight;
-const CY = 520; // 标题中线
-const HALF = 676; // 括号中心最终半距（px）
-const BRACE_FS = 300; // 括号最终字号
-const BRACE_INNER = 64; // 括号字形中心到内缘的距离（×sc），clip 从这里起算
-const TITLE = BRAND.name; // 字标全小写
-const TITLE_FS = 164; // 字宽 ≈ 内腔宽 2·(HALF−内缘)：幕布拉到头才露全（换文案要同步调 HALF 或字号）
+const CY = 520; // Mezzeria del titolo
+const HALF = 676; // Semidistanza finale del centro delle parentesi (px)
+const BRACE_FS = 300; // Corpo finale delle parentesi
+const BRACE_INNER = 64; // Distanza dal centro del glifo della parentesi al bordo interno (×sc), da qui parte la clip
+const TITLE = BRAND.name; // Marchio tutto minuscolo
+const TITLE_FS = 164; // Larghezza del testo ≈ larghezza della cavità interna 2·(HALF−bordo interno): il testo si vede per intero solo quando il sipario è tirato fino in fondo (cambiando testo regolare di pari passo HALF o il corpo)
 const APPEAR = 6;
 const EXPAND = 14;
 
 const expandAt = (f: number) => (f < EXPAND ? 0 : springAt(f, EXPAND, { damping: 14, stiffness: 130 }));
-// 幕布半宽 x = (HALF − 内缘)·ex·sc；括号中心 = ±(x + 内缘·sc)——ex=0 时两只括号内缘相贴成 "{}"
+// Semilarghezza del sipario x = (HALF − bordo interno)·ex·sc; centro delle parentesi = ±(x + bordo interno·sc) — con ex=0 i bordi interni delle due parentesi sono a contatto e formano "{}"
 const braceX = (f: number) => {
   const ex = expandAt(f);
   return (HALF - BRACE_INNER) * ex * mix(0.4, 1, ex);
@@ -62,20 +62,20 @@ export const BraceExpand: React.FC = () => {
   const ex = expandAt(frame);
   const sc = mix(0.4, 1, ex);
   const x = braceX(frame);
-  const v = braceX(frame + 0.5) - braceX(frame - 0.5); // 括号水平速度（px/帧）
+  const v = braceX(frame + 0.5) - braceX(frame - 0.5); // Velocità orizzontale delle parentesi (px/fotogramma)
 
-  // 文字揭示宽度：严格绑括号内缘（= 2x），两侧 14px 羽化（窄时跟着收）
+  // Larghezza di rivelazione del testo: legata rigorosamente al bordo interno delle parentesi (= 2x), sfumatura di 14px ai due lati (quando è stretta si restringe di conseguenza)
   const clipW = Math.max(0, 2 * x);
-  const bx = x + BRACE_INNER * sc; // 括号中心
+  const bx = x + BRACE_INNER * sc; // Centro delle parentesi
   const feather = Math.min(14, clipW / 4);
   const mask = `linear-gradient(90deg, transparent 0px, #000 ${feather}px, #000 calc(100% - ${feather}px), transparent 100%)`;
 
-  // 落定后字距松弛 + 泛光回落（泛光峰值跟着过冲走）
+  // Allentamento della spaziatura a riposo + ricaduta del bagliore (il picco del bagliore segue l'overshoot)
   const relax = ramp(frame, 40, 24, EASE.smooth);
   const ls = mix(-0.05, -0.03, relax);
   const glowK = Math.min(1, ex) * (1 - ramp(frame, 34, 30, EASE.out));
 
-  // 光标：0–6f 闪烁
+  // Cursore: 0–6f lampeggia
   const caretOn = !on && Math.floor(frame / 3) % 2 === 0;
 
   const cam = 1 + 0.012 * ramp(frame, 70, 50, EASE.smooth);
@@ -83,7 +83,7 @@ export const BraceExpand: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: L.bg[1], overflow: 'hidden' }}>
       <Stage look={L} keyLight={{ x: 0.5, y: 0.02 }} fill={null} horizon={0.66} breathe={0.4}>
-        {/* 编辑器点阵：32px 栅格，中心亮、四周隐去 */}
+        {/* Punti da editor: griglia di 32px, luminosa al centro e dissolta ai bordi */}
         <div style={{
           position: 'absolute', inset: 0,
           backgroundImage: `radial-gradient(circle, ${alpha('#a9bcff', 0.16)} 1.4px, transparent 1.8px)`,
@@ -91,7 +91,7 @@ export const BraceExpand: React.FC = () => {
           WebkitMaskImage: 'radial-gradient(ellipse 60% 55% at 50% 48%, #000 0%, rgba(0,0,0,0.35) 55%, transparent 85%)',
           maskImage: 'radial-gradient(ellipse 60% 55% at 50% 48%, #000 0%, rgba(0,0,0,0.35) 55%, transparent 85%)',
         }} />
-        {/* 括号下方的冷光反射带（随弹开展宽） */}
+        {/* Fascia di riflesso di luce fredda sotto le parentesi (si allarga con l'apertura) */}
         <div style={{
           position: 'absolute', left: 960 - (x + 120), width: 2 * (x + 120), top: CY + 150, height: 90,
           background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${alpha(L.accent, 0.22 * Math.min(1, ex))} 0%, ${alpha(L.accent, 0)} 70%)`,
@@ -99,14 +99,14 @@ export const BraceExpand: React.FC = () => {
       </Stage>
 
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam.toFixed(5)})`, transformOrigin: `50% ${CY}px` }}>
-        {/* 眉题：等宽注释 */}
+        {/* Sopra-titolo: commento monospaziato */}
         <div style={{
           position: 'absolute', left: 0, right: 0, top: CY - 248, textAlign: 'center', color: L.accent2,
           ...type(32, 500, { mono: true }), letterSpacing: `${mix(0.5, 0.08, ramp(frame, 44, 20, EASE.snappy)).toFixed(3)}em`,
           opacity: ramp(frame, 44, 14, EASE.out),
         }}>// shot recipes for your agent</div>
 
-        {/* 标题：clip 宽度绑括号间距（幕布感，不是淡入/打字） */}
+        {/* Titolo: la larghezza della clip è legata alla distanza tra le parentesi (effetto sipario, non dissolvenza/scrittura) */}
         {on && (
           <div style={{
             position: 'absolute', left: 960 - clipW / 2, width: clipW, top: CY - 110, height: 220, overflow: 'hidden',
@@ -125,7 +125,7 @@ export const BraceExpand: React.FC = () => {
         {on && <Brace ch="{" x={-bx} sc={sc} v={-v} glowK={glowK} />}
         {on && <Brace ch="}" x={bx} sc={sc} v={v} glowK={glowK} />}
 
-        {/* 开场光标 */}
+        {/* Cursore di apertura */}
         {caretOn && (
           <div style={{
             position: 'absolute', left: 960 - 4, top: CY - 60, width: 8, height: 120, borderRadius: 2,
@@ -133,7 +133,7 @@ export const BraceExpand: React.FC = () => {
           }} />
         )}
 
-        {/* 副标 */}
+        {/* Sottotitolo */}
         <div style={{ position: 'absolute', left: 0, right: 0, top: CY + 170, textAlign: 'center', color: L.ink2, ...type(44, 450) }}>
           <TextReveal text={PITCH.en.motto} by="word" variant="blur" start={54} each={16} gap={3} />
         </div>

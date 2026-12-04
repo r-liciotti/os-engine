@@ -1,63 +1,41 @@
 ---
 name: bottom-push-stack-wipe
-一句话: 底边上推换章——新场景连底色整屏从底边向上推入，把旧场景物理顶出画外，连推数章各配一种饱和底色，内容钉死在各自色底坐标系里随底色走
-适用: 多章节产品片的换章骨架（每章一个卖点一种底色）；需要"翻页节奏感"贯穿全片的段落切换
-时长: demo 三连推 170f（~5.7s）；单次推入 26f + 章内 hold ~1.2s
-能量: 中
+in breve: cambio capitolo con spinta dal bordo inferiore — la nuova scena, colore di fondo incluso, entra a schermo intero spingendosi verso l'alto dal bordo inferiore ed espelle fisicamente la vecchia fuori dall'inquadratura; tre capitoli di fila, ciascuno con un fondo saturo diverso, e il contenuto resta ancorato al sistema di coordinate del proprio fondo e si muove con esso
+quando usarla: scheletro dei cambi capitolo di un video prodotto a più capitoli (un punto di forza e un colore di fondo per capitolo); passaggi in cui serve un «ritmo da pagina che gira» per tutto il video
+durata: demo con tre spinte di fila 170f (~5.7s); singola spinta di ingresso 26f + hold nel capitolo ~1.2s
+energia: media
 ---
 
-## 意图
-wipe-transitions 是一条边界扫过、新旧页都不动；page-turn 是旧页对开门
-裂开滑出。本卡是第三种物性：**新章把旧章顶出去**——两屏刚性接触、同速
-同向位移，像自动售货机压栈。命门是"连底色整屏走"：底色+窗口卡+装饰
-条焊成一块整料从底边推入，观众读到"换了个世界"而不是"换了张卡"。
-重 ease-out（快进慢停）给推入一个"哐"的落位感；上缘 40px 接缝阴影
-是两屏物理接触的证据。连推三章且底色饱和度拉满，换章本身就成了全片
-的节拍器——slack 原片全片就靠这一招做骨架。
+## Intento
+wipe-transitions è un bordo che spazza lo schermo mentre né la pagina vecchia né la nuova si muovono; page-turn è la vecchia pagina che si apre a battenti e scivola via. Questa scheda è un terzo tipo di fisicità: **il nuovo capitolo spinge fuori il vecchio** — due schermate entrano in contatto rigido e si spostano alla stessa velocità nella stessa direzione, come un distributore automatico che impila. Il punto decisivo è «il colore di fondo si muove con tutto lo schermo»: fondo + scheda con finestra + barra decorativa saldati in un unico blocco che entra dal bordo inferiore, così lo spettatore legge «è cambiato il mondo», non «è cambiata la scheda». Un ease-out pesante (entra veloce, si ferma lento) dà all'ingresso la sensazione di un atterraggio secco; l'ombra di giunzione di 40px sul bordo superiore è la prova del contatto fisico tra le due schermate. Con tre capitoli di fila e fondi al massimo della saturazione, il cambio capitolo diventa il metronomo dell'intero video — il video originale di slack costruisce tutto il suo scheletro su questo solo espediente.
 
-## 动效核心
-- 每章一个整屏层：`translateY` 从 +1080 推到 0，旧章同步被顶到
-  −1080——两层位移严格同步同缓动，任何速差都读作"滑动穿模"
-- 推入缓动 = 重 ease-out `cubic-bezier(0.12, 0.9, 0.2, 1)`（快进
-  慢停），26f 完成（~12f 已到 95%）；第 i 章的 y = (1−自己推入进度)×H
-  − 下一章推入进度×H，一条式子管进也管出；整摞按速度做纵向方向性模糊
-- 新章上缘带 56px 渐变接缝阴影（用新章的带色相深色 0.42→透明，压在
-  旧章上）+ 新章上缘 2px 受光边，落定后归零——"顶出"的物理接触感全靠它
-- demo 是「瑞士海报」式（产品 video-shotcraft，一章一个卖点）：第 0 章近黑开场，三章钴蓝 #2d4cff / 朱橙
-  #ff4d1f / 酸柠 #cdf23a（深色字），色相拉开 120° 级；每章左栏眉题 +
-  116px 超粗两行标题 + 40px 说明，右栏一张为镜头设计的大字 UI 卡
-  （和 agent 对话 / 踩点时间线 / 交付流水线），色板左上受光、右下压暗，与卡片阴影同一光向
-- 章内动画全部错开推入：标题在推入开始后 12f（已到 95%）才从线下升起，
-  UI 小动作（打字中→消息弹入 / 声波与当前镜头交接 / 交付步骤逐个打勾）放在 hold
-- 推入间隔 ~44f（demo 22/66/110f 起推）；出画的层及时卸载；尾段 28f
-  极缓推近 1.5%
+## Cuore del movimento
+- Ogni capitolo è un livello a schermo intero: `translateY` va da +1080 a 0, e il capitolo vecchio viene spinto contemporaneamente a −1080 — i due livelli si spostano in modo rigorosamente sincrono con la stessa curva; qualsiasi differenza di velocità si legge come «scivolamento con compenetrazione»
+- Curva di ingresso = ease-out pesante `cubic-bezier(0.12, 0.9, 0.2, 1)` (entra veloce, si ferma lento), completata in 26f (~12f già al 95%); la y del capitolo i = (1−progresso del proprio ingresso)×H − progresso dell'ingresso del successivo×H, un'unica formula che governa sia l'entrata sia l'uscita; l'intera pila riceve un blur direzionale verticale proporzionale alla velocità
+- Il bordo superiore del nuovo capitolo porta un'ombra di giunzione sfumata di 56px (tinta scura del nuovo capitolo con la sua tonalità, da 0.42 a trasparente, appoggiata sul vecchio capitolo) + un bordo illuminato di 2px sul bordo superiore del nuovo capitolo, che torna a zero a spinta conclusa — la sensazione fisica di contatto della «spinta fuori» dipende tutta da questo
+- La demo è in stile «poster svizzero» (prodotto video-shotcraft, un punto di forza per capitolo): il capitolo 0 è l'apertura quasi nera, poi tre capitoli blu cobalto #2d4cff / arancio vermiglio #ff4d1f / lime acido #cdf23a (testo scuro), con tonalità distanziate di circa 120°; in ogni capitolo, colonna sinistra con sopratitolo + titolo di due righe ultra-bold da 116px + didascalia da 40px, colonna destra con una grande card UI a caratteri grandi progettata per l'inquadratura (conversazione con l'agente / timeline dei beat / pipeline di consegna); la tavolozza è illuminata in alto a sinistra e scurita in basso a destra, con la stessa direzione di luce delle ombre delle card
+- Tutte le animazioni interne al capitolo partono dopo la spinta: il titolo sale da sotto la linea solo 12f dopo l'inizio dell'ingresso (già al 95%), e i piccoli gesti della UI (digitazione → comparsa del messaggio / onda sonora che passa il testimone all'inquadratura corrente / passaggi di consegna spuntati uno a uno) vanno nell'hold
+- Intervallo tra le spinte ~44f (la demo parte a 22/66/110f); il livello uscito dall'inquadratura viene smontato in tempo; il tratto finale ha 28f di avvicinamento lentissimo dell'1.5%
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| 推入时长 | 26f，重 ease-out | <20f 读作闪切；线性匀速读作卷帘门，"哐"感全无 |
-| 章间 hold | ~18f 静止 + 推入尾段，章内总停留 ~44f | 章内是内容表演区，<25f 观众没看清就被顶走 |
-| 接缝阴影 | 上缘 56px，章色深档 0.42 渐变 + 2px 受光边 | 去掉后两屏像叠影滑动；>80px 读作新章自带黑边 |
-| 底色 | 每章一种饱和色，相邻章色相拉开 | 相邻章同色系则"换章"读作"微调"；灰阶章只能当第 0 章 |
-| 内容钉死 | 窗口卡/装饰条用章内绝对坐标 | 内容若相对视口定位就会"漂"在推入动画上，穿帮 |
-| 连推次数 | 2–4 章 | 1 次不成节奏；>4 次观众开始数底色，疲劳 |
+| Durata dell'ingresso | 26f, ease-out pesante | <20f si legge come stacco lampo; a velocità lineare costante si legge come serranda e la sensazione di «colpo secco» sparisce del tutto |
+| Hold tra i capitoli | ~18f fermo + coda della spinta, permanenza totale nel capitolo ~44f | Il capitolo è la zona in cui il contenuto recita; sotto i 25f lo spettatore viene spinto via prima di aver capito |
+| Ombra di giunzione | bordo superiore 56px, tono scuro del colore del capitolo a 0.42 sfumato + bordo illuminato di 2px | Senza di essa le due schermate sembrano scorrere come immagini sovrapposte; oltre 80px si legge come se il nuovo capitolo avesse un bordo nero proprio |
+| Colore di fondo | un colore saturo per capitolo, tonalità distanziate tra capitoli adiacenti | Con capitoli adiacenti della stessa famiglia di colore il «cambio capitolo» si legge come «ritocco»; un capitolo in scala di grigi può fare solo da capitolo 0 |
+| Contenuto ancorato | scheda con finestra / barre decorative con coordinate assolute interne al capitolo | Se il contenuto è posizionato rispetto al viewport, «galleggia» sull'animazione di spinta e si vede l'errore |
+| Numero di spinte | 2–4 capitoli | Una sola spinta non fa ritmo; oltre 4 lo spettatore comincia a contare i colori di fondo e si stanca |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 与 wipe-transitions 分工：那卡新旧页都不动、一条几何边界扫过交接
-  （中性、哪儿都能用）；本卡两页都在动、刚性顶出（有物性、自带章节
-  节奏）——单次接缝用那卡，全片骨架用本卡
-- 与 shot-transitions 三式同层选型：本卡能量中档、方向固定向上，
-  需要能量落差大的接缝（如进 outro）让位给流白
-- 方向统一是骨架感的来源：全片所有章都从底边推，中途换成左推/顶推
-  节拍器就散了——要变方向就别当骨架用
-- 推入进行中两章同屏，都是满屏层——章内动画（卡片入场等）避开推入
-  的 26f 窗口（至少等到 95% 落位），不然两章都在动，视线没有锚点
-- 实战底色用品牌色板的饱和档；底色饱和度不足时窗口卡"钉在色底上"
-  的从属关系读不出来，会退化成"卡片各自换背景"
+## Insidie note
+- La demo è stata tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza della taratura, non la versione definitiva sul campo; al primo uso reale vanno riverificati con materiale vero
+- Ripartizione dei ruoli con wipe-transitions: in quella scheda né la pagina vecchia né la nuova si muovono e un solo bordo geometrico che spazza lo schermo fa il passaggio (neutra, usabile ovunque); questa scheda muove entrambe le pagine ed espelle con contatto rigido (ha fisicità e porta con sé il ritmo dei capitoli) — per una singola giunzione usa quella, per lo scheletro dell'intero video usa questa
+- Stesso livello di scelta delle tre varianti di shot-transitions: questa scheda è di energia media e ha direzione fissa verso l'alto; per giunzioni che richiedono un grande salto di energia (per esempio l'ingresso nell'outro) cede il posto al flash bianco
+- L'uniformità di direzione è ciò che dà la sensazione di scheletro: tutti i capitoli del video entrano dal bordo inferiore, e se a metà si passa a una spinta da sinistra o dall'alto il metronomo si disfa — se serve cambiare direzione, non usarla come scheletro
+- Mentre la spinta è in corso i due capitoli sono sullo schermo insieme, entrambi livelli a schermo intero — le animazioni interne al capitolo (ingresso delle card ecc.) devono evitare la finestra di 26f della spinta (aspettare almeno il 95% di atterraggio), altrimenti entrambi i capitoli si muovono e lo sguardo non ha un punto di ancoraggio
+- Nell'uso reale i fondi vanno presi dalla fascia satura della palette del brand; se la saturazione del fondo è insufficiente, il rapporto di subordinazione «scheda con finestra ancorata al fondo colorato» non si legge e degrada in «card che cambiano ciascuna sfondo»
 
-## 参考实现
+## Implementazione di riferimento
 demos/transition/bottom-push-stack-wipe/
-（BottomPushStackWipe.tsx）
-原片出处：slack-promo 22–27s
+(BottomPushStackWipe.tsx)
+Video originale: slack-promo 22–27s

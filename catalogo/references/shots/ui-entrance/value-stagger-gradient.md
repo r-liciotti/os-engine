@@ -1,64 +1,64 @@
 ---
 name: value-stagger-gradient
-一句话: 16 根柱入场时 delay 是时间错峰，同时高度/色相/位移/模糊四个属性各自铺成从首到末的数值梯度；第二拍把错峰原点换成中心，脉冲幅度以中心为最大重新铺开
-适用: 技法演示与参数化能力的展示镜头；也可直接当数据/频谱/均衡器类界面的入场
-时长: 约 5.0s（150f@30fps）
-能量: 中高（第一拍是连续铺开，第二拍中心脉冲是明确的一次峰值）
+in breve: All'ingresso di 16 barre il delay è lo sfasamento nel tempo, e contemporaneamente altezza/tinta/spostamento/sfocatura, quattro proprietà, vengono stese ciascuna come gradiente di valori dalla prima all'ultima; nel secondo battito l'origine dello sfasamento passa al centro e l'ampiezza dell'impulso si ridistribuisce con il massimo al centro
+quando usarla: inquadrature dimostrative di tecnica e di capacità parametriche; si può usare direttamente anche come ingresso di interfacce di dati/spettro/equalizzatore
+durata: circa 5.0s (150f@30fps)
+energia: medio-alta (il primo battito è una stesura continua, il secondo, l'impulso centrale, è un picco unico e chiaro)
 ---
 
-## 意图
-stagger 通常只被用来错开时间。这张卡要说的是它还能错开**值**——同一个索引既决定
-"什么时候动"，也决定"动到多少"。两拍是一组对照实验：第一拍原点在首位（梯度从左到
-右单调铺开），第二拍原点换到中心（梯度以中轴对称铺开）。观众看到的不是两个动画，
-而是同一个配方换了一个参数。屏幕上的代码字幕同步换成对应的 stagger 调用，明说这件事。
+## Intento
+Lo stagger di solito serve solo a sfalsare il tempo. Quello che questa scheda vuole dire è che può sfalsare anche i **valori**: lo stesso indice decide sia
+«quando si muove» sia «di quanto si muove». I due battiti sono un esperimento di confronto: nel primo l'origine è in prima posizione (il gradiente si stende
+monotono da sinistra a destra), nel secondo l'origine passa al centro (il gradiente si stende in modo simmetrico rispetto all'asse). Lo spettatore non vede due animazioni,
+ma la stessa ricetta con un parametro cambiato. Il sottotitolo di codice sullo schermo cambia in sincronia con la corrispondente chiamata stagger, dichiarando apertamente la cosa.
 
-## 动效核心
-- 核心工具是一个 8 行的 `staggerVal(i, n, a, b, ease)`：把索引归一化成 `k = i/(n-1)`
-  再 `lerp(k, a, b)`——等价 anime.js 的 `stagger([a, b])` 值模式，可选 ease 让梯度非线性
-- 静态梯度（写在 setup 里，一次算完）：色相 `staggerVal(i,N,200,320)`、
-  最大高度 `staggerVal(i,N,92,32)`——16 根柱天生是一道从蓝到紫、从高到矮的斜坡
-- 动态梯度（每帧用）：位移量 `staggerVal(i,N,46,14)`、模糊量 `staggerVal(i,N,8,2)`
-  ——首位柱要走 46px、糊 8px，末位只走 14px、糊 2px。**同一次入场里每根柱的行程都不同**
-- 第一拍时间错峰：`d = i*0.02`，`e = seg(t, 0.06+d, 0.28+d, E.outCubic)`——从首位起，
-  16 根摊在 0.3 的窗上；`opacity = e`、`filter = blur((1-e)*b0)`、
-  `translateY((1-e)*y0)` + 高度 `hMax*e`（底部锚定按 height 生长，圆角不被 scaleY 压扁），三者都被同一个 e 驱动
-- 第二拍换原点：`distC = |i - 7.5| / 7.5` 是到中心的归一化距离，
-  `w = seg(t, 0.56 + distC*0.13, +0.18)`——中心柱先动，波向两端扩，这就是 `from:'center'`
-- 第二拍的幅度也是梯度：`amp = lerp(1-distC, 0.06, 0.42)`，中心柱脉冲 42%、末端只有 6%；
-  `pulse = sin(w*π)` 是纯脉冲，同时叠进高度 `hMax*e*(1+pulse*amp)` 与
+## Cuore del movimento
+- Lo strumento centrale è una `staggerVal(i, n, a, b, ease)` di 8 righe: normalizza l'indice in `k = i/(n-1)`
+  e poi `lerp(k, a, b)` — equivalente alla modalità valori di `stagger([a, b])` di anime.js, con ease opzionale per rendere il gradiente non lineare
+- Gradienti statici (scritti nel setup, calcolati una volta sola): tinta `staggerVal(i,N,200,320)`,
+  altezza massima `staggerVal(i,N,92,32)` — le 16 barre sono per natura una rampa dal blu al viola, dall'alto al basso
+- Gradienti dinamici (a ogni fotogramma): quantità di spostamento `staggerVal(i,N,46,14)`, quantità di sfocatura `staggerVal(i,N,8,2)`
+  — la prima barra deve percorrere 46px e sfocarsi di 8px, l'ultima solo 14px e 2px di sfocatura. **Nello stesso ingresso la corsa di ogni barra è diversa**
+- Sfasamento temporale del primo battito: `d = i*0.02`, `e = seg(t, 0.06+d, 0.28+d, E.outCubic)` — a partire dalla prima,
+  le 16 barre sono distribuite su una finestra di 0.3; `opacity = e`, `filter = blur((1-e)*b0)`,
+  `translateY((1-e)*y0)` + altezza `hMax*e` (ancorata al fondo, cresce per height, gli angoli arrotondati non vengono schiacciati da scaleY), tutti e tre guidati dallo stesso e
+- Cambio di origine del secondo battito: `distC = |i - 7.5| / 7.5` è la distanza normalizzata dal centro,
+  `w = seg(t, 0.56 + distC*0.13, +0.18)` — le barre centrali si muovono per prime, l'onda si espande verso le estremità, ed è questo il `from:'center'`
+- Anche l'ampiezza del secondo battito è un gradiente: `amp = lerp(1-distC, 0.06, 0.42)`, impulso del 42% per le barre centrali e solo 6% alle estremità;
+  `pulse = sin(w*π)` è un impulso puro, sovrapposto contemporaneamente all'altezza `hMax*e*(1+pulse*amp)` e a
   `brightness(1+pulse*0.55)`
-- 代码字幕是一条语法着色的代码条，在 t≈0.52 用约 5f 上下交叉换句（旧句上移淡出、新句自下替入），从 `scale: stagger([1, 0.35])  hue: stagger([200, 320])`
-  换成 `pulse: stagger([.06, .42], { from: 'center' })`——正好卡在两拍之间
+- Il sottotitolo di codice è una barra di codice colorata per sintassi, che a t≈0.52 cambia frase con uno scambio incrociato verticale di circa 5f (la frase vecchia sale e sfuma, la nuova subentra dal basso), da `scale: stagger([1, 0.35])  hue: stagger([200, 320])`
+  a `pulse: stagger([.06, .42], { from: 'center' })` — cade esattamente tra i due battiti
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente |
 |------|--------|----------|
-| 柱数 | N=16（`left: 8+i*5.4%`，宽 3.4%） | 16 根让梯度有足够分档；<8 根梯度读作"每根都不一样"而非一道斜坡，>24 根柱间距要重算 |
-| 时间错峰 | `d = i*0.02`（≈3f/根，总 0.3） | 3f 是连绵的铺开；>0.05 会变成逐根点名，梯度的"整体感"丢失 |
-| 单柱行程 | 窗 0.22（≈33f，outCubic） | 行程是总错峰的 0.73 倍 → 大部分时间十来根同时在动；行程 < 错峰总量时变成一根接一根 |
-| 高度梯度 | `stagger([92, 32])`px | 首末 2.9 倍差是明确斜坡；比值 <1.5 读不出梯度，>4 末端柱矮到看不见 |
-| 色相梯度 | `stagger([200, 320])` | 120° 跨度（蓝→紫）；跨度 <40° 时色相白给，>200° 会绕回红色让斜坡读作环形 |
-| 位移/模糊梯度 | `stagger([46,14])`px / `stagger([8,2])`px | 这两条是本卡的"值 stagger"主证据——把它们改成常量，动效立刻退化成普通的 stagger 入场 |
-| 第二拍原点 | `from:'center'`，`distC*0.13` | 0.13 是从中心到端点的传播延迟（≈4f）；归零则整排同时脉冲，`from` 参数就没有意义了 |
-| 脉冲幅度梯度 | `lerp(1-distC, 0.06, 0.42)` | 中心 42% / 端点 6% 是 7 倍差，波形明显；两端也给大幅度会读作整排一起鼓，中心原点看不出 |
-| 亮度脉冲 | `brightness(1 + pulse*0.55)` | 55% 提亮让脉冲在暗底上可读；这一项没做梯度（全柱同幅），是有意的——太多梯度叠一起观众读不清哪个是主角 |
+| Numero di barre | N=16 (`left: 8+i*5.4%`, larghezza 3.4%) | 16 barre danno al gradiente abbastanza gradini; con <8 barre il gradiente si legge come «ogni barra è diversa» e non come una rampa, con >24 barre l'interasse va ricalcolato |
+| Sfasamento temporale | `d = i*0.02` (≈3f/barra, totale 0.3) | 3f è una stesura continua; >0.05 diventa un appello barra per barra e si perde la «unitarietà» del gradiente |
+| Corsa della singola barra | finestra 0.22 (≈33f, outCubic) | La corsa è 0.73 volte lo sfasamento totale → per la maggior parte del tempo una decina di barre si muovono insieme; con corsa < sfasamento totale diventa una barra dopo l'altra |
+| Gradiente di altezza | `stagger([92, 32])`px | La differenza di 2.9 volte tra prima e ultima è una rampa chiara; con rapporto <1.5 il gradiente non si legge, >4 le barre finali sono così basse da non vedersi |
+| Gradiente di tinta | `stagger([200, 320])` | Intervallo di 120° (dal blu al viola); con intervallo <40° la tinta è regalata, >200° torna al rosso e la rampa si legge come un anello |
+| Gradiente di spostamento/sfocatura | `stagger([46,14])`px / `stagger([8,2])`px | Queste due sono la prova principale dello «stagger di valori» di questa scheda — se le si cambia in costanti, il movimento degrada subito in un normale ingresso con stagger |
+| Origine del secondo battito | `from:'center'`, `distC*0.13` | 0.13 è il ritardo di propagazione dal centro all'estremità (≈4f); azzerandolo l'intera fila pulsa insieme e il parametro `from` non ha più senso |
+| Gradiente dell'ampiezza dell'impulso | `lerp(1-distC, 0.06, 0.42)` | Centro 42% / estremità 6%, una differenza di 7 volte, la forma d'onda è evidente; dando ampiezza grande anche alle due estremità si legge come l'intera fila che si gonfia insieme e l'origine al centro non si vede |
+| Impulso di luminosità | `brightness(1 + pulse*0.55)` | Il 55% di schiarimento rende leggibile l'impulso sul fondo scuro; a questo termine non è stato dato un gradiente (stessa ampiezza per tutte le barre), ed è voluto — troppi gradienti sovrapposti e lo spettatore non capisce chi sia il protagonista |
 
-## 已知坑
-- 第一拍与第二拍首尾相接：末柱入场结束于 `0.28+15*0.02 = 0.58`，而中心柱的脉冲在 0.56
-  就起。加柱数或加大时间错峰会让入场吃进脉冲段，两拍糊成一件事——加柱必须把 0.56 后推
-- 端点柱的第二拍窗口是 `0.69→0.87`，之后到 t=1 有约 0.13（20f）的完全静止。这是给
-  观众看清"终态梯度"的时间，不是空白
-- `distC` 的分母 `C=(N-1)/2` 在 N=1 时会除零；`staggerVal` 里已用 `n<=1 ? 0` 兜住，
-  但 `distC` 没有——柱数改成 1 会 NaN
-- 柱位 `left: 8+i*5.4%` 与宽 `3.4%` 是为 N=16 手配的（末柱右缘 8+15*5.4+3.4 = 92.4%）。
-  改柱数必须重算这两个百分比，否则柱会溢出或挤在左半边
-- 字幕是 anime.js 的 API 调用字符串，本质是**技法说明**而不是内容。用在真实成片里
-  要么换成有语义的标题，要么去掉——否则观众读到的是代码
-- 底部的 16 个小圆点（`bottom:17%`，opacity .35）是静态装饰，不参与任何动画；它们的
-  `left` 偏移 `+1.2%` 是与柱宽 3.4% 手对的居中量，改柱宽要一起改
-- 深底（`#0a0b10`）+ 高饱和柱（85%/66%）+ 12px 光晕是一套；浅色主题下光晕与
-  brightness 脉冲都失效，需要改用 saturate 或阴影表达脉冲
+## Insidie note
+- Il primo e il secondo battito sono consecutivi: l'ingresso dell'ultima barra finisce a `0.28+15*0.02 = 0.58`, mentre l'impulso della barra centrale parte a 0.56.
+  Aumentare il numero di barre o aumentare lo sfasamento temporale fa invadere dall'ingresso il tratto dell'impulso e i due battiti si impastano in una cosa sola — aggiungendo barre bisogna spostare in avanti lo 0.56
+- La finestra del secondo battito delle barre estreme è `0.69→0.87`, dopo di che fino a t=1 c'è circa 0.13 (20f) di completa immobilità. È il tempo dato
+  allo spettatore per vedere bene il «gradiente dello stato finale», non è uno spazio vuoto
+- Il denominatore `C=(N-1)/2` di `distC` con N=1 provoca una divisione per zero; in `staggerVal` è già protetto con `n<=1 ? 0`,
+  ma `distC` no — portando le barre a 1 si ottiene NaN
+- La posizione `left: 8+i*5.4%` e la larghezza `3.4%` sono tarate a mano per N=16 (il bordo destro dell'ultima barra è 8+15*5.4+3.4 = 92.4%).
+  Cambiando il numero di barre vanno ricalcolate queste due percentuali, altrimenti le barre escono o si ammassano nella metà sinistra
+- Il sottotitolo è una stringa di chiamata all'API di anime.js, in sostanza una **spiegazione di tecnica** e non un contenuto. Usandolo in un video finito
+  o lo si sostituisce con un titolo dotato di significato, o lo si toglie — altrimenti lo spettatore legge codice
+- I 16 piccoli punti in basso (`bottom:17%`, opacity .35) sono una decorazione statica, non partecipano ad alcuna animazione; il loro
+  offset `left` di `+1.2%` è la quantità di centratura allineata a mano con la larghezza delle barre di 3.4%, cambiando la larghezza delle barre va cambiato insieme
+- Fondo scuro (`#0a0b10`) + barre molto sature (85%/66%) + alone da 12px sono un insieme; nel tema chiaro sia l'alone sia
+  l'impulso di brightness perdono efficacia, e per esprimere l'impulso bisogna passare a saturate o all'ombra
 
-## 参考实现
+## Implementazione di riferimento
 demos/ui-entrance/value-stagger-gradient/
-（ValueStaggerGradient.tsx）
+(ValueStaggerGradient.tsx)

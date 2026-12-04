@@ -1,55 +1,54 @@
 ---
 name: slam-entrance-moves
-一句话: 高能砸入三式——kanada-perspective-snap 金田透视急停、score-slam 比分砸落、impact-burst-kit 落点冲击套件（波及邻卡）
-适用: 主角卡/KPI 卡的重拳入场；impact-feedback 管落位后的反馈，本卡管入场本身就是冲击
-能量: 高
-时长: 单式动作段 6–22f + 冲击余波 ~16f + hold ≥45f（demo：A 120f / B 135f / C 140f）
-标签: ui-entrance
+in breve: ingresso ad alta energia con schianto, tre varianti — kanada-perspective-snap arresto in prospettiva alla Kanada, score-slam punteggio che si schianta, impact-burst-kit kit d'urto al punto di caduta (con ripercussione sulle card vicine)
+quando usarla: ingresso a pugno pesante di una card protagonista/card KPI; impact-feedback si occupa del feedback dopo l'atterraggio, questa scheda si occupa dell'ingresso stesso come urto
+energia: alta
+durata: tratto di azione di una singola variante 6–22f + onda residua dell'urto ~16f + hold ≥45f (demo: A 120f / B 135f / C 140f)
+tag: ui-entrance
 ---
 
-## 意图
-库内入场词汇的力度上限一直是 deck-deal-flyin 的"发牌"——快但不重。
-本卡补"砸"这一档，三种口味：A 是方向感——卡片带鱼眼级夸张透视贴着
-镜头甩进来，"啪"地弹平，动漫金田流的潇洒；B 是重量感——KPI 卡从
-镜头前 2.6 倍大小砸落，圆环+尘点+震屏三件套同帧起爆，体育比分弹窗
-的分量；C 是传导感——B 的三件套之上，冲击波前沿扫过左右邻卡时把
-它们可见地推开再弹回，"这一下震到了邻居"，一件事说清力量大小。
-选型按叙事需要：告诉观众"它来了"用 A，"它很重"用 B，"它震动了
-全场"用 C。
+## Intento
+Il limite superiore della forza del vocabolario di ingressi nella libreria è sempre stato il «dare le carte» di deck-deal-flyin — veloce ma non pesante.
+Questa scheda aggiunge il livello dello «schianto», in tre sapori: A è il senso di direzione — la card viene scagliata contro
+l'inquadratura con una prospettiva esagerata da fisheye, e con uno «schiocco» rimbalza e si appiattisce, l'eleganza della scuola Kanada dell'anime; B è il senso di peso — la card KPI
+si schianta davanti all'inquadratura a 2.6 volte la dimensione, il trio di anello+polvere+scossa dello schermo esplode nello stesso fotogramma, il peso del pop-up di un punteggio sportivo; C è il senso di trasmissione — sopra il trio di B,
+quando il fronte dell'onda d'urto passa sulle card vicine a destra e sinistra, le spinge via in modo visibile e poi le fa rimbalzare indietro, «questo colpo ha scosso i vicini», una cosa sola che dice l'entità della forza.
+La scelta della variante segue l'esigenza narrativa: per dire allo spettatore «sta arrivando» usa A, «è pesante» usa B, «ha fatto tremare
+tutta la scena» usa C.
 
-## 三式选型
-| 式 | 做法 | 适用 |
+## Scelta tra le 3 varianti
+| Variante | Come si realizza | Quando usarla |
 |----|------|------|
-| A kanada-perspective-snap | perspective 260→1800px + rotate3d 62°→0 + scale 1.8→1 甩入 18f（姿态比位移晚收），末 5f 过冲 +6° 弹簧弹平 + 集中线，长斜影收正 | 单卡潇洒亮相；调性偏动漫/轻快 |
-| B score-slam | 卡从镜头前 scale 2.6/rotate 5° 六帧 ease-in(quad) 砸落，落点帧冲击环+碎片火花+震屏+白闪同帧，比分数字晚 3/6f 二次落地 | KPI/比分类重磅数字登场 |
-| C impact-burst-kit | 主卡从镜头前砸进页面空槽 + B 三件套 + 冲击波前沿按半径-距离精算扫过邻卡帧，邻卡外推 34px + rotate ±3.5° 阻尼弹回 | 页面上已有邻居时的"全场震动" |
+| A kanada-perspective-snap | perspective 260→1800px + rotate3d 62°→0 + scale 1.8→1 lanciato dentro in 18f (la posa si assesta dopo lo spostamento), negli ultimi 5f overshoot +6° con spring che appiattisce + linee di concentrazione, la lunga ombra obliqua si raddrizza | apparizione elegante di una singola card; tono tendente all'anime/leggero |
+| B score-slam | la card si schianta davanti all'inquadratura da scale 2.6/rotate 5° in sei fotogrammi con ease-in(quad), nel fotogramma d'atterraggio anello d'urto+scintille di frammenti+scossa dello schermo+flash bianco nello stesso fotogramma, i numeri del punteggio atterrano una seconda volta con 3/6f di ritardo | comparsa di numeri di peso come KPI/punteggi |
+| C impact-burst-kit | la card principale si schianta dall'inquadratura nello slot vuoto della pagina + il trio di B + il fronte dell'onda d'urto calcolato con precisione secondo raggio-distanza passa sulle card vicine nel fotogramma giusto, le card vicine vengono spinte fuori di 34px + rotate ±3.5° e tornano indietro smorzate | «tutta la scena trema» quando nella pagina ci sono già dei vicini |
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Sensazione di regolazione |
 |------|--------|----------|
-| A 甩入 | 18f：translateX −1350→0 走 EASE.snappy（急停），透视/扭转/缩放走晚收曲线 bezier(.62,0,.3,1) 16f——卡片"扭着"冲到位、最后几帧才拍平；按 x 速度给水平 SpeedBlur（0.2×速度、≤26px）+ 身后 7 条速度线 | 快于 12f 读不到鱼眼畸变，慢于 24f 泄劲；姿态与位移同曲线同时收，到位前几帧就已经平了，鱼眼感只剩第一帧 |
-| A 落定 | rotateY 15–20f 冲到 +6°，20f 起 spring(damping 16) 回 0 + 8px 震屏 2f + 48 道集中线 9f 向外退散 + 斜长影收正；卡内文字晚 3f 落定（片名 −10° skew 收正） | "啪"在过冲回弹那一下，不在位移结束；集中线超过 10f 读作特效贴纸 |
-| B 砸落 | 0–9f 悬在镜头前（2.75→2.6、虚化 10px、半透看得见背景）→ 9–15f ease-in(quad) 砸到 0.965 → spring(damping 14) 回 1 | ease-out 落地是"放下"，ease-in 才是"砸" |
-| B 三件套 | 冲击环直径 120→1500px/16f（白芯 9→1.5px + 金色柔辉）+ 14 片多边形玻璃/金箔碎片飞 280–580px（+16 道火花）+ 震屏 18px 指数衰减 5f（偏竖向）+ 2f 白闪 | 原案(720px/10px 尘/8px 震)全档不可感，实渲已 ×1.5–2；实黑粗环/黑方块尘读作"贴纸" |
-| B 解耦命门 | 环/尘的"扩散"用 out-cubic、"消散"用线性帧时间 | 同用 out-cubic 前段跑太快，刚扩开就淡没 |
-| C 波及帧 | 前沿过邻卡中心距反解（环半径 100→1100/16f，514px 距 ≈ 落点后 3f）；包络 cos(t/2)·e^(−t/8)，40f 硬钳 0；推开瞬间按速度给水平拖影 | 邻卡与主卡同帧动读作整版抖动，晚 3f 才是"被波及" |
-| C 悬停蓄力 | 0–16f 主卡悬在空槽上方：上提 20px、scale 1.55→1.6（smooth）、槽内接触影随高度变实，再 16–22f ease-in(cubic) 砸进槽 | 悬停段死停读作"卡住了"；蓄力幅度大于 30px 就成了另一个动作 |
-| 景深 | B/C 离镜头近（scale 大）时按高度给虚化（B ≤10px、C ≤7px），落地清晰 | 近镜头元素锐利反而读不出"从镜头前砸下来" |
-| 收尾 | 全部余波归零后真静止 ≥45f | 重拳 hold 按平常两倍给（同 beat-cut A 判例） |
+| Lancio di A | 18f: translateX −1350→0 con EASE.snappy (arresto brusco), prospettiva/torsione/scala con una curva a chiusura tardiva bezier(.62,0,.3,1) 16f — la card arriva in posizione «contorcendosi» e si appiattisce solo negli ultimi fotogrammi; SpeedBlur orizzontale in base alla velocità x (0.2×velocità, ≤26px) + 7 linee di velocità dietro | sotto i 12f non si legge la distorsione fisheye, sopra i 24f si perde energia; se posa e spostamento chiudono con la stessa curva nello stesso momento, già pochi fotogrammi prima di arrivare è piatta e del senso di fisheye resta solo il primo fotogramma |
+| Assestamento di A | rotateY 15–20f arriva a +6°, da 20f spring(damping 16) torna a 0 + scossa dello schermo di 8px per 2f + 48 linee di concentrazione che si ritirano verso l'esterno in 9f + l'ombra obliqua lunga si raddrizza; il testo nella card si assesta con 3f di ritardo (il titolo −10° skew si raddrizza) | lo «schiocco» sta nel rimbalzo dell'overshoot, non alla fine dello spostamento; linee di concentrazione oltre i 10f si leggono come sticker di effetti speciali |
+| Schianto di B | 0–9f sospesa davanti all'inquadratura (2.75→2.6, sfocatura 10px, semitrasparente per vedere lo sfondo) → 9–15f ease-in(quad) si schianta fino a 0.965 → spring(damping 14) torna a 1 | l'atterraggio con ease-out è «appoggiare», solo con ease-in è «schiantare» |
+| Trio di B | anello d'urto diametro 120→1500px/16f (nucleo bianco 9→1.5px + morbido bagliore dorato) + 14 frammenti poligonali di vetro/foglia d'oro che volano 280–580px (+16 scintille) + scossa dello schermo di 18px con decadimento esponenziale in 5f (prevalentemente verticale) + flash bianco di 2f | il progetto originale (720px/10px di polvere/8px di scossa) a tutti i livelli non era percepibile, nel render reale già ×1.5–2; anelli spessi nero pieno/polvere a quadratini neri si leggono come «sticker» |
+| Punto vitale del disaccoppiamento di B | la «diffusione» di anello/polvere usa out-cubic, la «dissolvenza» usa il tempo in fotogrammi lineare | se si usa out-cubic per entrambe il tratto iniziale corre troppo e sparisce appena si è espanso |
+| Fotogramma di ripercussione di C | il fronte attraversa il centro della card vicina, ricavato risolvendo la distanza (raggio dell'anello 100→1100/16f, distanza 514px ≈ 3f dopo il punto di caduta); inviluppo cos(t/2)·e^(−t/8), a 40f vincolato a 0; nell'istante dello spostamento scia orizzontale in base alla velocità | se la card vicina si muove nello stesso fotogramma della principale si legge come tremore dell'intera pagina, solo con 3f di ritardo è «investita di riflesso» |
+| Accumulo sospeso di C | 0–16f la card principale è sospesa sopra lo slot vuoto: sollevata di 20px, scale 1.55→1.6 (smooth), l'ombra di contatto nello slot si fa più nitida con l'altezza, poi 16–22f ease-in(cubic) si schianta nello slot | un tratto sospeso completamente fermo si legge come «si è bloccato»; un'ampiezza di accumulo superiore a 30px diventa un'altra azione |
+| Profondità di campo | quando B/C sono vicine all'inquadratura (scale grande) si dà una sfocatura in base all'altezza (B ≤10px, C ≤7px), nitidi all'atterraggio | un elemento vicino all'inquadratura che resta nitido, al contrario, non fa leggere «schiantato davanti all'inquadratura» |
+| Chiusura | vera immobilità ≥45f dopo che tutte le onde residue sono tornate a zero | l'hold di un pugno pesante va dato al doppio del normale (come il caso di riferimento beat-cut A) |
 
-## 已知坑
-- demo 用 video-shotcraft 的宣传内容调校（A 发布片首映卡 / B「Shotcraft vs Keyframes」终场比分 / C 成片规格页 Launch film 卡）——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 亮场（C）上冲击环要配一层白色压力盘打底、环本身用饱和强调色，暗场（A/B）用白芯 + 色辉；
-  亮底上的白环 / 暗底上的黑环都几乎不可见
-- 三式都带震屏，震屏族（impact-feedback）同一镜头
-  只能有一个震源；三式互相之间同镜头也只能选一
-- 声音强依赖：A 的"啪"、B/C 的音爆必须同帧钉（sound-design §4.5），
-  无声版 B/C 的三件套读作"卡在抽搐"
-- C 式邻卡必须先驻场稳定 ≥15f 再被波及——邻卡自己还在入场时被推开，
-  因果链读不出来
-- 全片砸入 ≤2 次；三次以上每次都响等于都不响（P4）
+## Insidie note
+- La demo è tarata con i contenuti promozionali di video-shotcraft (A card di prima del film di lancio / B punteggio finale «Shotcraft vs Keyframes» / C card Launch film della pagina delle specifiche del video finito) — i parametri sono un punto di partenza della taratura e non la versione definitiva per la produzione,
+  la prima volta in produzione vanno ricontrollati su materiale reale
+- Su scena chiara (C) l'anello d'urto va accompagnato da un disco di pressione bianco come base, l'anello stesso in colore di accento saturo, su scena scura (A/B) nucleo bianco + bagliore colorato;
+  un anello bianco su fondo chiaro / un anello nero su fondo scuro sono quasi invisibili
+- Tutte e tre le varianti hanno la scossa dello schermo, nella famiglia delle scosse (impact-feedback) nella stessa inquadratura
+  può esserci una sola fonte di scossa; anche tra le tre varianti, nella stessa inquadratura se ne può scegliere solo una
+- Forte dipendenza dal suono: lo «schiocco» di A, il boom sonoro di B/C devono essere inchiodati nello stesso fotogramma (sound-design §4.5),
+  senza suono il trio di B/C si legge come «la card ha le convulsioni»
+- Nella variante C la card vicina deve essere già in scena e stabile da ≥15f prima di essere investita — se viene spinta mentre sta ancora entrando,
+  la catena causale non si legge
+- In tutto il video al massimo 2 schianti; da tre in su, se ognuno fa rumore è come se nessuno lo facesse (P4)
 
-## 参考实现
+## Implementazione di riferimento
 demos/effects/slam-entrance-moves/
-（ImpactBurstKit.tsx / KanadaPerspectiveSnap.tsx / ScoreSlam.tsx）
+(ImpactBurstKit.tsx / KanadaPerspectiveSnap.tsx / ScoreSlam.tsx)

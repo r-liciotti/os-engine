@@ -1,24 +1,24 @@
-// scanline-annotate-focus — 扫描分析取景标注：一条扫描线自上而下匀速掠过一张已存在的品牌官网，
-// 扫过哪个区块的下缘，哪块就被一组取景角标"收拢对准"，随后贴一枚机器标签把它命名；顶部状态行实时计数。
+// scanline-annotate-focus — analisi di scansione con inquadratura e annotazione: una linea di scansione passa a velocità costante dall'alto verso il basso su un sito di brand già esistente,
+// dove supera il bordo inferiore di un blocco, quel blocco viene «raccolto e messo a fuoco» da un gruppo di angolari di inquadratura, poi un'etichetta macchina lo nomina; la riga di stato in alto conta in tempo reale.
 //
-// 第二轮重设计（暖沙官网 × 钴蓝机器视线）：
-// - look = sand（米色 · 赤陶）。被分析的是 video-shotcraft 的官网：镜刻标志 + 字标、大号粗黑体 H1「Your product, in motion.」、
-//   一支样片（陶器品牌 Tide Vase 的发布片封面，手绘感陶瓶）、赤陶色 CTA、四色色板——页面本身就是一张好看的品牌页。
-// - 两套颜色严格分工：赤陶 = 品牌（页面内容），钴蓝 = 机器（扫描线 / 角标 / 标签 / 状态行）。
-//   标签照设计工具的选中标签惯例做成钴蓝底白字小签，32px 等宽字，任何底上都读得清。
-// - 页面放进一扇有两层软阴影的浏览器窗（1560×840），状态行在窗外上方；全程 1.000→1.035 极缓推镜。
-// - 扫描线严格匀速（机器的视线，不加缓动）：3px 钴蓝光芯 + 身后 140px 渐隐的"已读"淡蓝余晖与点阵；
-//   窗框两侧各一枚随线滑动的游标，左侧读出当前 Y 坐标。
-// - 取景框：四个 L 角从外扩 76px 处按弹簧（damping 15，一次可见过冲）收拢到 bbox，臂长晚 3f 收一档（跟随）；
-//   对准瞬间框内钴蓝对焦闪；标签 5f 后从左擦出、文字逐字打出（机器在写）。
+// Seconda rielaborazione (sito color sabbia calda × sguardo della macchina in blu cobalto):
+// - look = sand (beige · terracotta). L'oggetto dell'analisi è il sito di video-shotcraft: marchio Jingke + wordmark, H1 grande in grassetto «Your product, in motion.»,
+//   un video di esempio (copertina del video di lancio del brand di ceramiche Tide Vase, un vaso di ceramica dall'aspetto fatto a mano), CTA terracotta, tavolozza di quattro colori — la pagina stessa è una bella pagina di brand.
+// - Due set di colori rigorosamente divisi nei compiti: terracotta = brand (contenuto della pagina), blu cobalto = macchina (linea di scansione / angolari / etichette / riga di stato).
+//   Le etichette seguono la convenzione dell'etichetta di selezione degli strumenti di design: piccola targhetta con fondo blu cobalto e testo bianco, monospazio da 32px, leggibile su qualsiasi fondo.
+// - La pagina è messa in una finestra di browser con due strati di ombra morbida (1560×840), la riga di stato sopra, fuori dalla finestra; per tutto il tempo push-in lentissimo 1.000→1.035.
+// - La linea di scansione è rigorosamente a velocità costante (lo sguardo della macchina, senza easing): nucleo luminoso blu cobalto da 3px + dietro un bagliore residuo azzurro «già letto» che sfuma per 140px e a punti;
+//   ai due lati della cornice della finestra un indicatore per lato scorre con la linea, quello a sinistra legge la coordinata Y corrente.
+// - Cornice di inquadratura: quattro angoli a L si raccolgono sul bbox da un'espansione esterna di 76px con spring (damping 15, un overshoot visibile), il braccio si riduce di un livello con 3f di ritardo (segue);
+//   nell'istante della messa a fuoco lampo di messa a fuoco blu cobalto dentro la cornice; l'etichetta dopo 5f viene spazzolata fuori da sinistra e il testo è scritto carattere per carattere (la macchina scrive).
 //
-// 时间表（30fps，共 150f）：
-//   0–6     页面已在场（它本来就存在），状态行亮起 READING
-//   6–80    扫描线匀速 −20→860（74f）；越过 bbox 下缘即触发（≥4f 最小间隔）：
+// Tabella dei tempi (30fps, in tutto 150f):
+//   0–6     la pagina è già in scena (esisteva già), la riga di stato si accende con READING
+//   6–80    la linea di scansione va a velocità costante −20→860 (74f); l'innesco scatta quando supera il bordo inferiore del bbox (intervallo minimo ≥4f):
 //           LOGO ~19f · NAV ~23f · H1 ~47f · CTA ~66f · HERO ~70f · PALETTE ~75f
-//   ft+0–14 角标弹簧收拢；ft+5–14 标签擦出 + 打字
-//   80–88   扫描线淡出；状态行切 BRAND READ · 6 SIGNALS（钴蓝）
-//   88–150  hold：全部标注就位，极缓推镜让画面活着，尾帧是一张完整海报
+//   ft+0–14 gli angolari si raccolgono con spring; ft+5–14 l'etichetta viene spazzolata fuori + digitazione
+//   80–88   la linea di scansione sfuma; la riga di stato passa a BRAND READ · 6 SIGNALS (blu cobalto)
+//   88–150  hold: tutte le annotazioni a posto, zoom-in lentissimo dell'inquadratura per tenere viva l'immagine, il fotogramma finale è un poster completo
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
 import { EASE, FONT, ramp, softShadow } from '../../_fixtures/Polish';
@@ -28,18 +28,18 @@ import { BRAND, ShotcraftMark } from '../../_fixtures/Brand';
 export const SCANLINE_ANNOTATE_FOCUS_DURATION = 150;
 
 const L = LOOKS.sand;
-const MACHINE = '#2b4fd8'; // 机器色（钴蓝）：扫描线 / 角标 / 标签 / 状态行专用，页面内容不用
-const TERRA = L.accent; // 品牌色（赤陶）：只在页面内容里出现
+const MACHINE = '#2b4fd8'; // Colore macchina (blu cobalto): riservato a linea di scansione / angolari / etichette / riga di stato, non usato nel contenuto della pagina
+const TERRA = L.accent; // Colore di brand (terracotta): compare solo nel contenuto della pagina
 const MONO = FONT.mono;
 
-// 浏览器窗（帧坐标）
+// Finestra del browser (coordinate del fotogramma)
 const WX = 180;
 const WY = 168;
 const WW = 1560;
 const WH = 840;
 const CHROME = 52;
 
-// 扫描线（页面坐标，窗内 y）：严格匀速
+// Linea di scansione (coordinate della pagina, y nella finestra): rigorosamente a velocità costante
 const SCAN0 = 6;
 const SCAN1 = 80;
 const Y0 = -20;
@@ -47,7 +47,7 @@ const Y1 = 860;
 const scanY = (f: number) => Y0 + (Y1 - Y0) * Math.min(1, Math.max(0, (f - SCAN0) / (SCAN1 - SCAN0)));
 const frameAtY = (y: number) => SCAN0 + ((y - Y0) / (Y1 - Y0)) * (SCAN1 - SCAN0);
 
-// ───────────── 分析目标（页面坐标；tag = 标签相对 bbox 的放置） ─────────────
+// ───────────── Bersagli dell'analisi (coordinate della pagina; tag = posizionamento dell'etichetta rispetto al bbox) ─────────────
 type Tag = 'right' | 'above' | 'below' | 'belowRight';
 type Target = { key: string; x: number; y: number; w: number; h: number; head: string; detail: string; tag: Tag; ft: number };
 const TARGETS: Target[] = (() => {
@@ -59,7 +59,7 @@ const TARGETS: Target[] = (() => {
     { key: 'hero', x: 892, y: 216, w: 620, h: 532, head: 'HERO', detail: 'Sample film', tag: 'below', ft: 0 },
     { key: 'palette', x: 48, y: 756, w: 220, h: 66, head: 'PALETTE', detail: '4 swatches', tag: 'right', ft: 0 },
   ];
-  // 触发 = 扫描线越过 bbox 下缘的那一帧；按下缘排序后钳制最小间隔 4f（两块同高的不会同帧弹）
+  // Innesco = il fotogramma in cui la linea di scansione supera il bordo inferiore del bbox; ordinati per bordo inferiore e poi vincolati a un intervallo minimo di 4f (due blocchi alla stessa altezza non scattano nello stesso fotogramma)
   let prev = -99;
   for (const t of [...ts].sort((a, b) => a.y + a.h - (b.y + b.h))) {
     t.ft = Math.max(frameAtY(t.y + t.h), prev + 4);
@@ -69,7 +69,7 @@ const TARGETS: Target[] = (() => {
 })();
 const LAST_FIRE = Math.max(...TARGETS.map((t) => t.ft));
 
-// ───────────── 页面内容：video-shotcraft 官网（产品图位放一支样片封面：陶器品牌的发布片） ─────────────
+// ───────────── Contenuto della pagina: sito di video-shotcraft (al posto dell'immagine di prodotto va la copertina di un video di esempio: il video di lancio di un brand di ceramiche) ─────────────
 const Vase: React.FC = () => (
   <svg width={620} height={580} viewBox="0 0 620 580" style={{ position: 'absolute', left: 0, top: 0 }}>
     <defs>
@@ -96,10 +96,10 @@ const Vase: React.FC = () => (
         <stop offset="0.25" stopColor="#fff" stopOpacity="0" />
       </linearGradient>
     </defs>
-    {/* 接触影 */}
+    {/* Ombra di contatto */}
     <ellipse cx={268} cy={470} rx={150} ry={22} fill="url(#haf-shadow)" />
     <ellipse cx={452} cy={478} rx={98} ry={15} fill="url(#haf-shadow)" />
-    {/* 陶瓶：窄口 · 鼓腹 · 收足 */}
+    {/* Vaso di ceramica: collo stretto · pancia rigonfia · piede ristretto */}
     <path
       d="M228 118 C226 150 214 168 196 196 C150 262 142 336 168 398 C186 444 214 466 268 468 C322 466 350 444 368 398 C394 336 386 262 340 196 C322 168 310 150 308 118 Z"
       fill="url(#haf-vase)"
@@ -110,15 +110,15 @@ const Vase: React.FC = () => (
     />
     <ellipse cx={268} cy={118} rx={40} ry={9} fill="#5e260f" />
     <ellipse cx={268} cy={116} rx={40} ry={8} fill="none" stroke="#e7a073" strokeWidth={2} opacity={0.7} />
-    {/* 拉坯留下的轮纹：几道极淡的横向弧线，手作感 */}
+    {/* Segni di tornitura lasciati dal modellare al tornio: alcune curve orizzontali leggerissime, sensazione di lavoro a mano */}
     <g clipPath="url(#haf-clip)">
       {[176, 222, 270, 320, 370, 420].map((y, i) => (
         <path key={i} d={`M60 ${y} Q268 ${y + 14} 476 ${y}`} fill="none" stroke="#3e1608" strokeWidth={1.6} opacity={0.09} />
       ))}
     </g>
-    {/* 釉面流挂的一道亮痕 */}
+    {/* Un segno luminoso di colatura dello smalto */}
     <path d="M232 210 C214 262 206 330 222 400" fill="none" stroke="#ffd2b0" strokeWidth={6} strokeLinecap="round" opacity={0.28} />
-    {/* 骨白小碗 */}
+    {/* Piccola ciotola bianco osso */}
     <path d="M362 402 C366 452 404 478 452 478 C500 478 538 452 542 402 Z" fill="url(#haf-bowl)" />
     <ellipse cx={452} cy={402} rx={90} ry={14} fill="#efe6d8" />
     <ellipse cx={452} cy={404} rx={78} ry={9} fill="#cdbfa9" />
@@ -127,7 +127,7 @@ const Vase: React.FC = () => (
 
 const Page: React.FC = () => (
   <div style={{ position: 'absolute', inset: 0, background: '#f8f2e9', fontFamily: FONT.sans, color: L.ink }}>
-    {/* 浏览器顶栏 */}
+    {/* Barra superiore del browser */}
     <div style={{ position: 'absolute', left: 0, top: 0, width: WW, height: CHROME, background: '#efe7db', borderBottom: `1px solid ${L.line}` }}>
       {[0, 1, 2].map((i) => (
         <div key={i} style={{ position: 'absolute', left: 24 + i * 22, top: 20, width: 12, height: 12, borderRadius: 6, background: alpha(L.ink, 0.16) }} />
@@ -136,12 +136,12 @@ const Page: React.FC = () => (
         {BRAND.repo}
       </div>
     </div>
-    {/* logo：镜刻标志 + video-shotcraft 字标（标志 svg 四周有 16/128 留白，左移 7px 让可见框对齐 64） */}
+    {/* logo: marchio Jingke + wordmark video-shotcraft (il marchio svg ha un margine di 16/128 intorno, spostato a sinistra di 7px per allineare il riquadro visibile a 64) */}
     <div style={{ position: 'absolute', left: 57, top: 70, display: 'flex', alignItems: 'center', gap: 12 }}>
       <ShotcraftMark size={56} tone="light" />
       <div style={{ font: `700 34px ${BRAND.font}`, letterSpacing: '0.01em', color: BRAND.ink, whiteSpace: 'nowrap' }}>{BRAND.name}</div>
     </div>
-    {/* 导航 */}
+    {/* Navigazione */}
     <div style={{ position: 'absolute', right: 64, top: 84, display: 'flex', gap: 46, font: `550 28px ${FONT.sans}`, color: L.ink2, letterSpacing: '-0.01em' }}>
       <span>Recipes</span>
       <span>Gallery</span>
@@ -154,7 +154,7 @@ const Page: React.FC = () => (
       <br />
       in <span style={{ color: TERRA }}>motion.</span>
     </div>
-    {/* 正文 */}
+    {/* Testo */}
     <div style={{ position: 'absolute', left: 64, top: 512, width: 700, font: `450 34px ${FONT.sans}`, lineHeight: 1.36, color: L.ink2, letterSpacing: '-0.012em' }}>
       Cinematic product videos, crafted by your agent. From screenshot to showreel.
     </div>
@@ -162,13 +162,13 @@ const Page: React.FC = () => (
     <div style={{ position: 'absolute', left: 64, top: 644, height: 64, padding: '0 34px', borderRadius: 32, background: TERRA, color: L.onAccent, display: 'flex', alignItems: 'center', gap: 14, font: `650 30px ${FONT.sans}`, letterSpacing: '-0.01em', boxShadow: `0 10px 24px -10px ${alpha('#7a2a10', 0.55)}, inset 0 1px 0 rgba(255,255,255,0.25)` }}>
       Render a launch film <span style={{ fontWeight: 500 }}>→</span>
     </div>
-    {/* 釉色板 */}
+    {/* Campionario di smalti */}
     <div style={{ position: 'absolute', left: 64, top: 768, display: 'flex', alignItems: 'center', gap: 12 }}>
       {['#ebe5da', '#5d6c4f', TERRA, '#d6c3a5'].map((c, i) => (
         <div key={i} style={{ width: 42, height: 42, borderRadius: 21, background: `radial-gradient(circle at 35% 30%, ${alpha('#ffffff', 0.45)}, ${alpha('#ffffff', 0)} 55%), ${c}`, boxShadow: `inset 0 0 0 1px ${alpha(L.ink, 0.12)}` }} />
       ))}
     </div>
-    {/* 产品图卡 */}
+    {/* Card dell'immagine di prodotto */}
     <div style={{ position: 'absolute', left: 900, top: 224, width: 604, height: 516, borderRadius: 22, overflow: 'hidden', background: 'linear-gradient(180deg, #ecdcc7 0%, #e2cbae 62%, #d4b896 62.2%, #cdb08c 100%)' }}>
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 60% 55% at 70% 18%, rgba(255,248,236,0.75) 0%, rgba(255,248,236,0) 70%)' }} />
       <div style={{ position: 'absolute', left: -8, top: -24 }}>
@@ -181,14 +181,14 @@ const Page: React.FC = () => (
   </div>
 );
 
-// ───────────── 取景框 + 标签 ─────────────
+// ───────────── Cornice di inquadratura + etichetta ─────────────
 const Bracket: React.FC<{ t: Target; frame: number }> = ({ t, frame }) => {
   const f = frame - t.ft;
   if (f < 0) return null;
-  const s = springAt(frame, t.ft, { damping: 15, stiffness: 210 }); // 0→1（过冲 ~1.06）
-  const pad = 76 * (1 - s); // 外扩 76px → 0（过冲时略收进 bbox）
+  const s = springAt(frame, t.ft, { damping: 15, stiffness: 210 }); // 0→1 (overshoot ~1.06)
+  const pad = 76 * (1 - s); // Espansione esterna 76px → 0 (durante l'overshoot rientra leggermente nel bbox)
   const op = Math.min(1, f / 3);
-  const arm = 40 - 14 * ramp(frame, t.ft + 3, 12, EASE.out); // 臂长晚一拍收一档
+  const arm = 40 - 14 * ramp(frame, t.ft + 3, 12, EASE.out); // Il braccio si riduce di un livello con un battito di ritardo
   const flash = ramp(frame, t.ft + 3, 3, EASE.out) * (1 - ramp(frame, t.ft + 6, 12, EASE.out));
   const x = t.x - pad;
   const y = t.y - pad;
@@ -211,7 +211,7 @@ const Bracket: React.FC<{ t: Target; frame: number }> = ({ t, frame }) => {
 };
 
 const TAG_H = 50;
-const CHAR_W = 0.6 * 32; // 32px 等宽字步进
+const CHAR_W = 0.6 * 32; // Passo di caratteri monospazio da 32px
 const tagWidth = (t: Target) => Math.round((t.head.length + 3 + t.detail.length) * CHAR_W + 34);
 
 const Label: React.FC<{ t: Target; frame: number }> = ({ t, frame }) => {
@@ -220,10 +220,10 @@ const Label: React.FC<{ t: Target; frame: number }> = ({ t, frame }) => {
   const rise = ramp(frame, s0, 12, EASE.out);
   const pop = ramp(frame, s0, 4, EASE.out);
   const full = `${t.head} · ${t.detail}`;
-  const typedF = Math.min(full.length, (frame - s0) * 2.2 + 1); // 机器在写：~2 字/帧
+  const typedF = Math.min(full.length, (frame - s0) * 2.2 + 1); // La macchina scrive: ~2 caratteri/fotogramma
   const typed = Math.floor(typedF);
-  const w = tagWidth(t); // 定位用的最终宽度
-  const wNow = Math.min(w, typedF * CHAR_W + 34); // 签条随字长出来（右缘略领先于字）
+  const w = tagWidth(t); // Larghezza finale usata per il posizionamento
+  const wNow = Math.min(w, typedF * CHAR_W + 34); // La targhetta cresce con la lunghezza del testo (il bordo destro è leggermente avanti rispetto al testo)
   const typing = typed < full.length;
   let x = t.x;
   let y = t.y;
@@ -255,7 +255,7 @@ export const ScanlineAnnotateFocus: React.FC = () => {
   const lineOn = ramp(frame, SCAN0 - 4, 5, EASE.out) * (1 - ramp(frame, SCAN1, 8, EASE.exit));
   const fired = TARGETS.filter((t) => frame >= t.ft).length;
   const done = ramp(frame, LAST_FIRE + 8, 8, EASE.out);
-  const push = 1 + 0.035 * ramp(frame, 0, SCANLINE_ANNOTATE_FOCUS_DURATION, EASE.swift); // 极缓推镜
+  const push = 1 + 0.035 * ramp(frame, 0, SCANLINE_ANNOTATE_FOCUS_DURATION, EASE.swift); // Zoom-in lentissimo dell'inquadratura
   const statusIn = ramp(frame, 0, 10, EASE.out);
   const scanProg = Math.min(1, Math.max(0, (frame - SCAN0) / (SCAN1 - SCAN0)));
 
@@ -263,7 +263,7 @@ export const ScanlineAnnotateFocus: React.FC = () => {
     <AbsoluteFill>
       <Stage look={L} keyLight={{ x: 0.3, y: 0.05 }} fill={{ x: 0.9, y: 0.95 }} vignette={0.2} />
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${push.toFixed(5)})`, transformOrigin: '50% 54%' }}>
-        {/* ── 状态行（窗外上方）── */}
+        {/* ── Riga di stato (sopra, fuori dalla finestra) ── */}
         <div style={{ position: 'absolute', left: WX, top: 84, width: WW, height: 48, opacity: statusIn, font: `600 30px ${MONO}`, color: L.ink, display: 'flex', alignItems: 'center' }}>
           <div style={{ width: 14, height: 14, borderRadius: 7, marginRight: 16, background: done > 0.5 ? MACHINE : alpha(MACHINE, 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(frame / 3))), boxShadow: `0 0 0 6px ${alpha(MACHINE, 0.12)}` }} />
           <span style={{ color: done > 0.5 ? MACHINE : L.ink, letterSpacing: '0.06em' }}>{done > 0.5 ? 'BRAND READ' : 'READING'}</span>
@@ -280,10 +280,10 @@ export const ScanlineAnnotateFocus: React.FC = () => {
           </div>
         </div>
 
-        {/* ── 浏览器窗：页面 + 扫描余晖（裁进窗内）── */}
+        {/* ── Finestra del browser: pagina + bagliore residuo della scansione (tagliato dentro la finestra) ── */}
         <div style={{ position: 'absolute', left: WX, top: WY, width: WW, height: WH, borderRadius: 20, overflow: 'hidden', boxShadow: `${softShadow(30, { color: L.shadow, strength: 1.1 })}, 0 0 0 1px ${alpha(L.ink, 0.08)}` }}>
           <Page />
-          {/* 已读余晖：扫描线身后 140px 的淡蓝洗色 + 点阵（机器"读过"的痕迹） */}
+          {/* Bagliore residuo «già letto»: pennellata azzurra sfumata di 140px dietro la linea di scansione + punti (la traccia del «già letto» dalla macchina) */}
           {lineOn > 0.01 && (
             <>
               <div style={{
@@ -303,7 +303,7 @@ export const ScanlineAnnotateFocus: React.FC = () => {
           )}
         </div>
 
-        {/* ── 窗框两侧游标：随线滑动，左侧读出 Y ── */}
+        {/* ── Indicatori ai due lati della cornice della finestra: scorrono con la linea, quello a sinistra legge Y ── */}
         {lineOn > 0.01 && (
           <div style={{ opacity: lineOn }}>
             <svg width={22} height={26} viewBox="0 0 22 26" style={{ position: 'absolute', left: WX - 30, top: WY + ly - 13 }}>
@@ -318,7 +318,7 @@ export const ScanlineAnnotateFocus: React.FC = () => {
           </div>
         )}
 
-        {/* ── 取景框与标签（页面坐标，叠在窗上；不裁切，标签可略出框）── */}
+        {/* ── Cornice di inquadratura ed etichetta (coordinate della pagina, sovrapposte alla finestra; non tagliate, l'etichetta può uscire leggermente dalla cornice) ── */}
         <div style={{ position: 'absolute', left: WX, top: WY, width: WW, height: WH }}>
           {TARGETS.map((t) => <Bracket key={t.key} t={t} frame={frame} />)}
           {TARGETS.map((t) => <Label key={t.key} t={t} frame={frame} />)}

@@ -1,14 +1,14 @@
-// PageCam2D —— 供"真实纹理"类 demo 复用的 2.5D 页面相机。
-// 把整页截图当 3D 平面相机巡游：(cx, cy) 是页面空间对准视口中心 (960,540)
-// 的点，zoom 是放大倍率，可选 rotX/rotY/rotZ/persp 做斜侧机位。
-// 与 template 的 PageCam 同款坐标数学，但自包含（仅依赖 remotion），
-// demo 复制进项目即可跑，不 import 本库。
-// 用法：
+// PageCam2D — camera di pagina 2.5D riutilizzabile dalle demo di tipo «texture reale».
+// Tratta lo screenshot dell'intera pagina come un piano 3D che la camera percorre: (cx, cy) è il punto dello spazio pagina allineato al centro del viewport (960,540),
+// zoom è il fattore di ingrandimento, e rotX/rotY/rotZ/persp opzionali producono una camera obliqua laterale.
+// Stessa matematica delle coordinate del PageCam del template, ma autosufficiente (dipende solo da remotion),
+// la demo, copiata nel progetto, gira senza importare questa libreria.
+// Uso:
 //   <PageCam2D src="textures/live/projects-full.png" pageH={PAGE_H} keys={[
 //     { frame: 0, cx: 960, cy: 540, zoom: 1 },
 //     { frame: 30, cx: 800, cy: 400, zoom: 1.6, rotY: 34, persp: 1200 },
 //   ]}>
-//     {/* 页面空间子元素：CSS px 定位 */}
+//     {/* Elementi figli nello spazio pagina: posizionati in CSS px */}
 //   </PageCam2D>
 import React from 'react';
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, Easing } from 'os-engine';
@@ -19,7 +19,7 @@ export type CamKey2D = {
   cy: number;
   zoom: number;
   rotX?: number; // deg
-  rotY?: number; // deg（正 = 右缘后缩，即左机位）
+  rotY?: number; // deg (positivo = il bordo destro arretra, cioè camera a sinistra)
   rotZ?: number; // deg
   persp?: number; // px
 };
@@ -27,12 +27,12 @@ export type CamKey2D = {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export const PageCam2D: React.FC<{
-  src: string; // staticFile 路径（如 textures/live/projects-full.png）
+  src: string; // Percorso staticFile (per esempio textures/live/projects-full.png)
   pageH: number;
   keys: CamKey2D[];
   children?: React.ReactNode;
   bg?: string;
-  blur?: number; // px, 应用到整页（背景页 blur 化景深）
+  blur?: number; // px, applicato all'intera pagina (profondità di campo con la pagina di sfondo sfocata)
   ease?: (t: number) => number;
 }> = ({ src, pageH, keys, children, bg = '#faf7f2', blur = 0, ease = Easing.bezier(0.33, 0, 0.15, 1) }) => {
   const frame = useCurrentFrame();

@@ -1,25 +1,25 @@
-// crash-impact 急推撞停（第二轮重设计）——同 crash-zoom 的急推，到位瞬间不回弹而是撞停震屏：
-// 高频抖 + 指数衰减 6f，然后真静止。对比点：重量感（"就是它"）vs 回弹款的弹性感（"看这个"）。
+// crash-impact: spinta rapida con arresto d'urto (seconda riprogettazione) — come la spinta di crash-zoom, ma nell'istante di arrivo non rimbalza: si ferma di colpo con scossa dello schermo:
+// tremolio ad alta frequenza + decadimento esponenziale in 6f, poi vera immobilità. Punto di confronto: senso di peso («è proprio questo») contro il senso di elasticità della variante con rimbalzo («guarda questo»).
 //
-// 设计决定
-// - look：lime（石墨暗场 + 荧光黄绿）。和同卡的回弹款（ember · 后仰浏览器窗口 · 编辑式读数）拉开：
-//   这一款是"战术 HUD"语言——真实 projects 页做成一块正视的监视屏，舞台铺淡网格；
-//   一只荧光取景框在全景里扫描（card1 → card5 → card4，snappy 跳格），锁定 card4 后才急推。
-// - 撞停的重量：到位帧一记"冲击帧"——卡外整片先被荧光黄绿占满（1f），3f 内压成近黑（重物砸地扬起的
-//   一闪，而不是暖色曝光）；两道荧光冲击波环从卡缘向外扩散；震屏 14px·e^(−t/1.8)，首拍沿冲击方向下沉。
-//   目标卡不浮起、不发光晕——是"砸实"不是"弹起"。全片只这一处作用于整画面（R4）。
-// - 落定后：一道扫描线自上而下扫过卡面一次（Q4：唯一一次光效，裁进圆角），左右两栏 HUD 读数错峰落位：
-//   左栏 TARGET / OWNER / STATE 等宽读数，右栏 240px 荧光「P0」+ 说明。尾帧是一张完整海报。
-// - 截图纹理保留（Q1）；card4 用 4x 高清纹理覆盖原位，特写不糊字（Q2）。
+// Scelte di progetto
+// - look: lime (fondale scuro grafite + giallo-verde fluorescente). Per distinguersi dalla variante con rimbalzo della stessa scheda (ember · finestra del browser inclinata all'indietro · dati in stile editoriale):
+//   questa è il linguaggio dell'«HUD tattico» — la vera pagina projects diventa un monitor visto di fronte, il palcoscenico è coperto da una griglia tenue;
+//   un mirino fluorescente scansiona il campo largo (card1 → card5 → card4, salti snappy di cella), e solo dopo aver agganciato card4 parte la spinta rapida.
+// - Il peso dell'arresto: nel fotogramma di arrivo un «fotogramma d'impatto» — fuori dalla card tutta l'area viene prima occupata dal giallo-verde fluorescente (1f), poi in 3f si comprime a quasi nero (come il lampo
+//   di un oggetto pesante che cade a terra, non un'esposizione calda); due anelli di onda d'urto fluorescente si espandono dal bordo della card; scossa 14px·e^(−t/1.8), il primo colpo affonda nella direzione dell'impatto.
+//   La card bersaglio non si solleva e non ha alone — è «schiantata», non «rimbalzata». In tutto il video questo è l'unico punto che agisce sull'intero quadro (R4).
+// - Dopo l'assestamento: una linea di scansione attraversa una volta la superficie della card dall'alto in basso (Q4: l'unico effetto di luce, ritagliato negli angoli arrotondati), i dati HUD delle due colonne laterali arrivano sfalsati:
+//   colonna sinistra con dati a spaziatura fissa TARGET / OWNER / STATE, colonna destra con «P0» fluorescente da 240px + didascalia. Il fotogramma finale è un poster completo.
+// - La texture dello screenshot è conservata (Q1); card4 è coperta sul posto da una texture ad alta definizione 4x, il primo piano non sfoca il testo (Q2).
 //
-// 时间表（30fps，126f）
-//   0–4    全景：监视屏已在画面、网格与角标显影，舞台 zoom 0.78 起极缓推近 2%
-//   4–30   扫描：取景框落 card1（4f）→ 10f 跳 card5 → 20f 跳 card4（各 8f snappy），28f 收紧锁定 + LOCK 标签
-//   32–40  预备：zoom 回退 ~3%（smooth），取景框外扩一呼吸
-//   40–46  急推 6f：log 空间强 ease-in 0.76→2.35，目标卡屏幕位置单调收向画面中心；只这段做时间采样运动模糊
-//   46     撞停：冲击帧（46 荧光 / 47 余辉 / 48 起近黑）+ 冲击波环；46–52 震屏收干（清晰抖动，不加模糊）
-//   52–68  扫描线扫过卡面（16f）；54–84 左右 HUD 读数错峰落位（标签 → 数值，3–4f 一拍）
-//   84–125 hold 42f：极缓推近 1→1.012，尾帧干净落定
+// Tabella dei tempi (30fps, 126f)
+//   0–4    campo largo: il monitor è già nel quadro, griglia e segni angolari emergono, il palcoscenico parte da zoom 0.78 con avvicinamento lentissimo del 2%
+//   4–30   scansione: il mirino si posa su card1 (4f) → a 10f salta su card5 → a 20f salta su card4 (ciascuno 8f snappy), a 28f si stringe e aggancia + etichetta LOCK
+//   32–40  preparazione: zoom arretra di ~3% (smooth), il mirino si espande verso l'esterno di un respiro
+//   40–46  spinta rapida 6f: ease-in forte nello spazio log 0.76→2.35, la posizione a schermo della card bersaglio converge monotona verso il centro del quadro; solo questo tratto ha motion blur a campionamento temporale
+//   46     arresto: fotogramma d'impatto (46 fluorescenza / 47 bagliore residuo / 48 in poi quasi nero) + anelli di onda d'urto; 46–52 la scossa si esaurisce (tremolio nitido, senza blur)
+//   52–68  la linea di scansione attraversa la card (16f); 54–84 i dati HUD sinistra/destra arrivano sfalsati (etichetta → valore, un battito ogni 3–4f)
+//   84–125 hold 42f: avvicinamento lentissimo 1→1.012, il fotogramma finale si assesta pulito
 import React from 'react';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'os-engine';
 import layout from '../../_textures/live-layout.json';
@@ -28,37 +28,37 @@ import { LOOKS, Stage, TextReveal, alpha, type } from '../../_fixtures/Look';
 
 export const CRASHIMPACT_DUR = 126;
 
-// lime 的主光换成偏冷的灰绿：舞台光不抢荧光强调色（荧光只给取景框 / 冲击 / P0）
+// La luce principale di lime diventa un grigio-verde tendente al freddo: la luce del palcoscenico non ruba la scena al colore di accento fluorescente (la fluorescenza va solo a mirino / impatto / P0)
 const L = { ...LOOKS.lime, light: '#9aa58a' };
 const LIME = L.accent;
 const CARDS = layout.projects.cards;
 const CARD = CARDS[3];
-const TARGET = { cx: CARD.x + CARD.w / 2, cy: CARD.y + CARD.h / 2 }; // ≈ (960, 772) 页面坐标
-const CARD_R = 8.5; // 截图里卡片圆角（页面 px）
-// 监视屏取景（页面坐标）：以 card4 为中心裁一块，全景里看得到三排卡
+const TARGET = { cx: CARD.x + CARD.w / 2, cy: CARD.y + CARD.h / 2 }; // ≈ (960, 772) coordinate della pagina
+const CARD_R = 8.5; // Raggio degli angoli della card nello screenshot (px della pagina)
+// Inquadratura del monitor (coordinate della pagina): ritaglio centrato su card4, nel campo largo si vedono tre file di card
 const CROP = { x: 395, y: 222, w: 1130, h: 1100 };
 const CROP_C = { x: CROP.x + CROP.w / 2, y: CROP.y + CROP.h / 2 };
-const SCREEN_R = 22; // 监视屏圆角（页面 px）
+const SCREEN_R = 22; // Raggio degli angoli del monitor (px della pagina)
 
 const PUSH = 40;
 const HIT = 46;
 const Z_WIDE = 0.78;
-const Z_HIT = 2.35; // 落定倍率：卡片 ≈ 840×733，占画高 68%，左右各留 ~540px 给 HUD 读数
+const Z_HIT = 2.35; // Ingrandimento finale: la card ≈ 840×733, occupa il 68% dell'altezza del quadro, ai lati restano ~540px ciascuno per i dati HUD
 
-// 相机：zoom + 目标卡中心的屏幕位置（插值"目标位置"而不是相机中心：急推时目标单调收向画面中心）
+// Camera: zoom + posizione a schermo del centro della card bersaglio (si interpola la «posizione del bersaglio» e non il centro della camera: durante la spinta il bersaglio converge monotono verso il centro del quadro)
 const camAt = (f: number) => {
   const creep = mix(Z_WIDE, Z_WIDE * 1.02, ramp(f, 0, 32, EASE.smooth));
   const wind = creep * mix(1, 0.97, ramp(f, 32, 8, EASE.smooth));
   const wideSx = 960 + (TARGET.cx - CROP_C.x) * wind;
   const wideSy = 540 + (TARGET.cy - CROP_C.y) * wind;
   if (f < PUSH) return { zoom: wind, sx: wideSx, sy: wideSy };
-  const p = ramp(f, PUSH, HIT - PUSH, EASE.exit); // 到位即停：没有回弹段
+  const p = ramp(f, PUSH, HIT - PUSH, EASE.exit); // Si ferma appena arriva: nessun tratto di rimbalzo
   const zoom = Math.exp(mix(Math.log(wind), Math.log(Z_HIT), p)) * (1 + 0.012 * ramp(f, 84, 41, EASE.smooth));
   return { zoom, sx: mix(wideSx, 960, p), sy: mix(wideSy, 540, p) };
 };
 
-// 撞停震屏（屏幕空间，确定性）：cos 起相让第 0 帧取包络峰值且朝下（冲击方向延续），
-// 频率 ~2.9 rad/f 使相邻帧几乎反号——高频"硬抖"而非手持晃；x 轴幅度 0.55、微旋转 0.025°/px
+// Scossa d'urto (spazio dello schermo, deterministica): la fase iniziale con cos fa sì che il fotogramma 0 prenda il picco dell'inviluppo e punti verso il basso (continuando la direzione dell'impatto),
+// la frequenza ~2.9 rad/f fa sì che i fotogrammi adiacenti abbiano quasi segno opposto — un «tremolio rigido» ad alta frequenza e non un'oscillazione a mano; ampiezza sull'asse x 0.55, micro-rotazione 0.025°/px
 const shakeAt = (f: number) => {
   const t = f - HIT;
   if (t < 0) return { sx: 0, sy: 0, rot: 0 };
@@ -67,7 +67,7 @@ const shakeAt = (f: number) => {
   return { sx: env * 0.55 * Math.sin(t * 2.4 + 0.6), sy: env * Math.cos(t * 2.9), rot: env * 0.025 * Math.sin(t * 3.7 + 1.9) };
 };
 
-// 扫描取景框：依次落在 card1 → card5 → card4（页面坐标的中心与尺寸），snappy 跳格
+// Mirino di scansione: si posa in successione su card1 → card5 → card4 (centro e dimensioni in coordinate della pagina), salti di cella snappy
 const HOPS = [
   { at: 4, c: CARDS[0] },
   { at: 10, c: CARDS[4] },
@@ -84,13 +84,13 @@ const reticleAt = (f: number) => {
   return r;
 };
 
-// 一个相机姿态下的整个世界（监视屏 + 页面 + 取景框 + 冲击波），给运动模糊子帧复用
+// L'intero mondo in una posa di camera (monitor + pagina + mirino + onde d'urto), riutilizzato dai sotto-fotogrammi del motion blur
 const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
   const { zoom, sx, sy } = camAt(f);
   const tx = sx - TARGET.cx * zoom;
   const ty = sy - TARGET.cy * zoom;
-  const px = (n: number) => n / zoom; // 屏幕 px → 页面 px（线宽恒定）
-  // 取景框
+  const px = (n: number) => n / zoom; // Px dello schermo → px della pagina (larghezza di linea costante)
+  // Mirino
   const r = reticleAt(frame);
   const show = ramp(frame, 3, 6, EASE.out);
   const lock = ramp(frame, 28, 8, EASE.snappy);
@@ -98,14 +98,14 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
   const pad = mix(26, 10, lock) + 16 * breath;
   const arm = px(30);
   const bx = r.x - r.w / 2 - pad, by = r.y - r.h / 2 - pad, bw = r.w + pad * 2, bh = r.h + pad * 2;
-  // 撞停：卡外先冲击帧（荧光）→ 3f 压成近黑
+  // Arresto: fuori dalla card prima il fotogramma d'impatto (fluorescenza) → in 3f si comprime a quasi nero
   const t = frame - HIT;
   const crush = t >= 0;
-  const impact = t < 0 ? 0 : t < 1 ? 0.8 : t < 2 ? 0.22 : 0; // 冲击帧：1f 荧光 → 1f 余辉 → 近黑
+  const impact = t < 0 ? 0 : t < 1 ? 0.8 : t < 2 ? 0.22 : 0; // Fotogramma d'impatto: 1f fluorescenza → 1f bagliore residuo → quasi nero
   const scrimColor = `rgba(${Math.round(mix(11, 198, impact))},${Math.round(mix(12, 244, impact))},${Math.round(mix(9, 50, impact))},${(t < 0 ? 0 : 1).toFixed(3)})`;
   return (
     <div style={{ position: 'absolute', left: 0, top: 0, width: 1920, height: layout.projects.pageH, transformOrigin: '0 0', transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoom.toFixed(5)})` }}>
-      {/* 监视屏：裁出 CROP 那一块页面；屏外是舞台 */}
+      {/* Monitor: ritaglia il pezzo di pagina CROP; fuori dallo schermo c'è il palcoscenico */}
       <div style={{
         position: 'absolute', left: CROP.x, top: CROP.y, width: CROP.w, height: CROP.h, borderRadius: SCREEN_R, overflow: 'hidden',
         background: '#f9f6f1',
@@ -113,27 +113,27 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
       }}>
         <div style={{ position: 'absolute', left: -CROP.x, top: -CROP.y, width: 1920, height: layout.projects.pageH }}>
           <Img src={staticFile('textures/live/projects-full.png')} style={{ position: 'absolute', width: 1920 }} />
-          {/* 全景时页面略压一档，和暗场舞台不打架 */}
+          {/* Nel campo largo la pagina è leggermente attenuata di un gradino, per non scontrarsi con il palcoscenico scuro */}
           <div style={{ position: 'absolute', inset: 0, background: 'rgba(12,14,10,0.1)' }} />
-          {/* 扫描十字线：贯穿监视屏，跟着取景框中心走 */}
+          {/* Croce di scansione: attraversa tutto il monitor, segue il centro del mirino */}
           <div style={{ position: 'absolute', left: 0, right: 0, top: r.y, height: px(1.2), background: alpha('#2d3a00', 0.35 * show * (1 - lock * 0.6)) }} />
           <div style={{ position: 'absolute', top: 0, bottom: 0, left: r.x, width: px(1.2), background: alpha('#2d3a00', 0.35 * show * (1 - lock * 0.6)) }} />
         </div>
       </div>
-      {/* 撞停压暗：卡外一圈极大 spread 影子当遮罩（冲击帧先荧光后近黑） */}
+      {/* Oscuramento dell'arresto: fuori dalla card un'ombra con spread enorme fa da maschera (fotogramma d'impatto prima fluorescente e poi quasi nero) */}
       {crush && (
         <div style={{ position: 'absolute', left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: CARD_R, boxShadow: `0 0 0 6000px ${scrimColor}` }} />
       )}
-      {/* 压暗后的"桌面"：卡后一片极淡的冷灰光池，暗场不是死平底色（不是光晕——卡本身不发光） */}
+      {/* Il «tavolo» dopo l'oscuramento: dietro la card una pozza di luce grigio freddo molto tenue, il fondale scuro non è un colore di fondo morto e piatto (non è un alone — la card stessa non emette luce) */}
       {crush && (
         <div style={{
           position: 'absolute', left: CARD.x - CARD.w * 1.6, top: CARD.y - CARD.h * 1.3, width: CARD.w * 4.2, height: CARD.h * 3.6,
           background: `radial-gradient(ellipse 50% 50% at 50% 46%, ${alpha('#c9d4b8', 0.09 * (1 - impact))}, ${alpha('#c9d4b8', 0)} 70%)`,
         }} />
       )}
-      {/* 高清目标卡覆盖原位（Q2） */}
+      {/* Card bersaglio ad alta definizione che copre quella originale sul posto (Q2) */}
       <Img src={staticFile('textures/live/card4-hires.png')} style={{ position: 'absolute', left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: CARD_R }} />
-      {/* 扫描线：落定后自上而下扫过卡面一次，裁进圆角（Q4） */}
+      {/* Linea di scansione: dopo l'assestamento attraversa la superficie della card una sola volta dall'alto in basso, ritagliata negli angoli arrotondati (Q4) */}
       {frame >= 52 && frame <= 70 && (
         <div style={{ position: 'absolute', left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: CARD_R, overflow: 'hidden', pointerEvents: 'none' }}>
           {(() => {
@@ -147,7 +147,7 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
           })()}
         </div>
       )}
-      {/* 冲击波：两道圆角环从卡缘向外扩散（页面坐标、线宽屏幕恒定） */}
+      {/* Onda d'urto: due anelli ad angoli arrotondati si espandono dal bordo della card (coordinate della pagina, larghezza di linea costante a schermo) */}
       {t >= 0 && t < 20 && [0, 3].map((d, k) => {
         const u = ramp(frame, HIT + d, 16, EASE.snappy);
         const grow = mix(0, k ? 60 : 110, u);
@@ -160,11 +160,11 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
           }} />
         );
       })}
-      {/* 卡缘：落定后一圈荧光发丝线（取景框的"已锁定"状态） */}
+      {/* Bordo della card: dopo l'assestamento un filo fluorescente sottile (lo stato «agganciato» del mirino) */}
       {t >= 0 && (
         <div style={{ position: 'absolute', left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, borderRadius: CARD_R, boxShadow: `0 0 0 ${px(2)}px ${alpha(LIME, 0.9)}`, pointerEvents: 'none' }} />
       )}
-      {/* 取景框角标（页面坐标；线宽按 zoom 反算，屏幕恒定 4px） */}
+      {/* Segni angolari del mirino (coordinate della pagina; la larghezza di linea è ricavata a ritroso dallo zoom, costante a schermo a 4px) */}
       {show > 0 && (
         <svg width={bw + 80} height={bh + 80} viewBox={`${bx - 40} ${by - 40} ${bw + 80} ${bh + 80}`}
           style={{ position: 'absolute', left: bx - 40, top: by - 40, overflow: 'visible', opacity: show }}>
@@ -174,7 +174,7 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
             <path d={`M${bx + bw} ${by + bh - arm} V${by + bh} H${bx + bw - arm}`} />
             <path d={`M${bx + arm} ${by + bh} H${bx} V${by + bh - arm}`} />
           </g>
-          {/* 中心十字准星 */}
+          {/* Mirino centrale a croce */}
           <g stroke={LIME} strokeWidth={px(2)} opacity={1 - lock}>
             <path d={`M${r.x - px(14)} ${r.y} H${r.x + px(14)} M${r.x} ${r.y - px(14)} V${r.y + px(14)}`} />
           </g>
@@ -184,14 +184,14 @@ const World: React.FC<{ f: number; frame: number }> = ({ f, frame }) => {
   );
 };
 
-// 快门窗口内等权叠加：第 i 层不透明度 1/(i+1)，逐层 over 合成后恰为算术平均；子帧间距 ≤8px，封顶 36
+// Sovrapposizione a pesi uguali nella finestra dell'otturatore: lo strato i ha opacità 1/(i+1), composto strato per strato con over dà esattamente la media aritmetica; distanza tra sotto-fotogrammi ≤8px, tetto 36
 const SHUTTER = 0.55;
 const edgeAt = (f: number) => {
   const a = camAt(f), b = camAt(f - SHUTTER);
   return Math.abs(a.zoom - b.zoom) * 1100 + Math.hypot(a.sx - b.sx, a.sy - b.sy);
 };
 
-// HUD 读数（屏幕空间）：标签 → 数值，错峰落位
+// Dati HUD (spazio dello schermo): etichetta → valore, arrivo sfalsato
 const Readout: React.FC<{ frame: number; at: number; label: string; children: React.ReactNode }> = ({ frame, at, label, children }) => {
   const a = ramp(frame, at, 12, EASE.snappy);
   return (
@@ -212,17 +212,17 @@ export const CrashImpactReal: React.FC = () => {
   const smear = n > 1 ? Math.min(4, (edgeAt(frame) / n) * 0.5 * Math.min(1, Math.max(0, (edgeAt(frame) - 60) / 200))) : 0;
   const wide = 1 - ramp(frame, PUSH, HIT - PUSH, EASE.exit);
   const vig = frame < HIT ? 0.35 + 0.25 * ramp(frame, PUSH, HIT - PUSH, EASE.exit) : mix(0.75, 0.4, ramp(frame, HIT, 16, EASE.out));
-  // 取景框标签（屏幕空间，跟着全景里的取景框走；急推开始即收起）
+  // Etichetta del mirino (spazio dello schermo, segue il mirino nel campo largo; si ritira all'inizio della spinta)
   const cam = camAt(frame);
   const r = reticleAt(frame);
   const lock = ramp(frame, 28, 8, EASE.snappy);
   const tagX = cam.sx + (r.x - r.w / 2 - TARGET.cx) * cam.zoom - 12;
-  const tagY = cam.sy + (r.y + r.h / 2 - TARGET.cy) * cam.zoom + 22; // 标签挂在取景框左下（首格 card1 在顶排，挂上沿会压到屏幕标题）
+  const tagY = cam.sy + (r.y + r.h / 2 - TARGET.cy) * cam.zoom + 22; // L'etichetta è agganciata in basso a sinistra del mirino (la prima cella card1 è nella fila alta, agganciarla sul bordo superiore coprirebbe il titolo sullo schermo)
   const hop = frame < 10 ? '01' : frame < 20 ? '05' : '04';
   return (
     <AbsoluteFill style={{ background: L.bg[2], overflow: 'hidden' }}>
       <Stage look={L} keyLight={{ x: 0.5, y: -0.1 }} fill={{ x: 0.5, y: 1.1 }} intensity={0.6} breathe={0.4} vignette={0.2}>
-        {/* 舞台网格：跟随相机 30% 的缩放做视差，急推后隐入暗场 */}
+        {/* Griglia del palcoscenico: segue il 30% dello zoom della camera per fare parallasse, dopo la spinta si nasconde nel fondale scuro */}
         <div style={{
           position: 'absolute', inset: -400, opacity: 0.55 * wide + 0.1,
           transform: `scale(${(1 + (cam.zoom / Z_WIDE - 1) * 0.3).toFixed(4)})`,
@@ -232,7 +232,7 @@ export const CrashImpactReal: React.FC = () => {
         }} />
       </Stage>
 
-      {/* 震屏层：整页 + 遮罩 + 冲击波一起抖（2.35x 下页面远超画框，抖动不露边） */}
+      {/* Strato della scossa: l'intera pagina + maschera + onde d'urto tremano insieme (a 2.35x la pagina supera di molto il quadro, il tremolio non scopre i bordi) */}
       <AbsoluteFill style={{ transform: `translate(${sx.toFixed(2)}px, ${sy.toFixed(2)}px) rotate(${rot.toFixed(4)}deg)` }}>
         {n > 1 ? (
           Array.from({ length: n }, (_, i) => (
@@ -245,7 +245,7 @@ export const CrashImpactReal: React.FC = () => {
         )}
       </AbsoluteFill>
 
-      {/* 全景 HUD：监视屏上沿两角的等宽标签 + 取景框标签 */}
+      {/* HUD del campo largo: etichette a spaziatura fissa ai due angoli del bordo superiore del monitor + etichetta del mirino */}
       <AbsoluteFill style={{ opacity: wide, pointerEvents: 'none' }}>
         <div style={{ position: 'absolute', left: 960 - (CROP.w / 2) * cam.zoom, top: 540 - (CROP.h / 2) * cam.zoom - 50, display: 'flex', gap: 14, alignItems: 'center', ...type(22, 600, { mono: true }), letterSpacing: '0.18em', color: L.ink2, opacity: ramp(frame, 0, 8, EASE.out) }}>
           <span style={{ width: 10, height: 10, borderRadius: 5, background: LIME, boxShadow: `0 0 12px ${alpha(LIME, 0.8)}` }} />
@@ -266,7 +266,7 @@ export const CrashImpactReal: React.FC = () => {
         )}
       </AbsoluteFill>
 
-      {/* 落定 HUD：左栏等宽读数，右栏 P0 */}
+      {/* HUD dopo l'assestamento: colonna sinistra con dati a spaziatura fissa, colonna destra P0 */}
       {frame >= 52 && (
         <AbsoluteFill style={{ pointerEvents: 'none', transform: `translate(${(sx * 0.4).toFixed(2)}px, ${(sy * 0.4).toFixed(2)}px)` }}>
           <div style={{ position: 'absolute', left: 104, top: 262 }}>

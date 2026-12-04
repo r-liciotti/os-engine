@@ -1,60 +1,60 @@
 ---
 name: icon-field-colorize
-一句话: 灰阶小图标点阵错峰浮现铺满全屏，停一拍后多道品牌色横带波纹极快向下扫翻全场——"功能全景先摆满，品牌一瞬间点亮"的开场/收束卡
-适用: 开场铺陈产品能力面（图标=功能宇宙）再一举打上品牌色；功能集合页、生态/集成规模展示、片头 logo 前垫场
-时长: 浮现 ~45f 错峰 + 静置 ~10f + 翻色 12–45f + 终态静置；全段 3–6s（demo 170f：翻色走 30f 档 + 标题落版 + 终态 hold 1s）
-能量: 中（浮现是铺垫，翻色瞬间是唯一爆点）
-标签: ui-entrance、outro
+in breve: una griglia di piccole icone in scala di grigi compare sfalsata e riempie tutto lo schermo, un beat di sosta, poi più bande orizzontali di colore del brand spazzano la scena verso il basso a onde rapidissime e la ribaltano tutta — scheda di apertura/chiusura «prima si dispone tutto il panorama delle funzioni, poi il brand si accende in un istante»
+quando usarla: apertura che stende la superficie delle capacità del prodotto (icone = universo delle funzioni) per poi imprimere in un colpo il colore del brand; pagine con l'insieme delle funzioni, mostra della scala di ecosistema/integrazioni, base di preparazione prima del logo iniziale
+durata: comparsa ~45f sfalsata + quiete ~10f + cambio colore 12–45f + quiete finale; segmento 3–6s (demo 170f: il cambio colore a 30f + titolo in versione definitiva + hold finale di 1s)
+energia: media (la comparsa è preparazione, l'istante del cambio colore è l'unico punto esplosivo)
+tag: ui-entrance, outro
 ---
 
-## 意图
-先用灰阶把"多"摆足——上百个小图标错峰浮进来铺满画面，灰阶保证
-读作背景纹理不抢戏；停一拍让观众意识到"摆满了"，然后品牌色以
-横带波纹形式极快扫过全场，灰世界一瞬间被点亮。命门在**翻色不是
-同帧硬翻**：原片实测是 ~0.5s 内多道色波依次向下快扫（蓝先覆盖全场，
-橙/绿/红依次覆盖更低行带），终态呈四色横带分层——波纹感让"点亮"
-有方向和速度，硬翻只读作换了张图。
+## Intento
+Con la scala di grigi si mostra prima «la quantità» in abbondanza — un centinaio di piccole icone entrano galleggiando sfalsate e riempiono il quadro; la scala di grigi garantisce
+che si leggano come texture di sfondo senza rubare la scena; una sosta fa capire allo spettatore che «è tutto pieno», poi il colore del brand
+spazza tutta la scena in forma di onde a bande orizzontali, rapidissime, e il mondo grigio si accende in un istante. Il punto vitale è che **il cambio di colore non è
+un ribaltamento rigido sullo stesso fotogramma**: nel video originale, misurato, entro ~0.5s più onde di colore spazzano rapidamente verso il basso in successione (il blu copre prima tutta la scena,
+poi arancio/verde/rosso coprono via via bande di righe più basse), e lo stato finale è a bande orizzontali di quattro colori in strati — l'effetto onda dà all'«accensione»
+una direzione e una velocità, mentre un ribaltamento rigido si legge solo come un'immagine sostituita.
 
-## 动效核心
-- 图标场：150–200 个小图标网格排布（行间半格错位），灰阶 3–4 档
-  随机；mulberry32 定分组/灰度/形状；demo 把图标装进键帽式圆角方块——暗场里
-  灰阶 = "还没通电"的深色键帽（暖黑底、发丝边、顶沿受光、暗灰字形），
-  翻色 = 通电：整块变成发光色块 + 深色字形 + 同色泛光
-- 浮现批次按离画面中心距离（75%）+ 噪声分组，读作从中心向外铺开
-- 浮现：分 10 批错峰淡入（批间 4.4f + 批内 ≤3f 抖动），每个带
-  0.6→1.06→1 微弹（overshoot 一次过冲回落）+ 上浮 10px
-- 静置一拍（~18f）：让"铺满"被读到；最后 10f 整场压暗 12% 作蓄力（吸气），第一道波到达时回满
-- 翻色：多道色波按行推进，行差 ~1.4f + 列微倾 0.25f + 每图标 ≤1.5f
-  抖动（斜切波前沿，不是整行同帧）；每道波从自己的起始行向下覆盖，
-  后波覆盖更低行带 → 终态多色横带
-- 单枚翻色 4f：新色**自上而下 clip 灌满**键帽（与波方向一致，不做透明度混合）+ 1.22x 正弦 pop，
-  灌满后一记 5f 的 screen 白闪 + 泛光过冲，给波前沿"通电"的质感
-- 光溢出：每行亮起后身后舞台染上同色横向光带（强度 = 该行已亮比例），整片原野真的亮起来
-- 落版：光稳定后中心起一层径向暗幕（只压中心，四周光保留），video-shotcraft 字标（眉题位）+ 两行 132px 标题「Every shot, / one place.」逐词升起；第二行别超过暗幕宽度，否则字边压在亮键帽上
+## Cuore del movimento
+- Campo di icone: 150–200 piccole icone disposte in griglia (le righe sono sfalsate di mezza cella), scala di grigi a 3–4 livelli
+  casuali; mulberry32 decide gruppo/grigio/forma; la demo inserisce le icone in quadrati arrotondati a tasto di tastiera — su fondo scuro
+  il grigio = tasto scuro «non ancora alimentato» (fondo nero caldo, bordo sottilissimo, bordo superiore illuminato, glifo grigio scuro),
+  il cambio di colore = alimentazione: l'intero blocco diventa un blocco di colore luminoso + glifo scuro + bagliore dello stesso colore
+- I lotti di comparsa seguono la distanza dal centro del quadro (75%) + gruppi di rumore, così si legge come una stesura dal centro verso l'esterno
+- Comparsa: in 10 lotti con dissolvenza sfalsata (4.4f tra i lotti + jitter ≤3f dentro il lotto), ognuna con
+  un piccolo rimbalzo 0.6→1.06→1 (overshoot una volta, poi rientro) + salita di 10px
+- Beat di quiete (~18f): perché si legga il «riempimento»; negli ultimi 10f l'intera scena si abbassa del 12% come accumulo di forza (un respiro), e torna piena all'arrivo della prima onda
+- Cambio di colore: più onde di colore avanzano per righe, differenza tra righe ~1.4f + lieve inclinazione per colonna 0.25f + jitter per ogni icona ≤1.5f
+  (fronte d'onda obliquo, non una riga intera sullo stesso fotogramma); ogni onda copre verso il basso a partire dalla propria riga di partenza,
+  le onde successive coprono bande di righe più basse → stato finale a bande orizzontali multicolore
+- Cambio di colore del singolo tasto in 4f: il nuovo colore **riempie il tasto con un clip dall'alto in basso** (nella stessa direzione dell'onda, senza mescolare con la trasparenza) + pop sinusoidale 1.22x,
+  dopo il riempimento un flash bianco screen di 5f + overshoot del bagliore, per dare al fronte d'onda la consistenza di una «alimentazione»
+- Luce che trabocca: dopo che ogni riga si è accesa, il palco alle sue spalle si tinge di una banda di luce orizzontale dello stesso colore (intensità = quota di icone già accese di quella riga), e l'intero campo si illumina davvero
+- Versione definitiva: a luce stabilizzata, al centro parte uno strato di velo scuro radiale (che abbassa solo il centro, mantenendo la luce ai bordi), il wordmark di video-shotcraft (nella posizione del sopratitolo) + titolo su due righe a 132px «Every shot, / one place.» che sale parola per parola; la seconda riga non deve superare la larghezza del velo scuro, altrimenti il bordo del testo si appoggia sui tasti illuminati
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come regolarlo |
 |------|--------|----------|
-| 图标数 | 170（17×10 @1080p，格距 108×106，键帽 66px） | <100 读不出"原野"；>250 单个太小翻色 pop 看不见 |
-| 浮现总长 | ~48f（10 批 × 4.4f + 尾批淡入 7f） | 太快读作闪现；>60f 观众等不及爆点 |
-| 翻色总长 | 原片 ~12f 全场完成；demo ~30f | 越快越爆；教学/慢节奏场合才拉长 |
-| 波数与色 | 4 道，同色系日出渐变（金 → 琥珀 → 橙 → 珊瑚红） | 1 道=单色点亮也成立；四色跨色相（蓝/橙/绿/红）读作彩虹，同色系分段更像品牌 |
-| 行差 | 1.4f/行 + 列 0.25f 微倾 | 行差 >3f 波读作逐行扫描仪；0 = 硬翻 |
-| 翻色 pop | 1.22x 正弦 4f + clip 灌满 | 无 pop 波前沿读不出来；>1.4x 图标互相打架 |
+| Numero di icone | 170 (17×10 @1080p, passo di griglia 108×106, tasto 66px) | <100 non si legge come «campo aperto»; >250 ogni singola icona è troppo piccola e il pop del cambio colore non si vede |
+| Durata totale della comparsa | ~48f (10 lotti × 4.4f + dissolvenza dell'ultimo lotto 7f) | Troppo veloce = si legge come un lampo; >60f lo spettatore non aspetta più il punto esplosivo |
+| Durata totale del cambio colore | video originale ~12f su tutta la scena; demo ~30f | Più veloce è, più esplode; allungarlo solo per contesti didattici/ritmi lenti |
+| Numero di onde e colori | 4 onde, gradiente alba della stessa famiglia di colore (oro → ambra → arancio → rosso corallo) | 1 onda = accensione monocolore funziona comunque; quattro colori che attraversano più tinte (blu/arancio/verde/rosso) si leggono come un arcobaleno, mentre bande della stessa famiglia somigliano di più a un brand |
+| Differenza tra righe | 1.4f/riga + lieve inclinazione di colonna 0.25f | Con differenza >3f l'onda si legge come una scansione riga per riga; 0 = ribaltamento rigido |
+| Pop del cambio colore | 1.22x sinusoidale 4f + riempimento con clip | Senza pop il fronte d'onda non si legge; >1.4x le icone si pestano a vicenda |
 
-## 已知坑
-- demo 在手绘简笔图标上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- 翻色别用透明度交叉淡入：暖色半透明叠在暗底上会过一段橄榄/灰泥色（判例），用 clip 擦入；
-  白闪也要等新色盖满后再起，否则半透明叠层上的白闪发灰
-- **翻色不许同帧硬翻**——原片密帧核实为多道波纹快扫（bear-app
-  25fps 密帧：蓝→橙/绿/红约 0.5s 内完成），硬翻读作换图无"点亮"感
-- 图标需可辨认的实心简笔形（心/星/闪电/对勾…）；抽象色块读不出
-  "功能宇宙"语义
-- 与 theme-switch-moves 分工：那张是 UI 界面明暗主题切换；本卡
-  是装饰性图标场的品牌色点亮，不承载界面语义
+## Insidie note
+- La demo è stata messa a punto con icone semplificate disegnate a mano: i parametri sono un punto di partenza, non una versione definitiva per l'uso reale;
+  al primo uso reale vanno riverificati con materiale vero
+- Non cambiare colore con una dissolvenza incrociata di opacità: un colore caldo semitrasparente sovrapposto a un fondo scuro attraversa una fase verde oliva/grigio stucco (caso di riferimento), si usa invece un'entrata con clip;
+  anche il flash bianco deve partire solo dopo che il nuovo colore ha coperto tutto, altrimenti su uno strato semitrasparente il flash bianco risulta grigio
+- **Il cambio di colore non si ribalta sullo stesso fotogramma** — verificato sui fotogrammi fitti dell'originale: onde multiple che spazzano veloci (bear-app
+  fotogrammi fitti a 25fps: blu→arancio/verde/rosso completato in ~0.5s); un ribaltamento rigido si legge come cambio di immagine, senza la sensazione di «accensione»
+- Le icone devono essere forme semplificate piene e riconoscibili (cuore/stella/fulmine/spunta…); blocchi di colore astratti non trasmettono
+  il significato di «universo delle funzioni»
+- Divisione dei compiti con theme-switch-moves: quella scheda è il cambio di tema chiaro/scuro di un'interfaccia UI; questa
+  è l'accensione con il colore del brand di un campo di icone decorative, che non porta semantica d'interfaccia
 
-## 参考实现
+## Implementazione di riferimento
 demos/opening/icon-field-colorize/
-（IconFieldColorize.tsx）
-原片出处：bear-app.mp4 ≈0.0–3.0s
+(IconFieldColorize.tsx)
+Video originale: bear-app.mp4 ≈0.0–3.0s

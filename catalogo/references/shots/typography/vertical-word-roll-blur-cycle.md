@@ -1,63 +1,63 @@
 ---
 name: vertical-word-roll-blur-cycle
-一句话: 句尾词换成竖向滚轮，3 次换词各 0.55s（outQuint 七成 + outBack 三成，前快后极慢带微过冲），相邻行按距离上垂直 blur 与灰度，中心词落定瞬间从灰染成强调色
-适用: "Crafted for ___" / "Built for ___" 这类句干 + 受众/对象列举的一句话卖点；浅底品牌片的干净一拍
-时长: 约 5.0s（150f@30fps：静置 → 3 次换词 → 尾部整组淡出）
-能量: 中（稳定三拍，无峰值）
+in breve: la parola finale della frase diventa un rullo verticale, 3 cambi di parola da 0.55s ciascuno (outQuint al settanta per cento + outBack al trenta, veloce all'inizio e lentissimo alla fine con un lieve overshoot), le righe adiacenti ricevono blur verticale e scala di grigi in base alla distanza, nell'istante in cui la parola centrale si assesta passa dal grigio al colore d'accento
+quando usarla: punti di forza in una frase del tipo «Crafted for ___» / «Built for ___» con tronco + elenco di destinatari/oggetti; un battito pulito in un video di marchio su fondo chiaro
+durata: circa 5.0s (150f@30fps: fermo → 3 cambi di parola → dissolvenza dell'intero gruppo in coda)
+energia: media (tre battiti stabili, senza picchi)
 ---
 
-## 意图
-句尾换词的最优解是滚轮而不是淡入淡出：滚轮自带**方向**（往上翻页），
-观众知道"还有下一个"。这卡的两个身份记号是相邻行的**垂直 blur**
-（滚轮景深，模拟机械转筒的失焦）和落定时的**染色**（灰→强调色，
-"这个才是答案"）。句干（demo `Crafted for`）全程纹丝不动——眼睛钉在滚轮上，
-句干一晃列举感就散。
+## Intento
+La soluzione migliore per cambiare la parola in fondo alla frase è un rullo e non una dissolvenza incrociata: il rullo porta con sé una **direzione** (girare la pagina verso l'alto),
+lo spettatore sa che «ce n'è un'altra dopo». I due segni di identità di questa scheda sono il **blur verticale** delle righe adiacenti
+(profondità di campo del rullo, simula la sfocatura di un tamburo meccanico) e la **tinteggiatura** all'assestamento (da grigio a colore d'accento,
+«questa è la risposta»). Il tronco della frase (demo `Crafted for`) non si muove di un millimetro — l'occhio è inchiodato al rullo,
+e se il tronco ondeggia la sensazione di elenco si dissolve.
 
-## 动效核心
-- 位置量 `p` 由 3 段窗累加：`STEPS = [0.16, 0.36, 0.56]`，每段窗 0.11
-  （≈16f，约 0.55s），段间留 0.09 静置给观众读词
-- 每段缓动是**混合曲线**：`0.7·E.outQuint(u) + 0.3·E.outBack(u)`——
-  outQuint 给"前快后极慢"的机械减速，outBack 那三成给落定的微过冲回落
-- reel 定位 `translateY(ROW - p·ROW)`，ROW=44px，mask 高 `ROW·3`=132px
-  （露三行）——中心行恒定是 mask 第二行
-- 距离驱动的三通道，`d = |i - p|`：
-  - blur：`d<1` 时 `3d`，`d≥1` 时 `3 + 2·min(d-1,1)`（最远 5px）；demo 用 SVG
-    `feGaussianBlur stdDeviation="0 b"` 只糊纵向，转动时再按滚轮速度叠 ≤4px 纵向运动模糊（静止为 0）
-  - opacity：`d<1` 时 `1 - 0.65d`，否则 `max(0.1, 0.35 - 0.23(d-1))`
-  - 颜色：`mixHex(ACCENT_DIM, ACCENT, clamp01(1 - 2.4d))` —— **d>0.42 就完全
-    是暗色**，所以只有真正落定的那一刻才是强调色，滚动中途全程灰
-- 收尾 `seg(t, 0.9, 0.985)` 整组（句干 + 滚轮）淡出，不留残影给下一镜
+## Cuore del movimento
+- La quantità di posizione `p` è la somma di 3 finestre: `STEPS = [0.16, 0.36, 0.56]`, ogni finestra 0.11
+  (≈16f, circa 0.55s), tra un tratto e l'altro 0.09 di fermo per far leggere la parola allo spettatore
+- L'easing di ogni tratto è una **curva mista**: `0.7·E.outQuint(u) + 0.3·E.outBack(u)` —
+  outQuint dà la decelerazione meccanica «veloce all'inizio e lentissima alla fine», quel trenta per cento di outBack dà il lieve overshoot e ricaduta dell'assestamento
+- Posizionamento del reel `translateY(ROW - p·ROW)`, ROW=44px, altezza della mask `ROW·3`=132px
+  (si vedono tre righe) — la riga centrale è sempre la seconda riga della mask
+- Tre canali guidati dalla distanza, `d = |i - p|`:
+  - blur: con `d<1` `3d`, con `d≥1` `3 + 2·min(d-1,1)` (al massimo 5px); la demo usa SVG
+    `feGaussianBlur stdDeviation="0 b"` per sfocare solo in verticale, e durante la rotazione si somma un motion blur verticale ≤4px in base alla velocità del rullo (a riposo 0)
+  - opacity: con `d<1` `1 - 0.65d`, altrimenti `max(0.1, 0.35 - 0.23(d-1))`
+  - colore: `mixHex(ACCENT_DIM, ACCENT, clamp01(1 - 2.4d))` — **con d>0.42 è completamente
+    scuro**, quindi solo l'istante in cui si è davvero assestata è di colore d'accento, a metà rotazione è grigia per tutto il tempo
+- Chiusura: `seg(t, 0.9, 0.985)` l'intero gruppo (tronco + rullo) svanisce, senza lasciare immagini residue all'inquadratura successiva
 
-## 参数表
-| 参数 | 典型值 | 调节手感 |
+## Parametri
+| Parametro | Valore tipico | Come si sente a regolarlo |
 |------|--------|----------|
-| 词表 | 4 词（Launches→Demos→Promos→Every Shot），3 次换词 | 末词是结论（最宽那个词），前三个是例子；>5 词观众开始数，<3 词读不出"列举" |
-| 拍点 | `[0.16, 0.36, 0.56]`，窗 0.11（≈16f） | 段间 0.09（≈13f）静置是给读词的，读不完的拍子等于没换；窗 >0.18 新旧同屏太久 |
-| 缓动配方 | `0.7·outQuint + 0.3·outBack` | outQuint 是机械减速的来源；outBack 那三成给落定"咔"一下，纯 outQuint 读作电子屏滑动 |
-| 行高/视窗 | ROW 44px、mask `44×3`px、词宽 190px | 露三行才有滚筒感（露一行读作淡入淡出）；宽度写死 190 是为不挤句干，词更长要同步加 |
-| 相邻行 blur | 邻行 3px，最远 5px，**仅垂直向感知** | blur 是"滚筒景深"的身份证，删了退化成词条平移；>8px 邻行糊成灰条看不出是字 |
-| 落定染色 | `1 - 2.4d` 映射 ACCENT_DIM→ACCENT | 系数 2.4 让染色只发生在落定瞬间；<1.5 滚动中途就上色，答案感散掉 |
-| 字号字重 | 句干与滚轮同为 30px/800、`letter-spacing:-.5px` | 必须完全一致——滚轮词比句干大就读作两个元素，不是一句话 |
-| 收尾淡出 | `seg(t, 0.9, 0.985)` 整组 | 末词落定后约 40f 静置再淡出；不 hold 等于白列举 |
+| lista di parole | 4 parole (Launches→Demos→Promos→Every Shot), 3 cambi | l'ultima parola è la conclusione (la più larga), le prime tre sono esempi; >5 parole lo spettatore comincia a contare, <3 parole non si legge l'«elenco» |
+| punti di battito | `[0.16, 0.36, 0.56]`, finestra 0.11 (≈16f) | 0.09 (≈13f) di fermo tra i tratti serve a leggere la parola, un battito che non si fa in tempo a leggere è come se non fosse cambiato; finestra >0.18 nuovo e vecchio restano troppo a lungo insieme |
+| ricetta dell'easing | `0.7·outQuint + 0.3·outBack` | outQuint è l'origine della decelerazione meccanica; quel trenta per cento di outBack dà all'assestamento il «clic», con solo outQuint si legge come uno scorrimento di schermo elettronico |
+| altezza di riga/finestra | ROW 44px, mask `44×3`px, larghezza della parola 190px | mostrando tre righe c'è la sensazione di tamburo (con una riga sola si legge come dissolvenza incrociata); la larghezza fissa a 190 serve a non spingere il tronco, con parole più lunghe va aumentata di pari passo |
+| blur delle righe adiacenti | righe vicine 3px, la più lontana 5px, **percepito solo in direzione verticale** | il blur è il documento d'identità della «profondità di campo del tamburo», eliminandolo si degrada in una traslazione di voci; >8px le righe vicine si impastano in barre grigie e non si riconoscono come testo |
+| tinteggiatura all'assestamento | mappatura `1 - 2.4d` da ACCENT_DIM a ACCENT | il coefficiente 2.4 fa avvenire la tinteggiatura solo nell'istante dell'assestamento; <1.5 si colora già a metà rotazione e il senso di risposta si dissolve |
+| corpo e peso | tronco e rullo entrambi 30px/800, `letter-spacing:-.5px` | devono essere esattamente uguali — se la parola del rullo è più grande del tronco si legge come due elementi e non come una frase |
+| dissolvenza finale | `seg(t, 0.9, 0.985)` intero gruppo | dopo l'assestamento dell'ultima parola circa 40f fermi prima di svanire; senza hold l'elenco è inutile |
 
-## 已知坑
-- demo 在灰阶/占位素材上调校通过——参数是调校起点非实战定稿，
-  首次实战须以真实素材回验
-- **mask 宽度写死 190px**：换词表时最长词（demo `Every Shot`，带空格的词组要 `white-space: nowrap`）必须能装进去，
-  否则被裁字；反之词都很短则右侧留大片空白，句子重心偏左——换词表必须
-  重量一次宽度
-- 词长差别不宜过大：mask 宽度是固定的（本卡不做宽度自适应，那是
-  pill-chip-slot-cycle-handled 的活），词长差 >2 倍时短词在框里显得孤立
-- 句干必须钉死：demo 用 `flex + gap:14px` 是因为 mask 宽度恒定不会推挤
-  句干——一旦改成宽度自适应的滚轮，就必须换成绝对定位锚左端，
-  否则句干随词宽左右甩
-- `p` 是三段窗**累加**出来的，所以三段窗不能重叠：重叠会让 p 在一帧内
-  跨越一整行，滚轮"跳格"
-- 与 pill-chip-slot-cycle-handled 分工：那卡是深色胶囊 + 宽度自适应挤开
-  （词是徽章），本卡是裸词滚轮（词是句子成分）——同片只留一个
-- 声音：每次落定是一个节奏点，配轻机械/开关音；三连发要交替双样本
-  防机枪感，配法纪律见 sound-design.md
+## Insidie note
+- la demo è tarata su materiale in scala di grigi/segnaposto — i parametri sono un punto di partenza, non la versione
+  definitiva; il primo uso reale va ricontrollato con il materiale vero
+- **larghezza della mask fissa a 190px**: cambiando la lista di parole la parola più lunga (demo `Every Shot`, per i gruppi di parole con spazio serve `white-space: nowrap`) deve starci dentro,
+  altrimenti il testo viene tagliato; al contrario, se le parole sono tutte molto corte a destra resta un grande vuoto e il baricentro della frase va a sinistra — cambiando la lista di parole bisogna
+  rimisurare la larghezza
+- la differenza di lunghezza delle parole non deve essere troppo grande: la larghezza della mask è fissa (questa scheda non fa larghezza adattiva, quello è il compito di
+  pill-chip-slot-cycle-handled), con una differenza di lunghezza >2 volte le parole corte nel riquadro appaiono isolate
+- il tronco deve essere inchiodato: la demo usa `flex + gap:14px` perché la larghezza della mask è costante e non spinge
+  il tronco — se si passa a un rullo con larghezza adattiva bisogna passare al posizionamento assoluto con ancoraggio dell'estremità sinistra,
+  altrimenti il tronco oscilla a sinistra e a destra con la larghezza della parola
+- `p` è la **somma** di tre finestre, quindi le tre finestre non devono sovrapporsi: una sovrapposizione fa sì che p in un solo fotogramma
+  attraversi un'intera riga, e il rullo «salta una posizione»
+- divisione dei compiti con pill-chip-slot-cycle-handled: quella scheda è una capsula scura + larghezza adattiva che spinge via
+  (la parola è un badge), questa scheda è un rullo di parole nude (la parola è un componente della frase) — nello stesso video se ne tiene una sola
+- Suono: ogni assestamento è un punto ritmico, abbinare un leggero suono meccanico/di interruttore; per le tre ripetizioni alternare due campioni
+  per evitare l'effetto mitragliatrice, per la disciplina di abbinamento vedi sound-design.md
 
-## 参考实现
+## Implementazione di riferimento
 demos/typography/vertical-word-roll-blur-cycle/
-（VerticalWordRollBlurCycle.tsx）
+(VerticalWordRollBlurCycle.tsx)

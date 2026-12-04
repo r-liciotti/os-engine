@@ -1,10 +1,10 @@
-// brand-ink-open —— 墨线十字准星描画 → 字标逐字 letterpress → 打字机副标
-// → 满一秒静止 → 上浮消散。品牌开场第一拍：任何产品画面出现前先立名号。
-// 参考实现从 template SceneOpen 帧 0–83 段剥离，self-contained：
-// 十字准星 SVG pathLength dashoffset 描画后淡出；字标逐字从大 scale 压到 1 +
-// blur→0（入场三件套定式），字底强调色 glint 短划闪过；kicker mono 打字机
-// 逐字符 + 强调色块光标周期闪；46–76f 整整 1s 静止 hold；退场 7f 上浮+缩+淡。
-// 品牌名/副标/强调色可换成目标品牌。demo 立的是 video-shotcraft：字标全小写（保留纸墨 letterpress 的衬线字），副标打品牌短句。
+// brand-ink-open — tracciamento del mirino a croce a linea d'inchiostro → marchio lettera per lettera in letterpress → sottotitolo a macchina da scrivere
+// → un intero secondo di immobilità → salita e dissolvenza. Primo battito dell'apertura del marchio: prima che compaia qualsiasi immagine di prodotto si stabilisce il nome.
+// L'implementazione di riferimento è stata estratta dal tratto fotogrammi 0–83 di template SceneOpen, autosufficiente:
+// il mirino a croce SVG viene tracciato con pathLength dashoffset e poi svanisce; il marchio lettera per lettera da scale grande che si schiaccia a 1 +
+// blur→0 (schema fisso del trio d'ingresso), sulla base delle lettere un breve tratto glint di colore d'accento che passa in un lampo; il kicker mono a macchina da scrivere
+// carattere per carattere + cursore a blocco di colore d'accento che lampeggia a periodo; 46–76f un intero 1s di hold fermo; uscita 7f con salita + riduzione + dissolvenza.
+// Nome del marchio/sottotitolo/colore d'accento sostituibili con quelli del marchio di destinazione. La demo stabilisce video-shotcraft: marchio tutto minuscolo (si conserva il carattere serif letterpress carta e inchiostro), il sottotitolo scrive la frase breve del marchio.
 import { AbsoluteFill, interpolate, useCurrentFrame, Easing } from 'os-engine';
 import { BRAND, PITCH } from '../../_fixtures/Brand';
 
@@ -17,7 +17,7 @@ const AMBER = 'oklch(52% 0.115 65)';
 const INK2 = 'oklch(50% 0.006 82)';
 
 const WORDMARK = BRAND.name; // 'video-shotcraft'
-const KICKER = PITCH.en.motto; // 'Frame motion. Craft the shot.'（textTransform 转大写）
+const KICKER = PITCH.en.motto; // 'Frame motion. Craft the shot.' (textTransform converte in maiuscolo)
 
 export const BrandInkOpen: React.FC = () => {
   const frame = useCurrentFrame();
@@ -49,7 +49,7 @@ export const BrandInkOpen: React.FC = () => {
   // --- brand group rests fully-on for ~1s (wordmark completes ~64f; the last
   // glyph is done at 10+14*3+12=64), then dissolves out (97 → 104): lift +
   // shrink + fade. This leaves a clean ~33-frame hold of the COMPLETE title
-  // (64→97), per the card's "完整标题停留 ~30 帧" requirement. ---
+  // (64→97), per the card's "titolo completo fermo per ~30 fotogrammi" requirement. ---
   const brandOut = interpolate(frame, [97, 104], [0, 1], {
     extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.4, 0, 0.5, 1),
   });

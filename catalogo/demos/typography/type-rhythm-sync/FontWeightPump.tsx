@@ -1,23 +1,23 @@
-// 字重脉冲（font-weight-pump）——标题笔画随节拍变粗又弹回，像文字跟着低音鼓蹦迪。
+// Pulsazione del peso del carattere (font-weight-pump) — i tratti del titolo si ispessiscono al ritmo e tornano indietro, come se il testo ballasse seguendo la grancassa.
 //
-// 第二轮重设计（夜店海报 · 回声字栈）：
-// - look = aurora（深紫夜 · 紫粉霓虹）。主角是 250px 的「LOUDER」：静止时是 250 字重的细体、字与字之间空着
-//   （每个字钉在按 900 字重排好的槽位里），鼓点一到笔画瞬间撑满槽位变成实心黑体，再幂衰减弹回细体——
-//   "缝隙一拍一合"本身就是节拍。字不位移、不重排，只有属性在动。
-// - 节奏递进（128 BPM，14f 一拍，两小节 + 一记 drop）：
-//   第 1 小节只有主字脉冲；第 2 小节上下各长出一行描边回声字，比主字晚 2f 跟着脉冲、并被冲击推开（跟随）；
-//   第 9 拍 drop：主字冲到 900 后不再回细，而是落定在 780 字重、填上紫→粉渐变，回声推开后归位，
-//   一道横向光带扫过（Q4：只给主角一次）——结尾帧是一张完整的海报。
-// - 回弹按"中间先收、两边后收"错开（衰减窗 9f → 13f），读作冲击从中间向两侧散开；
-//   每小节第 1 拍是重音：额外 scaleX +6%，染粉色。底部 8+1 格步进音序器作静音参照（亮哪格 = 第几拍）。
-// - 不做整画面逐拍泵 / 抖动（节拍性抖动判例）：只有字、字后柔光和音序器格子随拍动。
+// Seconda riedizione (poster da locale notturno · pila di eco del testo):
+// - look = aurora (notte viola profondo · neon viola-rosa). Il protagonista è «LOUDER» da 250px: a riposo è un carattere sottile di peso 250, con spazi tra una lettera e l'altra
+//   (ogni lettera è inchiodata in uno slot impaginato sul peso 900), all'arrivo della grancassa i tratti riempiono di colpo lo slot diventando un carattere pieno nero, poi con un decadimento a potenza tornano sottili —
+//   la «fessura che si chiude a ogni battito» è già di per sé il ritmo. Il testo non si sposta e non si riorganizza, si muovono solo le proprietà.
+// - progressione del ritmo (128 BPM, 14f a battito, due battute + un drop):
+//   la prima battuta ha solo la pulsazione della parola principale; nella seconda battuta sopra e sotto crescono una riga ciascuna di eco con contorno, che pulsano 2f dopo la parola principale e vengono spinte via dall'urto (seguono);
+//   al 9° battito drop: la parola principale sale a 900 e non torna più sottile, ma si assesta al peso 780, si riempie con gradiente viola→rosa, le eco spinte via tornano in posizione,
+//   una fascia di luce orizzontale la attraversa (Q4: solo al protagonista, una volta) — il fotogramma finale è un poster completo.
+// - il rimbalzo è sfalsato «prima si chiude il centro, poi i lati» (finestra di decadimento 9f → 13f), si legge come un urto che si propaga dal centro verso i due lati;
+//   il primo battito di ogni battuta è accentato: in più scaleX +6%, tinto di rosa. In basso un sequencer a passi di 8+1 celle fa da riferimento muto (quale cella si accende = a che battito siamo).
+// - niente pompaggio/tremolio dell'intera immagine a ogni battito (caso di riferimento del tremolio ritmico): solo il testo, la luce morbida dietro il testo e le celle del sequencer si muovono con il battito.
 //
-// 时间表（30fps，共 165f）：
-//   0–15    预备：细体 LOUDER、音序器空格、眉题（video-shotcraft 标志 + 字标）就位，字后光极缓呼吸
-//   16–58   第 1 小节 4 拍（16/30/44/58），每拍 9–13f 衰减窗，拍距 14f > 衰减窗
-//   64–72   回声行淡入、上下拉开
-//   72–114  第 2 小节 4 拍，回声晚 2f 跟拍、被推开 26px
-//   128     drop：900 字重 + 渐变 + 光带，~12f 内回落到 780 定格；副标题（video-shotcraft 卖点）逐词升起
+// Tabella dei tempi (30fps, in tutto 165f):
+//   0–15    preparazione: LOUDER sottile, celle vuote del sequencer, sopra-titolo (marchio video-shotcraft + logotipo) al loro posto, la luce dietro il testo respira lentissimamente
+//   16–58   prima battuta 4 battiti (16/30/44/58), ogni battito finestra di decadimento 9–13f, distanza tra i battiti 14f > finestra di decadimento
+//   64–72   le righe-eco entrano in dissolvenza, si allontanano sopra e sotto
+//   72–114  seconda battuta 4 battiti, le eco seguono il battito 2f in ritardo, spinte via di 26px
+//   128     drop: peso 900 + gradiente + fascia di luce, in ~12f ricade a 780 e si ferma; il sottotitolo (punto di forza di video-shotcraft) sale parola per parola
 //   140–165 hold
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'os-engine';
@@ -31,18 +31,18 @@ const L = LOOKS.aurora;
 
 const BEATS = [16, 30, 44, 58, 72, 86, 100, 114];
 const DROP = 128;
-const DOWN = new Set([0, 4]); // 每小节第 1 拍重音
+const DOWN = new Set([0, 4]); // Il primo battito di ogni battuta è accentato
 const TEXT = 'LOUDER';
 const SIZE = 240;
-const CY = 505; // 主字行中心（略高于画面中心，给下方副标题与音序器让位）
-const W_REST = 250; // 静止字重（细）
+const CY = 505; // Centro della riga della parola principale (un po' sopra il centro dell'immagine, per lasciare spazio al sottotitolo e al sequencer sotto)
+const W_REST = 250; // Peso a riposo (sottile)
 const W_PEAK = 900;
-const W_FINAL = 780; // drop 后定格字重
-const DECAY = 9; // 中心字衰减窗
-const SPREAD = 1.6; // 每离中心一字，衰减窗多 1.6f
+const W_FINAL = 780; // Peso a cui ci si ferma dopo il drop
+const DECAY = 9; // Finestra di decadimento della lettera centrale
+const SPREAD = 1.6; // Per ogni lettera di distanza dal centro, la finestra di decadimento ha 1.6f in più
 const ECHO_IN = 64;
-const ECHO_DY = 0.85 * SIZE; // 回声行距
-const LAG = 2; // 回声比主字晚 2f
+const ECHO_DY = 0.85 * SIZE; // Distanza delle righe-eco
+const LAG = 2; // L'eco è 2f in ritardo rispetto alla parola principale
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const hex = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
@@ -51,13 +51,13 @@ const mixRgb = (a: string, b: string, k: number) => {
   return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`;
 };
 
-// 命中后幂衰减包络：t=0 → 1，t>=decay → 精确 0
+// Inviluppo con decadimento a potenza dopo il colpo: t=0 → 1, t>=decay → esattamente 0
 const envAt = (frame: number, beat: number, decay: number) => {
   const t = frame - beat;
   if (t < 0 || t >= decay) return 0;
   return Math.pow(1 - t / decay, 0.8);
 };
-// 某帧最大包络 + 拍序号（拍距 14f > 最长衰减窗 13f，同一时刻只有一个活跃拍）
+// Inviluppo massimo di un fotogramma + numero d'ordine del battito (distanza tra i battiti 14f > finestra di decadimento più lunga 13f, in ogni istante c'è un solo battito attivo)
 const pulse = (frame: number, decay: number) => {
   let env = 0;
   let beat = -1;
@@ -67,7 +67,7 @@ const pulse = (frame: number, decay: number) => {
   });
   return { env, beat };
 };
-// drop：冲到 1 再回落到定格值（0→1 的 0.75 ≈ 780 字重）
+// drop: sale a 1 e poi ricade al valore di arresto (0.75 di 0→1 ≈ peso 780)
 const dropEnv = (frame: number, decay: number) => {
   const t = frame - DROP;
   if (t < 0) return 0;
@@ -77,9 +77,9 @@ const dropEnv = (frame: number, decay: number) => {
 
 const CHARS = TEXT.split('');
 const CENTER = (CHARS.length - 1) / 2;
-const GRAD = (i: number) => mixRgb(L.accent, L.accent2, i / (CHARS.length - 1)); // drop 后的紫→粉渐变（逐字取色）
+const GRAD = (i: number) => mixRgb(L.accent, L.accent2, i / (CHARS.length - 1)); // Gradiente viola→rosa dopo il drop (colore preso lettera per lettera)
 
-// 一行字：每个字钉在 900 字重槽位里原位变粗
+// Una riga di testo: ogni lettera inchiodata in uno slot a peso 900 si ispessisce sul posto
 const Row: React.FC<{ frame: number; lag?: number; outline?: boolean; opacity?: number }> = ({ frame, lag = 0, outline = false, opacity = 1 }) => {
   const f = frame - lag;
   const drop = clamp01(f - DROP + 1) > 0;
@@ -121,16 +121,16 @@ export const FontWeightPump: React.FC = () => {
   const { env, beat } = pulse(frame, DECAY);
   const dEnv = frame >= DROP ? Math.pow(1 - clamp01((frame - DROP) / 16), 1.2) : 0;
   const down = beat >= 0 && DOWN.has(beat);
-  const scaleX = 1 + 0.06 * (down ? env : 0) + 0.08 * dEnv; // 重音拍 / drop 横向撑开（transform 不改排版）
+  const scaleX = 1 + 0.06 * (down ? env : 0) + 0.08 * dEnv; // Battito accentato / drop si allarga in orizzontale (transform senza cambiare l'impaginazione)
   const intro = ramp(frame, 0, 12, EASE.out);
-  // 回声：64f 起淡入并拉开；每拍晚 2f 被推开 26px；drop 推开 60px 后归位
+  // Eco: da 64f entra in dissolvenza e si allontana; a ogni battito 2f in ritardo viene spinta via di 26px; il drop la spinge di 60px e poi torna in posizione
   const echoIn = ramp(frame, ECHO_IN, 10, EASE.snappy);
   const { env: eEnv } = pulse(frame - LAG, DECAY + 2);
   const eDrop = frame >= DROP + LAG ? Math.pow(1 - clamp01((frame - DROP - LAG) / 18), 1.6) : 0;
   const echoPush = mix(-40, 0, echoIn) + 26 * eEnv * echoIn + 60 * eDrop;
   const breathe = 0.5 + 0.5 * Math.sin(frame / 9);
   const glowA = 0.1 + 0.05 * breathe * (1 - clamp01(frame / 16)) + 0.3 * env * (down ? 1.3 : 1) + 0.4 * dEnv + (frame >= DROP ? 0.12 : 0);
-  // 横向光带：drop 时从左扫到右一次
+  // Fascia di luce orizzontale: una volta sola da sinistra a destra al drop
   const streak = ramp(frame, DROP, 16, EASE.out);
   const bar = frame >= BEATS[4] ? 2 : 1;
 
@@ -140,24 +140,24 @@ export const FontWeightPump: React.FC = () => {
     <AbsoluteFill style={{ overflow: 'hidden' }}>
       <Stage look={L} keyLight={{ x: 0.5, y: 0.5 }} fill={{ x: 0.85, y: 0.15 }} intensity={0.7} />
 
-      {/* 字后柔光：随拍明暗，只在标题身后 */}
+      {/* Luce morbida dietro il testo: chiara e scura con il battito, solo dietro il titolo */}
       <div style={{
         position: 'absolute', left: 260, right: 260, top: CY - 240, height: 480, borderRadius: '50%',
         background: `radial-gradient(ellipse 50% 50% at 50% 50%, ${alpha(down || frame >= DROP ? L.accent2 : L.accent, Math.min(0.6, glowA))} 0%, ${alpha(L.accent, 0)} 100%)`,
         mixBlendMode: 'screen',
       }} />
 
-      {/* 眉题 */}
+      {/* Sopra-titolo */}
       <div style={{ position: 'absolute', left: 120, top: 92, display: 'flex', alignItems: 'center', gap: 14, opacity: intro }}>
         <ShotcraftMark size={46} tone="dark" />
-        {/* 字标全小写，不走眉题的 caps 样式 */}
+        {/* Marchio tutto minuscolo, non passa per lo stile caps del sopra-titolo */}
         <span style={{ ...type(30, 700), fontFamily: BRAND.font, letterSpacing: '0.03em', color: L.ink }}>{BRAND.name}</span>
       </div>
       <div style={{ position: 'absolute', right: 120, top: 96, ...label, color: L.ink2, opacity: intro, fontVariantNumeric: 'tabular-nums' }}>
         128 BPM <span style={{ color: L.ink3, marginLeft: 18 }}>{`BAR ${bar} / 2`}</span>
       </div>
 
-      {/* 回声行（描边）：上下各一行 */}
+      {/* Righe-eco (contorno): una riga sopra e una sotto */}
       {[-1, 1].map((s) => (
         <div key={s} style={{
           position: 'absolute', left: 0, right: 0, top: CY - SIZE / 2 + s * (ECHO_DY + echoPush), display: 'flex', justifyContent: 'center',
@@ -167,7 +167,7 @@ export const FontWeightPump: React.FC = () => {
         </div>
       ))}
 
-      {/* 主字 */}
+      {/* Parola principale */}
       <div style={{
         position: 'absolute', left: 0, right: 0, top: CY - SIZE / 2, display: 'flex', justifyContent: 'center',
         transform: `scaleX(${scaleX.toFixed(4)})`,
@@ -175,7 +175,7 @@ export const FontWeightPump: React.FC = () => {
         <Row frame={frame} />
       </div>
 
-      {/* drop 光带：一次，横穿主字 */}
+      {/* Fascia di luce del drop: una volta, attraversa la parola principale */}
       {streak > 0 && streak < 1 && (
         <div style={{
           position: 'absolute', left: mix(-600, 1920, streak), top: CY - 4, width: 600, height: 6, borderRadius: 3,
@@ -184,12 +184,12 @@ export const FontWeightPump: React.FC = () => {
         }} />
       )}
 
-      {/* 副标题：drop 后逐词升起 */}
+      {/* Sottotitolo: dopo il drop sale parola per parola */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: 850, textAlign: 'center', ...type(40, 500), color: L.ink2 }}>
         <TextReveal text="Beat-synced cuts, right on the drop." by="word" variant="rise" start={DROP + 8} each={14} gap={2.5} />
       </div>
 
-      {/* 步进音序器：8 拍 + drop */}
+      {/* Sequencer a passi: 8 battiti + drop */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: 944, display: 'flex', justifyContent: 'center', gap: 16, opacity: intro }}>
         {[...BEATS, DROP].map((b, i) => {
           const isDrop = i === BEATS.length;
