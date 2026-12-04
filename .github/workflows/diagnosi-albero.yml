@@ -1,0 +1,46 @@
+name: diagnosi-albero
+# TEMPORANEO (ramo albero-processi-windows): prove su Windows dell'albero dei processi usato dai test di priorità.
+on:
+  push:
+    branches: [albero-processi-windows]
+permissions:
+  contents: read
+jobs:
+  diagnosi:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: echo "OS_ENGINE_STRUMENTI=${{ runner.temp }}/os-engine-strumenti" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/os-engine-strumenti
+          key: strumenti-${{ runner.os }}-${{ hashFiles('render/versioni-strumenti.json') }}
+      - run: npm ci
+      - name: Processi di sistema con padre morto
+        shell: pwsh
+        run: |
+          $tutti = Get-CimInstance Win32_Process
+          $pid_vivi = @{}; foreach ($p in $tutti) { $pid_vivi[[int]$p.ProcessId] = $p }
+          $tutti | Where-Object { $_.ProcessId -gt 4 -and -not $pid_vivi.ContainsKey([int]$_.ParentProcessId) } |
+            Select-Object ProcessId, ParentProcessId, Name, Priority, CreationDate | Sort-Object ProcessId | Format-Table -AutoSize | Out-String -Width 200
+      - name: Albero di un pid morto riusato (algoritmo dei test)
+        run: node sviluppo/diagnosi-albero.mjs
+      - run: npm run strumenti -- --senza-suoni --senza-prova
+      - name: 30 ripetizioni del test del render a priorità bassa
+        run: |
+          falliti=0
+          for i in $(seq 1 30); do
+            if node --test --test-name-pattern="render a priorità bassa: Chrome" test/priorita.test.mjs > out-$i.txt 2>&1; then
+              echo "giro $i: ok $(grep -h campione out-$i.txt)"
+            else
+              falliti=$((falliti+1)); echo "giro $i: FALLITO"; grep -E "✖|priorità [0-9]|AssertionError|campione" out-$i.txt | head -12
+            fi
+          done
+          echo "FALLITI: $falliti su 30"
