@@ -1450,7 +1450,7 @@
       "licenza": "Mixkit Stock Music Free License",
       "sha256": "e241cba000ce12e52cadd4c9956274e391ef1f66d1e48a5dd40bfc21645aa489",
       "durata": 123.99,
-      "bpm": 129
+      "bpm": 130
     },
     {
       "id": "bgm/g-eazy-nba-type",
@@ -1461,7 +1461,7 @@
       "licenza": "Mixkit Stock Music Free License",
       "sha256": "53f36075bca2aae5db288be815447fb36dc38227e45f248138bd1c75f1251830",
       "durata": 104.312,
-      "bpm": 86
+      "bpm": 86.67
     },
     {
       "id": "bgm/house-vibez",
@@ -1472,7 +1472,7 @@
       "licenza": "Mixkit Stock Music Free License",
       "sha256": "eff4aceea32ed5f9651673cedfd86f5b2de143dd865f56d7b5c79d43dd9e81f5",
       "durata": 111.464,
-      "bpm": 123
+      "bpm": 122
     },
     {
       "id": "bgm/tonight-hiphop",
@@ -1483,7 +1483,7 @@
       "licenza": "Mixkit Stock Music Free License",
       "sha256": "d5166b70a80bb4b42a6ff1713d3e36b2ab3bdf55edda89f573454e060ac7819e",
       "durata": 113.476,
-      "bpm": 103
+      "bpm": 105
     },
     {
       "id": "musica/chillax",

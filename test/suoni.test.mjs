@@ -273,3 +273,12 @@ test('os-engine-strumenti --senza-suoni: non scarica nessun suono', async () => 
     cancella(dir);
   }
 });
+
+// bpm dei brani ritmati misurati il 07/12/2026 sui file del catalogo (SHA-256 verificati) con tre metodi che concordano:
+// griglia a minimi quadrati sui battiti di librosa (ritmo.py di OSVideoPromo), autocorrelazione degli attacchi a 32 e a
+// 64 battiti. I valori di prima (129, 86, 123, 103) portavano i tagli fuori battito di 4-7 fotogrammi in 30 s.
+test('suoni.json: bpm dei brani ritmati come misurati', () => {
+  const attesi = { 'bgm/cat-walk': 130, 'bgm/g-eazy-nba-type': 86.67, 'bgm/house-vibez': 122, 'bgm/tonight-hiphop': 105 };
+  const brani = elencoSuoni().filter((s) => s.tipo === 'brano-ritmato');
+  assert.deepEqual(Object.fromEntries(brani.map((s) => [s.id, s.bpm])), attesi);
+});

@@ -17,6 +17,9 @@ const SHOTCRAFT = path.resolve(process.argv[2] ?? path.join(os.homedir(), '.clau
 const VIDEOCORSI = path.resolve(process.argv[3] ?? path.join(RADICE, '..', 'osGenVideocorsi', 'videocorsi', '.claude', 'skills', 'videocorso-alpha', 'assets', 'musica'));
 const LICENZA_EFFETTI = 'Mixkit Sound Effects Free License';
 const LICENZA_BRANI = 'Mixkit Stock Music Free License';
+// bpm misurati il 07/12/2026 sui file del catalogo con tre metodi concordi (griglia a minimi quadrati sui battiti di
+// librosa, autocorrelazione degli attacchi a 32 e a 64 battiti); la tabella di shotcraft dava 129, 86, 123, 103.
+const BPM_MISURATI = { 'bgm/cat-walk': 130, 'bgm/g-eazy-nba-type': 86.67, 'bgm/house-vibez': 122, 'bgm/tonight-hiphop': 105 };
 // videocorsi scrive «Mixkit License»: per la musica il nome esatto è quello dei brani ritmati
 const nomeLicenzaBrano = (l) => (l === 'Mixkit License' ? LICENZA_BRANI : l);
 const TOLLERANZA_TAGLIO_S = 0.1;
@@ -41,8 +44,9 @@ function vociShotcraft() {
       const titolo = c[3].includes(' · ') ? c[3].split(' · ')[0] : c[2];
       voci.push({ id: `sfx/${categoria}/${nome}`, tipo: 'effetto', categoria, titolo, url, licenza: LICENZA_EFFETTI, locale: path.join(SHOTCRAFT, 'sfx', categoria, nomeFile) });
     } else {
-      // brani: file | titolo | artista | stile | BPM (~129) | url
-      const bpm = parseInt(c[4].replace('~', ''), 10);
+      // brani: file | titolo | artista | stile | BPM (~129) | url. Il BPM della tabella è indicativo («~»): dove c'è,
+      // vale quello misurato (BPM_MISURATI), altrimenti i tagli cadono fuori battito di alcuni fotogrammi.
+      const bpm = BPM_MISURATI[`bgm/${nome}`] ?? parseInt(c[4].replace('~', ''), 10);
       voci.push({ id: `bgm/${nome}`, tipo: 'brano-ritmato', titolo: c[1], autore: c[2], url, licenza: LICENZA_BRANI, bpm, locale: path.join(SHOTCRAFT, 'bgm', nomeFile) });
     }
   }
