@@ -145,6 +145,20 @@ const MetaEMeta: React.FC = () => (
   </AbsoluteFill>
 );
 
+// La stessa sfumatura SVG in piano e su un piano inclinato: decide se disegna la scheda o il processore.
+const Sfumatura: React.FC<{ inclinata: boolean }> = ({ inclinata }) => (
+  <AbsoluteFill style={{ background: '#fff', perspective: 600 }}>
+    <div style={inclinata ? { transform: 'rotateX(40deg)' } : undefined}>
+      <svg width={320} height={180}>
+        <defs>
+          <linearGradient id="g"><stop offset="0" stopColor="#5b5bd6" /><stop offset="1" stopColor="#d65b5b" /></linearGradient>
+        </defs>
+        <path d="M20 160 L160 20 L300 160 Z" fill="url(#g)" />
+      </svg>
+    </div>
+  </AbsoluteFill>
+);
+
 // Fotogrammi 60-65 della scena Drone: con il motore grafico Graphite Chrome 159 vi perde il riempimento a sfumatura dei
 // grafici (tracciati SVG in prospettiva) nella cattura nel canvas (28/12/2026).
 const DroneDa60: React.FC = () => (
@@ -172,6 +186,8 @@ const Radice: React.FC = () => (
     <Composition id="MarchioMosso" component={MarchioMosso} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="MarchioAudio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
     <Composition id="MetaEMeta" component={MetaEMeta} durationInFrames={10} fps={30} width={320} height={180} />
+    <Composition id="SfumaturaPiana" component={Sfumatura} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ inclinata: false }} />
+    <Composition id="SfumaturaIn3D" component={Sfumatura} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ inclinata: true }} />
     <Composition id="DroneDa60" component={DroneDa60} durationInFrames={6} fps={30} width={1920} height={1080} />
     <Composition id="DiversaNelCanvas" component={DiversaNelCanvas} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="AudioTardivo" component={AudioTardivo} durationInFrames={150} fps={30} width={320} height={180} />

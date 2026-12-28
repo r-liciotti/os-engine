@@ -163,10 +163,25 @@ test('canvas: colori e etichette BT.709', { skip: SENZA_CHROME }, async (t) => {
   }
 });
 
+// Il Mac ha sempre una scheda; altrove (runner della CI) può mancare e allora disegna il processore.
+test('canvas: senza sfumature in 3D né mosso disegna la scheda; una sfumatura SVG in un piano 3D passa al processore', { skip: SENZA_CHROME }, async (t) => {
+  for (const [composizione, atteso] of [['SfumaturaPiana', 'scheda'], ['SfumaturaIn3D', 'processore']]) {
+    const { dir, r } = await rendi(composizione);
+    try {
+      nelCanvas(r);
+      t.diagnostic(`${composizione}: ${r.cattura.disegno} (${r.cattura.motivoDisegno ?? ''})`);
+      assert.equal(r.cattura.disegno, r.grafica.tipo === 'scheda' ? atteso : 'processore');
+    } finally {
+      cancella(dir);
+    }
+  }
+});
+
 test('canvas: mosso, media dei campioni', { skip: SENZA_CHROME }, async () => {
   const { dir, uscita, r, avanzamenti } = await rendi('MarchioMosso');
   try {
     nelCanvas(r);
+    assert.equal(r.cattura.disegno, 'processore'); // la media si fa sui pixel in memoria
     const u = avanzamenti.at(-1);
     assert.ok(u.campioni > u.fatti, `campioni ${u.campioni} su ${u.fatti}`);
     for (const x of centri(uscita, 320, 180)) assert.ok(lontano(x, [227, 6, 19]) <= 3, `colore ${x}`);
@@ -195,6 +210,7 @@ test('canvas: riempimenti a sfumatura in prospettiva', { skip: SENZA_CHROME }, a
   const { dir, r } = await rendi('DroneDa60');
   try {
     nelCanvas(r); // il controllo confronta 6 fotogrammi con lo screenshot
+    assert.equal(r.cattura.disegno, 'processore');
     if (process.platform === 'darwin') assert.equal(r.grafica.tipo, 'scheda', 'la scheda grafica deve restare accesa');
     t.diagnostic(JSON.stringify(r.cattura.controllo));
   } finally {

@@ -7,7 +7,8 @@
 // - Lavoro per blocchi di 2 s: ogni blocco è un encoder nuovo e comincia con un fotogramma chiave, così le schede
 //   lavorano in parallelo su blocchi diversi e i flussi si accodano in ordine senza ricodificare.
 // - Controllo: prima del render alcuni fotogrammi si disegnano nei due modi (canvas e screenshot, stesso Chrome) e si
-//   confrontano. Se il controllo o la cattura falliscono, renderVideo rifà il video con gli screenshot (render.mjs).
+//   confrontano. Si prova prima col disegno alla scheda grafica; se una scena non lo regge, col disegno al processore.
+//   Se nemmeno quello va, o la cattura si rompe, renderVideo rifà il video con gli screenshot (render.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { avviaChrome } from './chrome.mjs';
@@ -157,8 +158,8 @@ export function confrontaDisegni(a, b) {
 // ---------- Nella pagina ----------
 // Funzione eseguita nella pagina (arriva a Chrome come testo: non può usare nulla di questo file).
 // Sposta la scena dentro un canvas e crea window.__canvas, i comandi usati dal render.
-/* global window, document, VideoEncoder, VideoFrame, performance */
-function nellaPagina({ scala }) {
+/* global window, document, getComputedStyle, VideoEncoder, VideoFrame, performance */
+function nellaPagina({ scala, disegno }) {
   const radice = document.getElementById('radice');
   const { width, height, fps } = window.__info;
   const w = Math.round(width * scala);
@@ -172,10 +173,18 @@ function nellaPagina({ scala }) {
   radice.parentNode.insertBefore(canvas, radice);
   canvas.appendChild(radice);
   radice.setAttribute('drawable', '');
-  // willReadFrequently: questo canvas lo disegna il processore. Con la scheda (motore grafico Graphite) Chrome 159 su Mac
-  // Intel perde i riempimenti con sfumatura di alcuni tracciati in prospettiva (scena Drone, 28/12/2026). Spegnere Graphite
-  // non è un'alternativa: sul Mac spegne tutta la scheda, anche per la codifica del video.
-  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+  // disegno 'scheda': veloce, ma con la scheda grafica (motore Graphite) Chrome 159 su Mac Intel perde i riempimenti a
+  // sfumatura di alcuni tracciati SVG in prospettiva (scena Drone, 28/12/2026): quelle scene si riconoscono
+  // (sfumaturaIn3D) e passano a 'processore', cioè willReadFrequently. Spegnere Graphite non è un'alternativa: sul Mac
+  // spegne tutta la scheda, anche per la codifica del video.
+  const conScheda = disegno === 'scheda';
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: !conScheda });
+  const sfumaturaIn3D = () => [...radice.querySelectorAll('linearGradient, radialGradient')].some((g) => {
+    for (let e = g.closest('svg'); e && e !== radice; e = e.parentElement) if (getComputedStyle(e).transform.startsWith('matrix3d')) return true;
+    return false;
+  });
+  // Perché questo fotogramma non va disegnato con la scheda, o null.
+  const soloProcessore = (campioni) => (!conScheda ? null : campioni > 1 ? 'mosso' : sfumaturaIn3D() ? 'sfumatura SVG in un piano 3D' : null);
   const dipingi = () => new Promise((ok, ko) => {
     canvas.onpaint = () => {
       canvas.onpaint = null;
@@ -273,6 +282,8 @@ function nellaPagina({ scala }) {
     // Il primo campione del fotogramma, in JPEG base64, per il controllo; e quanti campioni avrebbe.
     immagine: (f) => conEsito(async () => {
       const campioni = await vai(f, 0);
+      const motivo = soloProcessore(campioni);
+      if (motivo) return { soloProcessore: motivo };
       await dipingi();
       return { campioni, jpeg: canvas.toDataURL('image/jpeg', 0.95).split(',')[1] };
     }),
@@ -292,6 +303,8 @@ function nellaPagina({ scala }) {
     // Disegna e codifica il fotogramma f del blocco aperto; restituisce quanti campioni ha avuto.
     fotogramma: (f) => conEsito(async () => {
       const n = await vai(f, 0);
+      const motivo = soloProcessore(n);
+      if (motivo) return { soloProcessore: motivo };
       await misura('cattura', dipingi);
       let dati;
       if (n > 1) {
@@ -303,12 +316,11 @@ function nellaPagina({ scala }) {
           await misura('media', () => aggiungi(i));
         }
         dati = await misura('media', () => media(n));
-      } else dati = await misura('cattura', pixel);
+      } else if (!conScheda) dati = await misura('cattura', pixel);
       await misura('codifica', async () => {
-        const quadro = new VideoFrame(inYuv(dati), {
-          format: 'I420', codedWidth: w, codedHeight: h, colorSpace: BT709,
-          timestamp: Math.round(((f - blocco.da) * 1e6) / fps), duration: Math.round(1e6 / fps),
-        });
+        const tempi = { timestamp: Math.round(((f - blocco.da) * 1e6) / fps), duration: Math.round(1e6 / fps) };
+        // dalla scheda la conversione in BT.709 di Chrome è giusta
+        const quadro = conScheda ? new VideoFrame(canvas, tempi) : new VideoFrame(inYuv(dati), { format: 'I420', codedWidth: w, codedHeight: h, colorSpace: BT709, ...tempi });
         while (blocco.encoder.encodeQueueSize > 4 && !blocco.errore) await new Promise((r) => setTimeout(r, 1));
         if (blocco.errore) throw blocco.errore;
         blocco.encoder.encode(quadro, { keyFrame: f === blocco.da });

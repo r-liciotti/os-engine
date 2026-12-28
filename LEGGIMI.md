@@ -26,7 +26,7 @@ Alla fine lo strumento esegue anche la [prova del PC](#prova-del-pc) (al massimo
 ```
 os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5]
                  [--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N]
-                 [--priorita bassa|normale] [--pezzi file.json --cache cartella] [--avanzamento json]
+                 [--priorita bassa|normale] [--cattura screenshot|canvas] [--pezzi file.json --cache cartella] [--avanzamento json]
 ```
 
 - `<ingresso>` è il file delle scene che chiama `registerRoot`, `<composizione>` l'`id` di una `<Composition>`.
@@ -47,7 +47,7 @@ os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir
 import { renderVideo, renderFotogrammi } from 'os-engine/render';
 import { avviaAnteprima } from 'os-engine/anteprima';
 
-await renderVideo({ ingresso, composizione, uscita, props, publicDir, scala, schede, processi, attesaS, mbit, priorita, pezzi, cache, suAvanzamento });
+await renderVideo({ ingresso, composizione, uscita, props, publicDir, scala, schede, processi, attesaS, mbit, priorita, cattura, pezzi, cache, suAvanzamento });
 await renderFotogrammi({ ingresso, composizione, fotogrammi: [0, 30], cartella, props, publicDir, scala, schede, processi, attesaS, priorita, suAvanzamento });
 const { url, chiudi } = await avviaAnteprima({ ingresso, composizione, publicDir, props });
 ```
@@ -200,6 +200,30 @@ Su Windows Chrome headless disegna col processore (SwiftShader) se non gli si ch
 - `OS_ENGINE_GRAFICA=processore` (o l'opzione `grafica: 'processore'` di `renderVideo` e `renderFotogrammi`) obbliga a usare il processore, per esempio con un driver che dà problemi. Valori ammessi: `auto` (predefinito) e `processore`. Sotto `node --test` il predefinito è `processore`.
 - La prova del PC (versione 2) misura processi e schede con la grafica dei render e la salva; se la grafica cambia (driver o scheda nuovi) il riepilogo suggerisce di rifarla con `npx os-engine-strumenti --prova`.
 - **Registro dei render**: `registro-render.jsonl` nella cartella degli strumenti (`os-engine-strumenti` stampa dov'è), una riga per render con PC, schede viste da Chrome, gradini provati, grafica usata, processi e schede, tempi ed esito. Non contiene percorsi né nomi di corsi (gli errori sono ripuliti): è il file da farsi mandare da un cliente che ha problemi di render. Tiene le ultime 200 righe.
+
+## Cattura nel canvas (in prova)
+
+Solo nel ramo `nuova-cattura`. Un modo più veloce di produrre i video: Chrome disegna la scena in un `<canvas>`
+(HTML-in-Canvas) e la codifica in H.264 nella pagina, senza uno screenshot per fotogramma; FFmpeg unisce i pezzi e mixa
+l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con `--cattura canvas`, con l'opzione
+`cattura: 'canvas'` di `renderVideo` o con `OS_ENGINE_CATTURA=canvas`. Vale solo per i video, non per `--frame`.
+
+- **Chrome:** serve la versione 157 o successiva. Durante la prova si usa il Google Chrome installato sul computer, senza
+  finestra e con un profilo temporaneo; `OS_ENGINE_CHROME_CANVAS` ne indica un altro. Il Chrome 149 del motore non cambia.
+- **Controllo:** prima del render alcuni fotogrammi (uno ogni 10 s, da 6 a 120) si disegnano nei due modi e si confrontano.
+- **Disegno:** di norma alla scheda grafica. Passa da solo al processore se la scena ha il mosso o una sfumatura SVG in un
+  piano 3D (con la scheda Chrome 159 può perderla), se manca la scheda o se il controllo trova una differenza.
+- **Ritorno agli screenshot:** se Chrome non è adatto, se il controllo non torna o se la cattura si rompe, il video si rifà
+  da capo col metodo attuale. Il riepilogo, `risultato.cattura` e il registro dei render dicono metodo e motivo.
+- **Bitrate:** `mbit` vale anche su Windows (con gli screenshot lì l'encoder lavora a qualità costante).
+- **Limiti noti:** il controllo è a campione e una riga di testo chiaro mancante può sfuggirgli. Il testo in prospettiva
+  risulta un po' più nitido che negli screenshot.
+
+Misure sul Mac i9-9980HK a 1080p, fase dei fotogrammi (28/12/2026): corso 54 → 90 fps, promo 50 → 110, avatar trasparente
+46 → 106, mosso a 12 campioni 0,5 → 2,6. Su Windows non è ancora misurata: `piani/prompt-prova-windows-cattura.md`.
+
+`node sviluppo/confronto-catture.mjs <ingresso> <composizione> <cartella>` rende lo stesso video nei due modi e scrive tempi,
+peso e SSIM in `confronto.json`.
 
 ## Test
 
