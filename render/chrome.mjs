@@ -99,14 +99,31 @@ async function termina(pid) {
   }
 }
 
-// Su Windows i file del profilo possono restare bloccati per un attimo dopo la chiusura di Chrome.
-// Se non ci riesce lascia la cartella: senza chrome.pid vivo, la cancellerà il prossimo pulisciOrfani.
-function cancellaProfilo(profilo) {
+// File ancora presenti in un profilo che non si è cancellato: servono a capire chi li blocca.
+function restano(profilo) {
   try {
-    fs.rmSync(profilo, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
-    return true;
+    const file = fs.readdirSync(profilo, { recursive: true, withFileTypes: true }).filter((x) => !x.isDirectory()).map((x) => path.relative(profilo, path.join(x.parentPath, x.name)));
+    return { quanti: file.length, file: file.slice(0, 10) };
   } catch {
-    return false;
+    return { quanti: null, file: [] };
+  }
+}
+
+// Su Windows i file del profilo possono restare bloccati per un attimo dopo la chiusura di Chrome: si riprova fino a
+// `fine` (Date.now()). Possono anche restarlo a lungo (28/12/2026: ogni render del corso nel canvas, causa ignota) e
+// aspettare non serve: si lascia la cartella, che senza chrome.pid vivo toccherà al prossimo pulisciOrfani.
+// Restituisce null, oppure { codice, quanti, file } di ciò che è rimasto (percorsi relativi al profilo: vanno nel registro).
+const ATTESA_PROFILO_MS = 2000;
+const ATTESA_ORFANI_MS = 1000; // per tutti insieme: un profilo ancora bloccato da un render precedente lo resterà
+async function cancellaProfilo(profilo, fine) {
+  for (;;) {
+    try {
+      fs.rmSync(profilo, { recursive: true, force: true });
+      return null;
+    } catch (e) {
+      if (Date.now() >= fine) return { codice: e.code ?? 'EIGNOTO', ...restano(profilo) };
+    }
+    await pausa(100);
   }
 }
 
@@ -170,6 +187,7 @@ export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale', e
 
   let chiusura = null;
   let guardia = null;
+  // Restituisce ciò che resta del profilo se non si è potuto cancellare (cancellaProfilo), altrimenti null.
   const chiudi = () => {
     clearTimeout(guardia);
     guardia = null;
@@ -179,7 +197,7 @@ export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale', e
         await uscita;
       }
       chromeAperti.delete(proc.pid);
-      cancellaProfilo(profilo);
+      return cancellaProfilo(profilo, Date.now() + ATTESA_PROFILO_MS);
     })();
     return chiusura;
   };
@@ -278,6 +296,7 @@ export async function pulisciOrfani() {
     return 0;
   }
   let chiusi = 0;
+  const fine = Date.now() + ATTESA_ORFANI_MS;
   for (const nome of nomi) {
     const m = /^(\d+)-\d+$/.exec(nome);
     if (!m || vivo(Number(m[1]))) continue;
@@ -288,7 +307,8 @@ export async function pulisciOrfani() {
     } catch {}
     const attivo = Boolean(pidChrome && vivo(pidChrome) && rigaDiComando(pidChrome).includes(profilo));
     if (attivo) await termina(pidChrome);
-    if (cancellaProfilo(profilo) || attivo) chiusi++;
+    const rimasto = await cancellaProfilo(profilo, attivo ? Date.now() + ATTESA_PROFILO_MS : fine);
+    if (!rimasto || attivo) chiusi++;
   }
   return chiusi;
 }

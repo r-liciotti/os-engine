@@ -104,6 +104,65 @@ test('pulizia degli orfani', async () => {
   assert.ok(!fs.existsSync(profiloVivo), 'chiudi() non ha cancellato il profilo');
 });
 
+// Rende impossibile cancellare `cartella`, come i profili bloccati visti su Windows (28/12/2026). Restituisce chi la sblocca.
+async function blocca(cartella) {
+  if (process.platform === 'win32') {
+    const p = spawn(process.execPath, ['-e', "console.log('ok'); setInterval(() => {}, 1000)"], { cwd: cartella, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+    const uscito = new Promise((ok) => p.once('exit', ok));
+    await new Promise((ok) => p.stdout.once('data', ok));
+    return async () => { p.kill(); await uscito; };
+  }
+  const file = path.join(cartella, 'bloccato');
+  fs.writeFileSync(file, 'x');
+  execFileSync('/usr/bin/chflags', ['uchg', file]);
+  return async () => { execFileSync('/usr/bin/chflags', ['nouchg', file]); };
+}
+
+test('profili bloccati: non fermano né la chiusura né il render dopo', { skip: !['darwin', 'win32'].includes(process.platform) }, async (t) => {
+  const base = tmp('bloccati');
+  const variabile = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
+  const prima = process.env[variabile];
+  process.env[variabile] = base;
+  const sblocca = [];
+  try {
+    const c = await avviaChrome();
+    assert.ok(c.profilo.startsWith(base), c.profilo);
+    sblocca.push(await blocca(c.profilo));
+    let t0 = performance.now();
+    const rimasto = await c.chiudi();
+    const chiusura = performance.now() - t0;
+    t.diagnostic(`chiusura ${Math.round(chiusura)} ms, ${JSON.stringify(rimasto)}`);
+    assert.ok(chiusura < 8000, `chiusura in ${Math.round(chiusura)} ms`);
+    assert.match(rimasto.codice, /^E[A-Z]+$/);
+    // l'elenco finisce nel registro: percorsi relativi. Su Windows il test blocca la cartella, non un file.
+    assert.ok(rimasto.file.every((f) => !path.isAbsolute(f) && !f.includes(base)), JSON.stringify(rimasto));
+    if (process.platform === 'darwin') assert.deepEqual(rimasto.file, ['bloccato']);
+
+    // Tre profili di un render morto, tutti bloccati: prima ognuno costava più di 20 s.
+    const morto = spawnSync(process.execPath, ['-e', '']).pid;
+    const profili = [1, 2, 3].map((n) => path.join(base, 'os-engine', 'profili', `${morto}-${n}`));
+    for (const p of profili) {
+      fs.mkdirSync(p, { recursive: true });
+      sblocca.push(await blocca(p));
+    }
+    t0 = performance.now();
+    await pulisciOrfani();
+    const pulizia = performance.now() - t0;
+    t.diagnostic(`pulizia ${Math.round(pulizia)} ms`);
+    assert.ok(pulizia < 2000, `pulizia in ${Math.round(pulizia)} ms`);
+
+    // Quando si sbloccano li toglie il render dopo.
+    while (sblocca.length) await sblocca.pop()();
+    await pulisciOrfani();
+    for (const p of profili) assert.ok(!fs.existsSync(p), `profilo non cancellato: ${p}`);
+  } finally {
+    while (sblocca.length) await sblocca.pop()();
+    if (prima === undefined) delete process.env[variabile];
+    else process.env[variabile] = prima;
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
 // Cartella temporanea con accenti (come il profilo di un utente "Niccolò"): la riga di comando di Chrome letta dal
 // sistema deve contenere il profilo così com'è (su Windows PowerShell 5.1 scriveva nella codepage OEM).
 test('profilo Chrome in un percorso con accenti', async () => {

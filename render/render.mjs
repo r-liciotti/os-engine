@@ -590,7 +590,8 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     });
     // FFmpeg deve aver chiuso il parziale prima di cancellarlo (su Windows un file aperto non si cancella)
     await Promise.race([Promise.allSettled(uscite), scadenza(5000)]);
-    await Promise.allSettled(chrome.map((c) => c.chiudi()));
+    const chiusure = await Promise.allSettled(chrome.map((c) => c.chiudi()));
+    const profiliRimasti = chiusure.map((x) => x.value).filter(Boolean); // bloccati: il render non li aspetta
     try {
       aPulizia();
     } catch {}
@@ -612,6 +613,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
         fotogrammi: misure.disegnati ?? fotogrammi ?? null,
         secondi: (Date.now() - inizioRender) / 1000,
         fasi: misure.fasi,
+        ...(profiliRimasti.length ? { profiliRimasti } : {}),
       });
     }
     if (dir) cancellaCartella(dir);
@@ -757,7 +759,15 @@ export function contestoCache({ composizione, props, larghezza, altezza, fps, du
 // `cattura`: 'screenshot' (predefinita) o 'canvas' (in prova, cattura-canvas.mjs). Con 'canvas', se Chrome non è adatto, il
 // controllo dei fotogrammi non torna (nemmeno col disegno al processore) o la cattura si rompe, il video si rifà da capo con gli screenshot e
 // risultato.cattura.motivo dice perché. Un errore della scena, un'interruzione o un errore dopo la cattura restano errori.
-export async function renderVideo({ cattura, ...parametri }) {
+// `secondi` del risultato: tutto il tempo aspettato da chi chiama, compresi un tentativo nel canvas non riuscito e la
+// chiusura di Chrome. Le fasi in `misure` riguardano solo il tentativo riuscito.
+export async function renderVideo(parametri) {
+  const inizio = performance.now();
+  const risultato = await renderVideoCatturato(parametri);
+  return { ...risultato, secondi: (performance.now() - inizio) / 1000 };
+}
+
+async function renderVideoCatturato({ cattura, ...parametri }) {
   if (modoCattura(cattura) === 'screenshot') return renderVideoCon(parametri);
   const prova = async (disegno, motivoDisegno) => {
     const canvas = { fase: null, disegno, motivoDisegno };
@@ -782,7 +792,6 @@ async function renderVideoCon({ uscita, suAvanzamento, mbit = MBIT_MAC, pezzi, c
   const radice = uscita.slice(0, uscita.length - path.extname(uscita).length);
   const parziale = `${radice}.parziale${est}`;
   const parzialeAudio = `${radice}.parziale-audio${est}`;
-  const inizio = Date.now();
   let riuscito = false;
   // Pezzo in codifica nella cache: a render fallito o interrotto si cancella (un pezzo incompleto non resta mai).
   let pezzoInCorso = null;
@@ -1028,7 +1037,7 @@ async function renderVideoCon({ uscita, suAvanzamento, mbit = MBIT_MAC, pezzi, c
       }
       fase('chiusura FFmpeg e audio');
       riuscito = true;
-      const risultato = { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure, ...(canvas ? {} : { screenshot: 'jpeg' }), parallelo };
+      const risultato = { fotogrammi: info.durationInFrames, misure, ...(canvas ? {} : { screenshot: 'jpeg' }), parallelo };
       if (!risultatoPezzi) return risultato;
       // Nella cache restano solo i pezzi di questo render; una pulizia non riuscita non è un errore del render.
       try {

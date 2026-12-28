@@ -356,13 +356,13 @@ function nellaPagina({ scala, disegno, attese, colori, provaGamma }) {
 
   // Fotogramma da un canvas della scheda: la conversione da RGB a YUV la fa Chrome. provaGamma (solo nei test) la fa
   // sbagliare come su Windows: valori a gamma piena in un video che dichiara quella limitata.
-  let gammaSbagliata = provaGamma === 'piena';
-  const daCanvas = (c, tempi) => {
-    if (!gammaSbagliata) return new VideoFrame(c, tempi);
+  const aGammaPiena = (c, tempi) => {
     const copia = new OffscreenCanvas(w, h).getContext('2d', { alpha: false, willReadFrequently: true });
     copia.drawImage(c, 0, 0);
     return daYuv(conversione(true)(copia.getImageData(0, 0, w, h).data), tempi);
   };
+  const daCanvas = (c, tempi) => (provaGamma === 'piena' ? aGammaPiena(c, tempi) : new VideoFrame(c, tempi));
+  let guasto = false; // 'piena-dopo': da quando i colori sono già stati provati sbaglia ogni via
   // Annulla in anticipo quell'errore, sulla scheda: colori tali che, convertiti a gamma piena, diano i valori giusti a
   // gamma limitata. Per ogni canale: 16 + 224/255·C − 5/255·Y, con Y la luminanza BT.709 (0-255).
   let compensatore;
@@ -395,7 +395,10 @@ function nellaPagina({ scala, disegno, attese, colori, provaGamma }) {
   };
   // Le vie (vieColori): 'diretta' e 'compensata' dalla scheda; 'propria' dai pixel in memoria, con inYuv.
   let via = conScheda ? 'diretta' : 'propria';
-  const quadroDi = (c, dati, tempi, v = via) => (v === 'propria' ? daYuv(inYuv(dati), tempi) : daCanvas(v === 'compensata' ? compensa(c) : c, tempi));
+  const quadroDi = (c, dati, tempi, v = via) => {
+    if (guasto) return aGammaPiena(c, tempi);
+    return v === 'propria' ? daYuv(inYuv(dati), tempi) : daCanvas(v === 'compensata' ? compensa(c) : c, tempi);
+  };
 
   let config;
   let qp = null;
@@ -493,7 +496,7 @@ function nellaPagina({ scala, disegno, attese, colori, provaGamma }) {
     },
     usaVia(v) {
       via = v;
-      if (provaGamma === 'piena-dopo') gammaSbagliata = true;
+      guasto = provaGamma === 'piena-dopo';
     },
     // Il primo campione del fotogramma, in JPEG base64, per il controllo; e quanti campioni avrebbe. Senza JPEG se nel video
     // sarà uno screenshot: non c'è niente da confrontare.

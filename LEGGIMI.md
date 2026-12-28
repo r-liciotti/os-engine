@@ -199,7 +199,7 @@ Su Windows Chrome headless disegna col processore (SwiftShader) se non gli si ch
 - Con la scheda i pixel sono quasi uguali ma non identici a quelli del processore: la grafica entra nella chiave della cache dei pezzi, così un video non mescola mai pezzi delle due. Dopo l'aggiornamento alla 0.3.0 i pezzi si rifanno una volta.
 - `OS_ENGINE_GRAFICA=processore` (o l'opzione `grafica: 'processore'` di `renderVideo` e `renderFotogrammi`) obbliga a usare il processore, per esempio con un driver che dà problemi. Valori ammessi: `auto` (predefinito) e `processore`. Sotto `node --test` il predefinito è `processore`.
 - La prova del PC (versione 2) misura processi e schede con la grafica dei render e la salva; se la grafica cambia (driver o scheda nuovi) il riepilogo suggerisce di rifarla con `npx os-engine-strumenti --prova`.
-- **Registro dei render**: `registro-render.jsonl` nella cartella degli strumenti (`os-engine-strumenti` stampa dov'è), una riga per render con PC, schede viste da Chrome, gradini provati, grafica usata, processi e schede, tempi ed esito. Non contiene percorsi né nomi di corsi (gli errori sono ripuliti): è il file da farsi mandare da un cliente che ha problemi di render. Tiene le ultime 200 righe.
+- **Registro dei render**: `registro-render.jsonl` nella cartella degli strumenti (`os-engine-strumenti` stampa dov'è), una riga per render con PC, schede viste da Chrome, gradini provati, grafica usata, processi e schede, tempi ed esito. Non contiene percorsi né nomi di corsi (gli errori sono ripuliti): è il file da farsi mandare da un cliente che ha problemi di render. `profiliRimasti` elenca i profili temporanei di Chrome che il sistema teneva bloccati: il render non li aspetta oltre 2 secondi e li cancella un render successivo. Tiene le ultime 200 righe.
 
 ## Cattura nel canvas (in prova)
 
@@ -231,8 +231,10 @@ l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con 
 
 Misure sul Mac i9-9980HK a 1080p, fase dei fotogrammi (28/12/2026): corso 54 → 90 fps, promo 50 → 110, avatar trasparente
 46 → 106, mosso a 12 campioni 0,5 → 2,6. Video interi con l'audio: promo di 2 min 50 s 270 → 86 s, corso di 6 min 24 s
-222 → 161 s. Su Windows la prima prova (corso 281 → 178 s) aveva i colori sbagliati
-(`piani/risultati-windows-cattura.md`); da rimisurare dopo la correzione: `piani/prompt-prova-windows-cattura-colori.md`.
+222 → 161 s. Su Windows (i9-11900H, RTX 3050 Ti) i
+colori sono giusti (0 fotogrammi diversi su 11.511) ma il corso intero è passato solo da 308 a 304 s, 47 dei quali spesi ad
+aspettare profili di Chrome bloccati (`piani/risultati-windows-cattura-colori.md`). L'attesa è stata tolta: i tempi vanno
+rimisurati con `piani/prompt-prova-windows-cattura-tempi.md`.
 
 `node sviluppo/confronto-catture.mjs <ingresso> <composizione> <cartella>` rende lo stesso video nei due modi e scrive tempi,
 peso e SSIM in `confronto.json`.

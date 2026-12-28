@@ -186,7 +186,8 @@ test('canvas: colori e etichette BT.709', { skip: SENZA_CHROME }, async (t) => {
 });
 
 // Su Windows (28/12/2026) Chrome codificava a gamma piena un canvas della scheda: grigi chiari bianchi, #E30613 → 243,0,4.
-// OS_ENGINE_PROVA_GAMMA rifà lo stesso errore su ogni computer: 'piena' sempre, 'piena-dopo' solo dopo la prova dei colori.
+// OS_ENGINE_PROVA_GAMMA rifà lo stesso errore su ogni computer: 'piena' sempre; 'piena-dopo' solo dopo la prova dei
+// colori e qualunque sia la via scelta (su Windows è già 'compensata', che altrimenti lo annullerebbe).
 async function conGamma(valore, fn) {
   process.env.OS_ENGINE_PROVA_GAMMA = valore;
   try {
@@ -322,8 +323,9 @@ test('canvas: pezzi con cache, mai mescolati con quelli degli screenshot', { ski
 });
 
 // ---------- Ritorno agli screenshot ----------
-async function tornato(composizione, motivo, opzioni) {
+async function tornato(composizione, motivo, opzioni, guarda = () => {}) {
   const { dir, uscita, r } = await rendi(composizione, opzioni);
+  guarda(r);
   try {
     assert.equal(r.cattura.metodo, 'screenshot');
     assert.match(r.cattura.motivo, motivo);
@@ -348,8 +350,13 @@ test('ritorno agli screenshot: Chrome troppo vecchio', () => conChromeCanvas(per
 
 test('ritorno agli screenshot: Chrome mancante', () => conChromeCanvas(path.resolve('non-esiste'), () => tornato('SenzaAudio', /non trovato/)));
 
-test('ritorno agli screenshot: il canvas disegna altro', { skip: SENZA_CHROME }, async () => {
-  const c = await tornato('DiversaNelCanvas', /fotogramma \d+ diverso/);
+test('ritorno agli screenshot: il canvas disegna altro', { skip: SENZA_CHROME }, async (t) => {
+  let r;
+  const t0 = performance.now();
+  const c = await tornato('DiversaNelCanvas', /fotogramma \d+ diverso/, {}, (x) => { r = x; r.veri = (performance.now() - t0) / 1000; });
+  // `secondi` è il tempo che ha aspettato chi ha chiesto il video: tentativo fallito e chiusura di Chrome compresi
+  t.diagnostic(`secondi ${r.secondi.toFixed(2)}, veri ${r.veri.toFixed(2)}`);
+  assert.ok(Math.abs(r.veri - r.secondi) < 0.5, `secondi ${r.secondi}, veri ${r.veri}`);
   assert.ok(lontano(c, [0, 0, 170]) <= 4, `colore ${c}: non è quello degli screenshot`);
 });
 
