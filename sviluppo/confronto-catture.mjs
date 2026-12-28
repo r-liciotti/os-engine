@@ -2,6 +2,8 @@
 // Stesso video con la cattura attuale (screenshot) e con quella nel canvas (cattura-canvas.mjs): tempi, peso, qualità.
 // La qualità è l'SSIM di alcuni fotogrammi dei due MP4 finiti contro i PNG senza perdita del motore attuale.
 // Uso: node sviluppo/confronto-catture.mjs <ingresso> <composizione> <cartella> [--props json] [--public-dir d] [--mbit N] [--fotogrammi 12]
+// Poi confronta tra loro tutti i fotogrammi dei due video (tuttiIFotogrammi, vedi confronta-video.mjs): quelli in
+// fotogrammiDiversi vanno guardati a occhio, può essere un difetto o solo compressione in una dissolvenza.
 // In <cartella>: screenshot.mp4, canvas.mp4 e confronto.json. Funziona uguale su Mac e Windows. Nessun percorso nel JSON.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,6 +12,7 @@ import { parseArgs } from 'node:util';
 import { ffmpeg } from '../render/ffmpeg.mjs';
 import { renderFotogrammi, renderVideo } from '../render/render.mjs';
 import { confrontaCartelle } from '../test/ssim.mjs';
+import { confrontaVideo } from './confronta-video.mjs';
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
@@ -53,10 +56,13 @@ try {
 } finally {
   fs.rmSync(lavoro, { recursive: true, force: true });
 }
+const tuttiIFotogrammi = confrontaVideo(path.join(uscite, 'screenshot.mp4'), path.join(uscite, 'canvas.mp4'));
+
 const fine = {
   computer: { cpu: os.cpus()[0].model.trim(), core: os.cpus().length, sistema: `${process.platform} ${os.release()}` },
   guadagnoFotogrammi: arrotonda(esiti.canvas.fps / esiti.screenshot.fps, 2),
   guadagnoTotale: arrotonda(esiti.screenshot.secondi / esiti.canvas.secondi, 2),
+  tuttiIFotogrammi,
   ...esiti,
 };
 fs.writeFileSync(path.join(uscite, 'confronto.json'), `${JSON.stringify(fine, null, 2)}\n`);
