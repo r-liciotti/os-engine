@@ -46,12 +46,16 @@ export const adattaAlCanvas = (browser) => Number(/Chrome\/(\d+)\./.exec(browser
 
 // Come avviaChrome, con il Chrome della cattura nel canvas: senza finestra e senza servizi in sottofondo.
 const FLAG = ['--headless=new', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions', '--disable-default-apps'];
+// Su Windows i profili di questo Chrome si riusano (perché: profiloRiusato in chrome.mjs); altrove sono nuovi a ogni render.
+// OS_ENGINE_CANVAS_RIUSA: 1 o 0 per deciderlo a mano, nelle prove.
+const riusaProfili = () => (process.env.OS_ENGINE_CANVAS_RIUSA ? process.env.OS_ENGINE_CANVAS_RIUSA === '1' : process.platform === 'win32');
+
 export async function avviaChromeCanvas({ flagAggiuntivi = [], ...opzioni } = {}) {
   const eseguibile = percorsoChromeCanvas();
   if (!eseguibile || !fs.existsSync(eseguibile)) {
     throw new Error(`Google Chrome non trovato${eseguibile ? ` in ${eseguibile}` : ''}: la cattura nel canvas usa quello installato (${VERSIONE_MINIMA} o successivo)`);
   }
-  return avviaChrome({ ...opzioni, eseguibile, flagAggiuntivi: [...FLAG, ...flagAggiuntivi] });
+  return avviaChrome({ ...opzioni, eseguibile, riusa: riusaProfili(), flagAggiuntivi: [...FLAG, ...flagAggiuntivi] });
 }
 
 // Schede e processi: quelli del chiamante, altrimenti 2 processi e una scheda ogni 2 core, al massimo 8 (misura sul Mac

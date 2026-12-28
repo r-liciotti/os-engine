@@ -141,6 +141,51 @@ function nuovoProfilo() {
   }
 }
 
+// Pid del Chrome ancora attivo su un profilo di un render morto, altrimenti null.
+function chromeAttivo(profilo) {
+  let pid = null;
+  try {
+    pid = Number(fs.readFileSync(path.join(profilo, 'chrome.pid'), 'utf8')) || null;
+  } catch {}
+  return pid && vivo(pid) && rigaDiComando(pid).includes(profilo) ? pid : null;
+}
+
+// Profili che non si cancellano e si riusano: <os.tmpdir()>/os-engine/profili-canvas/<n>/, il primo libero. È occupato se
+// <n>.pid contiene il pid di un render vivo. Su Windows, dopo un render lungo, la cartella Default del profilo del Chrome
+// installato resta negata a tutti i programmi tranne Chrome (28/12/2026, forse l'antivirus): un profilo nuovo per render
+// lascerebbe ogni volta circa 50 MB. I file che servono al motore sono nella radice del profilo, che resta libera.
+async function profiloRiusato() {
+  const cartella = path.join(os.tmpdir(), 'os-engine', 'profili-canvas');
+  fs.mkdirSync(cartella, { recursive: true });
+  for (let n = 1; ; n++) {
+    const profilo = path.join(cartella, String(n));
+    const segnaposto = `${profilo}.pid`;
+    const prendi = () => {
+      try {
+        fs.writeFileSync(segnaposto, String(process.pid), { flag: 'wx' });
+        return true;
+      } catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+        return false;
+      }
+    };
+    if (!prendi()) {
+      let padrone = 0;
+      try {
+        padrone = Number(fs.readFileSync(segnaposto, 'utf8'));
+      } catch {}
+      if (!padrone || vivo(padrone)) continue; // vuoto: un altro render lo sta scrivendo
+      fs.rmSync(segnaposto, { force: true });
+      if (!prendi()) continue;
+    }
+    fs.mkdirSync(profilo, { recursive: true });
+    const orfano = chromeAttivo(profilo);
+    if (orfano) await termina(orfano);
+    fs.rmSync(path.join(profilo, 'DevToolsActivePort'), { force: true }); // la porta della volta prima
+    return { profilo, libera: () => fs.rmSync(segnaposto, { force: true }) };
+  }
+}
+
 // Porta scritta da Chrome in <profilo>/DevToolsActivePort (prima riga) quando è pronto a ricevere connessioni.
 function leggiPorta(profilo) {
   try {
@@ -164,9 +209,10 @@ process.on('exit', () => {
 
 // `priorita`: 'normale' (predefinita: l'anteprima la usa una persona) o 'bassa' (render), vedi eseguiConPriorita.
 // `eseguibile`: un altro Chrome al posto di quello del motore (cattura-canvas.mjs).
-export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale', eseguibile } = {}) {
+// `riusa`: profilo da tenere e riusare (profiloRiusato) invece di uno nuovo da cancellare alla chiusura.
+export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale', eseguibile, riusa = false } = {}) {
   const chrome = eseguibile ?? percorsoChrome();
-  const profilo = nuovoProfilo();
+  const { profilo, libera } = riusa ? await profiloRiusato() : { profilo: nuovoProfilo(), libera: null };
   const log = fs.openSync(path.join(profilo, 'chrome.log'), 'w');
   let proc;
   try {
@@ -197,7 +243,9 @@ export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale', e
         await uscita;
       }
       chromeAperti.delete(proc.pid);
-      return cancellaProfilo(profilo, Date.now() + ATTESA_PROFILO_MS);
+      if (!libera) return cancellaProfilo(profilo, Date.now() + ATTESA_PROFILO_MS);
+      libera();
+      return null;
     })();
     return chiusura;
   };
@@ -301,12 +349,8 @@ export async function pulisciOrfani() {
     const m = /^(\d+)-\d+$/.exec(nome);
     if (!m || vivo(Number(m[1]))) continue;
     const profilo = path.join(cartellaProfili(), nome);
-    let pidChrome = null;
-    try {
-      pidChrome = Number(fs.readFileSync(path.join(profilo, 'chrome.pid'), 'utf8')) || null;
-    } catch {}
-    const attivo = Boolean(pidChrome && vivo(pidChrome) && rigaDiComando(pidChrome).includes(profilo));
-    if (attivo) await termina(pidChrome);
+    const attivo = chromeAttivo(profilo);
+    if (attivo) await termina(attivo);
     const rimasto = await cancellaProfilo(profilo, attivo ? Date.now() + ATTESA_PROFILO_MS : fine);
     if (!rimasto || attivo) chiusi++;
   }

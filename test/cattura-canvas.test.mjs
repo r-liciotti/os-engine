@@ -361,14 +361,22 @@ test('ritorno agli screenshot: il canvas disegna altro', { skip: SENZA_CHROME },
 });
 
 test('ritorno agli screenshot: Chrome che muore a metà', { skip: SENZA_CHROME }, async () => {
-  const profili = path.join(os.tmpdir(), 'os-engine', 'profili');
+  const radice = path.join(os.tmpdir(), 'os-engine');
+  // profili nuovi (<pid del render>-<n>) oppure riusati (<n>, col pid del render in <n>.pid)
+  const profili = () => {
+    const nuovi = fs.readdirSync(path.join(radice, 'profili')).filter((x) => x.startsWith(`${process.pid}-`)).map((x) => path.join(radice, 'profili', x));
+    const riusati = path.join(radice, 'profili-canvas');
+    if (!fs.existsSync(riusati)) return nuovi;
+    const presi = fs.readdirSync(riusati).filter((x) => x.endsWith('.pid') && fs.readFileSync(path.join(riusati, x), 'utf8') === String(process.pid));
+    return [...nuovi, ...presi.map((x) => path.join(riusati, x.slice(0, -4)))];
+  };
   let ucciso = false;
   const suAvanzamento = (a) => {
     if (ucciso || a.fatti === 0) return;
     ucciso = true;
-    for (const n of fs.readdirSync(profili).filter((x) => x.startsWith(`${process.pid}-`))) {
+    for (const profilo of profili()) {
       try {
-        process.kill(Number(fs.readFileSync(path.join(profili, n, 'chrome.pid'), 'utf8')), 'SIGKILL');
+        process.kill(Number(fs.readFileSync(path.join(profilo, 'chrome.pid'), 'utf8')), 'SIGKILL');
       } catch {}
     }
   };

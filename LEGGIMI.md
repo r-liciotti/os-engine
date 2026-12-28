@@ -210,6 +210,9 @@ l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con 
 
 - **Chrome:** serve la versione 157 o successiva. Durante la prova si usa il Google Chrome installato sul computer, senza
   finestra e con un profilo temporaneo; `OS_ENGINE_CHROME_CANVAS` ne indica un altro. Il Chrome 149 del motore non cambia.
+- **Profili di Chrome:** su Windows si riusano sempre gli stessi (`<temp>/os-engine/profili-canvas/1`, `2`, …, uno per Chrome
+  aperto): dopo un render lungo il sistema non permette di cancellarli, forse per l'antivirus. Si possono cancellare a mano, se ci
+  si riesce, quando nessun render è in corso. `OS_ENGINE_CANVAS_RIUSA=0` torna a un profilo nuovo per render, `1` li riusa anche sul Mac.
 - **Controllo:** prima del render alcuni fotogrammi (uno ogni 10 s, da 6 a 120) si disegnano nei due modi e si confrontano.
 - **Disegno:** di norma alla scheda grafica. Passa da solo al processore se la scena ha il mosso o una sfumatura SVG in un
   piano 3D (con la scheda Chrome 159 può perderla), se manca la scheda o se il controllo trova una differenza.
@@ -231,10 +234,9 @@ l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con 
 
 Misure sul Mac i9-9980HK a 1080p, fase dei fotogrammi (28/12/2026): corso 54 → 90 fps, promo 50 → 110, avatar trasparente
 46 → 106, mosso a 12 campioni 0,5 → 2,6. Video interi con l'audio: promo di 2 min 50 s 270 → 86 s, corso di 6 min 24 s
-222 → 161 s. Su Windows (i9-11900H, RTX 3050 Ti) i
-colori sono giusti (0 fotogrammi diversi su 11.511) ma il corso intero è passato solo da 308 a 304 s, 47 dei quali spesi ad
-aspettare profili di Chrome bloccati (`piani/risultati-windows-cattura-colori.md`). L'attesa è stata tolta: i tempi vanno
-rimisurati con `piani/prompt-prova-windows-cattura-tempi.md`.
+222 → 161 s. Su Windows
+(i9-11900H, RTX 3050 Ti) corso 315 → 165 s, tempi veri medi di due render, 0 fotogrammi diversi su 11.511
+(`piani/risultati-windows-cattura-tempi.md`). Lì il mosso torna agli screenshot e il promo è da misurare.
 
 `node sviluppo/confronto-catture.mjs <ingresso> <composizione> <cartella>` rende lo stesso video nei due modi e scrive tempi,
 peso e SSIM in `confronto.json`.

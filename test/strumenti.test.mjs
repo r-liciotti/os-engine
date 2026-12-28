@@ -163,6 +163,53 @@ test('profili bloccati: non fermano né la chiusura né il render dopo', { skip:
   }
 });
 
+// Su Windows i profili del Chrome installato non si cancellano dopo un render lungo: la cattura nel canvas riusa gli stessi.
+test('profili riusati: uno per Chrome aperto, poi sempre gli stessi', async () => {
+  const base = tmp('riusati');
+  const variabile = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
+  const prima = process.env[variabile];
+  process.env[variabile] = base;
+  const aperti = [];
+  const apri = async () => {
+    const c = await avviaChrome({ riusa: true });
+    aperti.push(c);
+    return c;
+  };
+  try {
+    const [a, b] = await Promise.all([apri(), apri()]);
+    assert.ok(a.profilo.startsWith(base), a.profilo);
+    assert.notEqual(a.profilo, b.profilo);
+    assert.notEqual(a.porta, b.porta);
+    assert.equal(await a.chiudi(), null);
+    assert.equal(await b.chiudi(), null);
+    const cartella = path.dirname(a.profilo);
+    assert.ok(fs.existsSync(a.profilo) && fs.existsSync(b.profilo), 'profilo riusabile cancellato');
+
+    // Il file della porta della volta prima non deve ingannare: Chrome risponde davvero.
+    const c = await apri();
+    assert.ok([a.profilo, b.profilo].includes(c.profilo), c.profilo);
+    assert.equal((await fetch(`http://127.0.0.1:${c.porta}/json/version`)).status, 200);
+
+    // Un render morto senza chiudere non tiene occupato il suo; quello di un render vivo non si tocca.
+    const morto = spawnSync(process.execPath, ['-e', '']).pid;
+    const altro = c.profilo === a.profilo ? b.profilo : a.profilo;
+    fs.writeFileSync(`${altro}.pid`, String(morto));
+    const d = await apri();
+    assert.equal(d.profilo, altro);
+    const e = await apri();
+    assert.ok(![a.profilo, b.profilo].includes(e.profilo), 'profilo in uso preso due volte');
+
+    for (const x of [c, d, e]) await x.chiudi();
+    assert.deepEqual(fs.readdirSync(cartella).filter((n) => n.endsWith('.pid')), []);
+    assert.equal(fs.readdirSync(cartella).length, 3);
+  } finally {
+    await Promise.allSettled(aperti.map((x) => x.chiudi()));
+    if (prima === undefined) delete process.env[variabile];
+    else process.env[variabile] = prima;
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
 // Cartella temporanea con accenti (come il profilo di un utente "Niccolò"): la riga di comando di Chrome letta dal
 // sistema deve contenere il profilo così com'è (su Windows PowerShell 5.1 scriveva nella codepage OEM).
 test('profilo Chrome in un percorso con accenti', async () => {
