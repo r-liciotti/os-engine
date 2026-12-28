@@ -2,6 +2,7 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { AbsoluteFill, Audio, CameraMotionBlur, Composition, continueRender, delayRender, getRemotionEnvironment, Img, OffthreadVideo, registerRoot, Sequence, staticFile, useCurrentFrame } from 'remotion';
 import { AbsoluteFill as AbsoluteFillOs } from 'os-engine';
+import { DroneDiveLanding } from './shotcraft/camera/space-camera-moves/DroneDiveLanding';
 
 // Immagine e video di public/ con spazi e accenti nel nome: metà sinistra immagine (rossa), metà destra video (verde).
 const Accenti: React.FC = () => (
@@ -144,6 +145,14 @@ const MetaEMeta: React.FC = () => (
   </AbsoluteFill>
 );
 
+// Fotogrammi 60-65 della scena Drone: con il motore grafico Graphite Chrome 159 vi perde il riempimento a sfumatura dei
+// grafici (tracciati SVG in prospettiva) nella cattura nel canvas (28/12/2026).
+const DroneDa60: React.FC = () => (
+  <Sequence from={-60}>
+    <DroneDiveLanding />
+  </Sequence>
+);
+
 const Radice: React.FC = () => (
   <>
     <Composition id="Ritardata" component={Ritardata} durationInFrames={3} fps={30} width={200} height={100} />
@@ -163,6 +172,7 @@ const Radice: React.FC = () => (
     <Composition id="MarchioMosso" component={MarchioMosso} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="MarchioAudio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
     <Composition id="MetaEMeta" component={MetaEMeta} durationInFrames={10} fps={30} width={320} height={180} />
+    <Composition id="DroneDa60" component={DroneDa60} durationInFrames={6} fps={30} width={1920} height={1080} />
     <Composition id="DiversaNelCanvas" component={DiversaNelCanvas} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="AudioTardivo" component={AudioTardivo} durationInFrames={150} fps={30} width={320} height={180} />
   </>

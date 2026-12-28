@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  adattaAlCanvas, dividiInBlocchi, fotogrammiDiControllo, intestazioni, livelloH264, modoCattura, percorsoChromeCanvas, scartoMassimo,
+  adattaAlCanvas, confrontaDisegni, dividiInBlocchi, fotogrammiDiControllo, intestazioni, livelloH264, modoCattura, percorsoChromeCanvas,
 } from '../render/cattura-canvas.mjs';
 import { percorsoChrome } from '../render/chrome.mjs';
 import { ffmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
@@ -35,6 +35,14 @@ test('dividiInBlocchi: blocchi di 2 s contigui, l\'ultimo più corto', () => {
   assert.deepEqual(dividiInBlocchi(0, 1, 30), [{ da: 0, a: 1 }]);
 });
 
+test('dividiInBlocchi: col mosso blocchi più corti, perché lavorino tutte le schede', () => {
+  const blocchi = dividiInBlocchi(0, 300, 30, { mosso: true, schede: 8 });
+  assert.equal(blocchi.length, 16); // due giri per scheda
+  assert.equal(blocchi.at(-1).a, 300);
+  assert.equal(dividiInBlocchi(0, 48, 30, { mosso: true, schede: 8 })[0].a, 8); // mai sotto gli 8 fotogrammi
+  assert.equal(dividiInBlocchi(0, 9000, 30, { mosso: true, schede: 8 })[0].a, 60); // video lungo: i soliti 2 s
+});
+
 test('livelloH264: il più basso che regge dimensioni e fps', () => {
   assert.equal(livelloH264(1920, 1080, 30), '28'); // 4.0
   assert.equal(livelloH264(1920, 1080, 60), '2a'); // 4.2
@@ -53,13 +61,23 @@ test('fotogrammiDiControllo: almeno 6, uno ogni 10 s, mai più di 120, dentro i 
   assert.deepEqual(fotogrammiDiControllo([], 30), []);
 });
 
-test('scartoMassimo: conta la zona peggiore, non la media', () => {
-  const a = Buffer.alloc(300, 100);
-  const b = Buffer.from(a);
-  b[150] = 160;
-  assert.equal(scartoMassimo(a, b), 60);
-  assert.equal(scartoMassimo(a, a), 0);
-  assert.throws(() => scartoMassimo(a, Buffer.alloc(3)), /dimensioni diverse/);
+// Immagine di prova 160×90 grigia (200) con un riquadro di `colore`.
+function grigia(x = 0, y = 0, w = 0, h = 0, colore = 0) {
+  const b = Buffer.alloc(160 * 90 * 3, 200);
+  for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) b.fill(colore, (r * 160 + c) * 3, (r * 160 + c) * 3 + 3);
+  return b;
+}
+test('confrontaDisegni: accetta il testo più nitido, non i pezzi mancanti', () => {
+  assert.deepEqual(confrontaDisegni(grigia(), grigia()), { dettaglio: 0, zona: 0, uguali: true });
+  // punti isolati a ±26, come il testo in prospettiva più nitido nel canvas: nella zona si compensano
+  const nitido = grigia();
+  for (let i = 0; i < nitido.length; i += 3) nitido.fill((i / 3) % 2 ? 226 : 174, i, i + 3);
+  assert.deepEqual(confrontaDisegni(nitido, grigia()), { dettaglio: 26, zona: 0, uguali: true });
+  // riempimento chiaro mancante su un'area larga: poco in ogni punto, ma tutto dalla stessa parte
+  assert.deepEqual(confrontaDisegni(grigia(40, 20, 30, 20, 178), grigia()), { dettaglio: 22, zona: 22, uguali: false });
+  // etichetta piccola mancante
+  assert.deepEqual(confrontaDisegni(grigia(41, 21, 2, 1, 160), grigia()), { dettaglio: 40, zona: 5, uguali: false });
+  assert.throws(() => confrontaDisegni(grigia(), Buffer.alloc(3)), /dimensioni diverse/);
 });
 
 test('intestazioni: SPS e PPS del flusso, il resto no', () => {
@@ -68,6 +86,9 @@ test('intestazioni: SPS e PPS del flusso, il resto no', () => {
   const idr = [0, 0, 1, 0x65, 7, 7, 7];
   assert.equal(intestazioni(Buffer.from([...sps, ...pps, ...idr])), '67010203 6809');
   assert.equal(intestazioni(Buffer.from([...sps, ...pps, ...idr])), intestazioni(Buffer.from([...sps, ...pps, 0, 0, 1, 0x65, 1])));
+  // un secondo fotogramma chiave nel blocco ripete gli stessi parametri: non è un flusso diverso (corso elite, 28/12/2026)
+  assert.equal(intestazioni(Buffer.from([...sps, ...pps, ...idr, ...sps, ...pps, ...idr])), '67010203 6809');
+  assert.notEqual(intestazioni(Buffer.from([...sps, ...pps, ...idr, 0, 0, 1, 0x67, 5])), '67010203 6809');
 });
 
 // ---------- Video veri ----------
@@ -165,6 +186,17 @@ test('canvas: scala 0.5', { skip: SENZA_CHROME }, async () => {
     const p = (x, y) => [...px.subarray((y * 160 + x) * 3, (y * 160 + x) * 3 + 3)];
     assert.ok(lontano(p(40, 45), [200, 0, 0]) <= 12, `sinistra ${p(40, 45)}`);
     assert.ok(lontano(p(120, 45), [0, 0, 200]) <= 12, `destra ${p(120, 45)}`);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('canvas: riempimenti a sfumatura in prospettiva', { skip: SENZA_CHROME }, async (t) => {
+  const { dir, r } = await rendi('DroneDa60');
+  try {
+    nelCanvas(r); // il controllo confronta 6 fotogrammi con lo screenshot
+    if (process.platform === 'darwin') assert.equal(r.grafica.tipo, 'scheda', 'la scheda grafica deve restare accesa');
+    t.diagnostic(JSON.stringify(r.cattura.controllo));
   } finally {
     cancella(dir);
   }

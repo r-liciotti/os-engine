@@ -27,8 +27,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  adattaAlCanvas, avviaChromeCanvas, dividiInBlocchi, espressionePrepara, fotogrammiDiControllo, intestazioni, livelloH264, miniatura, modoCattura,
-  paralleloCanvas, SCARTO_AMMESSO, scartoMassimo, VERSIONE_MINIMA,
+  adattaAlCanvas, avviaChromeCanvas, confrontaDisegni, dividiInBlocchi, espressionePrepara, fotogrammiDiControllo, intestazioni, livelloH264, miniatura, modoCattura,
+  paralleloCanvas, VERSIONE_MINIMA,
 } from './cattura-canvas.mjs';
 import { avviaChrome, pulisciOrfani } from './chrome.mjs';
 import { compila } from './compila.mjs';
@@ -418,16 +418,18 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       const normale = await apriFinestra(chrome[0].porta, controllo, richiesta);
       await caricaAlleDimensioni(normale);
       const dimensioni = { larghezza: info.width, altezza: info.height };
-      cattura.controllo = { fotogrammi: elenco.length, scartoMassimo: 0 };
+      cattura.controllo = { fotogrammi: elenco.length, dettaglio: 0, zona: 0, mosso: false };
       for (const [i, f] of elenco.entries()) {
         fermo();
-        const [{ jpeg }, foto] = await Promise.all([
+        const [{ jpeg, campioni }, foto] = await Promise.all([
           nelCanvas(schede[i % schede.length], f, 'immagine'),
           vai(normale, f, 0).then(() => scatta(normale, f)),
         ]);
-        const scarto = scartoMassimo(miniatura(Buffer.from(jpeg, 'base64'), dimensioni), miniatura(foto, dimensioni));
-        cattura.controllo.scartoMassimo = Math.max(cattura.controllo.scartoMassimo, scarto);
-        if (scarto > SCARTO_AMMESSO) throw new Error(`fotogramma ${f} diverso tra canvas e screenshot (scarto ${scarto}, ammesso ${SCARTO_AMMESSO})`);
+        const { dettaglio, zona, uguali } = confrontaDisegni(miniatura(Buffer.from(jpeg, 'base64'), dimensioni), miniatura(foto, dimensioni));
+        cattura.controllo.mosso ||= campioni > 1;
+        cattura.controllo.dettaglio = Math.max(cattura.controllo.dettaglio, dettaglio);
+        cattura.controllo.zona = Math.max(cattura.controllo.zona, zona);
+        if (!uguali) throw new Error(`fotogramma ${f} diverso tra canvas e screenshot (dettaglio ${dettaglio}, zona ${zona})`);
       }
       normale.chiudi();
     };
@@ -748,7 +750,7 @@ async function renderVideoCon({ uscita, suAvanzamento, mbit = MBIT_MAC, pezzi, c
       // Fotogrammi [da, a) della composizione, in ordine, in un video senza audio `file` (un FFmpeg per chiamata).
       // Con gli screenshot ogni voce è un fotogramma e FFmpeg codifica; nel canvas è un blocco già codificato da Chrome.
       const codificaFotogrammi = async (da, a, file) => {
-        const elenco = canvas ? dividiInBlocchi(da, a, info.fps) : Array.from({ length: a - da }, (_, i) => da + i);
+        const elenco = canvas ? dividiInBlocchi(da, a, info.fps, { mosso: cattura.controllo?.mosso, schede }) : Array.from({ length: a - da }, (_, i) => da + i);
         const daCodificare = ['-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'mjpeg', '-i', '-',
           '-vf', FILTRO_BT709, ...codificatoreH264(info.fps, { mbit }), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p'];
         // I tempi si scrivono dal numero del pacchetto (setts): in copia FFmpeg non li ricostruisce da un flusso H.264 grezzo

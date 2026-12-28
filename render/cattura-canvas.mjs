@@ -59,8 +59,11 @@ export function paralleloCanvas({ schede, processi } = {}, { coreLogici, sottoTe
 
 // ---------- Blocchi e codifica ----------
 // Blocchi [da, a) di 2 s: la stessa distanza tra fotogrammi chiave della codifica con FFmpeg (codificatoreH264).
-export function dividiInBlocchi(da, a, fps) {
-  const passo = Math.max(1, Math.round(2 * fps));
+// Col mosso un fotogramma può costare secondi e i video sono corti: blocchi più piccoli (almeno due per scheda, mai sotto
+// gli 8 fotogrammi), altrimenti lavorerebbero solo poche schede. Senza mosso no: ogni fotogramma chiave in più pesa.
+export function dividiInBlocchi(da, a, fps, { mosso = false, schede = 1 } = {}) {
+  const interi = Math.max(1, Math.round(2 * fps));
+  const passo = mosso ? Math.min(interi, Math.max(8, Math.ceil((a - da) / (2 * schede)))) : interi;
   const blocchi = [];
   for (let x = da; x < a; x += passo) blocchi.push({ da: x, a: Math.min(a, x + passo) });
   return blocchi;
@@ -76,7 +79,7 @@ export function livelloH264(larghezza, altezza, fps) {
   return livello[0];
 }
 
-// SPS e PPS (tipi 7 e 8) di un flusso Annex B, in esadecimale. L'MP4 tiene solo quelli del primo blocco: un blocco con
+// SPS e PPS (tipi 7 e 8) distinti di un flusso Annex B, in esadecimale (l'encoder li ripete a ogni fotogramma chiave). L'MP4 tiene solo quelli del primo blocco: un blocco con
 // parametri diversi (un'altra scheda passata all'encoder software) darebbe un tratto di video rovinato.
 export function intestazioni(flusso) {
   const trovate = [];
@@ -91,7 +94,7 @@ export function intestazioni(flusso) {
     inizio = i + 3;
   }
   chiudi(flusso.length);
-  return trovate.join(' ');
+  return [...new Set(trovate)].join(' ');
 }
 
 // ---------- Controllo dei fotogrammi ----------
@@ -111,28 +114,50 @@ export function fotogrammiDiControllo(tratti, fps) {
   });
 }
 
-// I due fotogrammi si confrontano rimpiccioliti a LATO colonne: ogni punto è la media di una zona (12×12 px a 1080p).
-// Così un bordo spostato di una frazione di pixel sparisce nella media e un pezzo di scena mancante resta ben visibile;
-// l'SSIM dell'intero fotogramma fa il contrario (un testo piccolo mancante lo sposta di pochi millesimi).
-const LATO = 160;
-export const SCARTO_AMMESSO = 24;
+// I due fotogrammi si confrontano rimpiccioliti a COLONNE colonne (ogni punto è la media di 12×12 px a 1080p) e poi a
+// zone di 4×4 punti (48×48 px). Il testo in prospettiva nel canvas è più nitido che nello screenshot: cambia i punti ma
+// non le zone, dove le differenze si compensano. Misure sulla scena Drone (28/12/2026), dettaglio / zona:
+// disegno giusto al massimo 26 / 12; riempimento a sfumatura mancante almeno 32 / 23; etichetta di 100×30 px mancante 37.
+// Limite noto: una riga di testo grigio chiaro mancante (15 / 3) non si distingue dal testo più nitido.
+const COLONNE = 160;
+const PUNTI_ZONA = 4;
+const AMMESSO = { dettaglio: 31, zona: 17 };
 export function miniatura(jpeg, { larghezza, altezza }) {
-  const righe = Math.max(1, Math.round((LATO * altezza) / larghezza));
-  return ffmpeg(['-f', 'mjpeg', '-i', '-', '-frames:v', '1', '-vf', `scale=${LATO}:${righe}:flags=area,format=rgb24`, '-f', 'rawvideo', '-'], { ingresso: jpeg });
+  const righe = Math.max(1, Math.round((COLONNE * altezza) / larghezza));
+  return ffmpeg(['-f', 'mjpeg', '-i', '-', '-frames:v', '1', '-vf', `scale=${COLONNE}:${righe}:flags=area,format=rgb24`, '-f', 'rawvideo', '-'], { ingresso: jpeg });
 }
 
-// Differenza massima (0-255) tra due immagini grezze della stessa dimensione.
-export function scartoMassimo(a, b) {
+// Confronta due miniature: { dettaglio, zona, uguali }, differenze massime (0-255) tra i punti e tra le medie delle zone.
+export function confrontaDisegni(a, b) {
   if (a.length !== b.length) throw new Error(`immagini di dimensioni diverse (${a.length} e ${b.length} byte)`);
-  let massimo = 0;
-  for (let i = 0; i < a.length; i++) massimo = Math.max(massimo, Math.abs(a[i] - b[i]));
-  return massimo;
+  const righe = a.length / 3 / COLONNE;
+  let dettaglio = 0;
+  let zona = 0;
+  for (let y0 = 0; y0 < righe; y0 += PUNTI_ZONA) {
+    for (let x0 = 0; x0 < COLONNE; x0 += PUNTI_ZONA) {
+      for (let canale = 0; canale < 3; canale++) {
+        let somma = 0;
+        let punti = 0;
+        for (let y = y0; y < Math.min(righe, y0 + PUNTI_ZONA); y++) {
+          for (let x = x0; x < x0 + PUNTI_ZONA; x++) {
+            const i = (y * COLONNE + x) * 3 + canale;
+            const d = a[i] - b[i];
+            dettaglio = Math.max(dettaglio, Math.abs(d));
+            somma += d;
+            punti++;
+          }
+        }
+        zona = Math.max(zona, Math.round(Math.abs(somma / punti)));
+      }
+    }
+  }
+  return { dettaglio, zona, uguali: dettaglio <= AMMESSO.dettaglio && zona <= AMMESSO.zona };
 }
 
 // ---------- Nella pagina ----------
 // Funzione eseguita nella pagina (arriva a Chrome come testo: non può usare nulla di questo file).
 // Sposta la scena dentro un canvas e crea window.__canvas, i comandi usati dal render.
-/* global window, document, OffscreenCanvas, VideoEncoder, VideoFrame, performance */
+/* global window, document, VideoEncoder, VideoFrame, performance */
 function nellaPagina({ scala }) {
   const radice = document.getElementById('radice');
   const { width, height, fps } = window.__info;
@@ -147,7 +172,10 @@ function nellaPagina({ scala }) {
   radice.parentNode.insertBefore(canvas, radice);
   canvas.appendChild(radice);
   radice.setAttribute('drawable', '');
-  const ctx = canvas.getContext('2d', { alpha: false });
+  // willReadFrequently: questo canvas lo disegna il processore. Con la scheda (motore grafico Graphite) Chrome 159 su Mac
+  // Intel perde i riempimenti con sfumatura di alcuni tracciati in prospettiva (scena Drone, 28/12/2026). Spegnere Graphite
+  // non è un'alternativa: sul Mac spegne tutta la scheda, anche per la codifica del video.
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   const dipingi = () => new Promise((ok, ko) => {
     canvas.onpaint = () => {
       canvas.onpaint = null;
@@ -163,21 +191,43 @@ function nellaPagina({ scala }) {
     };
     canvas.requestPaint();
   });
-  // Mosso: media dei campioni in virgola mobile. I pesi sommano esattamente a 255/255: globalAlpha si arrotonda a 1/255.
-  const somma = new OffscreenCanvas(w, h);
-  const sx = somma.getContext('2d', { alpha: false, colorType: 'float16' });
-  const peso = (i, n) => (Math.round(((i + 1) * 255) / n) - Math.round((i * 255) / n)) / 255;
-  const aggiungi = (i, n) => {
-    if (i === 0) {
-      sx.globalCompositeOperation = 'copy';
-      sx.globalAlpha = 1;
-      sx.fillStyle = '#000';
-      sx.fillRect(0, 0, w, h);
-      sx.globalCompositeOperation = 'lighter';
-    }
-    sx.globalAlpha = peso(i, n);
-    sx.drawImage(canvas, 0, 0);
+  const pixel = () => ctx.getImageData(0, 0, w, h).data;
+  // Mosso: media dei campioni con numeri interi (somma a 16 bit: fino a 257 campioni da 255).
+  let somma = null;
+  const aggiungi = (i) => {
+    const dati = pixel();
+    somma ??= new Uint16Array(dati.length);
+    if (i === 0) somma.set(dati);
+    else for (let k = 0; k < dati.length; k++) somma[k] += dati[k];
   };
+  const media = (n) => {
+    const meta = n >> 1;
+    for (let k = 0; k < somma.length; k++) somma[k] = (somma[k] + meta) / n;
+    return somma;
+  };
+
+  // Da RGB a YUV 4:2:0 BT.709 a gamma limitata, con coefficienti interi (per 65536). Lo si fa qui perché Chrome, per un
+  // canvas nella memoria del processore, usa la matrice BT.601: il rosso #E30613 diventava 240,0,4 (28/12/2026).
+  const larghezzaC = w >> 1;
+  const yuv = new Uint8Array(w * h + 2 * larghezzaC * (h >> 1));
+  const inYuv = (p) => {
+    let y = 0;
+    for (let k = 0; y < w * h; k += 4) yuv[y++] = (11966 * p[k] + 40254 * p[k + 1] + 4064 * p[k + 2] + 1081344) >> 16;
+    let u = w * h;
+    let v = u + larghezzaC * (h >> 1);
+    const riga = w * 4;
+    for (let r = 0; r < h; r += 2) {
+      for (let k = r * riga; k < (r + 1) * riga; k += 8) {
+        const R = p[k] + p[k + 4] + p[k + riga] + p[k + riga + 4];
+        const G = p[k + 1] + p[k + 5] + p[k + riga + 1] + p[k + riga + 5];
+        const B = p[k + 2] + p[k + 6] + p[k + riga + 2] + p[k + riga + 6];
+        yuv[u++] = (-6596 * R - 22188 * G + 28784 * B + 33685504) >> 18;
+        yuv[v++] = (28784 * R - 26145 * G - 2639 * B + 33685504) >> 18;
+      }
+    }
+    return yuv;
+  };
+  const BT709 = { matrix: 'bt709', primaries: 'bt709', transfer: 'bt709', fullRange: false };
 
   let config;
   let blocco;
@@ -220,11 +270,11 @@ function nellaPagina({ scala }) {
       throw new Error(`nessun encoder H.264 in Chrome per ${w}×${h} a ${fps} fps`);
     },
     usaCodifica(c) { config = c; },
-    // Il primo campione del fotogramma, in JPEG base64, per il controllo.
+    // Il primo campione del fotogramma, in JPEG base64, per il controllo; e quanti campioni avrebbe.
     immagine: (f) => conEsito(async () => {
-      await vai(f, 0);
+      const campioni = await vai(f, 0);
       await dipingi();
-      return { jpeg: canvas.toDataURL('image/jpeg', 0.95).split(',')[1] };
+      return { campioni, jpeg: canvas.toDataURL('image/jpeg', 0.95).split(',')[1] };
     }),
     apriBlocco(da) {
       const b = { da, pezzi: [], errore: null };
@@ -243,16 +293,22 @@ function nellaPagina({ scala }) {
     fotogramma: (f) => conEsito(async () => {
       const n = await vai(f, 0);
       await misura('cattura', dipingi);
+      let dati;
       if (n > 1) {
-        await misura('media', () => aggiungi(0, n));
+        if (n > 257) throw new Error(`troppi campioni di mosso: ${n}`);
+        await misura('media', () => aggiungi(0));
         for (let i = 1; i < n; i++) {
           await vai(f, i, n);
           await misura('cattura', dipingi);
-          await misura('media', () => aggiungi(i, n));
+          await misura('media', () => aggiungi(i));
         }
-      }
+        dati = await misura('media', () => media(n));
+      } else dati = await misura('cattura', pixel);
       await misura('codifica', async () => {
-        const quadro = new VideoFrame(n > 1 ? somma : canvas, { timestamp: Math.round(((f - blocco.da) * 1e6) / fps), duration: Math.round(1e6 / fps) });
+        const quadro = new VideoFrame(inYuv(dati), {
+          format: 'I420', codedWidth: w, codedHeight: h, colorSpace: BT709,
+          timestamp: Math.round(((f - blocco.da) * 1e6) / fps), duration: Math.round(1e6 / fps),
+        });
         while (blocco.encoder.encodeQueueSize > 4 && !blocco.errore) await new Promise((r) => setTimeout(r, 1));
         if (blocco.errore) throw blocco.errore;
         blocco.encoder.encode(quadro, { keyFrame: f === blocco.da });
