@@ -137,6 +137,9 @@ const DiversaNelCanvas: React.FC = () => {
   return <AbsoluteFill style={{ background: document.querySelector('canvas[content="drawable"]') ? '#00aa00' : '#0000aa' }} />;
 };
 
+// Grigio chiaro: se la gamma dei colori è sbagliata diventa bianco.
+const Grigio: React.FC = () => <AbsoluteFill style={{ background: '#e8e8e8' }} />;
+
 // Metà sinistra rossa, metà destra blu: con scala 0.5 si vede se la scena è rimpicciolita o ritagliata.
 const MetaEMeta: React.FC = () => (
   <AbsoluteFill style={{ flexDirection: 'row' }}>
@@ -241,6 +244,7 @@ const Radice: React.FC = () => (
     <Composition id="PianiDiFianco" component={PianiParalleli} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ vista: 'fianco' as const }} />
     <Composition id="PianiMossi" component={PianiMossi} durationInFrames={10} fps={30} width={320} height={180} />
     <Composition id="DroneDa60" component={DroneDa60} durationInFrames={6} fps={30} width={1920} height={1080} />
+    <Composition id="Grigio" component={Grigio} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="DiversaNelCanvas" component={DiversaNelCanvas} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="AudioTardivo" component={AudioTardivo} durationInFrames={150} fps={30} width={320} height={180} />
   </>

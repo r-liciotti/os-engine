@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  adattaAlCanvas, confrontaDisegni, dividiInBlocchi, fotogrammiDiControllo, intestazioni, livelloH264, modoCattura, percorsoChromeCanvas,
+  adattaAlCanvas, codificaFedele, confrontaDisegni, dividiInBlocchi, fotogrammiDiControllo, intestazioni, livelloH264, modoCattura, percorsoChromeCanvas, quantizzatore,
 } from '../render/cattura-canvas.mjs';
 import { percorsoChrome } from '../render/chrome.mjs';
 import { ffmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
@@ -78,6 +78,26 @@ test('confrontaDisegni: accetta il testo più nitido, non i pezzi mancanti', () 
   // etichetta piccola mancante
   assert.deepEqual(confrontaDisegni(grigia(41, 21, 2, 1, 160), grigia()), { dettaglio: 40, zona: 5, uguali: false });
   assert.throws(() => confrontaDisegni(grigia(), Buffer.alloc(3)), /dimensioni diverse/);
+});
+
+test('codificaFedele: accetta la compressione di una dissolvenza, non colori o pezzi sbagliati', () => {
+  const buono = { dettaglio: 12, zona: 4 };
+  const dissolvenza = { dettaglio: 43, zona: 13 }; // promo, fotogramma 3538: solo compressione
+  const buoni = (n) => Array.from({ length: n }, () => buono);
+  assert.equal(codificaFedele([]), true);
+  assert.equal(codificaFedele([...buoni(16), dissolvenza]), true);
+  assert.equal(codificaFedele([...buoni(38), { dettaglio: 125, zona: 12 }]), false); // attestato: retro della carta
+  assert.equal(codificaFedele([...buoni(38), { dettaglio: 20, zona: 24 }]), false); // Windows, gamma sbagliata
+  assert.equal(codificaFedele([...buoni(20), ...Array(19).fill({ dettaglio: 33, zona: 15 })]), false); // errore leggero ma ovunque
+  assert.equal(codificaFedele([dissolvenza, dissolvenza, dissolvenza, buono, buono, buono]), false);
+});
+
+test('quantizzatore: qualità costante su Windows, bitrate sul Mac, o il valore dato', () => {
+  assert.equal(quantizzatore('', 'darwin'), null);
+  assert.ok(quantizzatore('', 'win32') > 0);
+  assert.equal(quantizzatore('24', 'darwin'), 24);
+  assert.throws(() => quantizzatore('0'), /da 1 a 51/);
+  assert.throws(() => quantizzatore('alta'), /da 1 a 51/);
 });
 
 test('intestazioni: SPS e PPS del flusso, il resto no', () => {
@@ -154,6 +174,8 @@ test('canvas: colori e etichette BT.709', { skip: SENZA_CHROME }, async (t) => {
     const pacchetti = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', uscita]).toString().trim().split(/\r?\n/).map((x) => x.split(','));
     pacchetti.forEach(([s], i) => assert.ok(Math.abs(Number(s) - i / 30) < 0.001, `pacchetto ${i} a ${s} s`));
     assert.deepEqual(pacchetti.flatMap(([, k], i) => (k.startsWith('K') ? [i] : [])), [0, 60, 120]);
+    t.diagnostic(JSON.stringify(r.cattura.colori));
+    assert.ok(r.cattura.colori.scarto <= 6);
     const c = centri(uscita, 320, 180);
     t.diagnostic(`#E30613 → ${c[0]}`);
     assert.equal(c.length, 150);
@@ -161,6 +183,39 @@ test('canvas: colori e etichette BT.709', { skip: SENZA_CHROME }, async (t) => {
   } finally {
     cancella(dir);
   }
+});
+
+// Su Windows (28/12/2026) Chrome codificava a gamma piena un canvas della scheda: grigi chiari bianchi, #E30613 → 243,0,4.
+// OS_ENGINE_PROVA_GAMMA rifà lo stesso errore su ogni computer: 'piena' sempre, 'piena-dopo' solo dopo la prova dei colori.
+async function conGamma(valore, fn) {
+  process.env.OS_ENGINE_PROVA_GAMMA = valore;
+  try {
+    return await fn();
+  } finally {
+    delete process.env.OS_ENGINE_PROVA_GAMMA;
+  }
+}
+test('canvas: encoder a gamma piena, i colori si compensano', { skip: SENZA_CHROME }, async (t) => {
+  await conGamma('piena', async () => {
+    const { dir, uscita, r } = await rendi('Marchio');
+    try {
+      nelCanvas(r);
+      t.diagnostic(JSON.stringify(r.cattura.colori));
+      if (r.grafica.tipo === 'scheda') assert.equal(r.cattura.colori.via, 'compensata');
+      const c = centri(uscita, 320, 180);
+      t.diagnostic(`#E30613 → ${c[0]}`);
+      for (const x of c) assert.ok(lontano(x, [227, 6, 19]) <= 3, `colore ${x}`);
+    } finally {
+      cancella(dir);
+    }
+  });
+});
+
+test('ritorno agli screenshot: colori sbagliati nel video codificato', { skip: SENZA_CHROME }, async () => {
+  await conGamma('piena-dopo', async () => {
+    const c = await tornato('Grigio', /video codificato diverso/);
+    assert.ok(lontano(c, [232, 232, 232]) <= 3, `colore ${c}`);
+  });
 });
 
 // Il Mac ha sempre una scheda; altrove (runner della CI) può mancare e allora disegna il processore.

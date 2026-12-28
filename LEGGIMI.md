@@ -218,13 +218,21 @@ l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con 
   video; il riepilogo dice quanti sono. Non serve se i piani sono paralleli, già in ordine e visti da davanti.
 - **Ritorno agli screenshot:** se Chrome non è adatto, se il controllo non torna o se la cattura si rompe, il video si rifà
   da capo col metodo attuale. Il riepilogo, `risultato.cattura` e il registro dei render dicono metodo e motivo.
-- **Bitrate:** `mbit` vale anche su Windows (con gli screenshot lì l'encoder lavora a qualità costante).
+- **Colori:** all'inizio si codificano dodici tinte note e si rileggono dal flusso. Se Chrome le sbaglia (su Windows usciva una
+  gamma piena dichiarata limitata: grigi chiari bianchi) si correggono sulla scheda grafica, altrimenti si passa al disegno al
+  processore, altrimenti agli screenshot. `risultato.cattura.colori` dice la via scelta e lo scarto.
+- **Controllo del video codificato:** a fine codifica gli stessi fotogrammi di controllo si rileggono dal video e si confrontano
+  con gli screenshot (`risultato.cattura.video`): se non tornano, il video si rifà col metodo attuale.
+- **Qualità:** sul Mac conta `mbit`; su Windows si lavora a qualità costante (QP 18), come fa già il metodo attuale.
+  `OS_ENGINE_CANVAS_QP` (1-51, più basso = più fedele) la cambia su entrambi.
+- **Diagnosi:** con `OS_ENGINE_CATTURA_PROVE=<cartella>` un fotogramma rifiutato dal controllo lascia lì le due immagini.
 - **Limiti noti:** il controllo è a campione e una riga di testo chiaro mancante può sfuggirgli. Il testo in prospettiva
   risulta un po' più nitido che negli screenshot.
 
 Misure sul Mac i9-9980HK a 1080p, fase dei fotogrammi (28/12/2026): corso 54 → 90 fps, promo 50 → 110, avatar trasparente
 46 → 106, mosso a 12 campioni 0,5 → 2,6. Video interi con l'audio: promo di 2 min 50 s 270 → 86 s, corso di 6 min 24 s
-222 → 161 s. Su Windows non è ancora misurata: `piani/prompt-prova-windows-cattura.md`.
+222 → 161 s. Su Windows la prima prova (corso 281 → 178 s) aveva i colori sbagliati
+(`piani/risultati-windows-cattura.md`); da rimisurare dopo la correzione: `piani/prompt-prova-windows-cattura-colori.md`.
 
 `node sviluppo/confronto-catture.mjs <ingresso> <composizione> <cartella>` rende lo stesso video nei due modi e scrive tempi,
 peso e SSIM in `confronto.json`.
