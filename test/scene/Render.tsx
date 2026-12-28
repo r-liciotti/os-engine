@@ -159,6 +159,52 @@ const Sfumatura: React.FC<{ inclinata: boolean }> = ({ inclinata }) => (
   </AbsoluteFill>
 );
 
+// Carta che si gira nei fotogrammi 2-7, 36° a fotogramma; negli altri un blocco verde che si sposta.
+// Il fronte rosso e il retro blu hanno backface-visibility: hidden: se ne deve vedere uno solo.
+const CartaGirata: React.FC = () => {
+  const f = useCurrentFrame();
+  if (f < 2 || f > 7) return <AbsoluteFill style={{ background: '#fff' }}><div style={{ position: 'absolute', left: 20 * f, top: 40, width: 100, height: 100, background: '#1e9632' }} /></AbsoluteFill>;
+  const faccia: React.CSSProperties = { position: 'absolute', inset: 0, backfaceVisibility: 'hidden' };
+  return (
+    <AbsoluteFill style={{ background: '#fff', perspective: 600 }}>
+      <div style={{ position: 'absolute', left: 60, top: 40, width: 200, height: 100, transformStyle: 'preserve-3d', transform: `rotateY(${f * 36}deg)` }}>
+        <div style={{ ...faccia, background: '#c81e1e' }} />
+        <div style={{ ...faccia, background: '#1e3cc8', transform: 'rotateY(180deg)' }} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// Due piani in 3D: il rosso viene prima nel documento ma è più vicino, quindi deve coprire il blu.
+const PianiIn3D: React.FC = () => (
+  <AbsoluteFill style={{ background: '#fff', perspective: 600 }}>
+    <div style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: 'rotateY(10deg)' }}>
+      <div style={{ position: 'absolute', left: 60, top: 40, width: 120, height: 80, background: '#c81e1e', transform: 'translateZ(60px)' }} />
+      <div style={{ position: 'absolute', left: 120, top: 60, width: 120, height: 80, background: '#1e3cc8' }} />
+    </div>
+  </AbsoluteFill>
+);
+
+// Piani paralleli, ognuno più vicino del precedente (fondo, blu a 0, rosso a 40): da davanti l'ordine del documento è già
+// quello giusto; da dietro va rovesciato. 'fianco': girati di 60° ma lontani dal centro, quindi visti da dietro lo stesso.
+const PianiParalleli: React.FC<{ vista: 'davanti' | 'dietro' | 'fianco' }> = ({ vista }) => (
+  <AbsoluteFill style={{ background: '#fff', perspective: vista === 'fianco' ? 200 : 600, perspectiveOrigin: vista === 'fianco' ? '0 50%' : undefined }}>
+    <div style={{ position: 'absolute', left: vista === 'fianco' ? 180 : 60, top: 40, width: 120, height: 100, transformStyle: 'preserve-3d', transform: { davanti: 'rotateX(40deg)', dietro: 'rotateY(180deg)', fianco: 'rotateY(60deg)' }[vista] }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: 90, height: 70, background: '#1e3cc8' }} />
+      <div style={{ position: 'absolute', left: 30, top: 30, width: 90, height: 70, background: '#c81e1e', transform: 'translateZ(40px)' }} />
+    </div>
+  </AbsoluteFill>
+);
+
+// Gli stessi piani in 3D dentro un mosso a 4 campioni, su fondo pieno.
+const PianiMossi: React.FC = () => (
+  <AbsoluteFill style={{ background: '#fff' }}>
+    <CameraMotionBlur samples={4}>
+      <PianiIn3D />
+    </CameraMotionBlur>
+  </AbsoluteFill>
+);
+
 // Fotogrammi 60-65 della scena Drone: con il motore grafico Graphite Chrome 159 vi perde il riempimento a sfumatura dei
 // grafici (tracciati SVG in prospettiva) nella cattura nel canvas (28/12/2026).
 const DroneDa60: React.FC = () => (
@@ -188,6 +234,12 @@ const Radice: React.FC = () => (
     <Composition id="MetaEMeta" component={MetaEMeta} durationInFrames={10} fps={30} width={320} height={180} />
     <Composition id="SfumaturaPiana" component={Sfumatura} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ inclinata: false }} />
     <Composition id="SfumaturaIn3D" component={Sfumatura} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ inclinata: true }} />
+    <Composition id="CartaGirata" component={CartaGirata} durationInFrames={10} fps={30} width={320} height={180} />
+    <Composition id="PianiIn3D" component={PianiIn3D} durationInFrames={10} fps={30} width={320} height={180} />
+    <Composition id="PianiDavanti" component={PianiParalleli} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ vista: 'davanti' as const }} />
+    <Composition id="PianiDietro" component={PianiParalleli} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ vista: 'dietro' as const }} />
+    <Composition id="PianiDiFianco" component={PianiParalleli} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ vista: 'fianco' as const }} />
+    <Composition id="PianiMossi" component={PianiMossi} durationInFrames={10} fps={30} width={320} height={180} />
     <Composition id="DroneDa60" component={DroneDa60} durationInFrames={6} fps={30} width={1920} height={1080} />
     <Composition id="DiversaNelCanvas" component={DiversaNelCanvas} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="AudioTardivo" component={AudioTardivo} durationInFrames={150} fps={30} width={320} height={180} />

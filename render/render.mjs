@@ -27,7 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  adattaAlCanvas, avviaChromeCanvas, confrontaDisegni, dividiInBlocchi, espressionePrepara, fotogrammiDiControllo, intestazioni, livelloH264, miniatura, modoCattura,
+  adattaAlCanvas, avviaChromeCanvas, confrontaDisegni, dividiInBlocchi, espressionePrepara, fotogrammiDiControllo, intestazioni, livelloH264, miniatura, modoCattura, VERSIONE_DISEGNO,
   paralleloCanvas, VERSIONE_MINIMA,
 } from './cattura-canvas.mjs';
 import { avviaChrome, pulisciOrfani } from './chrome.mjs';
@@ -360,9 +360,10 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     await Promise.all(schede.map(caricaAlleDimensioni));
     fermo();
     if (canvas) {
+      cattura.fotografati = 0;
       cattura.disegno = grafica.tipo === 'scheda' ? canvas.disegno : 'processore';
       if (canvas.motivoDisegno) cattura.motivoDisegno = canvas.motivoDisegno;
-      await Promise.all(schede.map((s) => s.valuta(espressionePrepara({ scala: p.scala, disegno: cattura.disegno }))));
+      await Promise.all(schede.map((s) => s.valuta(espressionePrepara({ scala: p.scala, disegno: cattura.disegno, attese: ATTESE_RAF }))));
       // una sola scelta per tutte le schede: i blocchi si uniscono senza ricodificare
       const livello = livelloH264(Math.round(info.width * p.scala), Math.round(info.height * p.scala), info.fps);
       const scelta = await schede[0].valuta(`window.__canvas.scegliCodifica(${JSON.stringify({ livello, bitrate: Math.round(parametri.mbit * 1e6) })})`);
@@ -393,8 +394,8 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       });
     const vai = (s, f, campione, campioni) => conFotogramma(s, f, `window.__vai(${f}, ${ATTESE_RAF}, ${campione}${campioni ? `, ${campioni}` : ''})`);
     // Comando di window.__canvas su un fotogramma; un errore della scena arriva come dato (cattura-canvas.mjs).
-    const nelCanvas = async (s, f, comando) => {
-      const r = await conFotogramma(s, f, `window.__canvas.${comando}(${f})`);
+    const nelCanvas = async (s, f, comando, ...altri) => {
+      const r = await conFotogramma(s, f, `window.__canvas.${comando}(${[f, ...altri].map((v) => JSON.stringify(v)).join(', ')})`);
       if (r.erroreScena) throw Object.assign(new Error(`Fotogramma ${f} di "${p.composizione}": ${r.erroreScena}`), { diScena: true });
       if (r.soloProcessore) throw Object.assign(new Error(`fotogramma ${f}: ${r.soloProcessore}`), { provaProcessore: true });
       return r;
@@ -404,7 +405,13 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       await s.valuta(`window.__canvas.apriBlocco(${da})`);
       for (let f = da; f < a; f++) {
         fermo();
-        suFotogramma((await nelCanvas(s, f, 'fotogramma')).campioni);
+        const { campioni, daFotografare } = await nelCanvas(s, f, 'fotogramma');
+        for (let i = 0; daFotografare && i < campioni; i++) {
+          const foto = await misura('screenshotMs', () => scatta(s, f));
+          await nelCanvas(s, f, 'fotografia', i, campioni, foto.toString('base64'));
+        }
+        if (daFotografare) cattura.fotografati++;
+        suFotogramma(campioni);
       }
       const r = await s.valuta('window.__canvas.chiudiBlocco()');
       if (r.quanti !== a - da) throw new Error(`Fotogrammi ${da}-${a - 1}: Chrome ne ha codificati ${r.quanti} invece di ${a - da}`);
@@ -424,12 +431,13 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       cattura.controllo = { fotogrammi: elenco.length, dettaglio: 0, zona: 0, mosso: false };
       for (const [i, f] of elenco.entries()) {
         fermo();
-        const [{ jpeg, campioni }, foto] = await Promise.all([
+        const [{ jpeg, campioni, daFotografare }, foto] = await Promise.all([
           nelCanvas(schede[i % schede.length], f, 'immagine'),
           vai(normale, f, 0).then(() => scatta(normale, f)),
         ]);
-        const { dettaglio, zona, uguali } = confrontaDisegni(miniatura(Buffer.from(jpeg, 'base64'), dimensioni), miniatura(foto, dimensioni));
         cattura.controllo.mosso ||= campioni > 1;
+        if (daFotografare) continue;
+        const { dettaglio, zona, uguali } = confrontaDisegni(miniatura(Buffer.from(jpeg, 'base64'), dimensioni), miniatura(foto, dimensioni));
         cattura.controllo.dettaglio = Math.max(cattura.controllo.dettaglio, dettaglio);
         cattura.controllo.zona = Math.max(cattura.controllo.zona, zona);
         if (!uguali) throw Object.assign(new Error(`fotogramma ${f} diverso tra canvas e screenshot (dettaglio ${dettaglio}, zona ${zona})`), { provaProcessore: cattura.disegno === 'scheda' });
@@ -879,7 +887,7 @@ async function renderVideoCon({ uscita, suAvanzamento, mbit = MBIT_MAC, pezzi, c
         fase('fotogrammi');
         tracce = await tracceAudio();
       } else {
-        const contesto = contestoCache({ composizione, props, larghezza, altezza, fps: info.fps, durata: info.durationInFrames, scala, mbit, grafica: graficaCache, ...(canvas ? { cattura: { chrome: cattura.chrome, codec: cattura.codec, encoder: cattura.encoder, disegno: cattura.disegno } } : {}) });
+        const contesto = contestoCache({ composizione, props, larghezza, altezza, fps: info.fps, durata: info.durationInFrames, scala, mbit, grafica: graficaCache, ...(canvas ? { cattura: { versione: VERSIONE_DISEGNO, chrome: cattura.chrome, codec: cattura.codec, encoder: cattura.encoder, disegno: cattura.disegno } } : {}) });
         const voci = pezzi.map((p) => {
           const chiave = chiavePezzo(p, contesto);
           return { da: p.da, a: p.a, chiave, salvato: cartellaCache.pezzo(chiave) };
@@ -1116,7 +1124,7 @@ const rigaGrafica = (g) =>
 
 // Riga del riepilogo sulla cattura: solo se si è chiesto il canvas.
 const rigaCattura = (c) =>
-  c.metodo === 'canvas' ? `  cattura: canvas, ${c.chrome} (${c.codec}, ${c.encoder}), disegno: ${c.disegno}${c.motivoDisegno ? ` (${c.motivoDisegno})` : ''}\n`
+  c.metodo === 'canvas' ? `  cattura: canvas, ${c.chrome} (${c.codec}, ${c.encoder}), disegno: ${c.disegno}${c.motivoDisegno ? ` (${c.motivoDisegno})` : ''}${c.fotografati ? `, ${c.fotografati} fotogrammi con lo screenshot (piani in 3D)` : ''}\n`
     : c.motivo ? `  cattura: tornato agli screenshot, il canvas non è riuscito: ${c.motivo}\n` : '';
 
 const ORIGINI = { chiamante: 'scelti a mano', prova: 'prova del PC', stima: 'stima dai core', predefinito: 'predefiniti', canvas: 'predefiniti della cattura nel canvas' };

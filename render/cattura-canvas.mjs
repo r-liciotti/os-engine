@@ -8,7 +8,8 @@
 //   lavorano in parallelo su blocchi diversi e i flussi si accodano in ordine senza ricodificare.
 // - Controllo: prima del render alcuni fotogrammi si disegnano nei due modi (canvas e screenshot, stesso Chrome) e si
 //   confrontano. Si prova prima col disegno alla scheda grafica; se una scena non lo regge, col disegno al processore.
-//   Se nemmeno quello va, o la cattura si rompe, renderVideo rifà il video con gli screenshot (render.mjs).
+//   I fotogrammi con facce girate o piani in profondità (3D del compositore) si prendono con uno screenshot e si codificano
+//   insieme agli altri. Se nemmeno il disegno al processore va, o la cattura si rompe, renderVideo rifà il video con gli screenshot (render.mjs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { avviaChrome } from './chrome.mjs';
@@ -17,6 +18,8 @@ import { PREDEFINITI } from './parallelo.mjs';
 
 const METODI = ['screenshot', 'canvas'];
 export const VERSIONE_MINIMA = 157;
+// Entra nella chiave della cache dei pezzi: si alza quando cambia ciò che questo modulo disegna (2: piani in 3D fotografati).
+export const VERSIONE_DISEGNO = 2;
 
 // `valore`: opzione `cattura` del render o OS_ENGINE_CATTURA.
 export function modoCattura(valore = process.env.OS_ENGINE_CATTURA) {
@@ -158,8 +161,8 @@ export function confrontaDisegni(a, b) {
 // ---------- Nella pagina ----------
 // Funzione eseguita nella pagina (arriva a Chrome come testo: non può usare nulla di questo file).
 // Sposta la scena dentro un canvas e crea window.__canvas, i comandi usati dal render.
-/* global window, document, getComputedStyle, VideoEncoder, VideoFrame, performance */
-function nellaPagina({ scala, disegno }) {
+/* global window, document, getComputedStyle, createImageBitmap, DOMMatrix, DOMPoint, VideoEncoder, VideoFrame, performance */
+function nellaPagina({ scala, disegno, attese }) {
   const radice = document.getElementById('radice');
   const { width, height, fps } = window.__info;
   const w = Math.round(width * scala);
@@ -179,12 +182,62 @@ function nellaPagina({ scala, disegno }) {
   // spegne tutta la scheda, anche per la codifica del video.
   const conScheda = disegno === 'scheda';
   const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: !conScheda });
-  const sfumaturaIn3D = () => [...radice.querySelectorAll('linearGradient, radialGradient')].some((g) => {
-    for (let e = g.closest('svg'); e && e !== radice; e = e.parentElement) if (getComputedStyle(e).transform.startsWith('matrix3d')) return true;
+  // Trasformazione in 3D: nella proprietà transform o in translate, rotate e scale.
+  const e3D = (st) => st.transform.startsWith('matrix3d') || /\S\s+\S/.test(st.rotate) || /^\S+ \S+ \S+$/.test(st.translate) || /^\S+ \S+ \S+$/.test(st.scale);
+  const inUnPiano3D = (e) => {
+    for (; e && e !== radice; e = e.parentElement) if (e3D(getComputedStyle(e))) return true;
     return false;
-  });
-  // Perché questo fotogramma non va disegnato con la scheda, o null.
-  const soloProcessore = (campioni) => (!conScheda ? null : campioni > 1 ? 'mosso' : sfumaturaIn3D() ? 'sfumatura SVG in un piano 3D' : null);
+  };
+  const sfumaturaIn3D = () => [...radice.querySelectorAll('linearGradient, radialGradient')].some((g) => inUnPiano3D(g.closest('svg')));
+  // Facce girate (backface-visibility: hidden) e ordine di profondità dei piani (preserve-3d) li risolve il compositore di
+  // Chrome, che drawElementImage non usa: il canvas mostrerebbe il retro di una carta e i piani nell'ordine del documento
+  // (corso Elite, scena S09, 28/12/2026). Il controllo a campione può non incontrarli, quindi si cercano in ogni fotogramma,
+  // che si prende con uno screenshot (daFotografare). Gli altri effetti CSS provati quel giorno il canvas li disegna giusti.
+  // L'eccezione, frequente (scena Drone): figli diretti tutti paralleli al loro contenitore e ognuno non più lontano del
+  // precedente, visti da davanti. Lì l'ordine del documento è già quello di profondità. Ogni dubbio vale no.
+  const sciolta = (st) => st.translate === 'none' && st.rotate === 'none' && st.scale === 'none' && ['0px', undefined].includes(st.transformOrigin.split(' ')[2]);
+  const giaInOrdine = (e, st) => {
+    const padre = e.parentElement;
+    const stPadre = getComputedStyle(padre);
+    if (stPadre.transformStyle === 'preserve-3d' || !sciolta(st)) return false;
+    let z = 0;
+    for (const figlio of e.children) {
+      const s = getComputedStyle(figlio);
+      if (s.transformStyle === 'preserve-3d' || !sciolta(s) || !['auto', '0'].includes(s.zIndex)) return false;
+      const m = new DOMMatrix(s.transform);
+      if (m.m13 || m.m23 || m.m14 || m.m24 || m.m34 || m.m43 < z) return false;
+      z = m.m43;
+    }
+    // La camera nelle coordinate del contenitore: deve stare davanti al piano più vicino.
+    const m = new DOMMatrix(st.transform);
+    if (m.m14 || m.m24 || m.m34 || !m.is2D && Math.abs(m.m44 - 1) > 1e-6) return false;
+    const inversa = m.inverse();
+    if (stPadre.perspective === 'none') return inversa.m33 > 0.01;
+    if (e.offsetParent !== padre) return false;
+    const d = parseFloat(stPadre.perspective);
+    const [px, py] = stPadre.perspectiveOrigin.split(' ').map(parseFloat);
+    const [ox, oy] = st.transformOrigin.split(' ').map(parseFloat);
+    const camera = inversa.transformPoint(new DOMPoint(px - padre.clientLeft - e.offsetLeft - ox, py - padre.clientTop - e.offsetTop - oy, d));
+    return camera.z > z + d / 100;
+  };
+  const vuoleIlCompositore = () => {
+    for (const e of radice.querySelectorAll('*:not(svg *)')) {
+      const st = getComputedStyle(e);
+      if (st.backfaceVisibility === 'hidden' && inUnPiano3D(e)) return true;
+      if (st.transformStyle === 'preserve-3d' && [...e.children].some((figlio) => e3D(getComputedStyle(figlio))) && !giaInOrdine(e, st)) return true;
+    }
+    return false;
+  };
+  // Lo screenshot vuole la scena nella pagina, il disegno la vuole dentro il canvas.
+  const inPagina = () => radice.parentNode !== canvas;
+  const spostaInPagina = (si) => {
+    if (si === inPagina()) return;
+    if (si) canvas.before(radice);
+    else canvas.appendChild(radice);
+    canvas.style.display = si ? 'none' : 'block';
+  };
+  // Perché questo fotogramma non va disegnato con la scheda, o null. In uno screenshot le sfumature ci sono sempre.
+  const soloProcessore = (campioni, fotografato) => (!conScheda ? null : campioni > 1 ? 'mosso' : !fotografato && sfumaturaIn3D() ? 'sfumatura SVG in un piano 3D' : null);
   const dipingi = () => new Promise((ok, ko) => {
     canvas.onpaint = () => {
       canvas.onpaint = null;
@@ -253,7 +306,7 @@ function nellaPagina({ scala, disegno }) {
   class ErroreScena extends Error {}
   const vai = (f, campione, campioni) => misura('disegno', async () => {
     try {
-      return await window.__vai(f, 0, campione, campioni);
+      return await window.__vai(f, inPagina() ? attese : 0, campione, campioni);
     } catch (e) {
       throw new ErroreScena(e instanceof Error ? e.message : String(e));
     }
@@ -267,6 +320,18 @@ function nellaPagina({ scala, disegno }) {
     }
   };
 
+  // Codifica il fotogramma f del blocco aperto: `dati` sono i suoi pixel, o null se stanno nel canvas della scheda.
+  const codifica = (f, dati) => misura('codifica', async () => {
+    const tempi = { timestamp: Math.round(((f - blocco.da) * 1e6) / fps), duration: Math.round(1e6 / fps) };
+    // dalla scheda la conversione in BT.709 di Chrome è giusta
+    const quadro = conScheda ? new VideoFrame(canvas, tempi) : new VideoFrame(inYuv(dati), { format: 'I420', codedWidth: w, codedHeight: h, colorSpace: BT709, ...tempi });
+    while (blocco.encoder.encodeQueueSize > 4 && !blocco.errore) await new Promise((r) => setTimeout(r, 1));
+    if (blocco.errore) throw blocco.errore;
+    blocco.encoder.encode(quadro, { keyFrame: f === blocco.da });
+    quadro.close();
+  });
+  const troppi = (n) => { if (n > 257) throw new Error(`troppi campioni di mosso: ${n}`); };
+
   window.__canvas = {
     // Prima configurazione accettata: encoder della scheda, poi quello che Chrome preferisce; profilo High, Main, Baseline.
     async scegliCodifica({ livello, bitrate }) {
@@ -279,11 +344,15 @@ function nellaPagina({ scala, disegno }) {
       throw new Error(`nessun encoder H.264 in Chrome per ${w}×${h} a ${fps} fps`);
     },
     usaCodifica(c) { config = c; },
-    // Il primo campione del fotogramma, in JPEG base64, per il controllo; e quanti campioni avrebbe.
+    // Il primo campione del fotogramma, in JPEG base64, per il controllo; e quanti campioni avrebbe. Senza JPEG se nel video
+    // sarà uno screenshot: non c'è niente da confrontare.
     immagine: (f) => conEsito(async () => {
+      spostaInPagina(false);
       const campioni = await vai(f, 0);
-      const motivo = soloProcessore(campioni);
+      const daFotografare = vuoleIlCompositore();
+      const motivo = soloProcessore(campioni, daFotografare);
       if (motivo) return { soloProcessore: motivo };
+      if (daFotografare) return { campioni, daFotografare };
       await dipingi();
       return { campioni, jpeg: canvas.toDataURL('image/jpeg', 0.95).split(',')[1] };
     }),
@@ -300,33 +369,52 @@ function nellaPagina({ scala, disegno }) {
       b.encoder.configure(config);
       blocco = b;
     },
-    // Disegna e codifica il fotogramma f del blocco aperto; restituisce quanti campioni ha avuto.
+    // Disegna e codifica il fotogramma f del blocco aperto; restituisce quanti campioni ha avuto. Con daFotografare la scena
+    // è nella pagina, pronta per lo screenshot del primo campione: il render lo passa a `fotografia`, campione per campione.
     fotogramma: (f) => conEsito(async () => {
       const n = await vai(f, 0);
-      const motivo = soloProcessore(n);
+      const daFotografare = vuoleIlCompositore();
+      const motivo = soloProcessore(n, daFotografare);
       if (motivo) return { soloProcessore: motivo };
+      troppi(n);
+      const perLoScreenshot = async () => {
+        if (!inPagina()) {
+          spostaInPagina(true);
+          await vai(f, 0); // di nuovo, con le attese che servono a uno screenshot
+        }
+        return { campioni: n, daFotografare: true };
+      };
+      if (daFotografare) return perLoScreenshot();
+      spostaInPagina(false);
       await misura('cattura', dipingi);
-      let dati;
+      let dati = null;
       if (n > 1) {
-        if (n > 257) throw new Error(`troppi campioni di mosso: ${n}`);
         await misura('media', () => aggiungi(0));
         for (let i = 1; i < n; i++) {
           await vai(f, i, n);
+          if (vuoleIlCompositore()) return perLoScreenshot(); // il fotogramma ricomincia dal primo campione
           await misura('cattura', dipingi);
           await misura('media', () => aggiungi(i));
         }
         dati = await misura('media', () => media(n));
       } else if (!conScheda) dati = await misura('cattura', pixel);
-      await misura('codifica', async () => {
-        const tempi = { timestamp: Math.round(((f - blocco.da) * 1e6) / fps), duration: Math.round(1e6 / fps) };
-        // dalla scheda la conversione in BT.709 di Chrome è giusta
-        const quadro = conScheda ? new VideoFrame(canvas, tempi) : new VideoFrame(inYuv(dati), { format: 'I420', codedWidth: w, codedHeight: h, colorSpace: BT709, ...tempi });
-        while (blocco.encoder.encodeQueueSize > 4 && !blocco.errore) await new Promise((r) => setTimeout(r, 1));
-        if (blocco.errore) throw blocco.errore;
-        blocco.encoder.encode(quadro, { keyFrame: f === blocco.da });
-        quadro.close();
-      });
+      await codifica(f, dati);
       return { campioni: n };
+    }),
+    // Riceve lo screenshot (JPEG base64) del campione i di n del fotogramma f; prepara il campione dopo o, se era l'ultimo,
+    // codifica il fotogramma.
+    fotografia: (f, i, n, jpeg) => conEsito(async () => {
+      await misura('cattura', async () => {
+        const foto = await createImageBitmap(new Blob([Uint8Array.from(atob(jpeg), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }));
+        if (foto.width !== w || foto.height !== h) throw new Error(`screenshot di ${foto.width}×${foto.height} invece di ${w}×${h}`);
+        ctx.reset();
+        ctx.drawImage(foto, 0, 0);
+        foto.close();
+      });
+      if (n > 1) await misura('media', () => aggiungi(i));
+      if (i + 1 < n) await vai(f, i + 1, n);
+      else await codifica(f, n > 1 ? await misura('media', () => media(n)) : conScheda ? null : await misura('cattura', pixel));
+      return {};
     }),
     // Flusso H.264 (Annex B) del blocco, in base64, e i tempi dall'ultima chiamata.
     async chiudiBlocco() {

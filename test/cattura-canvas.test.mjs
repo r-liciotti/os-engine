@@ -213,8 +213,34 @@ test('canvas: riempimenti a sfumatura in prospettiva', { skip: SENZA_CHROME }, a
     assert.equal(r.cattura.disegno, 'processore');
     if (process.platform === 'darwin') assert.equal(r.grafica.tipo, 'scheda', 'la scheda grafica deve restare accesa');
     t.diagnostic(JSON.stringify(r.cattura.controllo));
+    t.diagnostic(`fotografati: ${r.cattura.fotografati}`);
   } finally {
     cancella(dir);
+  }
+});
+
+// Facce girate e ordine dei piani li decide il compositore di Chrome, che il canvas non usa: quei fotogrammi si fotografano.
+test('canvas: facce nascoste e piani in 3D come negli screenshot', { skip: SENZA_CHROME }, async (t) => {
+  for (const [composizione, fotografati] of [['CartaGirata', 6], ['PianiIn3D', 10], ['PianiMossi', 10], ['PianiDavanti', 0], ['PianiDietro', 10], ['PianiDiFianco', 10]]) {
+    const nuovo = await rendi(composizione);
+    const attuale = await rendi(composizione, { cattura: 'screenshot' });
+    try {
+      nelCanvas(nuovo.r);
+      assert.equal(nuovo.r.cattura.fotografati, fotografati, composizione);
+      const piccoli = (file) => ffmpeg(['-i', file, '-vf', 'scale=32:18:flags=area:in_color_matrix=bt709:in_range=tv,format=rgb24', '-f', 'rawvideo', '-']);
+      const [a, b] = [piccoli(nuovo.uscita), piccoli(attuale.uscita)];
+      assert.equal(a.length, 10 * 32 * 18 * 3);
+      assert.equal(a.length, b.length);
+      for (let f = 0; f < 10; f++) {
+        let massimo = 0;
+        for (let i = f * 32 * 18 * 3; i < (f + 1) * 32 * 18 * 3; i++) massimo = Math.max(massimo, Math.abs(a[i] - b[i]));
+        t.diagnostic(`${composizione} f${f}: ${massimo}`);
+        assert.ok(massimo <= 20, `${composizione}, fotogramma ${f}: differenza ${massimo}`);
+      }
+    } finally {
+      cancella(nuovo.dir);
+      cancella(attuale.dir);
+    }
   }
 });
 

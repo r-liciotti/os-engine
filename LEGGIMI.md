@@ -213,6 +213,9 @@ l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con 
 - **Controllo:** prima del render alcuni fotogrammi (uno ogni 10 s, da 6 a 120) si disegnano nei due modi e si confrontano.
 - **Disegno:** di norma alla scheda grafica. Passa da solo al processore se la scena ha il mosso o una sfumatura SVG in un
   piano 3D (con la scheda Chrome 159 può perderla), se manca la scheda o se il controllo trova una differenza.
+- **Piani in 3D:** il canvas ignora `backface-visibility: hidden` e l'ordine di profondità di `preserve-3d` (una carta che si
+  gira mostrerebbe il retro). Questi fotogrammi si riconoscono uno per uno e si prendono con uno screenshot, dentro lo stesso
+  video; il riepilogo dice quanti sono. Non serve se i piani sono paralleli, già in ordine e visti da davanti.
 - **Ritorno agli screenshot:** se Chrome non è adatto, se il controllo non torna o se la cattura si rompe, il video si rifà
   da capo col metodo attuale. Il riepilogo, `risultato.cattura` e il registro dei render dicono metodo e motivo.
 - **Bitrate:** `mbit` vale anche su Windows (con gli screenshot lì l'encoder lavora a qualità costante).
@@ -220,7 +223,8 @@ l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con 
   risulta un po' più nitido che negli screenshot.
 
 Misure sul Mac i9-9980HK a 1080p, fase dei fotogrammi (28/12/2026): corso 54 → 90 fps, promo 50 → 110, avatar trasparente
-46 → 106, mosso a 12 campioni 0,5 → 2,6. Su Windows non è ancora misurata: `piani/prompt-prova-windows-cattura.md`.
+46 → 106, mosso a 12 campioni 0,5 → 2,6. Video interi con l'audio: promo di 2 min 50 s 270 → 86 s, corso di 6 min 24 s
+222 → 161 s. Su Windows non è ancora misurata: `piani/prompt-prova-windows-cattura.md`.
 
 `node sviluppo/confronto-catture.mjs <ingresso> <composizione> <cartella>` rende lo stesso video nei due modi e scrive tempi,
 peso e SSIM in `confronto.json`.
