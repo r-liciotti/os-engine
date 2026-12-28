@@ -1,0 +1,253 @@
+// Cattura nel canvas (render/cattura-canvas.mjs): prima le funzioni pure, poi video veri con il Chrome installato.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  adattaAlCanvas, dividiInBlocchi, fotogrammiDiControllo, intestazioni, livelloH264, modoCattura, percorsoChromeCanvas, scartoMassimo,
+} from '../render/cattura-canvas.mjs';
+import { percorsoChrome } from '../render/chrome.mjs';
+import { ffmpeg, percorsoFfprobe } from '../render/ffmpeg.mjs';
+import { renderVideo } from '../render/render.mjs';
+
+const SCENE = path.resolve('test/scene/Render.tsx');
+
+// ---------- Funzioni pure ----------
+test('modoCattura: gli screenshot sono il predefinito', () => {
+  assert.equal(modoCattura(undefined), 'screenshot');
+  assert.equal(modoCattura(''), 'screenshot');
+  assert.equal(modoCattura('canvas'), 'canvas');
+  assert.throws(() => modoCattura('video'), /cattura.*"screenshot" o "canvas"/);
+});
+
+test('adattaAlCanvas: Chrome dalla 157 in poi', () => {
+  assert.equal(adattaAlCanvas('Chrome/159.0.8154.113'), true);
+  assert.equal(adattaAlCanvas('HeadlessChrome/157.0.1.2'), true);
+  assert.equal(adattaAlCanvas('HeadlessChrome/149.0.7790.0'), false);
+  assert.equal(adattaAlCanvas('Firefox/200'), false);
+});
+
+test('dividiInBlocchi: blocchi di 2 s contigui, l\'ultimo più corto', () => {
+  assert.deepEqual(dividiInBlocchi(0, 150, 30), [{ da: 0, a: 60 }, { da: 60, a: 120 }, { da: 120, a: 150 }]);
+  assert.deepEqual(dividiInBlocchi(50, 100, 30), [{ da: 50, a: 100 }]);
+  assert.deepEqual(dividiInBlocchi(0, 1, 30), [{ da: 0, a: 1 }]);
+});
+
+test('livelloH264: il più basso che regge dimensioni e fps', () => {
+  assert.equal(livelloH264(1920, 1080, 30), '28'); // 4.0
+  assert.equal(livelloH264(1920, 1080, 60), '2a'); // 4.2
+  assert.equal(livelloH264(3840, 2160, 30), '33'); // 5.1
+  assert.throws(() => livelloH264(16000, 9000, 60), /troppo grande/);
+});
+
+test('fotogrammiDiControllo: almeno 6, uno ogni 10 s, mai più di 120, dentro i tratti da disegnare', () => {
+  const corti = fotogrammiDiControllo([{ da: 0, a: 300 }], 30);
+  assert.equal(corti.length, 6);
+  assert.equal(fotogrammiDiControllo([{ da: 0, a: 9000 }], 30).length, 30);
+  assert.equal(fotogrammiDiControllo([{ da: 0, a: 108000 }], 30).length, 120);
+  const tratti = [{ da: 100, a: 110 }, { da: 500, a: 700 }];
+  for (const f of fotogrammiDiControllo(tratti, 30)) assert.ok((f >= 100 && f < 110) || (f >= 500 && f < 700), `fotogramma ${f}`);
+  assert.deepEqual(fotogrammiDiControllo([{ da: 7, a: 9 }], 30), [7, 8]); // senza doppioni
+  assert.deepEqual(fotogrammiDiControllo([], 30), []);
+});
+
+test('scartoMassimo: conta la zona peggiore, non la media', () => {
+  const a = Buffer.alloc(300, 100);
+  const b = Buffer.from(a);
+  b[150] = 160;
+  assert.equal(scartoMassimo(a, b), 60);
+  assert.equal(scartoMassimo(a, a), 0);
+  assert.throws(() => scartoMassimo(a, Buffer.alloc(3)), /dimensioni diverse/);
+});
+
+test('intestazioni: SPS e PPS del flusso, il resto no', () => {
+  const sps = [0, 0, 0, 1, 0x67, 1, 2, 3];
+  const pps = [0, 0, 1, 0x68, 9];
+  const idr = [0, 0, 1, 0x65, 7, 7, 7];
+  assert.equal(intestazioni(Buffer.from([...sps, ...pps, ...idr])), '67010203 6809');
+  assert.equal(intestazioni(Buffer.from([...sps, ...pps, ...idr])), intestazioni(Buffer.from([...sps, ...pps, 0, 0, 1, 0x65, 1])));
+});
+
+// ---------- Video veri ----------
+const temporanea = (nome) => fs.mkdtempSync(path.join(os.tmpdir(), `os-engine-${nome}-`));
+const cancella = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+const chromeCanvas = percorsoChromeCanvas();
+const SENZA_CHROME = !chromeCanvas && 'nessun Google Chrome installato su questo computer';
+
+async function rendi(composizione, opzioni = {}) {
+  const dir = temporanea('canvas');
+  const pub = path.join(dir, 'public');
+  fs.mkdirSync(pub);
+  ffmpeg(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=10', path.join(pub, 'tono.wav')]);
+  const uscita = path.join(dir, 'video.mp4');
+  const avanzamenti = [];
+  try {
+    const r = await renderVideo({
+      ingresso: SCENE, composizione, uscita, publicDir: pub, cattura: 'canvas', ...opzioni,
+      suAvanzamento: (a) => { avanzamenti.push(a); opzioni.suAvanzamento?.(a); },
+    });
+    return { dir, uscita, r, avanzamenti };
+  } catch (e) {
+    cancella(dir);
+    throw e;
+  }
+}
+const nelCanvas = (r) => assert.equal(r.cattura.metodo, 'canvas', `tornato agli screenshot: ${r.cattura.motivo}`);
+const flussi = (file) => JSON.parse(execFileSync(percorsoFfprobe(), ['-v', 'error', '-count_packets', '-show_entries',
+  'stream=codec_type,width,height,duration,nb_read_packets,has_b_frames,r_frame_rate,color_space,color_primaries,color_transfer,color_range', '-of', 'json', file]).toString()).streams;
+
+// Colore al centro di ogni fotogramma, decodificato in BT.709 come un lettore.
+function centri(file, w, h) {
+  const px = ffmpeg(['-i', file, '-vf', `crop=16:16:${w / 2 - 8}:${h / 2 - 8},scale=1:1:flags=area:in_color_matrix=bt709:in_range=tv,format=rgb24`, '-f', 'rawvideo', '-']);
+  return Array.from({ length: px.length / 3 }, (_, i) => [...px.subarray(i * 3, i * 3 + 3)]);
+}
+const lontano = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+
+test('canvas: ogni fotogramma al suo posto, audio e tempi giusti', { skip: SENZA_CHROME }, async (t) => {
+  const { dir, uscita, r, avanzamenti } = await rendi('ConAudio', { mbit: 4 });
+  try {
+    nelCanvas(r);
+    t.diagnostic(JSON.stringify(r.cattura));
+    const video = flussi(uscita).find((s) => s.codec_type === 'video');
+    assert.equal(Number(video.nb_read_packets), 60);
+    assert.equal(video.r_frame_rate, '30/1');
+    assert.ok(Math.abs(Number(video.duration) - 2) < 0.01, `durata ${video.duration}`);
+    assert.ok(flussi(uscita).some((s) => s.codec_type === 'audio'), 'audio mancante');
+    centri(uscita, 320, 180).forEach((c, f) => assert.ok(lontano(c, [(f * 4) % 256, 80, 160]) <= 4, `fotogramma ${f}: ${c}`));
+    assert.equal(avanzamenti.at(-1).fatti, 60);
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['public', 'video.mp4']);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('canvas: colori e etichette BT.709', { skip: SENZA_CHROME }, async (t) => {
+  const { dir, uscita, r } = await rendi('Marchio');
+  try {
+    nelCanvas(r);
+    const [v] = flussi(uscita);
+    assert.deepEqual([v.color_space, v.color_primaries, v.color_transfer, v.color_range], ['bt709', 'bt709', 'bt709', 'tv']);
+    // un fotogramma ogni 1/30 s anche ai confini dei blocchi, e un fotogramma chiave ogni 2 s
+    const pacchetti = execFileSync(percorsoFfprobe(), ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', uscita]).toString().trim().split(/\r?\n/).map((x) => x.split(','));
+    pacchetti.forEach(([s], i) => assert.ok(Math.abs(Number(s) - i / 30) < 0.001, `pacchetto ${i} a ${s} s`));
+    assert.deepEqual(pacchetti.flatMap(([, k], i) => (k.startsWith('K') ? [i] : [])), [0, 60, 120]);
+    const c = centri(uscita, 320, 180);
+    t.diagnostic(`#E30613 → ${c[0]}`);
+    assert.equal(c.length, 150);
+    for (const x of c) assert.ok(lontano(x, [227, 6, 19]) <= 3, `colore ${x}`);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('canvas: mosso, media dei campioni', { skip: SENZA_CHROME }, async () => {
+  const { dir, uscita, r, avanzamenti } = await rendi('MarchioMosso');
+  try {
+    nelCanvas(r);
+    const u = avanzamenti.at(-1);
+    assert.ok(u.campioni > u.fatti, `campioni ${u.campioni} su ${u.fatti}`);
+    for (const x of centri(uscita, 320, 180)) assert.ok(lontano(x, [227, 6, 19]) <= 3, `colore ${x}`);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('canvas: scala 0.5', { skip: SENZA_CHROME }, async () => {
+  const { dir, uscita, r } = await rendi('MetaEMeta', { scala: 0.5 });
+  try {
+    nelCanvas(r);
+    const [v] = flussi(uscita);
+    assert.deepEqual([v.width, v.height], [160, 90]);
+    // metà sinistra rossa e metà destra blu: la scena è rimpicciolita, non ritagliata
+    const px = ffmpeg(['-i', uscita, '-frames:v', '1', '-vf', 'scale=in_color_matrix=bt709:in_range=tv,format=rgb24', '-f', 'rawvideo', '-']);
+    const p = (x, y) => [...px.subarray((y * 160 + x) * 3, (y * 160 + x) * 3 + 3)];
+    assert.ok(lontano(p(40, 45), [200, 0, 0]) <= 12, `sinistra ${p(40, 45)}`);
+    assert.ok(lontano(p(120, 45), [0, 0, 200]) <= 12, `destra ${p(120, 45)}`);
+  } finally {
+    cancella(dir);
+  }
+});
+
+test('canvas: pezzi con cache, mai mescolati con quelli degli screenshot', { skip: SENZA_CHROME }, async () => {
+  const cache = temporanea('cache');
+  const pezzi = [{ da: 0, a: 50, impronta: 'a' }, { da: 50, a: 100, impronta: 'b' }, { da: 100, a: 150, impronta: 'c' }];
+  const uno = await rendi('MarchioAudio', { pezzi, cache });
+  const due = await rendi('MarchioAudio', { pezzi, cache });
+  const tre = await rendi('MarchioAudio', { pezzi, cache, cattura: 'screenshot' });
+  try {
+    nelCanvas(uno.r);
+    nelCanvas(due.r);
+    assert.deepEqual(uno.r.pezzi, { riusati: 0, rifatti: 3 });
+    assert.deepEqual(due.r.pezzi, { riusati: 3, rifatti: 0 });
+    assert.deepEqual(tre.r.pezzi, { riusati: 0, rifatti: 3 });
+    for (const x of [uno, due]) {
+      assert.equal(Number(flussi(x.uscita).find((s) => s.codec_type === 'video').nb_read_packets), 150);
+      assert.ok(flussi(x.uscita).some((s) => s.codec_type === 'audio'), 'audio mancante');
+    }
+  } finally {
+    for (const x of [uno, due, tre]) cancella(x.dir);
+    cancella(cache);
+  }
+});
+
+// ---------- Ritorno agli screenshot ----------
+async function tornato(composizione, motivo, opzioni) {
+  const { dir, uscita, r } = await rendi(composizione, opzioni);
+  try {
+    assert.equal(r.cattura.metodo, 'screenshot');
+    assert.match(r.cattura.motivo, motivo);
+    assert.ok(Number(flussi(uscita).find((s) => s.codec_type === 'video').nb_read_packets) > 0);
+    return centri(uscita, 320, 180)[0];
+  } finally {
+    cancella(dir);
+  }
+}
+async function conChromeCanvas(valore, fn) {
+  const prima = process.env.OS_ENGINE_CHROME_CANVAS;
+  process.env.OS_ENGINE_CHROME_CANVAS = valore;
+  try {
+    return await fn();
+  } finally {
+    if (prima === undefined) delete process.env.OS_ENGINE_CHROME_CANVAS;
+    else process.env.OS_ENGINE_CHROME_CANVAS = prima;
+  }
+}
+
+test('ritorno agli screenshot: Chrome troppo vecchio', () => conChromeCanvas(percorsoChrome(), () => tornato('SenzaAudio', /149.*serve la 157/)));
+
+test('ritorno agli screenshot: Chrome mancante', () => conChromeCanvas(path.resolve('non-esiste'), () => tornato('SenzaAudio', /non trovato/)));
+
+test('ritorno agli screenshot: il canvas disegna altro', { skip: SENZA_CHROME }, async () => {
+  const c = await tornato('DiversaNelCanvas', /fotogramma \d+ diverso/);
+  assert.ok(lontano(c, [0, 0, 170]) <= 4, `colore ${c}: non è quello degli screenshot`);
+});
+
+test('ritorno agli screenshot: Chrome che muore a metà', { skip: SENZA_CHROME }, async () => {
+  const profili = path.join(os.tmpdir(), 'os-engine', 'profili');
+  let ucciso = false;
+  const suAvanzamento = (a) => {
+    if (ucciso || a.fatti === 0) return;
+    ucciso = true;
+    for (const n of fs.readdirSync(profili).filter((x) => x.startsWith(`${process.pid}-`))) {
+      try {
+        process.kill(Number(fs.readFileSync(path.join(profili, n, 'chrome.pid'), 'utf8')), 'SIGKILL');
+      } catch {}
+    }
+  };
+  await tornato('Marchio', /Chrome/, { suAvanzamento });
+  assert.ok(ucciso);
+});
+
+test('un errore della scena resta un errore, senza rifare il render', { skip: SENZA_CHROME }, async () => {
+  let avvii = 0;
+  await assert.rejects(rendi('Errore', { suAvanzamento: (a) => { if (a.fatti === 0) avvii++; } }), /Fotogramma \d+ di "Errore".*scena rotta al fotogramma 2/s);
+  assert.equal(avvii, 1);
+});
+
+test('riga di comando: --cattura', () => {
+  const r = spawnSync(process.execPath, ['render/render.mjs', SCENE, 'Marchio', 'x.mp4', '--cattura', 'boh'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /"screenshot" o "canvas"/);
+});

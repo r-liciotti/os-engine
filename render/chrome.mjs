@@ -146,8 +146,9 @@ process.on('exit', () => {
 });
 
 // `priorita`: 'normale' (predefinita: l'anteprima la usa una persona) o 'bassa' (render), vedi eseguiConPriorita.
-export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale' } = {}) {
-  const chrome = percorsoChrome();
+// `eseguibile`: un altro Chrome al posto di quello del motore (cattura-canvas.mjs).
+export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale', eseguibile } = {}) {
+  const chrome = eseguibile ?? percorsoChrome();
   const profilo = nuovoProfilo();
   const log = fs.openSync(path.join(profilo, 'chrome.log'), 'w');
   let proc;

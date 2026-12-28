@@ -129,6 +129,21 @@ const ImportOsEngine: React.FC = () => (
   </AbsoluteFillOs>
 );
 
+// Verde quando la pagina è preparata per la cattura nel canvas, blu altrimenti: come un Chrome che disegna nel canvas
+// qualcosa di diverso da quello che mostra. Il controllo dei fotogrammi deve accorgersene.
+const DiversaNelCanvas: React.FC = () => {
+  useCurrentFrame();
+  return <AbsoluteFill style={{ background: document.querySelector('canvas[content="drawable"]') ? '#00aa00' : '#0000aa' }} />;
+};
+
+// Metà sinistra rossa, metà destra blu: con scala 0.5 si vede se la scena è rimpicciolita o ritagliata.
+const MetaEMeta: React.FC = () => (
+  <AbsoluteFill style={{ flexDirection: 'row' }}>
+    <div style={{ width: 160, height: 180, background: '#c80000' }} />
+    <div style={{ width: 160, height: 180, background: '#0000c8' }} />
+  </AbsoluteFill>
+);
+
 const Radice: React.FC = () => (
   <>
     <Composition id="Ritardata" component={Ritardata} durationInFrames={3} fps={30} width={200} height={100} />
@@ -147,6 +162,8 @@ const Radice: React.FC = () => (
     <Composition id="Marchio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: false }} />
     <Composition id="MarchioMosso" component={MarchioMosso} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="MarchioAudio" component={Marchio} durationInFrames={150} fps={30} width={320} height={180} defaultProps={{ audio: true }} />
+    <Composition id="MetaEMeta" component={MetaEMeta} durationInFrames={10} fps={30} width={320} height={180} />
+    <Composition id="DiversaNelCanvas" component={DiversaNelCanvas} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="AudioTardivo" component={AudioTardivo} durationInFrames={150} fps={30} width={320} height={180} />
   </>
 );
