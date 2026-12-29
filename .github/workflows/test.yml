@@ -78,7 +78,18 @@ jobs:
       - name: Test
         env:
           OS_ENGINE_PESANTI: ${{ inputs.pesanti && '1' || '' }}
+          OS_ENGINE_CATTURA_PROVE: ${{ runner.temp }}/catture-rifiutate
         run: npm run ${{ inputs.pesanti && 'test:pesanti' || 'test' }}
+
+      # Le due immagini (canvas e screenshot) dei fotogrammi rifiutati dal controllo della cattura nel canvas: senza, da un
+      # fallimento non si capisce se manca un pezzo o cambiano solo i bordi.
+      - name: Immagini dei fotogrammi rifiutati
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: catture-rifiutate-${{ matrix.os }}
+          path: ${{ runner.temp }}/catture-rifiutate
+          if-no-files-found: ignore
 
   # Pacchetto leggero per i progetti che installano os-engine da un URL (per esempio la skill videocorsi):
   # `npm pack` (solo i `files` di package.json, ~4 MB invece dei ~360 MB dell'archivio del tag), allegato al rilascio

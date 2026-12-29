@@ -281,6 +281,7 @@ test('canvas: facce nascoste e piani in 3D come negli screenshot', { skip: SENZA
     const nuovo = await rendi(composizione);
     const attuale = await rendi(composizione, { cattura: 'screenshot' });
     try {
+      t.diagnostic(`${composizione}: ${nuovo.r.grafica.nome}, ${JSON.stringify(nuovo.r.cattura.controllo ?? {})}`);
       nelCanvas(nuovo.r);
       assert.equal(nuovo.r.cattura.fotografati, fotografati, composizione);
       const piccoli = (file) => ffmpeg(['-i', file, '-vf', 'scale=32:18:flags=area:in_color_matrix=bt709:in_range=tv,format=rgb24', '-f', 'rawvideo', '-']);

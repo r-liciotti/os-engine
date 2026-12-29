@@ -465,7 +465,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
         // OS_ENGINE_CATTURA_PROVE: cartella in cui salvare le due immagini di un fotogramma rifiutato, per guardarle
         if (!uguali && process.env.OS_ENGINE_CATTURA_PROVE) {
           fs.mkdirSync(process.env.OS_ENGINE_CATTURA_PROVE, { recursive: true });
-          const nome = path.join(process.env.OS_ENGINE_CATTURA_PROVE, `f${f}-${cattura.disegno}`);
+          const nome = path.join(process.env.OS_ENGINE_CATTURA_PROVE, `${p.composizione}-f${f}-${cattura.disegno}`);
           fs.writeFileSync(`${nome}-canvas.jpg`, Buffer.from(jpeg, 'base64'));
           fs.writeFileSync(`${nome}-screenshot.jpg`, foto);
         }
