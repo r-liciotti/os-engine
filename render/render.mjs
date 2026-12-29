@@ -27,7 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  adattaAlCanvas, avviaChromeCanvas, codificaFedele, COLONNE, colonneVideo, COLORI, confrontaDisegni, dividiInBlocchi, espressionePrepara, fotogrammiDiControllo, intestazioni, livelloH264, miniatura, miniaturaVideo, modoCattura, quantizzatore, scartoColori, VERSIONE_DISEGNO, vieColori,
+  adattaAlCanvas, avviaChromeCanvas, codificaFedele, colonneConfronto, COLORI, confrontaDisegni, dividiInBlocchi, espressionePrepara, fotogrammiDiControllo, intestazioni, livelloH264, miniatura, miniaturaVideo, modoCattura, quantizzatore, scartoColori, VERSIONE_DISEGNO, vieColori,
   paralleloCanvas, VERSIONE_MINIMA,
 } from './cattura-canvas.mjs';
 import { avviaChrome, pulisciOrfani } from './chrome.mjs';
@@ -440,7 +440,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     // Screenshot (miniature) dei fotogrammi di controllo: servono anche a controllare il video codificato.
     const riferimenti = new Map();
     const dimensioni = { larghezza: info.width, altezza: info.height };
-    const colonne = colonneVideo(info.width * p.scala);
+    const colonne = colonneConfronto(info.width * p.scala);
     const MOSSI = 3; // un riferimento col mosso costa uno screenshot per campione: ne bastano pochi
     const controllaDisegno = async (elenco) => {
       if (!elenco.length) return;
@@ -455,11 +455,11 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
           vai(normale, f, 0).then(() => scatta(normale, f)),
         ]);
         cattura.controllo.mosso ||= campioni > 1;
-        const piccola = miniatura(foto, dimensioni);
-        if (campioni === 1) riferimenti.set(f, colonne === COLONNE ? piccola : miniatura(foto, dimensioni, colonne));
+        const piccola = miniatura(foto, dimensioni, colonne);
+        if (campioni === 1) riferimenti.set(f, piccola);
         else if (mossi++ < MOSSI) riferimenti.set(f, miniatura(await fotogramma(normale, f, () => {}), dimensioni, colonne));
         if (daFotografare) continue;
-        const { dettaglio, zona, uguali } = confrontaDisegni(miniatura(Buffer.from(jpeg, 'base64'), dimensioni), piccola);
+        const { dettaglio, zona, uguali } = confrontaDisegni(miniatura(Buffer.from(jpeg, 'base64'), dimensioni, colonne), piccola, colonne);
         cattura.controllo.dettaglio = Math.max(cattura.controllo.dettaglio, dettaglio);
         cattura.controllo.zona = Math.max(cattura.controllo.zona, zona);
         // OS_ENGINE_CATTURA_PROVE: cartella in cui salvare le due immagini di un fotogramma rifiutato, per guardarle

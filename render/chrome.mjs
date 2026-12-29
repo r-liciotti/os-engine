@@ -114,7 +114,10 @@ function restano(profilo) {
 // aspettare non serve: si lascia la cartella, che senza chrome.pid vivo toccherà al prossimo pulisciOrfani.
 // Restituisce null, oppure { codice, quanti, file } di ciò che è rimasto (percorsi relativi al profilo: vanno nel registro).
 const ATTESA_PROFILO_MS = 2000;
-const ATTESA_ORFANI_MS = 1000; // per tutti insieme: un profilo ancora bloccato da un render precedente lo resterà
+// Per tutti i profili orfani insieme, e solo se toccati nell'ultimo minuto: il loro Chrome può essere appena morto (su un PC
+// lento non basta un secondo). Uno più vecchio ancora bloccato lo resterà: un tentativo e via.
+const ATTESA_ORFANI_MS = 5000;
+const ORFANO_RECENTE_MS = 60000;
 async function cancellaProfilo(profilo, fine) {
   for (;;) {
     try {
@@ -351,7 +354,9 @@ export async function pulisciOrfani() {
     const profilo = path.join(cartellaProfili(), nome);
     const attivo = chromeAttivo(profilo);
     if (attivo) await termina(attivo);
-    const rimasto = await cancellaProfilo(profilo, attivo ? Date.now() + ATTESA_PROFILO_MS : fine);
+    const toccato = fs.statSync(profilo, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+    const recente = attivo || Date.now() - toccato < ORFANO_RECENTE_MS;
+    const rimasto = await cancellaProfilo(profilo, recente ? fine : 0);
     if (!rimasto || attivo) chiusi++;
   }
   return chiusi;

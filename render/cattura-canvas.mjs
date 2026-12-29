@@ -197,9 +197,10 @@ export function scartoColori(h264) {
   return scarto;
 }
 
-// Colonne delle miniature per il video codificato: punti di almeno 12 px, multipli di una zona. In un video piccolo punti
-// più fitti misurerebbero la compressione dei bordi (4:2:0), non i difetti.
-export const colonneVideo = (larghezza) => Math.max(16, Math.min(COLONNE, PUNTI_ZONA * Math.floor(larghezza / (12 * PUNTI_ZONA))));
+// Colonne delle miniature per un video largo `larghezza`: punti di almeno 12 px, multipli di una zona. In un video piccolo
+// punti più fitti misurerebbero la compressione dei bordi (4:2:0) o come li smussa la scheda, non i difetti: a 320 px, con
+// punti da 2, un bordo in prospettiva di un pixel dava 32 su un PC Windows senza scheda (CI, 29/12/2026).
+export const colonneConfronto = (larghezza) => Math.max(16, Math.min(COLONNE, PUNTI_ZONA * Math.floor(larghezza / (12 * PUNTI_ZONA))));
 
 // Miniatura del fotogramma n di un MP4, confrontabile con quella di uno screenshot.
 export async function miniaturaVideo(file, n, fps, { larghezza, altezza }, colonne = COLONNE) {

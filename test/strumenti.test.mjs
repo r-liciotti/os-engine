@@ -74,7 +74,22 @@ function renderFiglio() {
   return { figlio, profilo, uscito };
 }
 
-test('pulizia degli orfani', async () => {
+// `fn` con una cartella temporanea sua: i render degli altri file di test, in parallelo, puliscono gli stessi profili.
+async function conTemporanea(nome, fn) {
+  const base = tmp(nome);
+  const variabile = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
+  const prima = process.env[variabile];
+  process.env[variabile] = base;
+  try {
+    return await fn(base);
+  } finally {
+    if (prima === undefined) delete process.env[variabile];
+    else process.env[variabile] = prima;
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+}
+
+test('pulizia degli orfani', () => conTemporanea('orfani', async () => {
   const vivo = renderFiglio();
   const morto = renderFiglio();
   const profiloVivo = await vivo.profilo;
@@ -102,7 +117,7 @@ test('pulizia degli orfani', async () => {
     if (morto.figlio.exitCode === null && morto.figlio.signalCode === null) morto.figlio.kill('SIGKILL');
   }
   assert.ok(!fs.existsSync(profiloVivo), 'chiudi() non ha cancellato il profilo');
-});
+}));
 
 // Rende impossibile cancellare `cartella`, come i profili bloccati visti su Windows (28/12/2026). Restituisce chi la sblocca.
 async function blocca(cartella) {
@@ -144,6 +159,8 @@ test('profili bloccati: non fermano né la chiusura né il render dopo', { skip:
     for (const p of profili) {
       fs.mkdirSync(p, { recursive: true });
       sblocca.push(await blocca(p));
+      const ieri = new Date(Date.now() - 86400000); // uno appena toccato si aspetta: il suo Chrome può essere appena morto
+      fs.utimesSync(p, ieri, ieri);
     }
     t0 = performance.now();
     await pulisciOrfani();
