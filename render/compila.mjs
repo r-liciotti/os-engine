@@ -112,6 +112,38 @@ function cartellaPacchetto(nome, ingresso) {
   return null;
 }
 
+// Chrome ignora un valore CSS non valido (una sfocatura negativa, un NaN) e tiene quello che c'era: con React un fotogramma
+// mostrerebbe lo stile di quello disegnato prima nella stessa scheda, cioè di un fotogramma qualsiasi (un lampo nel video).
+// Qui gli stili cambiati si svuotano prima di scriverli e, se uno è rifiutato, si riscrivono tutti nell'ordine: l'elemento
+// torna come in una pagina appena aperta. Con valori tutti validi il risultato è quello di React.
+const FILE_REACT_DOM = /react-dom[\\/]cjs[\\/]react-dom-client\.production\.js$/;
+const STILI_REACT = 'function setValueForStyles(node, styles, prevStyles) {';
+const STILI_PULITI = `function setValueForStyles(node, styles, prevStyles) {
+  var cambiati = [];
+  if (null != prevStyles && null != styles && "object" === typeof styles)
+    for (var nome in styles) {
+      var valore = styles[nome];
+      if (!styles.hasOwnProperty(nome) || prevStyles[nome] === valore || 0 === nome.indexOf("--")) continue;
+      if (null == valore || "boolean" === typeof valore || "" === valore) continue;
+      nome = "float" === nome ? "cssFloat" : nome;
+      node.style[nome] = "";
+      cambiati.push(nome);
+    }
+  setValueForStylesDiReact(node, styles, prevStyles);
+  if (cambiati.some(function (n) { return "" === node.style[n]; })) setValueForStylesDiReact(node, styles, null);
+}
+function setValueForStylesDiReact(node, styles, prevStyles) {`;
+const stiliDiReact = {
+  name: 'stili-di-react',
+  setup(b) {
+    b.onLoad({ filter: FILE_REACT_DOM }, ({ path: file }) => {
+      const codice = fs.readFileSync(file, 'utf8');
+      if (codice.split(STILI_REACT).length !== 2) throw new Error(`questa versione di React scrive gli stili in un altro modo (${file}): va aggiornata STILI_REACT in render/compila.mjs`);
+      return { contents: codice.replace(STILI_REACT, () => STILI_PULITI), loader: 'js' };
+    });
+  },
+};
+
 async function impacchetta(ingresso, cartella, pagina) {
   const alias = { remotion: TEMPO, '@remotion/motion-blur': TEMPO, 'os-engine': TEMPO };
   for (const nome of ['react', 'react-dom']) {
@@ -137,6 +169,7 @@ async function impacchetta(ingresso, cartella, pagina) {
     nodePaths: [path.join(RADICE, 'node_modules')],
     loader: { '.woff2': 'file', '.woff': 'file' },
     assetNames: 'risorse/[name]-[hash]',
+    plugins: [stiliDiReact],
     define: { 'process.env.NODE_ENV': '"production"' },
     logLevel: 'silent',
   });

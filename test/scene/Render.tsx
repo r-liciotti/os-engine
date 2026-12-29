@@ -216,6 +216,25 @@ const DroneDa60: React.FC = () => (
   </Sequence>
 );
 
+// Stili che nel fotogramma 5 non sono validi per il CSS (sfocature negative, NaN): succede con le curve che superano
+// l'arrivo. Con `omessi` non ci sono mai: è come deve apparire il fotogramma 5.
+const StiliNonValidi: React.FC<{ omessi: boolean }> = ({ omessi }) => {
+  const f = useCurrentFrame();
+  const stile = (valori: (n: number) => React.CSSProperties) => (omessi ? {} : valori(f === 5 ? -0.1 : 4 + 4 * f));
+  const riquadro: React.CSSProperties = { position: 'absolute', top: 60, height: 50, background: '#888' };
+  return (
+    <AbsoluteFill style={{ background: '#fff' }}>
+      <div style={{ ...riquadro, left: 30, width: 50, ...stile((n) => ({ boxShadow: `0 0 ${n}px #000` })) }} />
+      <div style={{ ...riquadro, left: 130, width: 50, ...stile((n) => ({ filter: `blur(${n}px)` })) }} />
+      <div style={{ ...riquadro, left: 210, right: 60, ...stile((n) => ({ width: `${n > 0 ? n : NaN}px` })) }} />
+      <div style={{ ...riquadro, top: 125, left: 30, width: 50, background: '#c00', ...stile((n) => ({ backgroundColor: n > 0 ? `rgb(0,${n * 5},0)` : 'rgb(verde)' })) }} />
+      <svg width={40} height={40} style={{ position: 'absolute', left: 270, top: 60 }}>
+        <rect width={30} height={30} style={stile((n) => ({ fill: n > 0 ? `rgb(${n * 5},0,0)` : 'rgb(rosso)' }))} />
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
 const Radice: React.FC = () => (
   <>
     <Composition id="Ritardata" component={Ritardata} durationInFrames={3} fps={30} width={200} height={100} />
@@ -246,6 +265,7 @@ const Radice: React.FC = () => (
     <Composition id="DroneDa60" component={DroneDa60} durationInFrames={6} fps={30} width={1920} height={1080} />
     <Composition id="Grigio" component={Grigio} durationInFrames={30} fps={30} width={320} height={180} />
     <Composition id="DiversaNelCanvas" component={DiversaNelCanvas} durationInFrames={30} fps={30} width={320} height={180} />
+    <Composition id="StiliNonValidi" component={StiliNonValidi} durationInFrames={10} fps={30} width={320} height={180} defaultProps={{ omessi: false }} />
     <Composition id="AudioTardivo" component={AudioTardivo} durationInFrames={150} fps={30} width={320} height={180} />
   </>
 );

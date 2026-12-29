@@ -201,6 +201,14 @@ Su Windows Chrome headless disegna col processore (SwiftShader) se non gli si ch
 - La prova del PC (versione 2) misura processi e schede con la grafica dei render e la salva; se la grafica cambia (driver o scheda nuovi) il riepilogo suggerisce di rifarla con `npx os-engine-strumenti --prova`.
 - **Registro dei render**: `registro-render.jsonl` nella cartella degli strumenti (`os-engine-strumenti` stampa dov'è), una riga per render con PC, schede viste da Chrome, gradini provati, grafica usata, processi e schede, tempi ed esito. Non contiene percorsi né nomi di corsi (gli errori sono ripuliti): è il file da farsi mandare da un cliente che ha problemi di render. `profiliRimasti` elenca i profili temporanei di Chrome che il sistema teneva bloccati: il render non li aspetta oltre 2 secondi e li cancella un render successivo. Tiene le ultime 200 righe.
 
+## Stili non validi
+
+Un fotogramma deve dipendere solo dal suo numero, non da quello disegnato prima nella stessa scheda. Chrome però ignora un
+valore CSS non valido e tiene il precedente: con una sfocatura che per un attimo diventa negativa (succede con le curve che
+superano l'arrivo) nel video compariva un lampo di un fotogramma. Dalla 0.5.1 `render/compila.mjs` corregge in fase di
+compilazione la funzione di React che scrive gli stili (`setValueForStyles`): un valore non valido vale come assente. Se una
+versione futura di React la cambia, la compilazione si ferma con un errore che lo dice.
+
 ## Cattura nel canvas (in prova)
 
 Dalla versione 0.5.0. Un modo più veloce di produrre i video: Chrome disegna la scena in un `<canvas>`

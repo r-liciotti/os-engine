@@ -126,6 +126,26 @@ test('scala 0.5', async () => {
   }
 });
 
+// Un valore CSS non valido il browser lo ignora e tiene il precedente: senza la correzione di compila.mjs un fotogramma
+// dipenderebbe da quello disegnato prima nella stessa scheda (nei video: un lampo di un fotogramma).
+test('stili non validi: il fotogramma non dipende da quello disegnato prima', async () => {
+  const pub = pubVuota();
+  const cartelle = [];
+  const rendi = async (fotogrammi, omessi) => {
+    const cartella = temporanea('stili');
+    cartelle.push(cartella);
+    const file = await renderFotogrammi({ ingresso: SCENE, composizione: 'StiliNonValidi', fotogrammi, props: { omessi }, cartella, publicDir: pub, schede: 1, processi: 1 });
+    return decodificaPng(fs.readFileSync(file.at(-1)));
+  };
+  try {
+    const [atteso, solo, dopo2, dopo9, valido] = await Promise.all([rendi([5], true), rendi([5], false), rendi([2, 5], false), rendi([9, 5], false), rendi([5, 7], false)]);
+    for (const [nome, img] of Object.entries({ solo, dopo2, dopo9 })) assert.ok(Buffer.from(img.px).equals(Buffer.from(atteso.px)), `fotogramma 5 (${nome}) diverso da quello senza gli stili non validi`);
+    assert.ok(!Buffer.from(valido.px).equals(Buffer.from(atteso.px)), 'nel fotogramma 7 gli stili tornano validi e si vedono');
+  } finally {
+    [...cartelle, pub].forEach(cancella);
+  }
+});
+
 test('due render in parallelo', async () => {
   const a = temporanea('parallelo-a');
   const b = temporanea('parallelo-b');
