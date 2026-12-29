@@ -74,7 +74,22 @@ function renderFiglio() {
   return { figlio, profilo, uscito };
 }
 
-test('pulizia degli orfani', async () => {
+// `fn` con una cartella temporanea sua: i render degli altri file di test, in parallelo, puliscono gli stessi profili.
+async function conTemporanea(nome, fn) {
+  const base = tmp(nome);
+  const variabile = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
+  const prima = process.env[variabile];
+  process.env[variabile] = base;
+  try {
+    return await fn(base);
+  } finally {
+    if (prima === undefined) delete process.env[variabile];
+    else process.env[variabile] = prima;
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+}
+
+test('pulizia degli orfani', () => conTemporanea('orfani', async () => {
   const vivo = renderFiglio();
   const morto = renderFiglio();
   const profiloVivo = await vivo.profilo;
@@ -102,6 +117,114 @@ test('pulizia degli orfani', async () => {
     if (morto.figlio.exitCode === null && morto.figlio.signalCode === null) morto.figlio.kill('SIGKILL');
   }
   assert.ok(!fs.existsSync(profiloVivo), 'chiudi() non ha cancellato il profilo');
+}));
+
+// Rende impossibile cancellare `cartella`, come i profili bloccati visti su Windows (28/12/2026). Restituisce chi la sblocca.
+async function blocca(cartella) {
+  if (process.platform === 'win32') {
+    const p = spawn(process.execPath, ['-e', "console.log('ok'); setInterval(() => {}, 1000)"], { cwd: cartella, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+    const uscito = new Promise((ok) => p.once('exit', ok));
+    await new Promise((ok) => p.stdout.once('data', ok));
+    return async () => { p.kill(); await uscito; };
+  }
+  const file = path.join(cartella, 'bloccato');
+  fs.writeFileSync(file, 'x');
+  execFileSync('/usr/bin/chflags', ['uchg', file]);
+  return async () => { execFileSync('/usr/bin/chflags', ['nouchg', file]); };
+}
+
+test('profili bloccati: non fermano né la chiusura né il render dopo', { skip: !['darwin', 'win32'].includes(process.platform) }, async (t) => {
+  const base = tmp('bloccati');
+  const variabile = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
+  const prima = process.env[variabile];
+  process.env[variabile] = base;
+  const sblocca = [];
+  try {
+    const c = await avviaChrome();
+    assert.ok(c.profilo.startsWith(base), c.profilo);
+    sblocca.push(await blocca(c.profilo));
+    let t0 = performance.now();
+    const rimasto = await c.chiudi();
+    const chiusura = performance.now() - t0;
+    t.diagnostic(`chiusura ${Math.round(chiusura)} ms, ${JSON.stringify(rimasto)}`);
+    assert.ok(chiusura < 8000, `chiusura in ${Math.round(chiusura)} ms`);
+    assert.match(rimasto.codice, /^E[A-Z]+$/);
+    // l'elenco finisce nel registro: percorsi relativi. Su Windows il test blocca la cartella, non un file.
+    assert.ok(rimasto.file.every((f) => !path.isAbsolute(f) && !f.includes(base)), JSON.stringify(rimasto));
+    if (process.platform === 'darwin') assert.deepEqual(rimasto.file, ['bloccato']);
+
+    // Tre profili di un render morto, tutti bloccati: prima ognuno costava più di 20 s.
+    const morto = spawnSync(process.execPath, ['-e', '']).pid;
+    const profili = [1, 2, 3].map((n) => path.join(base, 'os-engine', 'profili', `${morto}-${n}`));
+    for (const p of profili) {
+      fs.mkdirSync(p, { recursive: true });
+      sblocca.push(await blocca(p));
+      const ieri = new Date(Date.now() - 86400000); // uno appena toccato si aspetta: il suo Chrome può essere appena morto
+      fs.utimesSync(p, ieri, ieri);
+    }
+    t0 = performance.now();
+    await pulisciOrfani();
+    const pulizia = performance.now() - t0;
+    t.diagnostic(`pulizia ${Math.round(pulizia)} ms`);
+    assert.ok(pulizia < 2000, `pulizia in ${Math.round(pulizia)} ms`);
+
+    // Quando si sbloccano li toglie il render dopo.
+    while (sblocca.length) await sblocca.pop()();
+    await pulisciOrfani();
+    for (const p of profili) assert.ok(!fs.existsSync(p), `profilo non cancellato: ${p}`);
+  } finally {
+    while (sblocca.length) await sblocca.pop()();
+    if (prima === undefined) delete process.env[variabile];
+    else process.env[variabile] = prima;
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
+// Su Windows i profili del Chrome installato non si cancellano dopo un render lungo: la cattura nel canvas riusa gli stessi.
+test('profili riusati: uno per Chrome aperto, poi sempre gli stessi', async () => {
+  const base = tmp('riusati');
+  const variabile = process.platform === 'win32' ? 'TEMP' : 'TMPDIR';
+  const prima = process.env[variabile];
+  process.env[variabile] = base;
+  const aperti = [];
+  const apri = async () => {
+    const c = await avviaChrome({ riusa: true });
+    aperti.push(c);
+    return c;
+  };
+  try {
+    const [a, b] = await Promise.all([apri(), apri()]);
+    assert.ok(a.profilo.startsWith(base), a.profilo);
+    assert.notEqual(a.profilo, b.profilo);
+    assert.notEqual(a.porta, b.porta);
+    assert.equal(await a.chiudi(), null);
+    assert.equal(await b.chiudi(), null);
+    const cartella = path.dirname(a.profilo);
+    assert.ok(fs.existsSync(a.profilo) && fs.existsSync(b.profilo), 'profilo riusabile cancellato');
+
+    // Il file della porta della volta prima non deve ingannare: Chrome risponde davvero.
+    const c = await apri();
+    assert.ok([a.profilo, b.profilo].includes(c.profilo), c.profilo);
+    assert.equal((await fetch(`http://127.0.0.1:${c.porta}/json/version`)).status, 200);
+
+    // Un render morto senza chiudere non tiene occupato il suo; quello di un render vivo non si tocca.
+    const morto = spawnSync(process.execPath, ['-e', '']).pid;
+    const altro = c.profilo === a.profilo ? b.profilo : a.profilo;
+    fs.writeFileSync(`${altro}.pid`, String(morto));
+    const d = await apri();
+    assert.equal(d.profilo, altro);
+    const e = await apri();
+    assert.ok(![a.profilo, b.profilo].includes(e.profilo), 'profilo in uso preso due volte');
+
+    for (const x of [c, d, e]) await x.chiudi();
+    assert.deepEqual(fs.readdirSync(cartella).filter((n) => n.endsWith('.pid')), []);
+    assert.equal(fs.readdirSync(cartella).length, 3);
+  } finally {
+    await Promise.allSettled(aperti.map((x) => x.chiudi()));
+    if (prima === undefined) delete process.env[variabile];
+    else process.env[variabile] = prima;
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
 });
 
 // Cartella temporanea con accenti (come il profilo di un utente "Niccolò"): la riga di comando di Chrome letta dal

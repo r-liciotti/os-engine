@@ -19,16 +19,22 @@
 //   flusso del primo (parametriFlusso), si uniscono senza ricodificare (concat, -c copy) e l'audio si mixa
 //   come nel video intero. Un render alla volta per cartella (.blocco con il pid); dopo un render riuscito nella cache
 //   restano solo i suoi pezzi. Chrome si avvia anche con tutti i pezzi in cache: servono durata e dimensioni.
+// - cattura nel canvas (`cattura: 'canvas'`, cattura-canvas.mjs, in prova): le schede disegnano e codificano blocchi di 2 s
+//   nella pagina, qui si accodano a FFmpeg che non ricodifica. Se non riesce il video si rifà con gli screenshot.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { pulisciOrfani } from './chrome.mjs';
+import {
+  adattaAlCanvas, avviaChromeCanvas, codificaFedele, colonneConfronto, COLORI, confrontaDisegni, dividiInBlocchi, espressionePrepara, fotogrammiDiControllo, intestazioni, livelloH264, miniatura, miniaturaVideo, modoCattura, quantizzatore, scartoColori, VERSIONE_DISEGNO, vieColori,
+  paralleloCanvas, VERSIONE_MINIMA,
+} from './cattura-canvas.mjs';
+import { avviaChrome, pulisciOrfani } from './chrome.mjs';
 import { compila } from './compila.mjs';
 import { codificatoreH264, controllaMbit, ETICHETTE_BT709, ffmpeg, FILTRO_BT709, MBIT_MAC, percorsoFfmpeg, percorsoFfprobe, verificaLicenzaFfmpeg } from './ffmpeg.mjs';
 import { mediaCampioni } from './media-campioni.mjs';
-import { avviaConGrafica, gradini, leggiNome, modoGrafica, schedeViste } from './grafica.mjs';
+import { avviaConGrafica, chiamaDevTools, gradini, leggiNome, modoGrafica, schedeViste } from './grafica.mjs';
 import { creaMedia } from './png-media.mjs';
 import { improntaPc, scegliParallelo } from './parallelo.mjs';
 import { ripulisciMessaggio, scriviRegistro } from './registro.mjs';
@@ -96,7 +102,7 @@ async function suSegnale(segnale) {
   // Se il programma che usa la libreria ha un suo gestore del segnale decide lui; altrimenti si esce come farebbe Node.
   const altriGestori = process.listenerCount(segnale) > 1;
   const render = [...attivi];
-  for (const r of render) r.interrompi(new Error(`Render interrotto (${segnale})`));
+  for (const r of render) r.interrompi(Object.assign(new Error(`Render interrotto (${segnale})`), { interruzione: true }));
   // la pulizia vera (Chrome, FFmpeg, parziali) la fa il finally di ogni render
   await Promise.race([Promise.allSettled(render.map((r) => r.finito)), scadenza(15000)]);
   if (!altriGestori) process.exit(SEGNALI[segnale]);
@@ -128,6 +134,8 @@ async function connetti(urlWs, controllo) {
       attese.get(m.id)(m);
       attese.delete(m.id);
     }
+    // la pagina è andata in crash: nessuna chiamata in corso avrà risposta (evento attivo solo con Inspector.enable)
+    if (m.method === 'Inspector.targetCrashed') ws.close();
   });
   const chiusa = () => {
     for (const fn of attese.values()) fn({ error: { message: controllo.errore?.message ?? 'connessione con Chrome chiusa' } });
@@ -166,7 +174,20 @@ async function connetti(urlWs, controllo) {
 async function apriScheda(porta, controllo, richiesta) {
   const risposta = await fetch(`http://127.0.0.1:${porta}/json/new?about:blank`, { method: 'PUT' });
   const scheda = await risposta.json();
-  const conn = await connetti(scheda.webSocketDebuggerUrl, controllo);
+  return preparaScheda(await connetti(scheda.webSocketDebuggerUrl, controllo), controllo, richiesta);
+}
+
+// Come apriScheda, ma in una finestra sua: una scheda dietro un'altra della stessa finestra non si ridisegna, e la cattura
+// nel canvas aspetta il ridisegno.
+async function apriFinestra(porta, controllo, richiesta) {
+  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${porta}/json/version`)).json();
+  const { targetId } = await chiamaDevTools(webSocketDebuggerUrl, 'Target.createTarget', { url: 'about:blank', newWindow: true, width: 1920, height: 1080 });
+  const conn = await connetti(`ws://127.0.0.1:${porta}/devtools/page/${targetId}`, controllo);
+  await conn.cdp('Inspector.enable');
+  return preparaScheda(conn, controllo, richiesta);
+}
+
+async function preparaScheda(conn, controllo, richiesta) {
   controllo.connessioni.push(conn);
   await conn.cdp('Page.enable');
   await conn.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__RENDER = ${JSON.stringify(richiesta).replace(/</g, '\\u003c')};` });
@@ -187,7 +208,7 @@ async function carica(conn, html, richiesta, controllo) {
       return '';
     });
     if (stato === 'pronta') return;
-    if (stato === 'errore') throw new Error(await conn.valuta('window.__errore'));
+    if (stato === 'errore') throw Object.assign(new Error(await conn.valuta('window.__errore')), { diScena: true });
     if (Date.now() > fine) throw new Error(`Pagina non pronta dopo ${attesaPagina / 1000} s: ${richiesta.composizione}`);
     await pausa(50);
   }
@@ -248,10 +269,31 @@ function parametriComuni({ ingresso, composizione, props = {}, publicDir, scala 
 // Qualità degli screenshot JPEG dei video: quella del drone confrontato a vista con il PNG (piani/2026-12-01-screenshot-jpeg-design.md).
 const QUALITA_JPEG = 95;
 
+// Sceglie come dare i colori all'encoder di Chrome (cattura-canvas.mjs): la prima via che li restituisce giusti.
+async function provaColori(schede, disegno) {
+  const scarti = {};
+  for (const via of vieColori(disegno)) {
+    const { h264, dichiarati } = await schede[0].valuta(`window.__canvas.provaColori(${JSON.stringify(via)})`);
+    scarti[via] = scartoColori(Buffer.from(h264, 'base64'));
+    if (scarti[via] > COLORI.limite) continue;
+    await Promise.all(schede.map((s) => s.valuta(`window.__canvas.usaVia(${JSON.stringify(via)})`)));
+    return { via, scarto: scarti[via], scarti, dichiarati };
+  }
+  throw Object.assign(new Error(`colori sbagliati nel video codificato da Chrome (${Object.entries(scarti).map(([v, n]) => `${v}: ${n}`).join(', ')})`), { provaProcessore: disegno === 'scheda' });
+}
+
 // `formato`: formato degli screenshot, 'png' (fotogrammi) o 'jpeg' (video).
 // `tipo`: 'video' o 'fotogrammi', per il registro della macchina.
-async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'png', fotogrammi, tipo = 'fotogrammi' } = {}) {
+// `canvas`: cattura nel canvas; oggetto in cui si segna a che punto è ({ fase: 'cattura' | 'fatta' }) per chi deve decidere
+// se rifare il video con gli screenshot. null: screenshot.
+async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'png', fotogrammi, tipo = 'fotogrammi', canvas = null, motivoRitorno = null } = {}) {
   const p = parametriComuni(parametri, { fotogrammi });
+  if (canvas) {
+    p.parallelo = paralleloCanvas(parametri, { coreLogici: os.cpus().length });
+    p.schede = p.parallelo.schede;
+    p.processi = p.parallelo.processi;
+  }
+  const cattura = { metodo: canvas ? 'canvas' : 'screenshot', ...(motivoRitorno ? { motivo: motivoRitorno } : {}) };
   const inizioRender = Date.now();
   let grafica = null;
   let viste = [];
@@ -304,8 +346,13 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     fase('compilazione');
 
     // Grafica a gradini (grafica.mjs): su Windows dedicata → integrata → processore, altrove come prima.
-    const avvio = await avviaConGrafica({ processi: p.processi, priorita: p.priorita, gradini: p.gradini });
+    if (canvas) canvas.fase = 'cattura';
+    const avvio = await avviaConGrafica({ processi: p.processi, priorita: p.priorita, gradini: p.gradini, avvia: canvas ? avviaChromeCanvas : avviaChrome });
     chrome.push(...avvio.chrome);
+    if (canvas) {
+      cattura.chrome = (await (await fetch(`http://127.0.0.1:${chrome[0].porta}/json/version`)).json()).Browser;
+      if (!adattaAlCanvas(cattura.chrome)) throw new Error(`${cattura.chrome}: per la cattura nel canvas serve la ${VERSIONE_MINIMA} o successiva`);
+    }
     grafica = { ...avvio.grafica, cambiata: false };
     if (p.registro) viste = await schedeViste(chrome[0]);
     fermo();
@@ -314,17 +361,30 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     const richiesta = { composizione: p.composizione, props: p.props };
     // La prima scheda legge le dimensioni; poi ogni scheda imposta le dimensioni e carica la pagina
     // (la prima la ricarica, così la scena si monta già alla dimensione giusta).
-    const schede = await Promise.all(Array.from({ length: p.schede }, (_, i) => apriScheda(chrome[i % chrome.length].porta, controllo, richiesta)));
+    const apri = canvas ? apriFinestra : apriScheda;
+    const schede = await Promise.all(Array.from({ length: p.schede }, (_, i) => apri(chrome[i % chrome.length].porta, controllo, richiesta)));
     await carica(schede[0], html, richiesta, controllo);
     const info = await schede[0].valuta('window.__info');
     fermo();
-    await Promise.all(
-      schede.map(async (s) => {
-        await s.cdp('Emulation.setDeviceMetricsOverride', { width: info.width, height: info.height, deviceScaleFactor: p.scala, mobile: false });
-        await carica(s, html, richiesta, controllo);
-      }),
-    );
+    const caricaAlleDimensioni = async (s) => {
+      await s.cdp('Emulation.setDeviceMetricsOverride', { width: info.width, height: info.height, deviceScaleFactor: p.scala, mobile: false });
+      await carica(s, html, richiesta, controllo);
+    };
+    await Promise.all(schede.map(caricaAlleDimensioni));
     fermo();
+    if (canvas) {
+      cattura.fotografati = 0;
+      cattura.disegno = grafica.tipo === 'scheda' ? canvas.disegno : 'processore';
+      if (canvas.motivoDisegno) cattura.motivoDisegno = canvas.motivoDisegno;
+      await Promise.all(schede.map((s) => s.valuta(espressionePrepara({ scala: p.scala, disegno: cattura.disegno, attese: ATTESE_RAF, colori: COLORI, provaGamma: process.env.OS_ENGINE_PROVA_GAMMA ?? null }))));
+      // una sola scelta per tutte le schede: i blocchi si uniscono senza ricodificare
+      const livello = livelloH264(Math.round(info.width * p.scala), Math.round(info.height * p.scala), info.fps);
+      const scelta = await schede[0].valuta(`window.__canvas.scegliCodifica(${JSON.stringify({ livello, bitrate: Math.round(parametri.mbit * 1e6), quantizzatore: quantizzatore() })})`);
+      await Promise.all(schede.map((s) => s.valuta(`window.__canvas.usaCodifica(${JSON.stringify(scelta)})`)));
+      Object.assign(cattura, { codec: scelta.config.codec, encoder: scelta.config.hardwareAcceleration, ...(scelta.qp ? { qp: scelta.qp } : {}) });
+      cattura.colori = await provaColori(schede, cattura.disegno);
+      fermo();
+    }
     fase('apertura schede');
 
     // Uno screenshot (PNG o JPEG) della composizione intera; con il mosso più screenshot mediati.
@@ -338,14 +398,102 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       });
       return Buffer.from(data, 'base64');
     };
-    const vai = (s, f, campione, campioni) =>
-      s.valuta(`window.__vai(${f}, ${ATTESE_RAF}, ${campione}${campioni ? `, ${campioni}` : ''})`).catch(async (e) => {
+    const conFotogramma = (s, f, espressione) =>
+      s.valuta(espressione).catch(async (e) => {
         if (controllo.errore) throw controllo.errore;
         // Se la chiamata è scaduta con dei delayRender aperti, l'errore li nomina.
         const aperti = await s.valuta('window.__ritardiAperti?.() ?? []', 2000).catch(() => []);
         const causa = aperti.length ? `delayRender non chiuso: ${aperti.join(', ')}` : e.message;
-        throw new Error(`Fotogramma ${f} di "${p.composizione}": ${causa}`);
+        throw Object.assign(new Error(`Fotogramma ${f} di "${p.composizione}": ${causa}`), { diScena: aperti.length > 0 });
       });
+    const vai = (s, f, campione, campioni) => conFotogramma(s, f, `window.__vai(${f}, ${ATTESE_RAF}, ${campione}${campioni ? `, ${campioni}` : ''})`);
+    // Comando di window.__canvas su un fotogramma; un errore della scena arriva come dato (cattura-canvas.mjs).
+    const nelCanvas = async (s, f, comando, ...altri) => {
+      const r = await conFotogramma(s, f, `window.__canvas.${comando}(${[f, ...altri].map((v) => JSON.stringify(v)).join(', ')})`);
+      if (r.erroreScena) throw Object.assign(new Error(`Fotogramma ${f} di "${p.composizione}": ${r.erroreScena}`), { diScena: true });
+      if (r.soloProcessore) throw Object.assign(new Error(`fotogramma ${f}: ${r.soloProcessore}`), { provaProcessore: true });
+      return r;
+    };
+    // Blocco [da, a) disegnato e codificato nella scheda: { dati (H.264 Annex B) }. suFotogramma(campioni) a ogni fotogramma.
+    const blocco = async (s, { da, a }, suFotogramma) => {
+      await s.valuta(`window.__canvas.apriBlocco(${da})`);
+      for (let f = da; f < a; f++) {
+        fermo();
+        const { campioni, daFotografare } = await nelCanvas(s, f, 'fotogramma');
+        for (let i = 0; daFotografare && i < campioni; i++) {
+          const foto = await misura('screenshotMs', () => scatta(s, f));
+          await nelCanvas(s, f, 'fotografia', i, campioni, foto.toString('base64'));
+        }
+        if (daFotografare) cattura.fotografati++;
+        suFotogramma(campioni);
+      }
+      const r = await s.valuta('window.__canvas.chiudiBlocco()');
+      if (r.quanti !== a - da) throw new Error(`Fotogrammi ${da}-${a - 1}: Chrome ne ha codificati ${r.quanti} invece di ${a - da}`);
+      misure.disegnoMs += r.tempi.disegno;
+      misure.screenshotMs += r.tempi.cattura;
+      misure.mediaMs += r.tempi.media;
+      misure.codificaMs = (misure.codificaMs ?? 0) + r.tempi.codifica;
+      return Buffer.from(r.h264, 'base64');
+    };
+    // Disegna i fotogrammi `elenco` anche con lo screenshot, in una scheda normale dello stesso Chrome, e li confronta con
+    // il canvas. Errore al primo che non corrisponde.
+    // Screenshot (miniature) dei fotogrammi di controllo: servono anche a controllare il video codificato.
+    const riferimenti = new Map();
+    const dimensioni = { larghezza: info.width, altezza: info.height };
+    const colonne = colonneConfronto(info.width * p.scala);
+    const MOSSI = 3; // un riferimento col mosso costa uno screenshot per campione: ne bastano pochi
+    const controllaDisegno = async (elenco) => {
+      if (!elenco.length) return;
+      const normale = await apriFinestra(chrome[0].porta, controllo, richiesta);
+      await caricaAlleDimensioni(normale);
+      let mossi = 0;
+      cattura.controllo = { fotogrammi: elenco.length, dettaglio: 0, zona: 0, mosso: false };
+      for (const [i, f] of elenco.entries()) {
+        fermo();
+        const [{ jpeg, campioni, daFotografare }, foto] = await Promise.all([
+          nelCanvas(schede[i % schede.length], f, 'immagine'),
+          vai(normale, f, 0).then(() => scatta(normale, f)),
+        ]);
+        cattura.controllo.mosso ||= campioni > 1;
+        const piccola = miniatura(foto, dimensioni, colonne);
+        if (campioni === 1) riferimenti.set(f, piccola);
+        else if (mossi++ < MOSSI) riferimenti.set(f, miniatura(await fotogramma(normale, f, () => {}), dimensioni, colonne));
+        if (daFotografare) continue;
+        const { dettaglio, zona, uguali } = confrontaDisegni(miniatura(Buffer.from(jpeg, 'base64'), dimensioni, colonne), piccola, colonne);
+        cattura.controllo.dettaglio = Math.max(cattura.controllo.dettaglio, dettaglio);
+        cattura.controllo.zona = Math.max(cattura.controllo.zona, zona);
+        // OS_ENGINE_CATTURA_PROVE: cartella in cui salvare le due immagini di un fotogramma rifiutato, per guardarle
+        if (!uguali && process.env.OS_ENGINE_CATTURA_PROVE) {
+          fs.mkdirSync(process.env.OS_ENGINE_CATTURA_PROVE, { recursive: true });
+          const nome = path.join(process.env.OS_ENGINE_CATTURA_PROVE, `${p.composizione}-f${f}-${cattura.disegno}`);
+          fs.writeFileSync(`${nome}-canvas.jpg`, Buffer.from(jpeg, 'base64'));
+          fs.writeFileSync(`${nome}-screenshot.jpg`, foto);
+        }
+        if (!uguali) throw Object.assign(new Error(`fotogramma ${f} diverso tra canvas e screenshot (dettaglio ${dettaglio}, zona ${zona})`), { provaProcessore: cattura.disegno === 'scheda' });
+      }
+      normale.chiudi();
+    };
+    // Dopo la codifica: gli stessi fotogrammi, riletti dal video `file` che comincia dal fotogramma `da`, contro gli
+    // screenshot. Il controllo del disegno non vede ciò che succede dopo: colori convertiti male, compressione eccessiva.
+    const controllaVideo = async (file, da, a) => {
+      const elenco = [...riferimenti.keys()].filter((f) => f >= da && f < a);
+      const confronti = [];
+      const lavora = async () => {
+        while (elenco.length) {
+          fermo();
+          const f = elenco.shift();
+          confronti.push({ f, ...confrontaDisegni(await miniaturaVideo(file, f - da, info.fps, dimensioni, colonne), riferimenti.get(f), colonne) });
+        }
+      };
+      await Promise.all(Array.from({ length: 6 }, lavora));
+      if (!confronti.length) return;
+      const [dettaglio, zona] = ['dettaglio', 'zona'].map((k) => Math.max(...confronti.map((c) => c[k])));
+      const prima = cattura.video ?? { fotogrammi: 0, dettaglio: 0, zona: 0 };
+      cattura.video = { fotogrammi: prima.fotogrammi + confronti.length, dettaglio: Math.max(prima.dettaglio, dettaglio), zona: Math.max(prima.zona, zona) };
+      if (codificaFedele(confronti)) return;
+      const peggiore = confronti.reduce((x, y) => (y.zona + y.dettaglio > x.zona + x.dettaglio ? y : x));
+      throw new Error(`video codificato diverso dagli screenshot (fotogramma ${peggiore.f}: dettaglio ${peggiore.dettaglio}, zona ${peggiore.zona})`);
+    };
     const misura = async (chiave, fn) => {
       const a = performance.now();
       try {
@@ -414,7 +562,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
 
     // Nella chiave dei pezzi: il nome della scheda solo se tutti i processi la usano, altrimenti 'processore'.
     const graficaCache = grafica.tipo === 'scheda' ? grafica.nome : 'processore';
-    const risultato = await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props, parallelo: p.parallelo, graficaCache });
+    const risultato = await lavoro({ info, scala: p.scala, schede: p.schede, publicDir, dir, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, composizione: p.composizione, props: p.props, parallelo: p.parallelo, graficaCache, cattura, blocco, controllaDisegno, controllaVideo });
     // Una scheda che si blocca a metà fa tornare Chrome al processore: il render è giusto, lo si registra soltanto.
     try {
       const finale = await leggiNome(chrome[0]);
@@ -426,7 +574,7 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
       Object.defineProperty(risultato, 'grafica', { value: g, enumerable: false });
       return risultato;
     }
-    return { ...risultato, grafica: g };
+    return { ...risultato, grafica: g, cattura };
   } catch (e) {
     erroreRender = controllo.errore ?? e;
     throw erroreRender;
@@ -442,7 +590,8 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
     });
     // FFmpeg deve aver chiuso il parziale prima di cancellarlo (su Windows un file aperto non si cancella)
     await Promise.race([Promise.allSettled(uscite), scadenza(5000)]);
-    await Promise.allSettled(chrome.map((c) => c.chiudi()));
+    const chiusure = await Promise.allSettled(chrome.map((c) => c.chiudi()));
+    const profiliRimasti = chiusure.map((x) => x.value).filter(Boolean); // bloccati: il render non li aspetta
     try {
       aPulizia();
     } catch {}
@@ -460,9 +609,11 @@ async function conRender(parametri, lavoro, aPulizia = () => {}, { formato = 'pn
         tentativi: grafica?.tentativi ?? erroreRender?.tentativi ?? [],
         grafica: grafica && { gradino: grafica.gradino, nome: grafica.nome, tipo: grafica.tipo, nomi: grafica.nomi, cambiata: grafica.cambiata, nomeFinale: grafica.nomeFinale ?? null },
         parallelo: p.parallelo,
+        cattura: { ...cattura, ...(cattura.motivo ? { motivo: ripulisciMessaggio(cattura.motivo, { lavoro: dir }) } : {}) },
         fotogrammi: misure.disegnati ?? fotogrammi ?? null,
         secondi: (Date.now() - inizioRender) / 1000,
         fasi: misure.fasi,
+        ...(profiliRimasti.length ? { profiliRimasti } : {}),
       });
     }
     if (dir) cancellaCartella(dir);
@@ -574,7 +725,8 @@ let versioneMotore;
 const leggiVersioneMotore = () => (versioneMotore ??= JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
 
 // Ciò che il motore sa da sé e che cambia pixel o codifica di un pezzo: entra nella chiave di ogni pezzo (chiavePezzo).
-export function contestoCache({ composizione, props, larghezza, altezza, fps, durata, scala, mbit, grafica }) {
+// `cattura`: solo con la cattura nel canvas (Chrome, codec ed encoder); con gli screenshot la chiave resta quella di prima.
+export function contestoCache({ composizione, props, larghezza, altezza, fps, durata, scala, mbit, grafica, cattura }) {
   return {
     motore: leggiVersioneMotore(),
     strumenti: versioniStrumenti(),
@@ -594,6 +746,7 @@ export function contestoCache({ composizione, props, larghezza, altezza, fps, du
     codifica: [...codificatoreH264(fps, { mbit }), FILTRO_BT709, ...ETICHETTE_BT709],
     // scheda o processore disegnano pixel leggermente diversi: un video non mescola pezzi delle due
     grafica,
+    ...(cattura ? { cattura } : {}),
   };
 }
 
@@ -603,7 +756,34 @@ export function contestoCache({ composizione, props, larghezza, altezza, fps, du
 // `mbit`: bitrate del video sul Mac (predefinito 1 Mbit/s, adatto a slide e avatar; alzarlo per video con molto
 // movimento continuo). Su Windows non conta: l'encoder lavora a qualità costante.
 // `pezzi` e `cache` (insieme): video per pezzi con cache, vedi i commenti in testa al file.
-export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezzi, cache, ...parametri }) {
+// `cattura`: 'screenshot' (predefinita) o 'canvas' (in prova, cattura-canvas.mjs). Con 'canvas', se Chrome non è adatto, il
+// controllo dei fotogrammi non torna (nemmeno col disegno al processore) o la cattura si rompe, il video si rifà da capo con gli screenshot e
+// risultato.cattura.motivo dice perché. Un errore della scena, un'interruzione o un errore dopo la cattura restano errori.
+// `secondi` del risultato: tutto il tempo aspettato da chi chiama, compresi un tentativo nel canvas non riuscito e la
+// chiusura di Chrome. Le fasi in `misure` riguardano solo il tentativo riuscito.
+export async function renderVideo(parametri) {
+  const inizio = performance.now();
+  const risultato = await renderVideoCatturato(parametri);
+  return { ...risultato, secondi: (performance.now() - inizio) / 1000 };
+}
+
+async function renderVideoCatturato({ cattura, ...parametri }) {
+  if (modoCattura(cattura) === 'screenshot') return renderVideoCon(parametri);
+  const prova = async (disegno, motivoDisegno) => {
+    const canvas = { fase: null, disegno, motivoDisegno };
+    try {
+      return await renderVideoCon(parametri, { canvas });
+    } catch (e) {
+      if (canvas.fase !== 'cattura' || e.diScena || e.interruzione) throw e;
+      const motivo = e.message.split('\n')[0];
+      if (disegno === 'scheda' && e.provaProcessore) return prova('processore', motivo);
+      return renderVideoCon(parametri, { motivoRitorno: motivo });
+    }
+  };
+  return prova('scheda');
+}
+
+async function renderVideoCon({ uscita, suAvanzamento, mbit = MBIT_MAC, pezzi, cache, ...parametri }, { canvas = null, motivoRitorno = null } = {}) {
   if (!uscita) throw new Error('uscita mancante: il file video da scrivere');
   controllaMbit(mbit);
   if ((pezzi == null) !== (cache == null)) throw new Error('pezzi e cache vanno dati insieme (o nessuno dei due)');
@@ -612,7 +792,6 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
   const radice = uscita.slice(0, uscita.length - path.extname(uscita).length);
   const parziale = `${radice}.parziale${est}`;
   const parzialeAudio = `${radice}.parziale-audio${est}`;
-  const inizio = Date.now();
   let riuscito = false;
   // Pezzo in codifica nella cache: a render fallito o interrotto si cancella (un pezzo incompleto non resta mai).
   let pezzoInCorso = null;
@@ -631,8 +810,8 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
   }
   // Il blocco della cache si toglie sempre, anche se il render fallisce prima di partire.
   return conRender(
-    parametri,
-    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, parallelo, graficaCache }) => {
+    { ...parametri, mbit },
+    async ({ info, scala, schede, publicDir, dir, composizione, props, perOgniFotogramma, fotogramma, tracceAudio, azzeraTracceAudio, controllo, fermo, fase, misure, parallelo, graficaCache, cattura, blocco, controllaDisegno, controllaVideo }) => {
       const larghezza = Math.round(info.width * scala);
       const altezza = Math.round(info.height * scala);
       if (larghezza % 2 || altezza % 2) {
@@ -643,14 +822,39 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
       fs.mkdirSync(path.dirname(uscita), { recursive: true });
 
       let avanz;
-      // Fotogrammi `elenco` della composizione, in ordine, in un video senza audio `file` (un FFmpeg per chiamata).
-      const codificaFotogrammi = async (elenco, file) => {
+      // Fotogrammi [da, a) della composizione, in ordine, in un video senza audio `file` (un FFmpeg per chiamata).
+      // Con gli screenshot ogni voce è un fotogramma e FFmpeg codifica; nel canvas è un blocco già codificato da Chrome.
+      const codificaFotogrammi = async (da, a, file) => {
+        const elenco = canvas ? dividiInBlocchi(da, a, info.fps, { mosso: cattura.controllo?.mosso, schede }) : Array.from({ length: a - da }, (_, i) => da + i);
+        const daCodificare = ['-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'mjpeg', '-i', '-',
+          '-vf', FILTRO_BT709, ...codificatoreH264(info.fps, { mbit }), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p'];
+        // I tempi si scrivono dal numero del pacchetto (setts): in copia FFmpeg non li ricostruisce da un flusso H.264 grezzo
+        // e a ogni confine di blocco li ammucchia (misura: 150 fotogrammi in 1,9 s invece di 5).
+        const tempi = `setts=ts=N/(${info.fps}*TB):duration=1/(${info.fps}*TB)`;
+        const codificati = ['-f', 'h264', '-framerate', String(info.fps), '-i', '-', '-c:v', 'copy',
+          ...ETICHETTE_BT709.map((v, i) => (ETICHETTE_BT709[i - 1] === '-bsf:v' ? `${v},${tempi}` : v))];
+        let primeIntestazioni = null;
+        const disegna = async (s, voce) => {
+          if (!canvas) {
+            const buf = await fotogramma(s, voce, avanz.campione);
+            fermo();
+            return buf;
+          }
+          const dati = await blocco(s, voce, (campioni) => {
+            for (let i = 0; i < campioni; i++) avanz.campione();
+            avanz.fatto();
+          });
+          const queste = intestazioni(dati);
+          primeIntestazioni ??= queste;
+          if (queste !== primeIntestazioni) throw new Error(`Fotogrammi ${voce.da}-${voce.a - 1}: Chrome li ha codificati con parametri diversi dagli altri`);
+          fermo();
+          return dati;
+        };
         const ff = eseguiConPriorita(
           controllo.priorita,
           spawn,
           percorsoFfmpeg(),
-          ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(info.fps), '-c:v', 'mjpeg', '-i', '-',
-            '-vf', FILTRO_BT709, ...codificatoreH264(info.fps, { mbit }), ...ETICHETTE_BT709, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file],
+          ['-hide_banner', '-loglevel', 'error', '-y', ...(canvas ? codificati : daCodificare), '-movflags', '+faststart', file],
           { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true },
         );
         controllo.figli.add(ff);
@@ -710,15 +914,13 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
           return drenaggio;
         };
 
-        await perOgniFotogramma(elenco, async (s, f, indice) => {
+        await perOgniFotogramma(elenco, async (s, voce, indice) => {
           await attendiPosto(indice);
           await attendiFfmpeg();
           fermo();
-          const buf = await fotogramma(s, f, avanz.campione);
-          fermo();
-          pronti.set(indice, buf);
+          pronti.set(indice, await disegna(s, voce));
           scriviInOrdine();
-          avanz.fatto();
+          if (!canvas) avanz.fatto();
         });
         fineFotogrammi = true;
         ff.stdin.end();
@@ -735,12 +937,17 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
       if (!cartellaCache) {
         avanz = creaAvanzamento(info.durationInFrames, suAvanzamento);
         avanz.avvisa();
-        await codificaFotogrammi([...Array(info.durationInFrames).keys()], parziale);
+        if (canvas) {
+          await controllaDisegno(fotogrammiDiControllo([{ da: 0, a: info.durationInFrames }], info.fps));
+          fase('controllo');
+        }
+        await codificaFotogrammi(0, info.durationInFrames, parziale);
+        if (canvas) await controllaVideo(parziale, 0, info.durationInFrames);
         misure.disegnati = info.durationInFrames;
         fase('fotogrammi');
         tracce = await tracceAudio();
       } else {
-        const contesto = contestoCache({ composizione, props, larghezza, altezza, fps: info.fps, durata: info.durationInFrames, scala, mbit, grafica: graficaCache });
+        const contesto = contestoCache({ composizione, props, larghezza, altezza, fps: info.fps, durata: info.durationInFrames, scala, mbit, grafica: graficaCache, ...(canvas ? { cattura: { versione: VERSIONE_DISEGNO, chrome: cattura.chrome, codec: cattura.codec, encoder: cattura.encoder, disegno: cattura.disegno, via: cattura.colori.via, qp: cattura.qp ?? null } } : {}) });
         const voci = pezzi.map((p) => {
           const chiave = chiavePezzo(p, contesto);
           return { da: p.da, a: p.a, chiave, salvato: cartellaCache.pezzo(chiave) };
@@ -750,13 +957,18 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
         misure.disegnati = mancanti.reduce((n, v) => n + v.a - v.da, 0);
         avanz = creaAvanzamento(misure.disegnati, suAvanzamento);
         avanz.avvisa();
+        if (canvas) {
+          await controllaDisegno(fotogrammiDiControllo(mancanti, info.fps));
+          fase('controllo');
+        }
         for (const v of mancanti) {
           const { parziale: filePezzo } = cartellaCache.file(v.chiave);
           pezzoInCorso = filePezzo;
           // Le tracce di un pezzo sono quelle disegnate nei suoi fotogrammi (non quelle che vi iniziano: un Audio può
           // iniziare in un pezzo e comparire solo in uno successivo). L'unione dei pezzi dà le stesse del render intero.
           await azzeraTracceAudio();
-          await codificaFotogrammi(Array.from({ length: v.a - v.da }, (_, i) => v.da + i), filePezzo);
+          await codificaFotogrammi(v.da, v.a, filePezzo);
+          if (canvas) await controllaVideo(filePezzo, v.da, v.a);
           const n = contaPacchetti(filePezzo, controllo.priorita);
           if (n !== v.a - v.da) throw new Error(`Pezzo ${v.da}-${v.a}: FFmpeg ha scritto ${n} fotogrammi invece di ${v.a - v.da}`);
           const proprie = await tracceAudio();
@@ -801,6 +1013,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
         risultatoPezzi = { riusati: voci.length - mancanti.length, rifatti: mancanti.length, chiavi: new Set(voci.map((v) => v.chiave)) };
       }
 
+      if (canvas) canvas.fase = 'fatta'; // da qui un errore non dipende dalla cattura: rifarla non servirebbe
       if (tracce.length) {
         const durata = info.durationInFrames / info.fps;
         const file = tracce.map((t) => fileAudio(t.src, publicDir));
@@ -824,7 +1037,7 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
       }
       fase('chiusura FFmpeg e audio');
       riuscito = true;
-      const risultato = { fotogrammi: info.durationInFrames, secondi: (Date.now() - inizio) / 1000, misure, screenshot: 'jpeg', parallelo };
+      const risultato = { fotogrammi: info.durationInFrames, misure, ...(canvas ? {} : { screenshot: 'jpeg' }), parallelo };
       if (!risultatoPezzi) return risultato;
       // Nella cache restano solo i pezzi di questo render; una pulizia non riuscita non è un errore del render.
       try {
@@ -833,26 +1046,28 @@ export async function renderVideo({ uscita, suAvanzamento, mbit = MBIT_MAC, pezz
       return { ...risultato, pezzi: { riusati: risultatoPezzi.riusati, rifatti: risultatoPezzi.rifatti } };
     },
     cancellaParziali,
-    { formato: 'jpeg', tipo: 'video' },
+    { formato: 'jpeg', tipo: 'video', canvas, motivoRitorno },
   ).finally(() => cartellaCache?.chiudi());
 }
 
 // ---------- Riga di comando ----------
 const USO =
   'Uso: os-engine-render <ingresso> <composizione> <uscita> [--props json] [--public-dir d] [--scala 0.5] ' +
-  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--priorita bassa|normale]\n' +
+  '[--frame a,b,c] [--schede N] [--processi N] [--attesa secondi] [--mbit N] [--priorita bassa|normale] [--cattura screenshot|canvas]\n' +
   '                 [--pezzi file.json --cache cartella] [--avanzamento json]\n' +
   '  con --frame, <uscita> è la cartella dei PNG fNNNNN.png\n' +
   '  --pezzi e --cache (insieme, solo per i video): file JSON con l\'elenco dei pezzi [{ "da", "a", "impronta" }] e cartella\n' +
   '    della cache; si rifanno solo i pezzi che non sono in cache e si uniscono senza ricodificare\n' +
   '  --attesa: limite di ogni chiamata a Chrome, screenshot compreso (predefinito OS_ENGINE_ATTESA_S, altrimenti 300)\n' +
   `  --mbit: bitrate del video sul Mac in Mbit/s (predefinito ${MBIT_MAC}; alzarlo per video con molto movimento; su Windows non conta)\n` +
+  '  --cattura: canvas = nuovo metodo in prova, più veloce, solo per i video (usa il Google Chrome installato, 157 o successivo;\n' +
+  '    se non riesce rifà il video con gli screenshot); predefinito OS_ENGINE_CATTURA, altrimenti screenshot\n' +
   '  --priorita: priorità di Chrome e FFmpeg (predefinita bassa: il PC resta usabile; normale su una macchina dedicata al render)';
 
 function leggiArgomenti(argv) {
   const posizionali = [];
   const opzioni = {};
-  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--mbit', '--priorita', '--pezzi', '--cache', '--avanzamento']);
+  const conValore = new Set(['--props', '--public-dir', '--scala', '--frame', '--schede', '--processi', '--attesa', '--mbit', '--priorita', '--pezzi', '--cache', '--avanzamento', '--cattura']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-h' || a === '--help') return { aiuto: true };
@@ -897,6 +1112,7 @@ function leggiArgomenti(argv) {
   if ((opzioni.pezzi === undefined) !== (opzioni.cache === undefined)) throw new Error('--pezzi e --cache vanno dati insieme');
   if (pezzi && opzioni.frame !== undefined) throw new Error('--pezzi e --cache valgono solo per i video, non con --frame');
   if (opzioni.priorita !== undefined) controllaPriorita(opzioni.priorita);
+  if (opzioni.cattura !== undefined) modoCattura(opzioni.cattura);
   if (opzioni.avanzamento !== undefined && opzioni.avanzamento !== 'json') throw new Error(`--avanzamento accetta solo "json": ${opzioni.avanzamento}`);
   const frame = opzioni.frame?.split(',').map((v) => {
     const n = Number(v.trim());
@@ -916,6 +1132,7 @@ function leggiArgomenti(argv) {
     attesaS: numero('attesa'),
     mbit: numero('mbit'),
     priorita: opzioni.priorita,
+    cattura: opzioni.cattura,
     pezzi,
     cache: opzioni.cache,
     json: opzioni.avanzamento === 'json',
@@ -966,7 +1183,12 @@ const rigaGrafica = (g) =>
   `  grafica: ${g.nome ?? 'sconosciuta'} (${g.tipo}, gradino ${g.gradino})\n` +
   (g.cambiata ? '  la grafica è cambiata durante il render (tornata al processore?): vedi il registro dei render\n' : '');
 
-const ORIGINI = { chiamante: 'scelti a mano', prova: 'prova del PC', stima: 'stima dai core', predefinito: 'predefiniti' };
+// Riga del riepilogo sulla cattura: solo se si è chiesto il canvas.
+const rigaCattura = (c) =>
+  c.metodo === 'canvas' ? `  cattura: canvas, ${c.chrome} (${c.codec}, ${c.encoder}), disegno: ${c.disegno}${c.motivoDisegno ? ` (${c.motivoDisegno})` : ''}${c.colori.via === 'compensata' ? ', colori corretti sulla scheda' : ''}${c.fotografati ? `, ${c.fotografati} fotogrammi con lo screenshot (piani in 3D)` : ''}\n`
+    : c.motivo ? `  cattura: tornato agli screenshot, il canvas non è riuscito: ${c.motivo}\n` : '';
+
+const ORIGINI = { chiamante: 'scelti a mano', prova: 'prova del PC', stima: 'stima dai core', predefinito: 'predefiniti', canvas: 'predefiniti della cattura nel canvas' };
 
 export async function rigaDiComando(argv = process.argv.slice(2)) {
   let a;
@@ -993,7 +1215,7 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
       if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, file })}\n`);
       else process.stderr.write(`${file.length} fotogrammi in ${path.resolve(a.uscita)}\n`);
     } else {
-      const r = await renderVideo({ ...comuni, uscita: a.uscita, ...(a.mbit === undefined ? {} : { mbit: a.mbit }), ...(a.pezzi ? { pezzi: a.pezzi, cache: a.cache } : {}) });
+      const r = await renderVideo({ ...comuni, uscita: a.uscita, ...(a.mbit === undefined ? {} : { mbit: a.mbit }), ...(a.cattura === undefined ? {} : { cattura: a.cattura }), ...(a.pezzi ? { pezzi: a.pezzi, cache: a.cache } : {}) });
       if (a.json) process.stdout.write(`${JSON.stringify({ tipo: 'fine', scena: a.composizione, uscita: path.resolve(a.uscita), ...r })}\n`);
       else {
         const m = r.misure;
@@ -1002,8 +1224,8 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
         const perFotogramma = (ms) => (ms / disegnati).toFixed(0);
         const titolo = r.pezzi ? `per fotogramma disegnato (${disegnati} di ${r.fotogrammi})` : 'per fotogramma';
         const rigaMisure = disegnati
-          ? `  ${titolo}, somma sulle schede (ms): disegno ${perFotogramma(m.disegnoMs)} · screenshot ${perFotogramma(m.screenshotMs)}` +
-            `${m.mediaMs ? ` · media campioni ${perFotogramma(m.mediaMs)}` : ''}\n`
+          ? `  ${titolo}, somma sulle schede (ms): disegno ${perFotogramma(m.disegnoMs)} · ${r.cattura.metodo === 'canvas' ? 'cattura' : 'screenshot'} ${perFotogramma(m.screenshotMs)}` +
+            `${m.mediaMs ? ` · media campioni ${perFotogramma(m.mediaMs)}` : ''}${m.codificaMs ? ` · codifica in Chrome ${perFotogramma(m.codificaMs)}` : ''}\n`
           : '  nessun fotogramma disegnato: tutti i pezzi in cache\n';
         const { processi, schede, origine } = r.parallelo;
         process.stderr.write(
@@ -1013,6 +1235,7 @@ export async function rigaDiComando(argv = process.argv.slice(2)) {
             `  fasi (s): ${Object.entries(m.fasi).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ')}\n` +
             rigaMisure +
             `${r.pezzi ? `  pezzi: ${r.pezzi.riusati} riusati dalla cache, ${r.pezzi.rifatti} rifatti\n` : ''}` +
+            rigaCattura(r.cattura) +
             rigaGrafica(r.grafica) +
             (origine === 'prova' && r.parallelo.graficaProva && r.parallelo.graficaProva.nome !== r.grafica.nome
               ? `  la prova del PC è stata fatta con un'altra grafica (${r.parallelo.graficaProva.nome}): rifalla con npx os-engine-strumenti --prova\n`

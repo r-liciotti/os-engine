@@ -44,7 +44,7 @@ export const ESPRESSIONE_NOME =
 
 // ---------- Chrome ----------
 // Una chiamata del protocollo DevTools su `url` (WebSocket di Node), con limite di 10 s.
-function chiamaDevTools(url, method, params = {}) {
+export function chiamaDevTools(url, method, params = {}) {
   return new Promise((ok, ko) => {
     const ws = new WebSocket(url);
     const fine = (f) => { clearTimeout(limite); try { ws.close(); } catch {} f(); };

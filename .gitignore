@@ -2,3 +2,5 @@ node_modules/
 .superpowers/
 banco/risultati/
 dist/
+# video di confronto delle catture (sviluppo/confronto-catture.mjs): mai nel repository, che è pubblico
+/confronto/

@@ -85,11 +85,12 @@ export const ETICHETTE_BT709 = [
 
 // Come ffmpeg() di videocorso-alpha/_comune.mjs: argomenti aggiunti a `-hide_banner -v error -y`,
 // restituisce lo stdout (Buffer); se FFmpeg fallisce lancia l'errore di execFileSync con il suo stderr.
-// `priorita`: 'normale' (predefinita) o 'bassa' (il render), vedi eseguiConPriorita.
-export function ffmpeg(args, { priorita = 'normale' } = {}) {
+// `priorita`: 'normale' (predefinita) o 'bassa' (il render), vedi eseguiConPriorita. `ingresso`: dati per lo stdin (-i -).
+export function ffmpeg(args, { priorita = 'normale', ingresso } = {}) {
   verificaLicenzaFfmpeg();
   return eseguiConPriorita(priorita, execFileSync, percorsoFfmpeg(), ['-hide_banner', '-v', 'error', '-y', ...args], {
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: [ingresso ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+    ...(ingresso ? { input: ingresso } : {}),
     maxBuffer: 1024 ** 3,
     windowsHide: true,
   });

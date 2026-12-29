@@ -99,14 +99,34 @@ async function termina(pid) {
   }
 }
 
-// Su Windows i file del profilo possono restare bloccati per un attimo dopo la chiusura di Chrome.
-// Se non ci riesce lascia la cartella: senza chrome.pid vivo, la cancellerà il prossimo pulisciOrfani.
-function cancellaProfilo(profilo) {
+// File ancora presenti in un profilo che non si è cancellato: servono a capire chi li blocca.
+function restano(profilo) {
   try {
-    fs.rmSync(profilo, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
-    return true;
+    const file = fs.readdirSync(profilo, { recursive: true, withFileTypes: true }).filter((x) => !x.isDirectory()).map((x) => path.relative(profilo, path.join(x.parentPath, x.name)));
+    return { quanti: file.length, file: file.slice(0, 10) };
   } catch {
-    return false;
+    return { quanti: null, file: [] };
+  }
+}
+
+// Su Windows i file del profilo possono restare bloccati per un attimo dopo la chiusura di Chrome: si riprova fino a
+// `fine` (Date.now()). Possono anche restarlo a lungo (28/12/2026: ogni render del corso nel canvas, causa ignota) e
+// aspettare non serve: si lascia la cartella, che senza chrome.pid vivo toccherà al prossimo pulisciOrfani.
+// Restituisce null, oppure { codice, quanti, file } di ciò che è rimasto (percorsi relativi al profilo: vanno nel registro).
+const ATTESA_PROFILO_MS = 2000;
+// Per tutti i profili orfani insieme, e solo se toccati nell'ultimo minuto: il loro Chrome può essere appena morto (su un PC
+// lento non basta un secondo). Uno più vecchio ancora bloccato lo resterà: un tentativo e via.
+const ATTESA_ORFANI_MS = 5000;
+const ORFANO_RECENTE_MS = 60000;
+async function cancellaProfilo(profilo, fine) {
+  for (;;) {
+    try {
+      fs.rmSync(profilo, { recursive: true, force: true });
+      return null;
+    } catch (e) {
+      if (Date.now() >= fine) return { codice: e.code ?? 'EIGNOTO', ...restano(profilo) };
+    }
+    await pausa(100);
   }
 }
 
@@ -121,6 +141,51 @@ function nuovoProfilo() {
     } catch (e) {
       if (e.code !== 'EEXIST') throw e; // resto di un processo morto con lo stesso pid: si prova il numero dopo
     }
+  }
+}
+
+// Pid del Chrome ancora attivo su un profilo di un render morto, altrimenti null.
+function chromeAttivo(profilo) {
+  let pid = null;
+  try {
+    pid = Number(fs.readFileSync(path.join(profilo, 'chrome.pid'), 'utf8')) || null;
+  } catch {}
+  return pid && vivo(pid) && rigaDiComando(pid).includes(profilo) ? pid : null;
+}
+
+// Profili che non si cancellano e si riusano: <os.tmpdir()>/os-engine/profili-canvas/<n>/, il primo libero. È occupato se
+// <n>.pid contiene il pid di un render vivo. Su Windows, dopo un render lungo, la cartella Default del profilo del Chrome
+// installato resta negata a tutti i programmi tranne Chrome (28/12/2026, forse l'antivirus): un profilo nuovo per render
+// lascerebbe ogni volta circa 50 MB. I file che servono al motore sono nella radice del profilo, che resta libera.
+async function profiloRiusato() {
+  const cartella = path.join(os.tmpdir(), 'os-engine', 'profili-canvas');
+  fs.mkdirSync(cartella, { recursive: true });
+  for (let n = 1; ; n++) {
+    const profilo = path.join(cartella, String(n));
+    const segnaposto = `${profilo}.pid`;
+    const prendi = () => {
+      try {
+        fs.writeFileSync(segnaposto, String(process.pid), { flag: 'wx' });
+        return true;
+      } catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+        return false;
+      }
+    };
+    if (!prendi()) {
+      let padrone = 0;
+      try {
+        padrone = Number(fs.readFileSync(segnaposto, 'utf8'));
+      } catch {}
+      if (!padrone || vivo(padrone)) continue; // vuoto: un altro render lo sta scrivendo
+      fs.rmSync(segnaposto, { force: true });
+      if (!prendi()) continue;
+    }
+    fs.mkdirSync(profilo, { recursive: true });
+    const orfano = chromeAttivo(profilo);
+    if (orfano) await termina(orfano);
+    fs.rmSync(path.join(profilo, 'DevToolsActivePort'), { force: true }); // la porta della volta prima
+    return { profilo, libera: () => fs.rmSync(segnaposto, { force: true }) };
   }
 }
 
@@ -146,9 +211,11 @@ process.on('exit', () => {
 });
 
 // `priorita`: 'normale' (predefinita: l'anteprima la usa una persona) o 'bassa' (render), vedi eseguiConPriorita.
-export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale' } = {}) {
-  const chrome = percorsoChrome();
-  const profilo = nuovoProfilo();
+// `eseguibile`: un altro Chrome al posto di quello del motore (cattura-canvas.mjs).
+// `riusa`: profilo da tenere e riusare (profiloRiusato) invece di uno nuovo da cancellare alla chiusura.
+export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale', eseguibile, riusa = false } = {}) {
+  const chrome = eseguibile ?? percorsoChrome();
+  const { profilo, libera } = riusa ? await profiloRiusato() : { profilo: nuovoProfilo(), libera: null };
   const log = fs.openSync(path.join(profilo, 'chrome.log'), 'w');
   let proc;
   try {
@@ -169,6 +236,7 @@ export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale' } 
 
   let chiusura = null;
   let guardia = null;
+  // Restituisce ciò che resta del profilo se non si è potuto cancellare (cancellaProfilo), altrimenti null.
   const chiudi = () => {
     clearTimeout(guardia);
     guardia = null;
@@ -178,7 +246,9 @@ export async function avviaChrome({ flagAggiuntivi = [], priorita = 'normale' } 
         await uscita;
       }
       chromeAperti.delete(proc.pid);
-      cancellaProfilo(profilo);
+      if (!libera) return cancellaProfilo(profilo, Date.now() + ATTESA_PROFILO_MS);
+      libera();
+      return null;
     })();
     return chiusura;
   };
@@ -277,17 +347,17 @@ export async function pulisciOrfani() {
     return 0;
   }
   let chiusi = 0;
+  const fine = Date.now() + ATTESA_ORFANI_MS;
   for (const nome of nomi) {
     const m = /^(\d+)-\d+$/.exec(nome);
     if (!m || vivo(Number(m[1]))) continue;
     const profilo = path.join(cartellaProfili(), nome);
-    let pidChrome = null;
-    try {
-      pidChrome = Number(fs.readFileSync(path.join(profilo, 'chrome.pid'), 'utf8')) || null;
-    } catch {}
-    const attivo = Boolean(pidChrome && vivo(pidChrome) && rigaDiComando(pidChrome).includes(profilo));
-    if (attivo) await termina(pidChrome);
-    if (cancellaProfilo(profilo) || attivo) chiusi++;
+    const attivo = chromeAttivo(profilo);
+    if (attivo) await termina(attivo);
+    const toccato = fs.statSync(profilo, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+    const recente = attivo || Date.now() - toccato < ORFANO_RECENTE_MS;
+    const rimasto = await cancellaProfilo(profilo, recente ? fine : 0);
+    if (!rimasto || attivo) chiusi++;
   }
   return chiusi;
 }
