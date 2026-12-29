@@ -346,7 +346,18 @@ async function conChromeCanvas(valore, fn) {
   }
 }
 
-test('ritorno agli screenshot: Chrome troppo vecchio', () => conChromeCanvas(percorsoChrome(), () => tornato('SenzaAudio', /149.*serve la 157/)));
+// Profilo nuovo: sul profilo riusato del Chrome installato, che su Windows può essere negato agli altri programmi, il
+// Chrome 149 scriveva un debug.log pieno di errori nella cartella corrente (29/12/2026).
+test('ritorno agli screenshot: Chrome troppo vecchio', async () => {
+  const prima = process.env.OS_ENGINE_CANVAS_RIUSA;
+  process.env.OS_ENGINE_CANVAS_RIUSA = '0';
+  try {
+    await conChromeCanvas(percorsoChrome(), () => tornato('SenzaAudio', /149.*serve la 157/));
+  } finally {
+    if (prima === undefined) delete process.env.OS_ENGINE_CANVAS_RIUSA;
+    else process.env.OS_ENGINE_CANVAS_RIUSA = prima;
+  }
+});
 
 test('ritorno agli screenshot: Chrome mancante', () => conChromeCanvas(path.resolve('non-esiste'), () => tornato('SenzaAudio', /non trovato/)));
 
