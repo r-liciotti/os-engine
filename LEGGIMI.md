@@ -203,7 +203,7 @@ Su Windows Chrome headless disegna col processore (SwiftShader) se non gli si ch
 
 ## Cattura nel canvas (in prova)
 
-Solo nel ramo `nuova-cattura`. Un modo più veloce di produrre i video: Chrome disegna la scena in un `<canvas>`
+Dalla versione 0.5.0. Un modo più veloce di produrre i video: Chrome disegna la scena in un `<canvas>`
 (HTML-in-Canvas) e la codifica in H.264 nella pagina, senza uno screenshot per fotogramma; FFmpeg unisce i pezzi e mixa
 l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con `--cattura canvas`, con l'opzione
 `cattura: 'canvas'` di `renderVideo` o con `OS_ENGINE_CATTURA=canvas`. Vale solo per i video, non per `--frame`.
@@ -229,6 +229,9 @@ l'audio. **Il metodo predefinito resta lo screenshot**: il nuovo si accende con 
 - **Qualità:** sul Mac conta `mbit`; su Windows si lavora a qualità costante (QP 18), come fa già il metodo attuale.
   `OS_ENGINE_CANVAS_QP` (1-51, più basso = più fedele) la cambia su entrambi.
 - **Diagnosi:** con `OS_ENGINE_CATTURA_PROVE=<cartella>` un fotogramma rifiutato dal controllo lascia lì le due immagini.
+- **Caratteri:** il testo senza un carattere preciso (nessun `fontFamily`, o i soli generici `serif` e `sans-serif`) può uscire diverso dal metodo
+  attuale e dall'anteprima, perché i due Chrome hanno un predefinito diverso (sul Mac Times e Times New Roman). Il controllo non lo
+  vede: confronta immagini dello stesso Chrome. Con un carattere indicato, di sistema o caricato, i due metodi coincidono.
 - **Limiti noti:** il controllo è a campione e una riga di testo chiaro mancante può sfuggirgli. Il testo in prospettiva
   risulta un po' più nitido che negli screenshot.
 
